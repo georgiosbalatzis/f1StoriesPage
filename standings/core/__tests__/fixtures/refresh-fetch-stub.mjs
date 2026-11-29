@@ -72,10 +72,14 @@ function openF1(url) {
     return json([]);
 }
 
-globalThis.fetch = async input => {
+globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
     if (process.env.STUB_CALLS) fs.appendFileSync(process.env.STUB_CALLS, `${url.hostname}\n`);
-    if (url.hostname === 'api.jolpi.ca') return jolpica(url);
+    if (url.hostname === 'api.jolpi.ca') {
+        const ua = new Headers(init?.headers).get('user-agent')?.trim() || '';
+        if (!ua || /^node\b/i.test(ua)) return new Response('User agent not allowed', { status: 403 });
+        return jolpica(url);
+    }
     if (url.hostname === 'api.openf1.org') return openF1(url);
     throw new Error(`Unexpected network call: ${url}`);
 };
