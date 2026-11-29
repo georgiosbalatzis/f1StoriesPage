@@ -41,7 +41,7 @@ test('push routing detects mixed changes, deletions and renames without overlook
         { files: [{ filename: 'blog-module/taxonomy.js' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'blog-module/taxonomy.min.js' }], blog: false, mode: 'FULL_RELEASE' },
         // Editing the hand-picked Journal front must regenerate the archive page it feeds.
-        { files: [{ filename: 'blog-module/editorial-selection.json' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'config/editorial/editorial-selection.json' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: '.github/workflows/publish-blog.yml' }], blog: true, mode: 'FULL_RELEASE' },
         { files: Array.from({ length: 300 }, (_, i) => ({ filename: `docs/${i}.md` })), blog: true, mode: 'FULL_RELEASE' },
         { files: Array.from({ length: 300 }, (_, i) => ({ filename: `blog-module/blog-entries/entry/${i}.webp` })), blog: true, mode: 'FULL_RELEASE' },

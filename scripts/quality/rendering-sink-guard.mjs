@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const BASELINE_PATH = path.join(REPO_ROOT, 'quality', 'rendering-sinks-baseline.json');
+const BASELINE_PATH = path.join(REPO_ROOT, 'config', 'budgets', 'rendering-sinks-baseline.json');
 const UPDATE = process.argv.includes('--update');
 
 const EXCLUDED_PREFIXES = [

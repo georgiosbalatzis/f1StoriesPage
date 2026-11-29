@@ -10,7 +10,7 @@ runs:
       run: |
         node -e '
           const fs = require("node:fs");
-          const c = require("./scripts/deployment/sources.json");
+          const c = require("./config/ecosystem-sources.json");
           const mode = process.env.F1S_PUBLISH_MODE === "ARTICLE_FAST_PATH" ? "ARTICLE_FAST_PATH" : "FULL_RELEASE";
           fs.appendFileSync(process.env.GITHUB_OUTPUT, "enabled=" + c.enabled + "\nmode=" + mode + "\n");
         '
@@ -19,7 +19,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/public-images
-        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'blog-module/media-metadata.json', 'blog-module/build/media-meta.js', 'scripts/build/social-cards.mjs', 'scripts/build/assets/*', 'docs/design-tokens.json', 'images/brand/f1s-header-dark@2x.webp') }}
+        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'blog-module/build/media-meta.js', 'scripts/build/social-cards.mjs', 'scripts/build/assets/*', 'config/design-tokens.json', 'images/brand/f1s-header-dark@2x.webp') }}
         restore-keys: |
           public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build/public-article-images.mjs') }}-
 
@@ -28,9 +28,9 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/child-artifacts
-        key: child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deployment/sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-${{ github.run_id }}
+        key: child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('config/ecosystem-sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-${{ github.run_id }}
         restore-keys: |
-          child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deployment/sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-
+          child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('config/ecosystem-sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-
           child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build public artifact

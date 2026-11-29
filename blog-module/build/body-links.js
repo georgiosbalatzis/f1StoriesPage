@@ -41,7 +41,7 @@ function pageExists(sitePath, root) {
 
 function deployedRoots(root) {
     try {
-        const config = JSON.parse(fs.readFileSync(path.join(root, 'scripts/deployment/sources.json'), 'utf8'));
+        const config = JSON.parse(fs.readFileSync(path.join(root, 'config/ecosystem-sources.json'), 'utf8'));
         if (config.enabled !== true || config.releaseReady !== true) return new Set();
         require('../../scripts/deployment/release.mjs').checkLock(config);
         return new Set(config.applications.filter(app => app.path !== '/').map(app => app.path));

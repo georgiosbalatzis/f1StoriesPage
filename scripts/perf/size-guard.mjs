@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// size-guard.mjs — compare tracked file sizes against perf/size-budget.json.
+// size-guard.mjs — compare tracked file sizes against config/budgets/size-budget.json.
 //
 // Usage:
 //   node scripts/perf/size-guard.mjs              # check; exit 1 if any file >10% over budget
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const BUDGET_PATH = path.join(REPO_ROOT, 'perf', 'size-budget.json');
+const BUDGET_PATH = path.join(REPO_ROOT, 'config', 'budgets', 'size-budget.json');
 
 const SOURCE_FILES = [
     'styles.css',

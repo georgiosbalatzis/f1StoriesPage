@@ -33,7 +33,7 @@ if (process.argv.includes('--self-test')) {
         if (index < 0 || !args[index + 1]) throw new Error(`--${name} <dir> required`);
         return [name, path.resolve(args[index + 1])];
     }));
-    const lock = JSON.parse(fs.readFileSync(new URL('../deployment/sources.json', import.meta.url)));
+    const lock = JSON.parse(fs.readFileSync(new URL('../../config/ecosystem-sources.json', import.meta.url)));
     for (const [name, dir] of Object.entries(dirs)) {
         const git = (...argv) => execFileSync('git', ['-C', dir, ...argv], { encoding: 'utf8' }).trim();
         assert.equal(git('rev-parse', 'HEAD'), lock.applications.find(app => app.application === name).sha, `${name}: pin mismatch`);

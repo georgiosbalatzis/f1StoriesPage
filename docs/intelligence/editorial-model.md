@@ -11,7 +11,7 @@ was closed without merging. Results and outstanding items: [bigquery-validation.
 
 ```text
 blog-module/blog-index-data.json   (compact v2, existing; docs/architecture/data-contracts.md)
-blog-module/retired-articles.json  (existing)
+config/editorial/retired-articles.json  (existing)
         │  scripts/intelligence/editorial-model.mjs   (reads only; never queries)
         ├─ metadata → { articles, aliases, summary }    JSON on stdout
         └─ render <model> --project= --property=      SQL on stdout

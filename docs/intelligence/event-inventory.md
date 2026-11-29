@@ -29,7 +29,7 @@ Labels: [R] repository at `5572beb7`, [L] live public HTML 2026-10-26, [U] unver
 | `article_engaged` | `analytics.js` | Once per article document after ≥30 visible, consented seconds **and** ≥50% max scroll | `article_id`, `engaged_seconds` = 30, `scroll_depth` = 50, `transport_type`. The numbers are **constant thresholds**, not measurements: the event is a boolean |
 | `journal_search` | `blog-module/blog-index.js` | 900 ms after typing pauses in the edition search, non-empty query | `query_length`, `result_count`, `transport_type`. Query text is never sent. One search session can emit several events |
 | `js_error` | `scripts/perf/error-beacon.js` | Uncaught error / unhandled rejection; first per tab session always, later ones 10% sampled | `message` (≤140, URLs reduced to path), `source`, `lineno`, `colno`, `stack` (first frame, ≤220), `page_path`, `rating` ∈ `first`, `sampled` |
-| `web_vital` | `scripts/perf/web-vitals-collector.js` | Official `web-vitals` 6.2.3 callbacks after consent + load + idle | Owned by [perf/rum-pilot/README.md](../../perf/rum-pilot/README.md#event-contract): `metric_name`, `metric_value`, `metric_id`, `metric_rating`, `nav_type`, `page_group`, `viewport_category`, `measurement_version` = `wv6.2.3-rum1`, `metric_revision`, `nav_start_ms`, `measurement_coverage`, `observation_start_ms` |
+| `web_vital` | `scripts/perf/web-vitals-collector.js` | Official `web-vitals` 6.2.3 callbacks after consent + load + idle | Owned by [docs/intelligence/rum-pilot/README.md](../../docs/intelligence/rum-pilot/README.md#event-contract): `metric_name`, `metric_value`, `metric_id`, `metric_rating`, `nav_type`, `page_group`, `viewport_category`, `measurement_version` = `wv6.2.3-rum1`, `metric_revision`, `nav_start_ms`, `measurement_coverage`, `observation_start_ms` |
 
 `link_section` values [R]: `article_share`, `sponsor`, `social`, `cta`, `article_link`, `navigation`, `footer`, `page`.
 
@@ -82,7 +82,7 @@ stored there. Filter `host = 'f1-stories.gr'`; the inventory reports host classe
   `page_location` path.
 - Historical rows may contain retired ids: Greek `20260227Τ` (as `20260227%CE%A4`) → `20260222T`, and `20260822G` →
   `20260822J` (see [article URL policy](../search/article-url-policy.md)). Map them through
-  `blog-module/retired-articles.json` (surviving `target`) before joining. Retired stubs carry no analytics, so new rows for them are not expected.
+  `config/editorial/retired-articles.json` (surviving `target`) before joining. Retired stubs carry no analytics, so new rows for them are not expected.
 - `article_id` is only extracted from `.../article.html` URLs; a directory-style URL yields `path_class = article` with no
   id.
 

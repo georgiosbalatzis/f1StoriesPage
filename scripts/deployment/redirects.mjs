@@ -33,7 +33,7 @@ export function legacyStubs(lock, site) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-    const lock = JSON.parse(fs.readFileSync(path.join(root, 'scripts/deployment/sources.json'), 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(path.join(root, 'config/ecosystem-sources.json'), 'utf8'));
     const args = process.argv.slice(2);
     const site = args.includes('--site') ? path.resolve(args[args.indexOf('--site') + 1]) : null;
     const output = path.join(root, '.build/aggregate/legacy-redirects');

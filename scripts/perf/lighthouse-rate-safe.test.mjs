@@ -40,7 +40,7 @@ test('fixture validates body and replays status and safe headers; unknown reques
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('budget bytes and thresholds remain at the supplied base', () => {
-    assert.equal(hash(fs.readFileSync(new URL('../../perf/lighthouse-budget.json', import.meta.url))), '61680ea406e95116bbe7676522d7fc6f887bb377cdbbfb1d560272d92f58a434');
+    assert.equal(hash(fs.readFileSync(new URL('../../config/budgets/lighthouse-budget.json', import.meta.url))), '61680ea406e95116bbe7676522d7fc6f887bb377cdbbfb1d560272d92f58a434');
 });
 test('only valid attempts count and existing evaluator applies thresholds', () => {
     const route = { thresholds: { performance: 95 } };

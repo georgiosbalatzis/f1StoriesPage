@@ -17,7 +17,7 @@ const logo = fs.readFileSync(path.join(ROOT, 'images/brand/f1s-header-dark@2x.we
 export const HOME_SOCIAL_IMAGE = 'images/social/home-brand-b2.jpg';
 export const HOME_SOCIAL_ALT = 'F1 Stories — Η Formula 1 στα ελληνικά. Νέα, ανάλυση, δεδομένα και Race Desk εργαλεία.';
 const homeCard = fs.readFileSync(path.join(ROOT, HOME_SOCIAL_IMAGE));
-const themes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/design-tokens.json'))).themes;
+const themes = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/design-tokens.json'))).themes;
 const tokens = themes.light;
 export const TEMPLATE = 'cinematic-v2';
 const hash = data => createHash('sha256').update(data).digest('hex');

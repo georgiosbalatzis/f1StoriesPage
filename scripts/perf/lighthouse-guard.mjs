@@ -17,7 +17,7 @@ const { Launcher, launch } = require('chrome-launcher');
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const DEFAULT_ROOT = path.join(REPO_ROOT, 'dist');
-const DEFAULT_BUDGET = path.join(REPO_ROOT, 'perf', 'lighthouse-budget.json');
+const DEFAULT_BUDGET = path.join(REPO_ROOT, 'config', 'budgets', 'lighthouse-budget.json');
 const STORAGE_KEY = 'f1stories-cookie-consent-v1';
 // Fresh consent behavior is covered by consent-guard.mjs; Lighthouse budgets audit the settled page layout.
 const LIGHTHOUSE_CONSENT = {

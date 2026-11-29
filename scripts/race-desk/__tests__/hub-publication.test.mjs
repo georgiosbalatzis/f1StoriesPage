@@ -6,7 +6,7 @@ import { createHubModels } from '../hub-model.mjs';
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const registry = read('../../../data/race-desk/registry.v1.json');
 const evidence = read('../../../data/race-desk/hub-evidence.v1.json');
-const lock = read('../../deployment/sources.json');
+const lock = read('../../../config/ecosystem-sources.json');
 const options = { currentYear: 2026 };
 const make = (r = registry, e = evidence, l = lock) => createPublicationModels(r, l, e, options);
 

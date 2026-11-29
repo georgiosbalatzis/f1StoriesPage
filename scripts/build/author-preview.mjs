@@ -29,7 +29,7 @@ export async function buildAuthorPreview(root, outRel) {
         + `<symbol id="fa-th-large" viewBox="${tableIcon.match(/viewBox="([^"]+)"/)[1]}">${tableIcon.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '')}</symbol>`;
     const media = {};
     const fields = ['type', 'focus', 'alt', 'caption', 'captionLang', 'credit', 'synthetic'];
-    for (const [key, record] of Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'blog-module/media-metadata.json'), 'utf8')).images)) {
+    for (const [key, record] of Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'config/editorial/media-metadata.json'), 'utf8')).images)) {
         const file = path.join(root, 'blog-module/blog-entries', key + '.webp');
         if (!fs.existsSync(file)) continue;
         const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');

@@ -142,7 +142,7 @@ operational checklist and local evidence are recorded in the Priority 6 report.
 | TYRES | `/tyres/**` | `build:f1stories` | 24 (its `engines`) |
 | BetCast | `/betcast/**` | `build:f1stories` | 22 |
 
-`scripts/deployment/sources.json` is the reviewed lock; `release.mjs` enforces it
+`config/ecosystem-sources.json` is the reviewed lock; `release.mjs` enforces it
 (order, paths, full SHAs, Node majors, data policy, `enabled` only after
 `releaseReady`). Main's `/ghostcar/` and `/tyres/` redirect stubs are removed by
 `prepareMain` only when they are the audited stubs; `/f1telemetry/` stays as the

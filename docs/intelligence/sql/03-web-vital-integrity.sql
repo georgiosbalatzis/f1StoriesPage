@@ -1,4 +1,4 @@
--- I-01 read-only: web_vital schema and revision integrity, to run BEFORE perf/rum-pilot/report.sql.
+-- I-01 read-only: web_vital schema and revision integrity, to run BEFORE docs/intelligence/rum-pilot/report.sql.
 -- Placeholders as in 00-dataset-location.sql. Parameters: @start_day, @end_day (DATE); capped at 7 daily tables.
 -- One row per measurement_version x metric_name. version '(none)' = legacy approximation, excluded from reports.
 -- Expected for wv6.2.3-rum1: missing_* = 0, revision_not_int = 0, conflicting_snapshots = 0.

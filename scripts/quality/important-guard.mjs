@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const BASELINE = path.join(ROOT, 'perf', 'important-budget.json');
+const BASELINE = path.join(ROOT, 'config', 'budgets', 'important-budget.json');
 const roots = ['styles', 'blog-module', 'standings', 'privacy'];
 const files = [];
 function walk(dir) {

@@ -50,7 +50,7 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
 
 1. **Duplicate article (resolved 2026-10-26).** `20260227Τ` was an accidental copy of `20260222T` (same text and
    images; the author code `T` typed as Greek Tau, so it showed the house byline). It is retired: the folder is gone and
-   its URL is a hand-over page (canonical + immediate meta refresh) to `20260222T`, listed in `blog-module/retired-articles.json`.
+   its URL is a hand-over page (canonical + immediate meta refresh) to `20260222T`, listed in `config/editorial/retired-articles.json`.
 2. **Sitemap encoding (fixed).** `sitemap.js` wrote the Greek URL as raw Unicode while every other surface used
    `%CE%A4`. It now percent-encodes the id like the canonical, and the tests require each `loc` to equal its canonical.
 3. **Mixed producers.** Encoded: `article-render.js`, `feed.js`, `sitemap.js`, `body-links.js`, `entities/hubs.js`,

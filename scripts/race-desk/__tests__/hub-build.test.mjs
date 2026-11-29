@@ -9,7 +9,7 @@ import { expandPageIncludes } from '../../build/include.mjs';
 
 const sourceRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const registryPath = 'data/race-desk/registry.v1.json';
-const lockPath = 'scripts/deployment/sources.json';
+const lockPath = 'config/ecosystem-sources.json';
 const marker = '<!-- f1s:gp-discovery:begin -->old<!-- f1s:gp-discovery:end -->';
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value));

@@ -9,7 +9,7 @@ F1 Stories is a Greek-language Formula 1 publishing site at [f1-stories.gr](http
 - Browser-based author tools for creating and maintaining articles.
 - An Intelligence dashboard backed by an encrypted snapshot.
 
-The deployment also includes these sibling applications. Their source repositories and exact commit pins are recorded in [sources.json](scripts/deployment/sources.json); TYRES additionally refreshes data from its configured `main` data path during assembly.
+The deployment also includes these sibling applications. Their source repositories and exact commit pins are recorded in [sources.json](config/ecosystem-sources.json); TYRES additionally refreshes data from its configured `main` data path during assembly.
 
 | Application | Site path | Source repository |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ A main-site `build:public` runs Pages and newsletter guards, expands shared HTML
 
 On a push to `main`, **Site Maintenance** routes the change, regenerates blog artifacts when needed and calls **Deploy Pages**. The deploy workflow checks out current `main`, runs the shared Pages preparation action, uploads `dist/` and deploys it to GitHub Pages. Successful blog maintenance deploys even without generated changes; standings maintenance deploys when it commits a change. **Deploy Pages** also has scheduled and manual entry points.
 
-Aggregation is enabled in [sources.json](scripts/deployment/sources.json): the Pages action builds the pinned sibling applications, assembles them with the main site and runs artifact and release checks. **Ecosystem acceptance** exercises the assembled site on relevant PRs. **Publish Article** handles the trusted author PR flow; **Intelligence Snapshot**, **Intelligence Health**, **TYRES pin update**, and **Security Headers** handle their respective operational checks and updates.
+Aggregation is enabled in [sources.json](config/ecosystem-sources.json): the Pages action builds the pinned sibling applications, assembles them with the main site and runs artifact and release checks. **Ecosystem acceptance** exercises the assembled site on relevant PRs. **Publish Article** handles the trusted author PR flow; **Intelligence Snapshot**, **Intelligence Health**, **TYRES pin update**, and **Security Headers** handle their respective operational checks and updates.
 
 ## Repository layout
 

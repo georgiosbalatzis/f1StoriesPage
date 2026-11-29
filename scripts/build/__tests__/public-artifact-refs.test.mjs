@@ -192,7 +192,7 @@ function cliFixture(t) {
         write(root, `scripts/race-desk/${file}`, fs.readFileSync(new URL(`../../race-desk/${file}`, import.meta.url)));
     }
     write(root, 'scripts/deployment/release.mjs', fs.readFileSync(new URL('../../deployment/release.mjs', import.meta.url)));
-    write(root, 'scripts/deployment/sources.json', fs.readFileSync(new URL('../../deployment/sources.json', import.meta.url)));
+    write(root, 'config/ecosystem-sources.json', fs.readFileSync(new URL('../../../config/ecosystem-sources.json', import.meta.url)));
     for (const file of ['registry.v1.json', 'hub-evidence.v1.json', 'results.v1.json', 'timeline.v1.json', 'pace.v1.json', 'publication-rights.v1.json']) write(root, `data/race-desk/${file}`, fs.readFileSync(new URL(`../../../data/race-desk/${file}`, import.meta.url)));
     fs.cpSync(new URL('../../../data/race-desk/captures', import.meta.url), path.join(root, 'data/race-desk/captures'), { recursive: true });
     // Zero recorded associations: a valid selection, so every GP page carries an empty stories section.
@@ -217,11 +217,11 @@ function cliFixture(t) {
     write(root, 'blog-module/build/article-dates.js', fs.readFileSync(new URL('../../../blog-module/build/article-dates.js', import.meta.url)));
     write(root, 'blog-module/build/retired.js', fs.readFileSync(new URL('../../../blog-module/build/retired.js', import.meta.url)));
     write(root, 'blog-module/build/html-attributes.js', fs.readFileSync(new URL('../../../blog-module/build/html-attributes.js', import.meta.url)));
-    write(root, 'blog-module/retired-articles.json', '{ "retired": [] }');
+    write(root, 'config/editorial/retired-articles.json', '{ "retired": [] }');
     write(root, 'blog-module/taxonomy.js', fs.readFileSync(new URL('../../../blog-module/taxonomy.js', import.meta.url)));
     fs.symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), path.join(root, 'node_modules'), 'dir');
     const registry = JSON.parse(fs.readFileSync(path.join(root, 'data/race-desk/registry.v1.json')));
-    const lock = JSON.parse(fs.readFileSync(path.join(root, 'scripts/deployment/sources.json')));
+    const lock = JSON.parse(fs.readFileSync(path.join(root, 'config/ecosystem-sources.json')));
     const evidence = JSON.parse(fs.readFileSync(path.join(root, 'data/race-desk/hub-evidence.v1.json')));
     const gpModels = createPublicationModels(registry, lock, evidence, { currentYear: new Date().getUTCFullYear() });
     const resultsContexts = readResultsContexts(root, registry);

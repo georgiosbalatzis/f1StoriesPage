@@ -12,6 +12,6 @@ export function extraNode(config, main = '22', { rehearsal = false, mainOnly = f
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    const config = JSON.parse(fs.readFileSync(new URL('./sources.json', import.meta.url)));
+    const config = JSON.parse(fs.readFileSync(new URL('../../config/ecosystem-sources.json', import.meta.url)));
     console.log(`extra=${extraNode(config, '22', { rehearsal: process.argv.includes('--rehearsal'), mainOnly: process.argv.includes('--main-only') })}`);
 }

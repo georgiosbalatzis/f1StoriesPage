@@ -218,7 +218,7 @@ test('Main cannot occupy an unused child path even without an exact collision', 
 });
 
 // Release gates (release.mjs). The committed lock itself must always pass.
-const lock = () => JSON.parse(fs.readFileSync(path.join(here, 'sources.json')));
+const lock = () => JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'config', 'ecosystem-sources.json')));
 test('the committed source lock is valid and stays gated until release readiness', () => {
     const config = checkLock(lock());
     assert.equal(config.enabled && !config.releaseReady, false);
@@ -462,7 +462,7 @@ test('a missing pinned source fails clearly instead of building something else',
 
 
 test('offline artifact identity detects contract mutations', async t => {
-    const lock = JSON.parse(fs.readFileSync(path.join(here, 'sources.json')));
+    const lock = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'config', 'ecosystem-sources.json')));
     const { run, destination, reports } = site(t, { main: {
         '.nojekyll': '', CNAME: 'f1-stories.gr', 'feed.xml': '', 'blog-module/blog/index.html': '',
         'authors/a/index.html': '', 'blog-module/blog/section/news/index.html': '', 'blog-module/blog/archive/2026/index.html': '',
@@ -495,7 +495,7 @@ test('offline artifact identity detects contract mutations', async t => {
             });
             return createHash('sha256').update(JSON.stringify(walk(destination))).digest('hex');
         };
-        const invoke = report => spawnSync(process.execPath, [path.join(here, 'verify-public.mjs'), '--site', destination, '--lock', path.join(here, 'sources.json'), ...(report ? ['--report', report] : [])], { encoding: 'utf8' });
+        const invoke = report => spawnSync(process.execPath, [path.join(here, 'verify-public.mjs'), '--site', destination, '--lock', path.join(here, '..', '..', 'config', 'ecosystem-sources.json'), ...(report ? ['--report', report] : [])], { encoding: 'utf8' });
         const before = digestTree();
         const outside = path.join(reports, 'report.json');
         assert.equal(invoke(outside).status, 0);

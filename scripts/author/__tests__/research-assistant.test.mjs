@@ -80,7 +80,7 @@ test('the real published index holds no retired, future or missing destinations'
     const today = context.F1S_TAXONOMY.athensDay();
     const live = api.eligible(posts, today);
     assert.equal(live.length, posts.filter(post => post.date <= today).length);
-    const retired = read('blog-module/retired-articles.json').retired.map(entry => entry.id);
+    const retired = read('config/editorial/retired-articles.json').retired.map(entry => entry.id);
     assert.deepEqual(retired.slice().sort(), ['20260227Τ', '20260822G']);
     for (const id of retired) {
         assert.equal(live.some(post => post.id === id), false, id);

@@ -356,7 +356,7 @@ async function buildOnce() {
 async function watch() {
     console.log('watching…');
     await buildOnce();
-    const srcs = [...CSS_INPUTS, ...CSS_DEPENDENCIES, ...JS_INPUTS, 'data/race-desk/registry.v1.json', 'scripts/deployment/sources.json']
+    const srcs = [...CSS_INPUTS, ...CSS_DEPENDENCIES, ...JS_INPUTS, 'data/race-desk/registry.v1.json', 'config/ecosystem-sources.json']
         .map(r => path.join(REPO_ROOT, r))
         .filter(fs.existsSync);
     for (const s of srcs) {

@@ -64,6 +64,7 @@ images/avatars/FAAM.webp
 images/avatars/Poulikidis.webp
 
 # Local QA / audit evidence (screenshots, probes) — never source
+.build/visual-qa/
 perf/visual-qa/
 /audit/
 

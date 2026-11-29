@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = file => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
-const manifest = JSON.parse(read('docs/design-tokens.json'));
+const manifest = JSON.parse(read('config/design-tokens.json'));
 assert.equal(manifest.source, 'styles/editorial.css', 'CSS must remain authoritative');
 const css = read(manifest.source).replace(/\/\*[\s\S]*?\*\//g, '');
 const spec = read('docs/design-tokens.md');

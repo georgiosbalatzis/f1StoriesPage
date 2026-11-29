@@ -390,7 +390,7 @@ test("fact is validated even when a requested session is missing", () => {
 
 test("source lock matches reviewed origin, application paths and pinned revisions", () => {
   const lock = JSON.parse(
-    readFileSync(new URL("../../deployment/sources.json", import.meta.url)),
+    readFileSync(new URL("../../../config/ecosystem-sources.json", import.meta.url)),
   );
   assert.equal(lock.origin, "https://f1-stories.gr");
   const expected = {

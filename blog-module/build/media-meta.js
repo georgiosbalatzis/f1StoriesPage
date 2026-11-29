@@ -1,5 +1,5 @@
 // P3D media contract: what the editors have verified about an image, keyed by "<article id>/<slot>" in
-// blog-module/media-metadata.json (slot = the file's number: 1 card, 2 cover background, 3+ body images).
+// config/editorial/media-metadata.json (slot = the file's number: 1 card, 2 cover background, 3+ body images).
 // Every field is optional and a missing entry changes nothing: no credit, caption, type or label is ever
 // inferred. Only what is recorded here is printed, and only `synthetic: "confirmed"` prints the AI label.
 //
@@ -14,7 +14,7 @@
 //   placeholder true for a neutral stand-in card (not a picture of the story): story lists show the story as text
 const { fs, path, escapeHtmlAttribute } = require('./shared');
 
-const REGISTER_PATH = path.join(__dirname, '..', 'media-metadata.json');
+const REGISTER_PATH = path.join(__dirname, '..', '..', 'config', 'editorial', 'media-metadata.json');
 const TYPES = new Set(['photo', 'archival', 'poster', 'graphic', 'diagram', 'chart', 'illustration', 'render']);
 // Artwork that carries printed type or a drawing, and archival prints: shown whole, never cropped to a photo frame.
 const CONTAINED = new Set(['archival', 'poster', 'graphic', 'diagram', 'chart', 'illustration']);

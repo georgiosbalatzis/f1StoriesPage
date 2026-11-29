@@ -38,7 +38,7 @@ const { buildResearchContent } = require('./research-content');
 const { loadPublishTimes, comparePosts } = require('./publish-order');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const EDITORIAL_SELECTION_PATH = path.join(__dirname, '..', 'editorial-selection.json');
+const EDITORIAL_SELECTION_PATH = path.join(__dirname, '..', '..', 'config', 'editorial', 'editorial-selection.json');
 
 function parseBuildOptions(argv = process.argv, env = process.env) {
     const forceRebuild = argv.includes('--force') || argv.includes('-f');

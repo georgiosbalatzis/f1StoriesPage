@@ -7,7 +7,7 @@
 //   3. width/height attributes keep the file's own proportions (no reserved box of the wrong shape).
 //   4. The article cover is the LCP candidate: eager, fetchpriority=high, never lazy, and its preload names a file
 //      the <picture> really offers.
-//   5. Media contract (blog-module/media-metadata.json): every disclosed synthetic image carries its visible label,
+//   5. Media contract (config/editorial/media-metadata.json): every disclosed synthetic image carries its visible label,
 //      graphic covers are marked for containment, documented captions/credits render, and no page prints a credit
 //      or label the register does not hold.
 //   6. Technical charts sit in a keyboard-focusable, labelled horizontal scroller.
@@ -30,7 +30,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const ROOT = path.resolve(REPO_ROOT, args.get('root') || 'dist');
 const ENTRIES = path.join(ROOT, 'blog-module/blog-entries');
-const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'blog-module/media-metadata.json'), 'utf8'));
+const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config/editorial/media-metadata.json'), 'utf8'));
 
 try {
     for (const rel of ['index.html', 'blog-module/blog/index.html', 'blog-module/blog-index-data.json', 'blog-module/blog-entries']) {

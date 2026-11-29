@@ -8,7 +8,7 @@ import { ensureRaceDeskLinks } from '../../build/race-desk-links.mjs';
 
 const read = url => JSON.parse(readFileSync(new URL(url, import.meta.url), 'utf8'));
 const registry = read('../../../data/race-desk/registry.v1.json');
-const lock = read('../../deployment/sources.json');
+const lock = read('../../../config/ecosystem-sources.json');
 
 test('projection contains only verified rounds and compact canonical plans', () => {
   const original = structuredClone(registry);
@@ -63,9 +63,9 @@ test('no mapped rounds emits generic routes only', () => {
 test('generator writes deterministic bytes only when changed', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'race-desk-projection-'));
   try {
-    for (const dir of ['data/race-desk','scripts/deployment','standings/core']) mkdirSync(path.join(root,dir), {recursive:true});
+    for (const dir of ['data/race-desk','config','standings/core']) mkdirSync(path.join(root,dir), {recursive:true});
     writeFileSync(path.join(root,'data/race-desk/registry.v1.json'), JSON.stringify(registry));
-    writeFileSync(path.join(root,'scripts/deployment/sources.json'), JSON.stringify(lock));
+    writeFileSync(path.join(root,'config/ecosystem-sources.json'), JSON.stringify(lock));
     const first = ensureRaceDeskLinks(root, 2026);
     const bytes = readFileSync(first.path);
     assert.equal(first.changed, true);

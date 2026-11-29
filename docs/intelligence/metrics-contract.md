@@ -24,7 +24,7 @@ the opted-in cohort, never about readership as a whole. Always state the host fi
 | Shares | `article_share` | Count by `method`; two emitters with different parameter sets | events | Count native-share/copy as completed shares (intent, not confirmation) |
 | Edition search | `journal_search` | Search *pauses* (900 ms debounce) with non-empty query | events | Call it searches or users; `query_length` is UTF-16 code units |
 | JS errors | `js_error` | `rating = first`: unsampled, one per tab session; `sampled`: 10% of later errors | events | Report an error rate; any total from sampled rows (first + 10 × sampled) is an estimate |
-| Web Vitals | `web_vital` | Per [perf/rum-pilot](../../perf/rum-pilot/README.md) and its [report.sql](../../perf/rum-pilot/report.sql) | ms; CLS ×1000 | Mix versions, sum revisions, average p75s |
+| Web Vitals | `web_vital` | Per [docs/intelligence/rum-pilot](../../docs/intelligence/rum-pilot/README.md) and its [report.sql](../../docs/intelligence/rum-pilot/report.sql) | ms; CLS ×1000 | Mix versions, sum revisions, average p75s |
 
 ## Units [R]
 

@@ -79,7 +79,7 @@ if (args.includes('--self-test')) {
     const out = path.resolve(option('--out', path.join(repo, '.build/aggregate/qa/contract', label)));
     fs.mkdirSync(out, { recursive: true });
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'deployment-manifest.json')));
-    const lock = JSON.parse(fs.readFileSync(path.join(repo, 'scripts/deployment/sources.json')));
+    const lock = JSON.parse(fs.readFileSync(path.join(repo, 'config/ecosystem-sources.json')));
     const identity = verifyIdentity(root, lock, { expectedMainSha, expectedTyresDataSha });
     const report = { label, runLabel: candidate ? 'CANDIDATE (identity unverified)' : 'standard', legacyScope: ['FROZEN /f1telemetry/ stub preserves query and hash (scripts/external-redirect.min.js)', 'NOT IN ARTIFACT: sibling github.io deep-path and 404 redirects prepared by scripts/deployment/redirects.mjs; sitemap/file preservation checked by scripts/deployment/url-preservation.mjs'], artifact: { root, outputDigest: manifest.outputDigest, buildId: manifest.buildId, applications: manifest.applications.map(({ application, sourceSha, data }) => ({ application, sourceSha, dataSha: data?.sha })) }, identity, chrome: null, mutation: mutate || null, cases: [] };
     const add = (id, name, viewport, status, reason) => { report.cases.push({ id, name, viewport, status, reason }); console.log(`${id} ${name} ${viewport} ${status} ${reason.replace(/\s+/g, ' ')}`); };

@@ -636,7 +636,7 @@ function main() {
         result.errors.forEach(error => addError(`${raceDeskPath}${error.path ? `:${error.path}` : ''}`, error.message));
         if (result.valid) {
             try {
-                const sourceLock = JSON.parse(fs.readFileSync(relAbs('scripts/deployment/sources.json'), 'utf8'));
+                const sourceLock = JSON.parse(fs.readFileSync(relAbs('config/ecosystem-sources.json'), 'utf8'));
                 const expectedLinks = createRaceDeskProjection(registry, sourceLock, new Date().getUTCFullYear());
                 assertCondition(JSON.stringify(raceDeskLinks) === JSON.stringify(expectedLinks), 'standings/core/race-desk-links.generated.js', 'must match the reviewed registry and build year; run npm run build:race-desk-links');
                 const today = taxonomy.athensDay(), currentYear = Number(today.slice(0, 4));

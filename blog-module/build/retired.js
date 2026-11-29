@@ -1,11 +1,11 @@
-// Articles retired as duplicates (blog-module/retired-articles.json; see the article URL policy in docs/search/). The folder is
+// Articles retired as duplicates (config/editorial/retired-articles.json; see the article URL policy in docs/search/). The folder is
 // gone, so no listing, sitemap, feed or index names the article; its URL stays as a page that hands readers and
 // crawlers to the surviving article. GitHub Pages cannot answer with a 301, so the page carries a canonical and an
 // immediate meta refresh (no script: public pages forbid inline scripts).
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '../retired-articles.json');
+const FILE = path.join(__dirname, '../../config/editorial/retired-articles.json');
 const articlePath = id => `blog-module/blog-entries/${id}/article.html`;
 const articleUrl = id => `https://f1-stories.gr/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`;
 

@@ -1207,7 +1207,7 @@ async function main() {
     const args = parseArgs(process.argv.slice(2));
     ensureDist();
 
-    const outputDir = path.resolve(REPO_ROOT, args.outputDir || path.join('perf', 'visual-qa', `step12-${timestampSlug()}`));
+    const outputDir = path.resolve(REPO_ROOT, args.outputDir || path.join('.build', 'visual-qa', `step12-${timestampSlug()}`));
     fs.mkdirSync(outputDir, { recursive: true });
 
     const chromePath = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();

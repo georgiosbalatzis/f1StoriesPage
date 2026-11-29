@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          lock=scripts/deployment/sources.json
+          lock=config/ecosystem-sources.json
           old=$(jq -r '.applications[] | select(.application == "tyres") | .sha' "$lock")
           new=$(gh api repos/georgiosbalatzis/Tyres/commits/main --jq .sha)
           [[ "$new" =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected Tyres sha: $new"; exit 1; }

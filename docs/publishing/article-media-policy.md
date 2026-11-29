@@ -15,7 +15,7 @@ This repository publishes a static site through GitHub Pages. Article media can 
 - Do not add new raw article images unless there is a clear reason to keep the original in git.
 - Convert article images to optimized AVIF/WebP variants before publishing.
 - Keep card and small variants generated and reviewable.
-- If a raw original must stay, update `perf/article-media-budget.json` in the same review and explain why.
+- If a raw original must stay, update `config/budgets/article-media-budget.json` in the same review and explain why.
 - If the total article media budget grows, check whether the growth came from a real article need or an avoidable raw asset.
 
 ## Ingestion (author tools)
@@ -86,7 +86,7 @@ New raw article image paths fail the guard until the baseline is intentionally u
 
 ## Editorial media record (P3D)
 
-`blog-module/media-metadata.json` holds what the editors have verified about an
+`config/editorial/media-metadata.json` holds what the editors have verified about an
 image, keyed by `"<article id>/<slot>"` (slot `1` card, `2` cover background,
 `3`+ body images). It works for every article, including the legacy ones without
 a `source.txt`. Every field is optional; a missing entry changes nothing, and the

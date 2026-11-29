@@ -12,7 +12,7 @@ import { MODELS, AUDIENCE_MODELS, RUM_MODELS, MODELS_DIR, renderModel, rumLatest
 
 const read = name => fs.readFileSync(path.join(MODELS_DIR, name), 'utf8');
 const code = text => text.replace(/--.*$/gm, '');
-const report = fs.readFileSync(path.join(MODELS_DIR, '..', '..', '..', '..', 'perf', 'rum-pilot', 'report.sql'), 'utf8');
+const report = fs.readFileSync(path.join(MODELS_DIR, '..', '..', '..', '..', 'docs', 'intelligence', 'rum-pilot', 'report.sql'), 'utf8');
 const index = { v: 2, a: ['Writer'], c: ['News'], p: [['20261001A', 'Synthetic', 0, '2026-10-01', 400, 188, '', '1', [0]]] };
 const render = name => renderModel(name, { project: 'synthetic-project', property: '123', index, retired: [] });
 const sql = code(render('30-cwv-summary'));

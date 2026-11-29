@@ -9,7 +9,7 @@ import sharp from 'sharp';
 // This bounded register covers the eleven R5/R6 release cases, not archive clearance.
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/editorial-media-release.json', import.meta.url)));
-const media = JSON.parse(fs.readFileSync(path.join(root, 'blog-module/media-metadata.json'))).images;
+const media = JSON.parse(fs.readFileSync(path.join(root, 'config/editorial/media-metadata.json'))).images;
 const posts = JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'))).posts;
 const socialCards = JSON.parse(fs.readFileSync(path.join(root, '.build/public-images/social-cards/report.json'))).records;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');

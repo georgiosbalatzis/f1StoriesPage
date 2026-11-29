@@ -95,7 +95,7 @@ test('a neutral stand-in card is listed as text, never as the story picture', as
     const { buildRelatedPostsHtml } = require('../related');
     const { validateRegister } = require('../media-meta');
     await require('../image-sizes').primeImageDimensions();
-    // 20261007F's card is a recorded placeholder (blog-module/media-metadata.json); 20261102J has a real photograph.
+    // 20261007F's card is a recorded placeholder (config/editorial/media-metadata.json); 20261102J has a real photograph.
     const entry = id => ({ id, image: `/blog-module/blog-entries/${id}/1.webp`, url: `/blog-module/blog-entries/${id}/article.html`, title: id, date: '2026-10-07', readingTime: '3 min', author: 'Writer' });
     const html = await buildRelatedPostsHtml([entry('20261102J'), entry('20261007F')]);
     const row = html.slice(html.indexOf('<li>'));

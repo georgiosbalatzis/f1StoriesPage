@@ -6,7 +6,7 @@ import { createPublicationModels } from '../hub-publication.mjs';
 import { renderHub } from '../hub-render.mjs';
 
 const registry = JSON.parse(readFileSync(new URL('../../../data/race-desk/registry.v1.json', import.meta.url)));
-const lock = JSON.parse(readFileSync(new URL('../../deployment/sources.json', import.meta.url)));
+const lock = JSON.parse(readFileSync(new URL('../../../config/ecosystem-sources.json', import.meta.url)));
 const models = createHubModels(registry, lock, { currentYear: 2026 });
 const model = () => ({ ...structuredClone(models.find(item => item.raceId === '2026-singapore-gp')), stories: [], timeline: { status: 'unavailable', reason: 'unmapped' }, pace: { schemaVersion: 1, raceId: '2026-singapore-gp', status: 'unavailable', reason: 'unmapped' } });
 

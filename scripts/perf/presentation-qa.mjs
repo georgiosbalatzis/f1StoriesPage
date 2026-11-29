@@ -325,7 +325,7 @@ async function main() {
     if (!opt.root || !opt.label || (!opt.candidate && (!opt['expected-main-sha'] || !opt['expected-tyres-data-sha'])) || !/^[\w-]+$/.test(opt.label) || (opt.mutate && !['flash','selection'].includes(opt.mutate))) throw Error('usage: --root PATH --label LABEL --expected-main-sha SHA --expected-tyres-data-sha SHA [--out PATH] [--candidate] [--mutate flash|selection]');
     const root = fs.realpathSync(opt.root);
     const manifest=JSON.parse(fs.readFileSync(path.join(root,'deployment-manifest.json')));
-    const lock=JSON.parse(fs.readFileSync(path.join(repo,'scripts/deployment/sources.json')));
+    const lock=JSON.parse(fs.readFileSync(path.join(repo,'config/ecosystem-sources.json')));
     const identity=verifyIdentity(root,lock,{expectedMainSha:opt['expected-main-sha'],expectedTyresDataSha:opt['expected-tyres-data-sha']});
     const artifact={runLabel:opt.candidate ? 'CANDIDATE (identity unverified)' : 'standard',label:opt.label,root,outputDigest:manifest.outputDigest,buildId:manifest.buildId,applications:manifest.applications.map(({application,sourceSha,data}) => ({application,sourceSha,dataSha:data?.sha})),identity};
     const dir = path.resolve(opt.out || path.join(repo,'.build/aggregate/qa/presentation',opt.label));

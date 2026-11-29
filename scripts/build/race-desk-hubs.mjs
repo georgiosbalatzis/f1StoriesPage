@@ -28,7 +28,7 @@ export function prepareHubModels(root, { posts, today = taxonomy.athensDay(), cu
   const stories = readEditorialSelection(root, registry, { posts, today, publicRoot });
   const timelines = readTimelineContexts(root, registry);
   const paces = readPaceContexts(root, registry);
-  const lock = JSON.parse(fs.readFileSync(path.join(root, 'scripts/deployment/sources.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(root, 'config/ecosystem-sources.json'), 'utf8'));
   const results = readResultsContexts(root, registry);
   const models = createPublicationModels(registry, lock, readHubEvidence(root), { currentYear }).map(model => ({
     ...model, stories: stories.get(model.raceId), timeline: timelines.get(model.raceId),

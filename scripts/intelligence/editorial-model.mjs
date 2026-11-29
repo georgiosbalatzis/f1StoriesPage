@@ -32,9 +32,9 @@ export function classifyPathSql(modelsDir = MODELS_DIR) {
 
 // The rum-pilot revision rule (highest revision, then latest event), taken verbatim so it exists once.
 export function rumLatestRevisionSql(modelsDir = MODELS_DIR) {
-    const report = fs.readFileSync(path.join(modelsDir, '..', '..', '..', '..', 'perf', 'rum-pilot', 'report.sql'), 'utf8');
+    const report = fs.readFileSync(path.join(modelsDir, '..', '..', '..', '..', 'docs', 'intelligence', 'rum-pilot', 'report.sql'), 'utf8');
     const match = report.match(/^ {2}QUALIFY ROW_NUMBER\(\) OVER \([\s\S]*?^ {2}\) = 1$/m);
-    if (!match) throw new Error('perf/rum-pilot/report.sql: revision QUALIFY clause not found');
+    if (!match) throw new Error('docs/intelligence/rum-pilot/report.sql: revision QUALIFY clause not found');
     return match[0];
 }
 
@@ -128,7 +128,7 @@ export function aliasSql(aliases) {
 
 export function readInputs(root = REPO_ROOT) {
     const read = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-    return { index: read('blog-module/blog-index-data.json'), retired: read('blog-module/retired-articles.json').retired };
+    return { index: read('blog-module/blog-index-data.json'), retired: read('config/editorial/retired-articles.json').retired };
 }
 
 export function buildMapping({ index, retired }) {

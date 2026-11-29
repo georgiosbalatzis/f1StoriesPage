@@ -272,7 +272,7 @@ async function main(argv) {
     if (!options['target-dir'] || !['main', 'aggregate'].includes(options.label) || !options.out) throw new Error('Usage: --target-dir DIR --label main|aggregate [--routes Home,Blog,Standings,Article] [--attempts N] --out DIR [--discovery]');
     const count = Number(options.attempts || 3);
     if (!Number.isInteger(count) || count < 1) throw new Error('attempts must be a positive integer');
-    const budget = loadBudget(path.resolve('perf/lighthouse-budget.json'));
+    const budget = loadBudget(path.resolve('config/budgets/lighthouse-budget.json'));
     const names = options.routes?.split(',').map(name => name.trim().toLowerCase());
     const routes = budget.routes.filter(route => !names || names.includes(route.name.toLowerCase()) || names.includes(route.path.toLowerCase()) || (route.name === 'Home' && names.includes('homepage')));
     if (!routes.length || (names && names.length !== routes.length)) throw new Error('Unknown or duplicate route');

@@ -19,7 +19,7 @@ const put = (root, file, value) => fs.writeFileSync(path.join(root, file), value
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-publication-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', 'blog-module/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`blog-module/blog-entries/${id}/source.txt`, `blog-module/blog-entries/${id}/article.html`]), ...[2, 3, 14, 15, 16, 17].map(round => `standings/rounds/2026-${round}.json`), 'scripts/deployment/sources.json', 'partials']) {
+  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', 'blog-module/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`blog-module/blog-entries/${id}/source.txt`, `blog-module/blog-entries/${id}/article.html`]), ...[2, 3, 14, 15, 16, 17].map(round => `standings/rounds/2026-${round}.json`), 'config/ecosystem-sources.json', 'partials']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.cpSync(path.join(source, rel), path.join(root, rel), { recursive: true });
   }

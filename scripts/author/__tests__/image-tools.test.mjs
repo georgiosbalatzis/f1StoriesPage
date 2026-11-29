@@ -38,7 +38,7 @@ assert.equal(tools.isWebpFile({ name: 'image.jpg', type: 'image/jpeg' }), false)
 // Browser output must fit the public artifact without another compression pass.
 const policy = tools.ARTICLE_IMAGE_POLICY;
 assert.equal(policy.maxWidth, 1600, 'FULL_MAX_WIDTH / PUBLIC_ARTICLE_IMAGE_MAX_WIDTH');
-const mediaBudget = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'perf', 'article-media-budget.json'), 'utf8'));
+const mediaBudget = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config', 'budgets', 'article-media-budget.json'), 'utf8'));
 assert.equal(policy.maxBytes, 300 * 1024, 'PUBLIC_IMAGE_MAX_BYTES');
 assert.ok(policy.maxBytes <= mediaBudget.limits.singleOptimizedImageBytes);
 assert.equal(policy.qualities[0], 0.9, 'first step is the quality the tools always used');

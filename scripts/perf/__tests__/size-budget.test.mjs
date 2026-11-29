@@ -16,7 +16,7 @@ function fixture(t) {
     write('scripts/perf/size-guard.mjs', fs.readFileSync(new URL('../size-guard.mjs', import.meta.url)));
     write('blog-module/search-destinations.json', '{}');
     write('blog-module/search-destinations.min.js', '');
-    write('perf/size-budget.json', JSON.stringify({ thresholdPercent: 10, files: {
+    write('config/budgets/size-budget.json', JSON.stringify({ thresholdPercent: 10, files: {
         'scripts/shared-nav.js': 100, 'standings/standings.min.js': 48 * 1024
     } }));
     return { root, write, run: (...args) => spawnSync(process.execPath, ['scripts/perf/size-guard.mjs', ...args], { cwd: root, encoding: 'utf8' }) };
@@ -92,7 +92,7 @@ test('the optional navigation entry cannot evade the combined lazy total', t => 
 });
 
 const RELATED = 'blog-module/build/related.js', SCORE = 'blog-module/build/related-score.js', GROUP = 'NEXT UP (related.js + related-score.js)';
-const withGroup = (write, group, files = {}) => write('perf/size-budget.json', JSON.stringify({ thresholdPercent: 10,
+const withGroup = (write, group, files = {}) => write('config/budgets/size-budget.json', JSON.stringify({ thresholdPercent: 10,
     files: { 'scripts/shared-nav.js': 100, [RELATED]: 1000, [SCORE]: 1000, ...files }, ...(group == null ? {} : { groups: { [GROUP]: group } }) }));
 
 test('code moved between the NEXT UP files stays inside one combined budget', t => {
@@ -122,7 +122,7 @@ test('--update records the group with the files', t => {
     write(RELATED, 'x'.repeat(30));
     write(SCORE, 'x'.repeat(12));
     assert.equal(run('--update').status, 0);
-    const budget = JSON.parse(fs.readFileSync(path.join(root, 'perf/size-budget.json'), 'utf8'));
+    const budget = JSON.parse(fs.readFileSync(path.join(root, 'config/budgets/size-budget.json'), 'utf8'));
     assert.deepEqual([budget.files[RELATED], budget.files[SCORE], budget.groups[GROUP]], [30, 12, 42]);
     assert.equal(run().status, 0);
 });

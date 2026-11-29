@@ -12,7 +12,7 @@ import { assertReleasable, buildMode, checkLock, checkScript, checkSource, nodeE
 const mainRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const option = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
-const config = checkLock(JSON.parse(fs.readFileSync(path.resolve(option('--sources') || path.join(mainRoot, 'scripts/deployment/sources.json')))));
+const config = checkLock(JSON.parse(fs.readFileSync(path.resolve(option('--sources') || path.join(mainRoot, 'config/ecosystem-sources.json')))));
 const local = args.includes('--local');
 // --rehearsal: the full pinned release build for the Ecosystem acceptance, allowed before releaseReady.
 const rehearsal = args.includes('--rehearsal');

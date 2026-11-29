@@ -19,7 +19,7 @@ const reports = path.resolve(option('--reports') || '.build/race-desk-r02c');
 const baseline = option('--baseline');
 const layoutOnly = args.includes('--layout-only');
 const assembled = args.includes('--assembled');
-const enabled = JSON.parse(fs.readFileSync(path.join(repo, 'scripts/deployment/sources.json'))).enabled;
+const enabled = JSON.parse(fs.readFileSync(path.join(repo, 'config/ecosystem-sources.json'))).enabled;
 assert.equal(typeof enabled, 'boolean', 'deployment enabled flag must be boolean');
 const fixture = JSON.parse(fs.readFileSync(path.join(repo, 'scripts/race-desk/__tests__/fixtures/browser-standings.v1.json')));
 const registry = JSON.parse(fs.readFileSync(path.join(repo, 'data/race-desk/registry.v1.json')));

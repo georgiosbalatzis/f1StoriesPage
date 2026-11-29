@@ -12,7 +12,7 @@ import { readPaceContexts } from '../pace-files.mjs';
 import { renderPaceSection } from '../pace-render.mjs';
 
 const registry = JSON.parse(fs.readFileSync(new URL('../../../data/race-desk/registry.v1.json', import.meta.url)));
-const lock = JSON.parse(fs.readFileSync(new URL('../../deployment/sources.json', import.meta.url)));
+const lock = JSON.parse(fs.readFileSync(new URL('../../../config/ecosystem-sources.json', import.meta.url)));
 const evidence = JSON.parse(fs.readFileSync(new URL('../../../data/race-desk/hub-evidence.v1.json', import.meta.url)));
 const sourceRoot = new URL('../../..', import.meta.url).pathname;
 const stories = readEditorialSelection(sourceRoot, registry, { today: '2026-11-02' });

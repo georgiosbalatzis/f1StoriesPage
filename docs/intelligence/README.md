@@ -27,7 +27,7 @@ Baseline: `main` at `5572beb7`, which is also the Main `sourceSha` in the live
 | [data-quality.md](data-quality.md) | I-06C4: snapshot quality contract, populations, exact reconciliation rules, freshness and carried-data rules, instrumentation findings, production evidence, the offline validator and an unexecuted BigQuery validation plan |
 | [operations.md](operations.md) | I-06E: pipeline health states, watchdog incidents, failure detection limits, safe recovery, cost telemetry, notifications and owner verification |
 
-The Web Vitals contract and its p75 report are owned by [perf/rum-pilot/](../../perf/rum-pilot/README.md) and are
+The Web Vitals contract and its p75 report are owned by [docs/intelligence/rum-pilot/](../../docs/intelligence/rum-pilot/README.md) and are
 referenced, not copied.
 
 ## Evidence labels
@@ -61,7 +61,7 @@ Main page (one origin: f1-stories.gr)
 No GA4, consent or Web Vitals reporting code in any of them [R][L].
 ```
 
-Deployment boundary [R]: `scripts/deployment/sources.json` pins each child repository by SHA; `assemble.mjs` copies
+Deployment boundary [R]: `config/ecosystem-sources.json` pins each child repository by SHA; `assemble.mjs` copies
 child output into its namespace and does not inject Main scripts. `docs/architecture/deployment-architecture.md` records the
 decision "do not inject [CSP] or analytics into child apps". Shared origin means shared `localStorage` and `_ga`
 cookies are *readable* by child code, not that child pages are measured.

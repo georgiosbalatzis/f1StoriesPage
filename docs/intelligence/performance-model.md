@@ -6,7 +6,7 @@ confirmed property time zone. All four models reconcile to 171 observations. The
 124, and are superseded. The I-03 and I-04 models have the same status. The I-02 interim validation draft
 ([#353](https://github.com/georgiosbalatzis/f1StoriesPage/pull/353)) was closed without merging. Results and
 outstanding items: [bigquery-validation.md](bigquery-validation.md). The synthetic tests prove nothing about
-production data. The collector and its event contract are owned by [perf/rum-pilot](../../perf/rum-pilot/README.md),
+production data. The collector and its event contract are owned by [docs/intelligence/rum-pilot](../../docs/intelligence/rum-pilot/README.md),
 which remains the source of truth.
 
 The data covers **consented, observable Main-site navigations** with the official collector. It is not the F1 Stories
@@ -22,7 +22,7 @@ scripts/intelligence/editorial-model.mjs render 3x-… --project= --property=   
          events          one bounded scan of web_vital; allowlisted parameters only
          eligible        consented · https://f1-stories.gr · 'wv6.2.3-rum1' · id · revision ≥ 1
          snapshots       copies per (version, metric, metric_id, revision): duplicate / conflicting
-         latest          ← QUALIFY clause copied verbatim from perf/rum-pilot/report.sql
+         latest          ← QUALIFY clause copied verbatim from docs/intelligence/rum-pilot/report.sql
          rated           valid values, navigation date, CLS ÷ 1000, rating; no metric_id, no path
 ```
 

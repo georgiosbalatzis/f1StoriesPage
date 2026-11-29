@@ -1,6 +1,6 @@
 -- I-05 models B-D: observations and exact p75 per ONE dimension at a time (page_group, viewport_category or
 -- nav_type), always within one coverage class and metric. Dimensions are never crossed here; the full
--- group x viewport x navigation x coverage table remains perf/rum-pilot/report.sql. viewport_category is a
+-- group x viewport x navigation x coverage table remains docs/intelligence/rum-pilot/report.sql. viewport_category is a
 -- width bucket (<768 CSS px), not a CrUX device class. Only combinations with observations appear.
 -- Parameters: rum-base parameters + @min_observations (INT64).
 {{RUM_BASE}}

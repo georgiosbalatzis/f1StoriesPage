@@ -24,7 +24,7 @@ export const SEVERITIES = ['critical', 'high', 'medium', 'info'];
 export const MAX_RUN_PER_DAY = 7;
 export const STALE_HOURS = 48; // the dashboard's own stale rule (dashboard.js STALE_MS)
 export const ZERO_RUN_DAYS = 3; // consecutive zero-page-view days that suggest a collection gap rather than low traffic
-export const RUM_REFERENCE_FIRST_AS_OF = '2026-11-19'; // first mature 28-day cohort for perf/rum-pilot/report.sql
+export const RUM_REFERENCE_FIRST_AS_OF = '2026-11-19'; // first mature 28-day cohort for docs/intelligence/rum-pilot/report.sql
 
 // Populations as the SQL defines them. `editorial` (base.sql) is `site` (audience-base.sql) restricted to events with
 // an article key: same consent, host, maturity and tables, so editorial page views and clicks are a subset of site's.
@@ -199,7 +199,7 @@ export const CHECKS = {
     'external.parameters': { title: 'Parameter completeness and types in the raw export', area: 'external', action: 'Owner: dry-run, then run sql/02 as written (see the validation plan).' },
     'external.export-completeness': { title: 'Each daily table is complete, not only present', area: 'external', action: 'Owner: run sql/01 (table metadata, no event scan).' },
     'external.consent-population': { title: 'Readers who never consent', area: 'external', action: 'None possible: every figure covers consenting visitors only (metrics-contract.md).' },
-    'external.rum-reference': { title: 'RUM agrees with the 28-day perf/rum-pilot reference', area: 'external', action: 'Owner: run the 28-day report.sql comparison once eligible.' }
+    'external.rum-reference': { title: 'RUM agrees with the 28-day docs/intelligence/rum-pilot reference', area: 'external', action: 'Owner: run the 28-day report.sql comparison once eligible.' }
 };
 
 // ---- helpers ----

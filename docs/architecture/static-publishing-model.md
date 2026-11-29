@@ -104,7 +104,7 @@ The expected Actions history for one author-tool publish is therefore two top-le
 
 ### Editing the Edition Index
 
-`blog-module/editorial-selection.json` retains its existing keys:
+`config/editorial/editorial-selection.json` retains its existing keys:
 
 ```json
 {
