@@ -100,13 +100,13 @@ No research datasets load at page startup. Successful reads are reused during th
 generate.html
 scripts/author/research-assistant.js
 scripts/author/research-catalog.json
-scripts/author/__tests__/research-assistant.test.mjs
-scripts/author/__tests__/research-browser.test.mjs
-scripts/build/asset-sources.mjs
-scripts/build/author-research.mjs
-scripts/build/generated-drift-guard.mjs
-scripts/build/minify.mjs
-scripts/build/public-artifact.mjs
+tools/author/__tests__/research-assistant.test.mjs
+tools/author/__tests__/research-browser.test.mjs
+tools/build/asset-sources.mjs
+tools/build/author-research.mjs
+tools/build/generated-drift-guard.mjs
+tools/build/minify.mjs
+tools/build/public-artifact.mjs
 styles/author/generate.css
 docs/editorial-research-notebook/README.md
 ```
@@ -156,6 +156,6 @@ Different seasons, sessions, populations, conditions, methods or units produce n
 
 **Storage.** Research workspace v3 adds `archiveReview: { comparisons, dismissals }` to the draft (v1/v2 migrate on read; draft record and IndexedDB versions unchanged). A dismissal is keyed by a SHA-256 of the claim, its review, the article digest, the span and the annotation, so it stops applying when any of them changes. Dismissals are saved with the draft only; **Επαναφορά απορρίψεων** clears them. Removing a claim removes its comparisons and dismissals. If the published article text changes, its annotations need re-recording.
 
-**Benchmark.** 13 labeled pairs (`scripts/author/__tests__/fixtures/archive-review-cases.json`, all five categories, real passages with synthetic draft claims) emit exactly the expected signals: 4 of 4 correct, 0 false positives, 0 misses. This is a fixed regression set, not a measured contradiction-detection accuracy.
+**Benchmark.** 13 labeled pairs (`tools/author/__tests__/fixtures/archive-review-cases.json`, all five categories, real passages with synthetic draft claims) emit exactly the expected signals: 4 of 4 correct, 0 false positives, 0 misses. This is a fixed regression set, not a measured contradiction-detection accuracy.
 
 **Not included.** General contradiction detection, scanning article prose, archive-to-archive queues and dismissals shared across drafts.

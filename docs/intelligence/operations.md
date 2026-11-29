@@ -4,7 +4,7 @@ Use this runbook for pipeline health. [I-06C4](data-quality.md) answers analytic
 its validator with the dashboard key. A snapshot can be `HEALTHY` while analytical checks remain **NOT VERIFIED**
 (`NOT_VERIFIED` in the validator). The watchdog never reads the key, decrypts a snapshot or runs BigQuery.
 
-The implementation is [health-check.mjs](../../scripts/intelligence/health-check.mjs),
+The implementation is [health-check.mjs](../../tools/intelligence/health-check.mjs),
 [Intelligence Health](../../.github/workflows/intelligence-health.yml),
 [Intelligence Snapshot](../../.github/workflows/intelligence-snapshot.yml) and
 [Deploy Pages](../../.github/workflows/deploy-pages.yml). Setup, encryption and snapshot shutdown procedures remain

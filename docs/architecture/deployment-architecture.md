@@ -274,7 +274,7 @@ manually; it publishes the Main-only artifact again, stubs included. No DNS,
 domain, HTTPS or child Pages change; no content is deleted.
 
 **Old github.io sites** stay deployed and unchanged through all of this. Publish
-the prepared compatibility pages (`node scripts/deployment/redirects.mjs --site
+the prepared compatibility pages (`node tools/deploy/redirects.mjs --site
 <artifact>`: per page, canonical + refresh + script keeping path, query and hash;
 not HTTP 301s) only after the first production deployment has passed the checks
 above, in each child repository, as a separately reviewed change.

@@ -1,7 +1,7 @@
 # Security Headers Strategy
 
 Production deploys are built from `dist/` with `npm run build:public`.
-`scripts/build/security-policy.mjs` is the single source of the policy, and
+`tools/build/security-policy.mjs` is the single source of the policy, and
 the build writes it in two forms:
 
 - `<meta http-equiv="Content-Security-Policy">` and `<meta name="referrer">`
@@ -35,7 +35,7 @@ script, and no scheme-wide (`https:`) source in `script-src`, `connect-src`,
 
 ### Changing a tool policy
 
-`scripts/build/__tests__/security-policy.test.mjs` (`npm run test:security`,
+`tools/build/__tests__/security-policy.test.mjs` (`npm run test:security`,
 run by Site Quality) pins every tool profile source by source, and checks that:
 
 - no tool profile allows anything the public profile does not;
@@ -70,8 +70,8 @@ subdomain is known to be HTTPS-only.
 
 ```bash
 npm run security:headers                # https://f1-stories.gr, human-readable
-node scripts/quality/security-headers-verify.mjs --json
-node scripts/quality/security-headers-verify.mjs --strict   # also fail on host limits
+node tools/qa/security-headers-verify.mjs --json
+node tools/qa/security-headers-verify.mjs --strict   # also fail on host limits
 ```
 
 For every checked page it reports each header as `pass`, `meta-fallback`,

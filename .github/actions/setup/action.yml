@@ -25,7 +25,7 @@ runs:
     - name: Read aggregate toolchain
       id: toolchain
       shell: bash
-      run: node scripts/deployment/toolchain.mjs ${{ inputs.rehearsal == 'true' && '--rehearsal' || '' }} ${{ inputs.main-only == 'true' && '--main-only' || '' }} >> "$GITHUB_OUTPUT"
+      run: node tools/deploy/toolchain.mjs ${{ inputs.rehearsal == 'true' && '--rehearsal' || '' }} ${{ inputs.main-only == 'true' && '--main-only' || '' }} >> "$GITHUB_OUTPUT"
 
     - name: Provision Node ${{ steps.toolchain.outputs.extra }} for child builds
       if: steps.toolchain.outputs.extra != ''

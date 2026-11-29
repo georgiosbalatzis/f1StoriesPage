@@ -30,7 +30,7 @@ npm run preview
 Preview builds and checks assets, then serves the repository root at `http://127.0.0.1:4173/` by default. To run the author tools, use another terminal:
 
 ```bash
-node scripts/author/serve-tools.mjs
+node tools/author/serve-tools.mjs
 ```
 
 The author server defaults to `http://127.0.0.1:4179/` and prints the tool URLs. A root preview is not the production artifact: production serves the filtered `dist/` build.

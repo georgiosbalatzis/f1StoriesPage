@@ -7,7 +7,7 @@ query, decryption or dashboard change. The I-06D running-order dashboard remains
 Production reconciliation remains **NOT VERIFIED**; I-06C4 and I-06E exist at base commit
 `eb641a8342a0f31650f27eb60460db4bc7eb2306`, but pipeline health does not establish analytical correctness.
 
-`scripts/intelligence/editorial-inputs.mjs` exports:
+`tools/intelligence/editorial-inputs.mjs` exports:
 
 - `EDITORIAL_INPUT_VERSION = 1`.
 - `validateEditorialInputs(doc)` → `{ ok, errors: string[], warnings: string[] }`. No mutation or logging.
@@ -117,7 +117,7 @@ fail; no rows are silently summed. Different original GSC alias URLs remain sepa
 Catalogue rows use `id`, `url`, `title`, `category`, `published`, `entities`. Derive metadata with the
 existing `articleMetadata`/`buildMapping(readInputs())` helpers; use the build's encoded article URL helper.
 `category` is the index row's first category (not alphabetically sorted). Public entity IDs come from
-`blog-module/build/entities/associations.json` and its registry: only human-approved substantive primary/
+`tools/blog/entities/associations.json` and its registry: only human-approved substantive primary/
 secondary F1/mixed associations, as in entity hub selection, never tag candidates or pending proposals.
 `entities: []` is valid. This validator checks identity/shape, not the truth of supplied titles or entity
 membership. Link edges use `from`, `to`, `fromMapping`, `toMapping`; endpoints stay on the canonical host.
@@ -173,7 +173,7 @@ for abstention, not invented rankings or evidence. Greek owner copy: «Μικρ�
    Replace these **synthetic example** dates with the exact dates you exported:
 
 ```sh
-node scripts/intelligence/editorial-inputs-import.mjs \
+node tools/intelligence/editorial-inputs-import.mjs \
   --csv="$HOME/private-intelligence/Pages.csv" \
   --property=https://f1-stories.gr/ --search-type=web \
   --start=2026-10-19 --end=2026-10-25 --as-of=2026-10-29 \
@@ -195,7 +195,7 @@ inspect `validateEditorialInputs` results privately for detail. CI execution is 
 synthetic flag; automated tests invoke only synthetic inputs in temporary local subprocesses.
 
 Writing in this worktree is refused unless **both** `--synthetic` and `--allow-repo-path` are given, and
-then only a new `.json` under `scripts/intelligence/__tests__/fixtures/editorial-inputs/` is allowed.
+then only a new `.json` under `tools/intelligence/__tests__/fixtures/editorial-inputs/` is allowed.
 Symlinked parent directories are resolved before enforcing this check. `--synthetic` never anonymises
 real data: use it only for wholly invented fixtures.
 
@@ -322,7 +322,7 @@ discovery and a RUM assessment left NOT VERIFIED.
 ## I-07B — Offline deterministic editorial insights
 
 Status: **synthetic checks only; production conclusions and I-06C4 reconciliation NOT VERIFIED**.
-`scripts/intelligence/editorial-insights.mjs` builds on the unchanged I-07A contract. It does not load
+`tools/intelligence/editorial-insights.mjs` builds on the unchanged I-07A contract. It does not load
 dashboard data, decrypt anything, contact a service, change metadata, or write to the dashboard. Cost
 guards remain 400 MiB/query and 1600 MiB/day; there is no SQL, workflow, dependency or schedule change.
 
@@ -457,7 +457,7 @@ Run with an I-07A contract file, never a decrypted dashboard payload. Example pa
 use an existing private parent directory outside every Git checkout or worktree:
 
 ```sh
-node scripts/intelligence/editorial-insights.mjs \
+node tools/intelligence/editorial-insights.mjs \
   "$HOME/private-intelligence/editorial-inputs.json" \
   --out="$HOME/private-intelligence/editorial-insights.json"
 ```
@@ -473,16 +473,16 @@ up without overwriting existing content. Parent symlinks are resolved before che
 and every ancestor for a `.git` entry (file or directory). Any such entry refuses output, covering sibling
 checkouts and other Git worktrees as well as this repository. This check reads no Git entry contents.
 The existing test-only exception remains: `synthetic: true`, Node's test-runner
-context, and a `tmp-*` directory beneath `scripts/intelligence/__tests__/`. This flag is an attestation,
+context, and a `tmp-*` directory beneath `tools/intelligence/__tests__/`. This flag is an attestation,
 never anonymisation. Non-synthetic inputs are refused in CI. No counts, query text, local paths or parser
 exceptions are printed to terminal logs. Keep all real inputs and generated reports private.
 
 The Greek report states **«συνθετικά δεδομένα»** for synthetic runs, shows source dates, raw observations,
 units, limitations, counterevidence and abstention reasons, and leaves production correctness **NOT VERIFIED**.
-The synthetic fixture at `scripts/intelligence/__tests__/fixtures/editorial-insights/synthetic.json`
+The synthetic fixture at `tools/intelligence/__tests__/fixtures/editorial-insights/synthetic.json`
 uses real public article identities with wholly invented measurements/labels, and exercises all six rules.
 
-Checks: `node --test scripts/intelligence/__tests__/editorial-insights.test.mjs` and the existing
+Checks: `node --test tools/intelligence/__tests__/editorial-insights.test.mjs` and the existing
 `npm run test:intelligence` (no package/CI change). They cover independent non-search rules with absent,
 empty or immature GSC; graph-based linking with zero/below-floor/missing discovery and same-date graph
 requirements; invalid inputs, sample floors, mixed-position abstentions, same-bucket gaps, baseline
@@ -495,7 +495,7 @@ No real analytics, credentials, production reconciliation or live editorial conc
 ## I-07C — Owner-local editorial action queue
 
 Status: **offline worklist with synthetic checks only; production reconciliation and editorial conclusions
-NOT VERIFIED**. `scripts/intelligence/editorial-queue.mjs` consumes I-07B results. No dashboard UI, server,
+NOT VERIFIED**. `tools/intelligence/editorial-queue.mjs` consumes I-07B results. No dashboard UI, server,
 browser storage, new transport, network call, SQL, schedule, dependency or cost-guard change. The owner keeps
 review decisions in a private JSON file outside the repository. Nothing is published automatically, including
 when an item is accepted. Acceptance records a human review decision, not verified effectiveness.
@@ -559,25 +559,25 @@ printed in CI, or attached as a public artifact.** Only wholly invented fixtures
 Do not supply credentials, keys, visitor-level data or decrypted dashboard payloads at any step.
 
 ```sh
-node scripts/intelligence/editorial-inputs-import.mjs \
+node tools/intelligence/editorial-inputs-import.mjs \
   --csv="$HOME/private-intelligence/Pages.csv" \
   --property=https://f1-stories.gr/ --search-type=web \
   --start=2026-10-19 --end=2026-10-25 --as-of=2026-10-29 \
   --output="$HOME/private-intelligence/editorial-inputs.json"
 
-node scripts/intelligence/editorial-insights.mjs \
+node tools/intelligence/editorial-insights.mjs \
   "$HOME/private-intelligence/editorial-inputs.json" \
   --out="$HOME/private-intelligence/editorial-insights.json"
 
-node scripts/intelligence/editorial-queue.mjs render \
+node tools/intelligence/editorial-queue.mjs render \
   "$HOME/private-intelligence/editorial-insights.json" \
   --out="$HOME/private-intelligence/editorial-queue.md"
 
-node scripts/intelligence/editorial-queue.mjs decide \
+node tools/intelligence/editorial-queue.mjs decide \
   "$HOME/private-intelligence/review-state.json" SIGNAL_ID_FROM_WORKLIST accepted \
   --note='Ελέγχθηκε χειροκίνητα· απαιτείται συντακτική απόφαση.'
 
-node scripts/intelligence/editorial-queue.mjs render \
+node tools/intelligence/editorial-queue.mjs render \
   "$HOME/private-intelligence/editorial-insights.json" \
   --state="$HOME/private-intelligence/review-state.json" \
   --out="$HOME/private-intelligence/editorial-queue-reviewed.md"
@@ -603,7 +603,7 @@ An optional private dashboard queue view is a **separate reviewed PR**, using th
 transport. It is not implemented here. Public article identities and synthetic fixtures do not establish
 production correctness, real signal usefulness, GSC connection/completeness or actual editorial impact.
 
-Checks: `node --test scripts/intelligence/__tests__/editorial-queue.test.mjs` and
+Checks: `node --test tools/intelligence/__tests__/editorial-queue.test.mjs` and
 `npm run test:intelligence`. Tests use invented fixtures under `__tests__/fixtures/editorial-queue/` and
 private temporary files, covering group order/defaults, retained stale IDs, view-only expiry, immutable
 append-only history, deterministic output, long titles and evidence, abstentions, synthetic provenance,

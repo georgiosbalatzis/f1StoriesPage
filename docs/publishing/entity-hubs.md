@@ -14,7 +14,7 @@ Approved subjects also rank NEXT UP (`related-score.js`), whether or not their h
 
 ## Architecture
 
-`blog-module/build/entities/hubs.js` validates the P1.1 foundation before selecting membership. `build/index.js` passes the original article records into the gate and uses compact index records only for existing thumbnail paths and dimensions. It composes pages with the discovery shell, `leadHtml`, `rowHtml`, `pagination` and `headHtml`. The first four articles use existing section cards; remaining articles use native thumbnail rows. Pages contain 30 articles, newest publication date first, with ascending article ID as a deterministic tie break.
+`tools/blog/entities/hubs.js` validates the P1.1 foundation before selecting membership. `build/index.js` passes the original article records into the gate and uses compact index records only for existing thumbnail paths and dimensions. It composes pages with the discovery shell, `leadHtml`, `rowHtml`, `pagination` and `headHtml`. The first four articles use existing section cards; remaining articles use native thumbnail rows. Pages contain 30 articles, newest publication date first, with ascending article ID as a deterministic tie break.
 
 Supported routes:
 

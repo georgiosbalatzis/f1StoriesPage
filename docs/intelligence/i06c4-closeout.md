@@ -15,12 +15,12 @@ outcomes; an expected limitation does not excuse a numerical mismatch.
 
 | Item | Classification | Recorded evidence / exact missing evidence |
 | --- | --- | --- |
-| Offline validator and CLI | PASS (synthetic only) | [Validator](../../scripts/intelligence/validate-snapshot.mjs), [tests](../../scripts/intelligence/__tests__/validate-snapshot.test.mjs) and [command tests](../../scripts/intelligence/__tests__/validation-commands.test.mjs): targeted run on 2026-10-29, **32 passed, 0 failed, 0 skipped**. Includes generated-key encryption/decryption, redaction, wrong-key rejection, window/population guards and both rotation types. |
+| Offline validator and CLI | PASS (synthetic only) | [Validator](../../tools/intelligence/validate-snapshot.mjs), [tests](../../tools/intelligence/__tests__/validate-snapshot.test.mjs) and [command tests](../../tools/intelligence/__tests__/validation-commands.test.mjs): targeted run on 2026-10-29, **32 passed, 0 failed, 0 skipped**. Includes generated-key encryption/decryption, redaction, wrong-key rejection, window/population guards and both rotation types. |
 | All 20 models executed for 19–22 Oct | PASS (execution only) | [Owner Console record](bigquery-validation.md#owner-reported-results-bigquery-console-2026-10-19--22-as_of_day--2026-10-26), run date 2026-10-26, `as_of_day=2026-10-26`. This is a recorded owner report, not an independently rechecked result. |
 | Selected 19–22 Oct reconciliations | PASS (reported, that window only) | [Reconciliations](bigquery-validation.md#reconciliations-passed-as-reported-by-the-owner): article/category and publication-age totals, audience device/country and acquisition scopes, RUM pipeline/coverage/library checks. No production values are repeated here. |
 | Nine snapshot models executed in the pipeline | PASS (execution only) | [Production evidence](data-quality.md#production-evidence): run `40489852956` for the initial RUM pair; run `40830298650` for the seven discovery-day models, carrying RUM. Logs prove execution/cost/shape, not encrypted values. |
 | Current committed snapshot period | PASS (public metadata inspection only) | Only the public envelope header was parsed locally: `generatedAt=2026-10-29T06:37:23.657Z`, `asOf=2026-10-28`, `start=2026-10-19`, `end=2026-10-24`. Header parsing alone does not authenticate it; the owner must open it with the key. It is not the 19–25 Oct snapshot. |
-| Property time zone | PASS (owner record) | [I-05 record](bigquery-validation.md#i-05-3033) confirms `America/Los_Angeles`; [snapshot constants](../../scripts/intelligence/snapshot.mjs) use it. Athens is the scheduler/display zone, not the GA4 date boundary. |
+| Property time zone | PASS (owner record) | [I-05 record](bigquery-validation.md#i-05-3033) confirms `America/Los_Angeles`; [snapshot constants](../../tools/intelligence/snapshot.mjs) use it. Athens is the scheduler/display zone, not the GA4 date boundary. |
 | Session channel schema on one table | PASS (that table only) | [Dataset schema check](bigquery-validation.md#dataset-schema-check-owner): `default_channel_group` exists as `STRING` on `events_20261022`. Executed audience models establish compatibility for the tables they read, not every future table. |
 | GA4 stream identity (Outstanding 1) | NOT VERIFIED | Owner GA4 Admin → property `485678890` → Data streams confirmation of `G-X68J6MQKSM`. Dataset numbering and repository tracking config do not establish this link. No credential or Admin screenshot is needed in public evidence. |
 | Mature 19–25 Oct cohort (Outstanding 2) | NOT VERIFIED | All 20 model results and reconciliations for `start=2026-10-19`, `end=2026-10-25`, `as_of=2026-10-29`, with exact parameters recorded privately. The nine-model snapshot can validate only models actually present at those bounds; weekly/carried pairs can have earlier bounds. No later record closes this item. |
@@ -79,8 +79,8 @@ Factual corrections made alongside this guide:
 4. `bigquery-validation.md`: require identical reference scan bounds and matching grain; separate count agreement
    from p75 agreement. The historical owner-reported results are unchanged.
 
-Local verification: the exact targeted `node --test scripts/intelligence/__tests__/validate-snapshot.test.mjs
-scripts/intelligence/__tests__/validation-commands.test.mjs` run passed **32/32**, and `npm run test:intelligence`
+Local verification: the exact targeted `node --test tools/intelligence/__tests__/validate-snapshot.test.mjs
+tools/intelligence/__tests__/validation-commands.test.mjs` run passed **32/32**, and `npm run test:intelligence`
 passed **214/214**, with zero failures, skips or cancellations. The wrong-key error printed by the existing tests
 is an expected negative case. All 63 local document links/anchors and the guide's `bash -n` syntax check passed.
 A generated-key/synthetic-envelope self-check exercised the documented guide with hidden input substituted by
@@ -153,12 +153,12 @@ IFS= read -r -s -p 'Snapshot key (local only): ' local_snapshot_key </dev/tty ||
 printf '\n' >/dev/tty
 
 # Review all outcomes/actions locally. This output is NOT the shareable extract.
-DASHBOARD_SNAPSHOT_KEY="$local_snapshot_key" node scripts/intelligence/validate-snapshot.mjs --redact
+DASHBOARD_SNAPSHOT_KEY="$local_snapshot_key" node tools/intelligence/validate-snapshot.mjs --redact
 local_validation_status=$?
 if [ "$local_validation_status" -eq 2 ]; then exit 2; fi
 
 # Only these PASS/FAIL lines may be shared; no details, dates, titles or counts.
-DASHBOARD_SNAPSHOT_KEY="$local_snapshot_key" node scripts/intelligence/validate-snapshot.mjs --json --redact |
+DASHBOARD_SNAPSHOT_KEY="$local_snapshot_key" node tools/intelligence/validate-snapshot.mjs --json --redact |
   node --input-type=module -e '
     let input = "";
     for await (const chunk of process.stdin) input += chunk;

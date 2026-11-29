@@ -114,7 +114,7 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
-          sparse-checkout: scripts/deployment/author-pr-guard.mjs
+          sparse-checkout: tools/deploy/author-pr-guard.mjs
           sparse-checkout-cone-mode: false
 
       # One article folder per PR, edits keep their folder publishable, only author/delete/* removes an article.
@@ -125,7 +125,7 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ steps.pr.outputs.number }}
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: node scripts/deployment/author-pr-guard.mjs --repo "$REPO" --pr "$NUMBER" --sha "$TESTED_SHA"
+        run: node tools/deploy/author-pr-guard.mjs --repo "$REPO" --pr "$NUMBER" --sha "$TESTED_SHA"
 
       - name: Merge author PR
         if: ${{ steps.pr.outputs.publish == 'true' }}

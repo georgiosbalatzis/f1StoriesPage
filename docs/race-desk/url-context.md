@@ -4,7 +4,7 @@ This is the pure parser/planner substep of R-02, following merged strict outboun
 
 ## APIs and trust boundary
 
-Import `parseToolUrl` and `planToolLink` from `scripts/race-desk/core/navigation.mjs`; shared declarations are beside it in `navigation.d.mts`. Both receive the registry instead of loading it and require explicit `options.currentYear` (1950–2100). No clock, network, filesystem, browser state or dependency is used.
+Import `parseToolUrl` and `planToolLink` from `tools/race-desk/core/navigation.mjs`; shared declarations are beside it in `navigation.d.mts`. Both receive the registry instead of loading it and require explicit `options.currentYear` (1950–2100). No clock, network, filesystem, browser state or dependency is used.
 
 Options may also contain a reviewed `telemetryCircuit` fact with the same six fields as the strict builder: `season`, `openf1MeetingKey`, `circuitShortName`, `sourceId`, `reference`, `status: "verified"`. It must identify an existing registry source; its meeting/season must match the requested race and session. This is a manual source-review boundary. Shape checks do not establish that a cited fact is true. Missing facts never trigger venue-name inference. Required option fields must be own properties; inherited facts cannot bypass validation.
 
@@ -40,7 +40,7 @@ Input URLs are bounded to 8,192 characters. HTTPS origin/path matching rejects l
 
 ## Source inventory and actual coverage
 
-The committed fixture inventory records full source revisions and paths in `scripts/race-desk/__tests__/fixtures/tool-urls.v1.json`. Relevant source contracts are:
+The committed fixture inventory records full source revisions and paths in `tools/race-desk/__tests__/fixtures/tool-urls.v1.json`. Relevant source contracts are:
 
 - Telemetry `38c3dd2018b810a5dce1add1f7663bcb199c845a`: filters, links and publication contract.
 - Ghost Car `4d7a783d9866bce917f61ae6546e48bc0d38b622`: URL helper, figure state and comparison selectors.

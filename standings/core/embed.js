@@ -48,7 +48,7 @@ function escapeAttr(value) {
 }
 
 // The code a reader pastes into an article. Attributes the article build keeps (see
-// blog-module/build/embed-render.js): title, loading, referrerpolicy, style. `height` is a fallback until
+// tools/blog/embed-render.js): title, loading, referrerpolicy, style. `height` is a fallback until
 // the article resizes the frame to its content; `title` names the frame for screen readers.
 export function embedIframeHTML(src, title, height) {
     const px = Math.max(100, Math.round(Number(height) || 960));

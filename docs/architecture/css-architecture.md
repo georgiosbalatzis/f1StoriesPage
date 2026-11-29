@@ -15,7 +15,7 @@ The site is split by runtime surface. Each rule has one owner: put a selector in
 - `standings/standings.css`, `standings/standings-polish.css`, `standings/standings-editorial.css`: standings shell, interaction polish, editorial skin.
 - `styles/authors.css`: `/authors/`.
 - `styles/legal.css`: privacy and terms.
-- `blog-module/blog-styles.css`: **author tools only** (`generate.html`, `housekeeping.html` article preview: CSV tables, YouTube embeds, figures). No reader-facing page loads it; it ships in `dist/` only alongside the author tools (`AUTHOR_TOOL_FILES` in `scripts/build/public-artifact.mjs`).
+- `blog-module/blog-styles.css`: **author tools only** (`generate.html`, `housekeeping.html` article preview: CSV tables, YouTube embeds, figures). No reader-facing page loads it; it ships in `dist/` only alongside the author tools (`AUTHOR_TOOL_FILES` in `tools/build/public-artifact.mjs`).
 - `theme-overrides.css`, `styles/fonts.css`, `styles/critical-common.css`: author tools only.
 - `styles/vendor/bootstrap.slim.css`: a generated subset. The Journal and `/authors/` do not load it. Article pages still use its grid (`.row`, `.col-*`, `.mb-4`), home's scripts `.col-md-6`, `.col-lg-4`, `.text-center` and `.alert-danger`, and the legal pages `.mt-5`/`.py-5`. Remove those uses before dropping it from a route.
 
@@ -51,7 +51,7 @@ Load order per public route (minified, `?v=` stamped). `scripts/perf/error-beaco
 
 ## Shared markup
 
-The masthead nav and the footer are build-time partials: `partials/nav.html` and `partials/footer.html`, expanded by `scripts/build/include.mjs` into every public shell and every article (`<!-- @include partials/nav.html -->`). The active section comes from the page context in `include.mjs` (`navHome`, `navJournal`, `navStandings`, `navAuthors`); articles belong to the Journal. Change the nav or footer in the partial only; the next `npm run build:html` updates all pages. Articles rendered before the partial existed are migrated by `include.mjs` the first time it sees them.
+The masthead nav and the footer are build-time partials: `partials/nav.html` and `partials/footer.html`, expanded by `tools/build/include.mjs` into every public shell and every article (`<!-- @include partials/nav.html -->`). The active section comes from the page context in `include.mjs` (`navHome`, `navJournal`, `navStandings`, `navAuthors`); articles belong to the Journal. Change the nav or footer in the partial only; the next `npm run build:html` updates all pages. Articles rendered before the partial existed are migrated by `include.mjs` the first time it sees them.
 
 ## Rules
 
@@ -60,4 +60,4 @@ The masthead nav and the footer are build-time partials: `partials/nav.html` and
 - Do not put page-specific selectors in `styles.css`, or cross-site components in route stylesheets.
 - Editorial routes own both theme palettes in `styles/editorial.css`; `theme-overrides.css` is for author tools only.
 - If a selector is needed by generated article HTML, update the template/build path first and let `npm run build:public` regenerate artifacts.
-- Every build restamps article runtime hashes (`scripts/build/stamp-html.mjs`), so a change to a shared stylesheet or script rewrites the `?v=` in every article that references it. Expect those article diffs in the same commit.
+- Every build restamps article runtime hashes (`tools/build/stamp-html.mjs`), so a change to a shared stylesheet or script rewrites the `?v=` in every article that references it. Expect those article diffs in the same commit.

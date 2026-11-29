@@ -43,7 +43,7 @@ Source of truth: [`data/audience/collections.v1.json`](../../data/audience/colle
 - Keys are strict at every level; an unknown key is an error.
 - `slug`: `^[a-z0-9]+(?:-[a-z0-9]+)*$`, at most 60 characters, unique across every record including retired ones.
 - `items`: 3–12 entries; `position` runs 1..n in array order; `articleId` is a canonical article folder id
-  (`^[\p{L}\p{N}_-]+$`, the same path-safe rule as [retired articles](../../blog-module/build/retired.js)), unique within
+  (`^[\p{L}\p{N}_-]+$`, the same path-safe rule as [retired articles](../../tools/blog/retired.js)), unique within
   the collection and present in the article archive. Members are referenced by id only: URLs are derived, so external,
   malformed or traversal URLs cannot be expressed.
 - `revised`: the last meaningful editorial revision (membership, order, wording).
@@ -107,7 +107,7 @@ collection cannot pass quality checks.
   every collection link targets an eligible page, each detail page lists exactly its members in curated order (visible
   list and `ItemList`) and each member is a published, self-canonical, indexable article page; the index lists exactly
   the eligible collections. Markup is read by a small dependency-free tokenizer shaped on HTML parsing
-  (`blog-module/build/html-attributes.js`, shared with the entity hub gate): comments and script/style raw text are
+  (`tools/blog/html-attributes.js`, shared with the entity hub gate): comments and script/style raw text are
   skipped, attribute quoting follows the HTML states and character references are decoded. Anything it cannot decode
   where it matters (a link `href`, a canonical, a robots meta), and any `<base>` element, fails the build instead of
   being guessed. Known limits (validator fidelity, not publication: the copy allowlist and sitemap come from the
@@ -162,7 +162,7 @@ necessary, it is a separate, privacy-reviewed proposal (for example an aggregate
 ## Ownership and maintenance
 
 - Editorial owner (selection, wording, approval, retirement): the site owner or a named editor — **owner to assign**.
-- Code owner: the blog build (`blog-module/build/collections/`).
+- Code owner: the blog build (`tools/blog/collections/`).
 - Review cadence: when a member article is corrected, retired or unpublished, and at least each season for evergreen
   collections — **owner to confirm**.
 

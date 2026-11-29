@@ -1,6 +1,6 @@
 # CI/CD map
 
-How checks reach a release, why each one exists, and what was deliberately not changed. Reproduce timings with `scripts/ci/`.
+How checks reach a release, why each one exists, and what was deliberately not changed. Reproduce timings with `tools/ci/`.
 
 ## Flow
 
@@ -26,7 +26,7 @@ Deploy Pages: [gate] → build (or caller's ready artifact) → deploy (only job
 ```
 
 `*` = full route only; PRs that change nothing outside `blog-module/blog-entries/**` skip it
-(`scripts/build/classify-quality.mjs`, fail-closed: dispatch, missing history, empty or mixed diffs run everything).
+(`tools/build/classify-quality.mjs`, fail-closed: dispatch, missing history, empty or mixed diffs run everything).
 
 ## Classification
 

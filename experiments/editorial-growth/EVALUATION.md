@@ -2,7 +2,7 @@
 
 ## Evaluation
 
-`scripts/intelligence/experiment-evaluate.mjs` builds on the unchanged
+`tools/intelligence/experiment-evaluate.mjs` builds on the unchanged
 [schema v1 in README](README.md#schema-v1--technical-contract) and its registry
 validator. There is no separate `SCHEMA.md` in I-08A. It imports the registry's
 `DEFAULT_EVIDENCE_FLOOR` and `MATURITY_LAG_DAYS`, never the snapshot or a provider client.
@@ -12,7 +12,7 @@ Production reconciliation remains **NOT VERIFIED**.
 ### Input and reproducibility
 
 ```js
-import { evaluateExperiment } from '../../scripts/intelligence/experiment-evaluate.mjs';
+import { evaluateExperiment } from '../../tools/intelligence/experiment-evaluate.mjs';
 
 const result = evaluateExperiment(experiment, observations, { asOf: '2000-01-18' });
 ```
@@ -177,16 +177,16 @@ CLI subprocess tests explicitly remove both flags before selectively testing ref
 The commands below use the committed **synthetic** fixtures:
 
 ```sh
-node scripts/intelligence/experiment-evaluate.mjs \
-  scripts/intelligence/__tests__/fixtures/experiment-evaluate/registry.json \
+node tools/intelligence/experiment-evaluate.mjs \
+  tools/intelligence/__tests__/fixtures/experiment-evaluate/registry.json \
   EG-2000-001 \
-  scripts/intelligence/__tests__/fixtures/experiment-evaluate/observations.json
+  tools/intelligence/__tests__/fixtures/experiment-evaluate/observations.json
 
 # Parent directory must already exist. Both result files must be new.
-node scripts/intelligence/experiment-evaluate.mjs \
-  scripts/intelligence/__tests__/fixtures/experiment-evaluate/registry.json \
+node tools/intelligence/experiment-evaluate.mjs \
+  tools/intelligence/__tests__/fixtures/experiment-evaluate/registry.json \
   EG-2000-001 \
-  scripts/intelligence/__tests__/fixtures/experiment-evaluate/observations.json \
+  tools/intelligence/__tests__/fixtures/experiment-evaluate/observations.json \
   --out=/private/tmp/synthetic-evaluation.json
 
 npm run test:intelligence

@@ -25,8 +25,8 @@ Release validation independently derives eligible articles from the built artifa
 Use an existing build and write review output outside the repository:
 
 ```sh
-node scripts/build/social-card-examples.mjs --ids <id1>,<id2> --sheet
-node --test scripts/build/__tests__/social-cards-release.test.mjs
+node tools/build/social-card-examples.mjs --ids <id1>,<id2> --sheet
+node --test tools/build/__tests__/social-cards-release.test.mjs
 ```
 
 Review the owner-selected articles and a sample of the archive, including contained and synthetic media, long headlines and fallbacks. The release test requires a built `dist` and its matching cache report.

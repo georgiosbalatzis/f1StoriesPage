@@ -10,7 +10,7 @@
     "node_modules/"
   ],
   "ignoredFiles": [
-    "scripts/quality/rendering-sink-guard.mjs"
+    "tools/qa/rendering-sink-guard.mjs"
   ],
   "files": {
     "scripts/author/dom-tools.js": {

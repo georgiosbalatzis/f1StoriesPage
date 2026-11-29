@@ -215,16 +215,16 @@ grep -c '"default_channel_group"' /tmp/ga4-schema.json   # 0 means the field is 
 
 # 2. Initial four dry-runs. Each prints "Query successfully validated ... will process N bytes" or the exact error.
 for m in 10-article-pageviews 20-daily-activity 30-cwv-summary 33-rum-coverage; do
-  node scripts/intelligence/editorial-model.mjs dry-run-command "$m" --project=f1-stories-analytics --property=485678890 \
+  node tools/intelligence/editorial-model.mjs dry-run-command "$m" --project=f1-stories-analytics --property=485678890 \
     --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=day
 done > /tmp/dry-run-initial.sh
 sh /tmp/dry-run-initial.sh
 
 # 3. Only if all four pass: every model (32 with period=day), then 32 again with period=week.
-node scripts/intelligence/editorial-model.mjs dry-run-command all --project=f1-stories-analytics --property=485678890 \
+node tools/intelligence/editorial-model.mjs dry-run-command all --project=f1-stories-analytics --property=485678890 \
   --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=day > /tmp/dry-run-all.sh
 sh /tmp/dry-run-all.sh
-node scripts/intelligence/editorial-model.mjs dry-run-command 32-cwv-trend --project=f1-stories-analytics --property=485678890 \
+node tools/intelligence/editorial-model.mjs dry-run-command 32-cwv-trend --project=f1-stories-analytics --property=485678890 \
   --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=week | sh
 ```
 

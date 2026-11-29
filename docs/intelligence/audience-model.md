@@ -13,7 +13,7 @@ prove nothing about production data. Results and outstanding items: [bigquery-va
 The I-03 renderer and conventions are reused; there is no second framework.
 
 ```text
-scripts/intelligence/editorial-model.mjs render <model> --project= --property=   (prints SQL; never queries)
+tools/intelligence/editorial-model.mjs render <model> --project= --property=   (prints SQL; never queries)
   docs/intelligence/sql/models/2x-*.sql
     └─ {{AUDIENCE_BASE}} = audience-base.sql
          ├─ {{CLASSIFY_PATH}}      I-01 classify_path, copied verbatim from sql/02-event-inventory.sql
@@ -38,7 +38,7 @@ I-03:
 Every row carries `from_day` and `through_day`.
 
 ```sh
-node scripts/intelligence/editorial-model.mjs render 20-daily-activity --project=f1-stories-analytics --property=485678890 > /tmp/m20.sql
+node tools/intelligence/editorial-model.mjs render 20-daily-activity --project=f1-stories-analytics --property=485678890 > /tmp/m20.sql
 bq query --location=EU --use_legacy_sql=false --dry_run \
   --parameter=start_day:DATE:2026-10-19 --parameter=end_day:DATE:2026-10-25 \
   --parameter=as_of_day:DATE:2026-10-29 --parameter=min_events:INT64:30 "$(cat /tmp/m20.sql)"

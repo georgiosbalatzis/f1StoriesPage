@@ -1,7 +1,7 @@
 # Canonical F1Stories visual tokens
 
 Priority 4A establishes **`styles/editorial.css` as the authoritative source**.
-This document specifies its shared primitives; [design-tokens.json](design-tokens.json)
+This document specifies its shared primitives; [config/design-tokens.json](../config/design-tokens.json)
 is a resolved-value snapshot, not another source. Run `npm run check:tokens`
 to compare both documents with CSS.
 

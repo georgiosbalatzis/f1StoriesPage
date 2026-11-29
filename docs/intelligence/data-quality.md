@@ -1,7 +1,7 @@
 # I-06C4 — Data quality, reconciliation and validation
 
 Status (2026-10-29): **offline validator implemented and tested on synthetic snapshots. Not run on production data.**
-`scripts/intelligence/validate-snapshot.mjs` checks a decrypted snapshot payload in memory. It is not wired into any
+`tools/intelligence/validate-snapshot.mjs` checks a decrypted snapshot payload in memory. It is not wired into any
 workflow, it runs no BigQuery query, and it writes nothing. The owner runs it locally with the dashboard key
 ([Run it](#run-it)). Until that run happens, no I-06 model is `PRODUCTION_VALIDATED`
 ([evidence](#production-evidence)).
@@ -196,9 +196,9 @@ containing the literal key would enter history; the environment is not a secret 
 ```sh
 set +x
 read -rs DASHBOARD_SNAPSHOT_KEY && export DASHBOARD_SNAPSHOT_KEY   # paste locally; it is not echoed
-node scripts/intelligence/validate-snapshot.mjs                   # report with counts (terminal only)
-node scripts/intelligence/validate-snapshot.mjs --redact          # local review; dates and diagnostic counts remain
-node scripts/intelligence/validate-snapshot.mjs --json --redact   # local review; details removed, report counts remain
+node tools/intelligence/validate-snapshot.mjs                   # report with counts (terminal only)
+node tools/intelligence/validate-snapshot.mjs --redact          # local review; dates and diagnostic counts remain
+node tools/intelligence/validate-snapshot.mjs --json --redact   # local review; details removed, report counts remain
 unset DASHBOARD_SNAPSHOT_KEY
 ```
 

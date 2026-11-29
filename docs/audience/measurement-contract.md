@@ -97,7 +97,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** None for path progress; generic article-link clicks are a proxy for intent.
 - **Denominator:** None for path starts or eligible steps.
 - **Unit & grain:** No measurable path progression grain.
-- **Source & model:** None for paths; generic clicks in [13](../intelligence/sql/models/13-article-discovery.sql) and [28](../intelligence/sql/models/28-internal-navigation.sql); existing related links in [discovery](../../blog-module/build/discovery.js).
+- **Source & model:** None for paths; generic clicks in [13](../intelligence/sql/models/13-article-discovery.sql) and [28](../intelligence/sql/models/28-internal-navigation.sql); existing related links in [discovery](../../tools/blog/discovery.js).
 - **Population & consent bias:** GA4 proxies cover consented readers only.
 - **Host & page coverage:** Main article links; generic section classes do not establish a path.
 - **Window, timezone & maturity:** Shared primary window for proxy clicks; no established path window.
@@ -241,7 +241,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** Article-source clicks to classified tool destinations; separately consider hub page views only if a source can isolate them.
 - **Denominator:** None; no link exposures.
 - **Unit & grain:** Click events by section; hub views and tool clicks are separate units.
-- **Source & model:** [28](../intelligence/sql/models/28-internal-navigation.sql), `internal_page_click` and `link_path`; [hub renderer](../../scripts/race-desk/hub-render.mjs).
+- **Source & model:** [28](../intelligence/sql/models/28-internal-navigation.sql), `internal_page_click` and `link_path`; [hub renderer](../../tools/race-desk/hub-render.mjs).
 - **Population & consent bias:** Consented Main-source events; standalone child-tool use is outside this population.
 - **Host & page coverage:** Model 28 identifies specific tool paths; GP hubs fall into `other` in the existing section classifier, so current grouped models cannot isolate hub views; BetCast is not a Race Desk tool.
 - **Window, timezone & maturity:** Shared primary window using discovery pair bounds.

@@ -100,7 +100,7 @@ For existing RUM reports, `min_observations = 30` is a sample flag, not a genera
 
 **Measurement prerequisites:** production-validate any relevant existing classification and consented source; observe actual supported routes and race context separately from reporting. Verify current child-tool instrumentation independently before making any tool-usage claim.
 
-**Missing evidence:** per-race return behaviour, isolated GP hub classification and confirmed use inside standalone tools. Current link clicks are intent, not child usage. [Navigation model](../intelligence/sql/models/28-internal-navigation.sql); [Race Desk links](../../scripts/race-desk/core/links.mjs).
+**Missing evidence:** per-race return behaviour, isolated GP hub classification and confirmed use inside standalone tools. Current link clicks are intent, not child usage. [Navigation model](../intelligence/sql/models/28-internal-navigation.sql); [Race Desk links](../../tools/race-desk/core/links.mjs).
 
 **Privacy/legal items:** [review matrix](privacy-data-flow.md#future-feature-review-matrix); data-provider and content-rights review; [instrumentation restrictions](privacy-data-flow.md#restrictions-on-new-instrumentation).
 

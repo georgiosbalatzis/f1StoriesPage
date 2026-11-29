@@ -1,6 +1,6 @@
 name: Security Headers
 
-# Checks the live site's response headers against scripts/build/security-policy.mjs
+# Checks the live site's response headers against tools/build/security-policy.mjs
 # (npm run security:headers). Fails only on drift, or on a header the hosting
 # layer could serve but does not; GitHub Pages' own limits are reported.
 
@@ -33,13 +33,13 @@ jobs:
         with:
           node-version: '22'
 
-      # The verifier imports only scripts/build/security-policy.mjs; no npm install.
+      # The verifier imports only tools/build/security-policy.mjs; no npm install.
       - name: Verify https://f1-stories.gr
         env:
           STRICT: ${{ inputs.strict && '--strict' || '' }}
         run: |
           status=0
-          node scripts/quality/security-headers-verify.mjs $STRICT > report.txt 2>&1 || status=$?
+          node tools/qa/security-headers-verify.mjs $STRICT > report.txt 2>&1 || status=$?
           cat report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

@@ -1,5 +1,5 @@
 // snapshot-crypto.js — opens the encrypted Intelligence snapshot in the browser with Web Crypto.
-// scripts/intelligence/snapshot.mjs seals it: AES-256-GCM, the header authenticated as associated data.
+// tools/intelligence/snapshot.mjs seals it: AES-256-GCM, the header authenticated as associated data.
 // The key is used once to import a non-extractable CryptoKey, then its bytes are wiped. Nothing is stored.
 (function (root) {
     'use strict';
