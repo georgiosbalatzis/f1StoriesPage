@@ -39,6 +39,7 @@ The author server defaults to `http://127.0.0.1:4179/` and prints the tool URLs.
 
 | Command | Purpose |
 | --- | --- |
+| `npm run clean` | Remove gitignored local build outputs (`.build/`, `dist/`, `.min.*` assets). |
 | `npm run build` | Generate shared HTML, blog output and browser assets. |
 | `npm run build:public` | Build and validate the main site's public `dist/` artifact. |
 | `npm run build:blog` | Rebuild blog output and stamp article HTML. |
@@ -66,7 +67,7 @@ With Node 22, the ecosystem build also needs a Node 24 installation for TYRES; p
 3. **Site Quality** checks the PR. After it succeeds, **Publish Article** verifies and merges trusted author-branch PRs. Editorial-review PRs require human review and manual merge.
 4. The publishing workflow runs the blog build and commits generated changes when needed, then calls deployment. For manual local work, run `npm run build:blog`: it generates article HTML, indexes and discovery pages, author pages, sitemap and feed from the article sources and committed data.
 
-See the [publishing model](docs/static-publishing-model.md) and [article media policy](docs/article-media-policy.md) for details.
+See the [publishing model](docs/architecture/static-publishing-model.md) and [article media policy](docs/publishing/article-media-policy.md) for details.
 
 ## Build and deploy
 
@@ -115,10 +116,11 @@ Aggregation is enabled in [sources.json](scripts/deployment/sources.json): the P
 
 ## Further documentation
 
-- [Static publishing model](docs/static-publishing-model.md)
+- [Documentation index](docs/README.md)
+- [Static publishing model](docs/architecture/static-publishing-model.md)
 - [CI guide](docs/ci/README.md)
-- [Deployment architecture](docs/deployment-architecture.md)
-- [Article media policy](docs/article-media-policy.md)
+- [Deployment architecture](docs/architecture/deployment-architecture.md)
+- [Article media policy](docs/publishing/article-media-policy.md)
 - [Article URL policy](docs/search/article-url-policy.md)
-- [Release checklist](docs/release-checklist.md)
+- [Release checklist](docs/publishing/release-checklist.md)
 - [Intelligence operations](docs/intelligence/operations.md)

@@ -81,7 +81,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** Entity-hub-source clicks to article destinations.
 - **Denominator:** None. Aggregate `entity_hub` page-view events exist in [model 21](../intelligence/sql/models/21-site-sections.sql), but no collection or link impression count exists, so they cannot supply per-collection reach or placement CTR.
 - **Unit & grain:** Click events by surface, destination and section.
-- **Source & model:** [13](../intelligence/sql/models/13-article-discovery.sql), [28](../intelligence/sql/models/28-internal-navigation.sql); [entity hubs](../entity-hubs.md).
+- **Source & model:** [13](../intelligence/sql/models/13-article-discovery.sql), [28](../intelligence/sql/models/28-internal-navigation.sql); [entity hubs](../publishing/entity-hubs.md).
 - **Population & consent bias:** Consented site population, not all readers.
 - **Host & page coverage:** Entity hubs on Main; existing model classes do not give individual collection performance.
 - **Window, timezone & maturity:** Shared primary window, with carried bounds.

@@ -89,13 +89,13 @@ P1.2 may consume only human-approved subject associations, independently apply p
 
 ## P1.1d Norris editorial preparation
 
-See the [entity hubs guide](../../../docs/entity-hubs.md) for the current editorial and publication process.
+See the [entity hubs guide](../../../docs/publishing/entity-hubs.md) for the current editorial and publication process.
 
 ## P1.1e Norris introduction approval
 
 The owner explicitly approved the exact Greek heading and body on `2026-10-21`. They are stored in `hub.introduction.heading` and the unchanged `hub.introduction.text`, with `review: { status: approved, kind: human, by: georgiosbalatzis, date: 2026-10-21 }`. This review covers both fields; it does not approve public hub publication. The optional heading field is validated as nonempty text when present.
 
-See the [entity hubs guide](../../../docs/entity-hubs.md) for current eligibility and review requirements.
+See the [entity hubs guide](../../../docs/publishing/entity-hubs.md) for current eligibility and review requirements.
 
 ## Original P1.1 validation
 

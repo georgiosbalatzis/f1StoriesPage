@@ -6,7 +6,7 @@ The two pilots in the manifest are `draft` with `review.status: "pending"` and a
 
 A collection is a human-curated, ordered editorial package of already-published F1 Stories articles, with an
 introduction and an optional reason for each inclusion. It is not a tag, category, similarity or search result.
-It complements [entity hubs](../entity-hubs.md) (one subject, newest first), the Edition Index sections, NEXT UP and
+It complements [entity hubs](../publishing/entity-hubs.md) (one subject, newest first), the Edition Index sections, NEXT UP and
 body links; it never changes an article, its canonical or its URL.
 
 ## Routes

@@ -8,7 +8,7 @@ The OpenF1 entry in `data/race-desk/publication-rights.v1.json` holds a separate
 
 ## Identity
 
-R-07 reuses the R-06 mapping: `sourceKeys.openf1MeetingKey` and the race session's `openf1SessionKey` in the registry, reviewed in `docs/race-desk-r06-openf1-identity.md`. Only Singapore 2026 is mapped. The Sprint (11383) is not part of R-07. Every row must carry the bound meeting and session keys. The receipted session record must be named `Race` with type `Race`, because the Sprint shares that type. Drivers are joined only by car number within the session; names come from the receipted `drivers` response and are never used as join keys.
+R-07 reuses the R-06 mapping: `sourceKeys.openf1MeetingKey` and the race session's `openf1SessionKey` in the registry, reviewed in `docs/race-desk/r06-openf1-identity.md`. Only Singapore 2026 is mapped. The Sprint (11383) is not part of R-07. Every row must carry the bound meeting and session keys. The receipted session record must be named `Race` with type `Race`, because the Sprint shares that type. Drivers are joined only by car number within the session; names come from the receipted `drivers` response and are never used as join keys.
 
 ## Evidence
 

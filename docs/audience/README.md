@@ -35,7 +35,7 @@ Any new event named in these documents is a **recommendation only**.
 Authoritative sources stay where they are. Phase 4 links them and never re-defines them:
 Intelligence ([README](../intelligence/README.md), [metrics contract](../intelligence/metrics-contract.md),
 [audience model](../intelligence/audience-model.md), [data quality](../intelligence/data-quality.md)), Editorial OS
-([editorial review](../editorial-review.md)), Race Desk ([context contract](../race-desk-context.md)) and the
+([editorial review](../publishing/editorial-review.md)), Race Desk ([context contract](../race-desk/context.md)) and the
 [privacy policy](../../privacy/privacy.html).
 
 ## Executive findings

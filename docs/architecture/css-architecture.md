@@ -22,7 +22,7 @@ The site is split by runtime surface. Each rule has one owner: put a selector in
 ## Semantic tokens
 
 **Canonical visual contract**: `styles/editorial.css` is the source of truth;
-[`design-tokens.md`](design-tokens.md) specifies core light/dark values, fonts,
+[`design-tokens.md`](../design-tokens.md) specifies core light/dark values, fonts,
 focus, geometry and product exceptions. `docs/design-tokens.json` is a snapshot,
 checked against CSS and the specification by `npm run check:tokens` (included
 in `quality:static`).

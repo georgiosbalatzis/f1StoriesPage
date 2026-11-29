@@ -75,7 +75,7 @@ stored there. Filter `host = 'f1-stories.gr'`; the inventory reports host classe
 ## Article identity [R]
 
 - Canonical id = the folder name in `/blog-module/blog-entries/<id>/article.html`, which is row field 0 of
-  `blog-module/blog-index-data.json` (`v: 2`, key `p`; [data contracts](../data-contracts.md)). At `5572beb7`: 412 index
+  `blog-module/blog-index-data.json` (`v: 2`, key `p`; [data contracts](../architecture/data-contracts.md)). At `5572beb7`: 412 index
   rows = 412 article folders, all ids ASCII, no case-only collisions.
 - `article_id` is emitted only by click, share and `article_engaged` events, and is extracted from `location.pathname` /
   `URL.href`, i.e. **percent-encoded**. `page_view` and `web_vital` carry no article id; derive it from the

@@ -34,7 +34,7 @@ These gates apply to every later A-0x, scaled to the proposed scope.
 3. **Baseline:** identify an applicable mature window, time zone, source, status and missing coverage before comparisons. Export begins 2026-10-19 in `America/Los_Angeles`; the owner-reported aggregates cover 19–22 October only. [Validation record](../intelligence/bigquery-validation.md). Snapshot windows and maturity differ by model; use [snapshot data](../intelligence/dashboard-snapshots.md#data), not an assumed common window.
 4. **Evidence:** all 20 Intelligence models are `PRODUCTION_EXECUTED`, none `PRODUCTION_VALIDATED` as recorded in [Intelligence README](../intelligence/README.md) and [production evidence](../intelligence/data-quality.md#production-evidence). Validate the specific source and grain before an impact claim. A successful synthetic test, model execution or healthy pipeline is not analytical validation.
 5. **Privacy:** close applicable [review items](privacy-data-flow.md#future-feature-review-matrix), assign an owner, and satisfy [instrumentation restrictions](privacy-data-flow.md#restrictions-on-new-instrumentation). Analytics is consented-population data and can be biased by consent; absent evidence is not a zero.
-6. **Reuse:** check existing [Intelligence contracts](../intelligence/README.md), [editorial review](../editorial-review.md), [entity hubs](../entity-hubs.md), and [Race Desk context contract](../race-desk-context.md) as applicable. Do not duplicate their model, publishing, identity or operations contracts.
+6. **Reuse:** check existing [Intelligence contracts](../intelligence/README.md), [editorial review](../publishing/editorial-review.md), [entity hubs](../publishing/entity-hubs.md), and [Race Desk context contract](../race-desk/context.md) as applicable. Do not duplicate their model, publishing, identity or operations contracts.
 7. **Decision:** record owner approval, accountable operations, failure and rollback/removal behaviour, and unresolved risks. A feature can be ready to ship with its measurement gap disclosed; it is not ready to claim an audience effect until relevant evidence is validated.
 
 Unless a cited existing contract supplies a threshold for that particular measurement, **acceptance threshold: owner to set after baseline**. Do not treat a small-sample flag as proof of impact.
@@ -46,7 +46,7 @@ For existing RUM reports, `min_observations = 30` is a sample flag, not a genera
 
 **Status:** foundation merged (#431); contract and approval procedure in [collections.md](collections.md). No collection is approved.
 
-**Depends on:** A-01; [entity hubs](../entity-hubs.md), [editorial review](../editorial-review.md), [editorial model](../intelligence/editorial-model.md).
+**Depends on:** A-01; [entity hubs](../publishing/entity-hubs.md), [editorial review](../publishing/editorial-review.md), [editorial model](../intelligence/editorial-model.md).
 
 **KPIs:** [KPI 3 Article-to-article discovery; KPI 4 Curated collections; KPI 15 Core Web Vitals guardrails](measurement-contract.md).
 
@@ -70,7 +70,7 @@ For existing RUM reports, `min_observations = 30` is a sample flag, not a genera
 
 **Status:** foundation merged (#432); contract and approval procedure in [journeys.md](journeys.md). No journey is approved.
 
-**Depends on:** A-01; [entity hubs](../entity-hubs.md), [editorial review](../editorial-review.md), [editorial model](../intelligence/editorial-model.md).
+**Depends on:** A-01; [entity hubs](../publishing/entity-hubs.md), [editorial review](../publishing/editorial-review.md), [editorial model](../intelligence/editorial-model.md).
 
 **KPIs:** [KPI 3 Article-to-article discovery; KPI 5 Reading paths; KPI 15 Core Web Vitals guardrails](measurement-contract.md).
 
@@ -94,7 +94,7 @@ For existing RUM reports, `min_observations = 30` is a sample flag, not a genera
 
 **Status:** technical foundation merged (#433); contract, approval procedure and pilot proposals in [race-gateways.md](race-gateways.md). No gateway is approved or published; A-02 collection and A-03 journey pilots remain pending.
 
-**Depends on:** A-01; [Race Desk architecture](../race-desk-architecture.md), [link contract](../race-desk-links.md), [editorial associations](../race-desk-editorial.md), [context contract](../race-desk-context.md).
+**Depends on:** A-01; [Race Desk architecture](../race-desk/architecture.md), [link contract](../race-desk/links.md), [editorial associations](../race-desk/editorial.md), [context contract](../race-desk/context.md).
 
 **KPIs:** [KPI 6 Race-weekend audience behaviour; KPI 14 Article→Race Desk; KPI 15 Core Web Vitals guardrails](measurement-contract.md).
 
@@ -126,7 +126,7 @@ content exports, withdrawal. Out of scope — signup, subscriber data, email sen
 automatic selection or summarisation, automatically written claims, new analytics.
 
 **Depends on:** A-01; the A-02 [collections](collections.md) publication pattern (manifest → generator → artifact
-allowlist → sitemap → dist validation); [editorial review](../editorial-review.md) for article publication itself.
+allowlist → sitemap → dist validation); [editorial review](../publishing/editorial-review.md) for article publication itself.
 
 **Editorial ownership:** the editorial owner (or a named human they delegate) writes, orders and approves each edition.
 Candidate editions remain `draft` / `pending` until approved by a named human reviewer.
@@ -192,7 +192,7 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Status (A-06, 2026-11-03):** engineering foundation completed and **disabled**: lifecycle and consent contract, fail-closed activation gate, local mock preview ([newsletter-a06.md](newsletter-a06.md)). Provider **not selected**; signup **not activated**; **no subscribers collected**; **no emails sent**; every [activation evidence item](newsletter-activation-checklist.md) open. A-07 **not started**.
 
-**Depends on:** A-01; [privacy flow](privacy-data-flow.md), [acquisition model](../intelligence/audience-model.md), [editorial review](../editorial-review.md).
+**Depends on:** A-01; [privacy flow](privacy-data-flow.md), [acquisition model](../intelligence/audience-model.md), [editorial review](../publishing/editorial-review.md).
 
 **KPIs:** [KPI 7 Newsletter subscriptions; KPI 8 Confirmed opt-ins; KPI 9 Unsubscribes and newsletter clicks; KPI 10 Newsletter-origin traffic](measurement-contract.md).
 
@@ -214,7 +214,7 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Feature:** enable participation beyond the existing contact form, subject to moderation and publication decisions. A-08 is the narrower case of reader questions answered editorially; this A-01 community gate applies to it in full.
 
-**Depends on:** A-01; [editorial review](../editorial-review.md), [contact implementation](../../scripts/f1-optimized.js), [privacy disclosure](../../privacy/privacy.html).
+**Depends on:** A-01; [editorial review](../publishing/editorial-review.md), [contact implementation](../../scripts/f1-optimized.js), [privacy disclosure](../../privacy/privacy.html).
 
 **KPIs:** [KPI 13 Reader participation](measurement-contract.md).
 
@@ -236,7 +236,7 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Feature:** allow readers to save and reopen articles. The approved roadmap scopes A-09 as a local (on-device) pilot; the storage decisions below still apply.
 
-**Depends on:** A-01; [editorial identity and review](../editorial-review.md), [metrics minimisation](../intelligence/metrics-contract.md#data-minimization).
+**Depends on:** A-01; [editorial identity and review](../publishing/editorial-review.md), [metrics minimisation](../intelligence/metrics-contract.md#data-minimization).
 
 **KPIs:** [KPI 11 Reading-list save/open; KPI 12 Saved-article revisits](measurement-contract.md).
 

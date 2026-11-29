@@ -63,7 +63,7 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
    Server side, Publish Article runs `scripts/deployment/author-pr-guard.mjs` before merging: an author PR may change
    one article folder, must leave it publishable, and only `author/delete/*` may remove an article.
 5. **No publication gate for pages.** The feed, hubs and NEXT UP skip future-dated, draft and unpublished articles;
-   the article page, sitemap and indexes do not (`docs/rss-feed.md`). The contract test now fails the build if such an
+   the article page, sitemap and indexes do not (`docs/publishing/rss-feed.md`). The contract test now fails the build if such an
    article is in the artifact, so a scheduled article must not reach main before its day.
 
 ## Options
@@ -98,7 +98,7 @@ the directory slash. Available on Pages, and none of them is an HTTP redirect:
 
 Real redirects need a hosting prerequisite: a proxy in front of `f1-stories.gr` with redirect rules (for example
 Cloudflare), or a host that reads a redirects file (Cloudflare Pages, Netlify). That is a DNS/hosting change for the
-owner; nothing is implemented here (compare `docs/security-headers.md`: `dist/_headers` is generated, and GitHub Pages
+owner; nothing is implemented here (compare `docs/architecture/security-headers.md`: `dist/_headers` is generated, and GitHub Pages
 ignores it). A migration also needs a 413-entry redirect map, loop/chain checks, kept GUIDs, remapped entity evidence,
 and the duplicate (inconsistency 1) resolved first.
 

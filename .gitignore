@@ -4,10 +4,10 @@
 
 # Local workspace state
 .idea/
-context.md
-appdev.txt
-laststeps.txt
-nextsteps.txt
+/context.md
+/appdev.txt
+/laststeps.txt
+/nextsteps.txt
 
 # Generated build output — images are served directly from blog-entries/
 blog-module/blog/images/

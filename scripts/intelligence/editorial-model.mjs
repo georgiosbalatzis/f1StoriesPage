@@ -46,7 +46,7 @@ function isIsoDay(value) {
 
 const byKey = key => (a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0);
 
-// docs/data-contracts.md, blog-index-data v2: [id, title, authorIndex, date, w, h, excerpt, readingTime, categoryIndexes, …].
+// docs/architecture/data-contracts.md, blog-index-data v2: [id, title, authorIndex, date, w, h, excerpt, readingTime, categoryIndexes, …].
 // categoryIndexes[0] is the build's primary category. (expandCompactPosts re-sorts categories, so it is not used here.)
 export function articleMetadata(index) {
     if (!index || index.v !== 2 || !Array.isArray(index.p)) throw new Error('blog-index-data: expected compact v2 with rows in "p"');
