@@ -21,8 +21,20 @@ function metaValues(html, attribute, name) {
     }).map(([tag]) => { const m = /\bcontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag); return m ? (m[1] ?? m[2]) : undefined; });
 }
 
+// Read the catalog produced by the same build that generated dist/ and report.json.
+// When build.mjs builds in an isolated snapshot, dist/blog-module/blog-index-data.json reflects
+// any newly built articles even if the checkout's blog-source-cache.json has not been updated yet.
+function loadBuiltPosts() {
+    const indexPath = path.join(dist, 'blog-module/blog-index-data.json');
+    if (fs.existsSync(indexPath)) {
+        return JSON.parse(fs.readFileSync(indexPath, 'utf8')).p.map(([id, title]) => ({ id, title }));
+    }
+    return JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'), 'utf8')).posts;
+}
+
 // socialMetadata writes the NFC-normalised, whitespace-collapsed title, attribute-escaped.
-const cacheTitles = new Map(JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'))).posts.map(post => [post.id, post.title]));
+const builtPosts = loadBuiltPosts();
+const cacheTitles = new Map(builtPosts.map(post => [post.id, post.title]));
 const expectedAlt = page => shared.escapeHtmlAttribute(String(cacheTitles.get(page.split('/')[2]) || '').normalize('NFC')
     .replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim());
 
@@ -51,7 +63,7 @@ async function checkCard(record, html, prefix) {
 
 test('Pages artifact ships a current cinematic card for every eligible article', async () => {
     const report = JSON.parse(fs.readFileSync(path.join(root, '.build/public-images/social-cards/report.json')));
-    const posts = new Set(JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'))).posts.map(post => post.id));
+    const posts = new Set(builtPosts.map(post => post.id));
     const entries = path.join(dist, 'blog-module/blog-entries');
     const eligible = new Set(fs.readdirSync(entries, { withFileTypes: true })
         .filter(entry => entry.isDirectory() && posts.has(entry.name) && fs.existsSync(path.join(entries, entry.name, 'article.html')))
@@ -78,9 +90,20 @@ test('Pages artifact ships a current cinematic card for every eligible article',
         assert.ok(!record.error, `${record.page}: ${record.error}`);
         if (record.fallback) assert.ok(reasons.has(record.fallback), `${record.page}: unknown fallback`);
         const html = fs.readFileSync(path.join(dist, record.page), 'utf8');
-        const source = normalizeLogo(fs.readFileSync(path.join(root, record.page), 'utf8'));
-        assert.deepEqual(jsonLd(html), jsonLd(source), `${record.page}: JSON-LD changed`);
-        assert.ok(/<body\b/i.test(html) && /<body\b/i.test(source), `${record.page}: missing body`);
+        assert.ok(/<body\b/i.test(html), `${record.page}: missing body`);
+        const sourcePath = path.join(root, record.page);
+        if (fs.existsSync(sourcePath)) {
+            const source = normalizeLogo(fs.readFileSync(sourcePath, 'utf8'));
+            assert.deepEqual(jsonLd(html), jsonLd(source), `${record.page}: JSON-LD changed`);
+            assert.ok(/<body\b/i.test(source), `${record.page}: missing body`);
+        } else {
+            const ld = jsonLd(html);
+            assert.ok(ld.length > 0, `${record.page}: missing JSON-LD`);
+            for (const block of ld) {
+                assert.doesNotThrow(() => JSON.parse(block), `${record.page}: invalid JSON-LD`);
+                assert.doesNotMatch(block, /images\/social\//, `${record.page}: social card leaked into JSON-LD`);
+            }
+        }
         // Bodies are rewritten by the artifact pipeline itself (sprite, image descriptors); social cards touch only <head>
         // (socialMetadata unit test) and body identity against the previous renderer is a base-vs-candidate dist check.
         assert.doesNotMatch(html.slice(html.search(/<body\b/i)), /images\/social\//);
