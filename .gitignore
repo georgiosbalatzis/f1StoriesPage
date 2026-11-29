@@ -73,3 +73,7 @@ scratchpad/priority6/
 # Local ecosystem deployment rehearsal and redirect preparation
 .build/priority6/
 .build/aggregate/
+
+# Standalone mobile application project
+/f1StoriesApp/
+
