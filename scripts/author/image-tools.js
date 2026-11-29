@@ -2,7 +2,7 @@
     'use strict';
 
     // Match the public delivery limits before a ZIP or author PR is created.
-    // Ready originals bypass scripts/build/public-article-images.mjs; the build
+    // Ready originals bypass tools/build/public-article-images.mjs; the build
     // still makes responsive variants. Lower quality, then dimensions, only
     // when needed to meet the byte budget. Keep fitting WebP bytes unchanged.
     var ARTICLE_IMAGE_POLICY = {

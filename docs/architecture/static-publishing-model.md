@@ -25,10 +25,10 @@ These files are edited by maintainers or author tooling and should be reviewed a
 - `partials/*.html`
 - root page shells such as `index.html` and `404.html`
 - source CSS and JavaScript such as `home.css`, `theme-overrides.css`, `scripts/*.js`, `styles/*.css`, and `standings/**/*.js`
-- blog build modules in `blog-module/build/`
+- blog build modules in `tools/blog/`
 - article template and runtime files in `blog-module/blog/`
 - author-tool source in `generate.html`, `housekeeping.html`, `scripts/author/`, and `styles/author/`
-- public artifact and quality scripts in `scripts/build/`, `scripts/perf/`, and `scripts/quality/`
+- public artifact and quality scripts in `tools/build/`, `scripts/perf/`, and `tools/qa/`
 - policy docs in `docs/`
 
 ### Article Content
@@ -61,7 +61,7 @@ These files are generated but intentionally committed:
 
 Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
 
-The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `scripts/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
+The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
 ### Local Or Ignored Files
 
@@ -69,7 +69,7 @@ These files should not be reviewed as source and should not reach production:
 
 - `node_modules/`
 - `dist/`
-- `*.min.css`, `*.min.js`, `scripts/build/asset-manifest.json`, `styles/vendor/bootstrap.slim.css`, `images/icons/sprite.svg` (rebuilt by `npm run build:assets` on every build, including CI)
+- `*.min.css`, `*.min.js`, `tools/build/asset-manifest.json`, `styles/vendor/bootstrap.slim.css`, `images/icons/sprite.svg` (rebuilt by `npm run build:assets` on every build, including CI)
 - `perf/visual-qa/`, `audit/`
 - `blog-module/blog-entries/*/extracted/`
 - minified source maps
@@ -84,7 +84,7 @@ The public artifact validator blocks many of these from `dist/`.
 Use `generate.html` for new article creation and `housekeeping.html` for edit/delete workflows. Serve the repo locally instead of opening files with `file://`, because the tools and site use absolute paths.
 
 ```bash
-node scripts/author/serve-tools.mjs
+node tools/author/serve-tools.mjs
 ```
 
 The local author flow is:
@@ -104,7 +104,7 @@ The expected Actions history for one author-tool publish is therefore two top-le
 
 ### Editing the Edition Index
 
-`blog-module/editorial-selection.json` retains its existing keys:
+`config/editorial/editorial-selection.json` retains its existing keys:
 
 ```json
 {
@@ -162,7 +162,7 @@ npm run build:blog:force
 If article markup changes intentionally, update and review the golden fixtures:
 
 ```bash
-node blog-module/build/__tests__/run-golden.js --update
+node tools/blog/__tests__/run-golden.js --update
 npm run test:blog
 ```
 
@@ -188,8 +188,8 @@ That command runs:
 2. `npm run newsletter:check`
 3. `npm run build:html`, `npm run build:blog`, `npm run build:assets` (the blog build does not fetch data, so `dist/` is built from committed state)
 4. `npm run build:data-contracts`
-5. `node scripts/build/public-artifact.mjs`
-6. `node scripts/build/validate-public-artifact.mjs`
+5. `node tools/build/public-artifact.mjs`
+6. `node tools/build/validate-public-artifact.mjs`
 
 `public-artifact.mjs` assembles `dist/` from allowlisted public files and referenced article/media assets. `validate-public-artifact.mjs` rejects private files, source files, stale references, missing required files, broken metadata URLs, bad sitemap links, missing security policy output, and representative route failures.
 
@@ -253,8 +253,8 @@ npm run verify
 - Do not commit `dist/` or `perf/visual-qa/`.
 - Do not add raw article images without updating the article media baseline and explaining the exception.
 - Do not bypass `build:public` for deploy validation.
-- When a generated data format changes, update `scripts/build/validate-data-contracts.mjs` and `docs/architecture/data-contracts.md` in the same change.
-- When public artifact ownership changes, update `scripts/build/public-artifact.mjs`, `scripts/build/validate-public-artifact.mjs`, and this guide.
+- When a generated data format changes, update `tools/build/validate-data-contracts.mjs` and `docs/architecture/data-contracts.md` in the same change.
+- When public artifact ownership changes, update `tools/build/public-artifact.mjs`, `tools/build/validate-public-artifact.mjs`, and this guide.
 
 ## Decision Records
 

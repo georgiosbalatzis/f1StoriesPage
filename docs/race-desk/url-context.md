@@ -4,7 +4,7 @@ This is the pure parser/planner substep of R-02, following merged strict outboun
 
 ## APIs and trust boundary
 
-Import `parseToolUrl` and `planToolLink` from `scripts/race-desk/core/navigation.mjs`; shared declarations are beside it in `navigation.d.mts`. Both receive the registry instead of loading it and require explicit `options.currentYear` (1950–2100). No clock, network, filesystem, browser state or dependency is used.
+Import `parseToolUrl` and `planToolLink` from `tools/race-desk/core/navigation.mjs`; shared declarations are beside it in `navigation.d.mts`. Both receive the registry instead of loading it and require explicit `options.currentYear` (1950–2100). No clock, network, filesystem, browser state or dependency is used.
 
 Options may also contain a reviewed `telemetryCircuit` fact with the same six fields as the strict builder: `season`, `openf1MeetingKey`, `circuitShortName`, `sourceId`, `reference`, `status: "verified"`. It must identify an existing registry source; its meeting/season must match the requested race and session. This is a manual source-review boundary. Shape checks do not establish that a cited fact is true. Missing facts never trigger venue-name inference. Required option fields must be own properties; inherited facts cannot bypass validation.
 
@@ -34,13 +34,13 @@ Every report contains `preserved`, `dropped`, `unresolved`, and `ambiguous` arra
 | Ghost Car | Matching year/meeting/session, 2–4 contiguous unique driver/lap pairs. Absent version is legacy v1; explicit v1/v2 are supported. Missing `nd` is inferred from valid slots, as in the pinned consumer; contradictory counts, missing concrete laps and unknown/empty versions fail closed. |
 | Telemetry | Matching reviewed circuit short name, meeting, year and session; 1–4 unique drivers with one shared concrete lap. Supported dashboard tabs preserve semantic context while their view selection is reported as dropped. This context reader does not grant publication-panel approval or replace the stricter existing embed-publication validator. |
 
-Accepted canonical bases come from `scripts/deployment/sources.json`. Exact, evidenced legacy rules cover GitHub Pages Telemetry/Ghost Car/TYRES paths, the canonical `/f1telemetry/` redirect and Telemetry's historical `f1stories.gr` / `www.f1stories.gr` bases. Origins and paths are stored separately: aggregate `prepareMain` rewrites complete legacy URLs in JavaScript, so a concatenated allowlist constant would be unsafe. Final assembled-browser acceptance belongs to R-02C.
+Accepted canonical bases come from `config/ecosystem-sources.json`. Exact, evidenced legacy rules cover GitHub Pages Telemetry/Ghost Car/TYRES paths, the canonical `/f1telemetry/` redirect and Telemetry's historical `f1stories.gr` / `www.f1stories.gr` bases. Origins and paths are stored separately: aggregate `prepareMain` rewrites complete legacy URLs in JavaScript, so a concatenated allowlist constant would be unsafe. Final assembled-browser acceptance belongs to R-02C.
 
 Input URLs are bounded to 8,192 characters. HTTPS origin/path matching rejects lookalike origins, credentials, unexpected origins/ports, malformed encodings, decoded controls/backslashes, and raw/encoded traversal before normalization. Query keys are decoded once; repeated keys and conflicting aliases fail closed. Documented HTML query separators (`&amp;`, `&#38;`, `&#x26;`) are normalized once in the raw query. Encoded data is never reparsed as another query. Unknown parameters fail rather than being copied. No input hash or query is blindly forwarded.
 
 ## Source inventory and actual coverage
 
-The committed fixture inventory records full source revisions and paths in `scripts/race-desk/__tests__/fixtures/tool-urls.v1.json`. Relevant source contracts are:
+The committed fixture inventory records full source revisions and paths in `tools/race-desk/__tests__/fixtures/tool-urls.v1.json`. Relevant source contracts are:
 
 - Telemetry `38c3dd2018b810a5dce1add1f7663bcb199c845a`: filters, links and publication contract.
 - Ghost Car `4d7a783d9866bce917f61ae6546e48bc0d38b622`: URL helper, figure state and comparison selectors.

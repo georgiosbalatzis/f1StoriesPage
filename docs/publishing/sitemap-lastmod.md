@@ -1,6 +1,6 @@
 # Sitemap modification dates
 
-The P0.5 baseline at `8bb09bca` contains **450 URLs, 444 with lastmod** (rather than the hypothesized 449/443). The generator is `blog-module/build/sitemap.js`, called by `processBlogEntries` in `blog-module/build/index.js`.
+The P0.5 baseline at `8bb09bca` contains **450 URLs, 444 with lastmod** (rather than the hypothesized 449/443). The generator is `tools/blog/sitemap.js`, called by `processBlogEntries` in `tools/blog/index.js`.
 
 | Previously undated URL | Authoritative source | Result |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ These are publication-based listing dates, not a complete modification history. 
 
 ## Validation
 
-`blog-module/build/__tests__/sitemap.test.js` covers XML syntax and namespace, real calendar dates and timezone-qualified timestamp formatting, unique canonical URLs and existing HTML targets, publication-driven updates, explicit legal updates, missing metadata, draft/future exclusions, stable URL order and existing hints, unchanged later builds, ignored cache/build metadata and filesystem timestamp changes.
+`tools/blog/__tests__/sitemap.test.js` covers XML syntax and namespace, real calendar dates and timezone-qualified timestamp formatting, unique canonical URLs and existing HTML targets, publication-driven updates, explicit legal updates, missing metadata, draft/future exclusions, stable URL order and existing hints, unchanged later builds, ignored cache/build metadata and filesystem timestamp changes.
 
 Two unchanged `npm run build:public` runs produced identical sitemap bytes and identical SHA-256 hashes for all **4,082 public files**. Both runs passed data contracts and public artifact validation. The sitemap before/after comparison verified the exact four-line addition and unchanged loc values.
 

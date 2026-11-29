@@ -366,7 +366,7 @@ function setupTelemetryFigures(articleContent, doc, win) {
     };
 }
 
-// Loaded only by articles that carry a managed embed (scripts/build/stamp-html.mjs adds the tag before article-script).
+// Loaded only by articles that carry a managed embed (tools/build/stamp-html.mjs adds the tag before article-script).
 const articleEmbeds = { setupBetCastFrameBridge, setupStandingsFrameBridge, setupTelemetryFrameBridge, setupBetCastWidgets, setupTelemetryFigures };
 if (typeof module !== 'undefined' && module.exports) module.exports = articleEmbeds;
 else if (typeof window !== 'undefined') window.F1SArticleEmbeds = articleEmbeds;

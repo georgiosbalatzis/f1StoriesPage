@@ -25,12 +25,12 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
   Tau U+03A4) → `20260227%CE%A4`, is now a retired duplicate (item 1 below); Latin `20260227T` is a different, absent folder.
 - **Retired URLs** (the duplicate below, and `20260822G`, which an author change renamed to `20260822J` in #144 before
   the housekeeping fix) keep their URL as a hand-over page and appear in no listing, sitemap, feed or index
-  (`blog-module/build/retired.js`; checked by `validate-public-artifact.mjs` and the contract test).
+  (`tools/blog/retired.js`; checked by `validate-public-artifact.mjs` and the contract test).
 - **One address everywhere:** canonical, `og:url`, Article/NewsArticle `mainEntityOfPage`, the last BreadcrumbList item,
   the sitemap `loc`, the RSS `link` and `guid`, NEXT UP, prev/next, section, archive, author and hub links, the blog
   index search and the homepage. Root-relative or absolute; never relative.
 - **The RSS GUID is the canonical URL** (`isPermaLink="true"`), so a title or excerpt edit never re-announces a story.
-- **Tests:** `blog-module/build/__tests__/article-url-contract.test.js` (fixtures with Greek ids, then the built site).
+- **Tests:** `tools/blog/__tests__/article-url-contract.test.js` (fixtures with Greek ids, then the built site).
   `validate-public-artifact.mjs` independently checks canonical = output route, `og:url`, JSON-LD, breadcrumb and
   sitemap presence on every build.
 
@@ -50,7 +50,7 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
 
 1. **Duplicate article (resolved 2026-10-26).** `20260227Τ` was an accidental copy of `20260222T` (same text and
    images; the author code `T` typed as Greek Tau, so it showed the house byline). It is retired: the folder is gone and
-   its URL is a hand-over page (canonical + immediate meta refresh) to `20260222T`, listed in `blog-module/retired-articles.json`.
+   its URL is a hand-over page (canonical + immediate meta refresh) to `20260222T`, listed in `config/editorial/retired-articles.json`.
 2. **Sitemap encoding (fixed).** `sitemap.js` wrote the Greek URL as raw Unicode while every other surface used
    `%CE%A4`. It now percent-encodes the id like the canonical, and the tests require each `loc` to equal its canonical.
 3. **Mixed producers.** Encoded: `article-render.js`, `feed.js`, `sitemap.js`, `body-links.js`, `entities/hubs.js`,
@@ -60,7 +60,7 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
 4. **The id was mutable (fixed).** Editing an article's date or author in the housekeeping tool renamed its folder:
    the URL changed and the old one returned 404 with no redirect. A published folder id is permanent, so the tool now
    shows date and author read-only, refuses a changed value at save, and never derives the folder from the form.
-   Server side, Publish Article runs `scripts/deployment/author-pr-guard.mjs` before merging: an author PR may change
+   Server side, Publish Article runs `tools/deploy/author-pr-guard.mjs` before merging: an author PR may change
    one article folder, must leave it publishable, and only `author/delete/*` may remove an article.
 5. **No publication gate for pages.** The feed, hubs and NEXT UP skip future-dated, draft and unpublished articles;
    the article page, sitemap and indexes do not (`docs/publishing/rss-feed.md`). The contract test now fails the build if such an
@@ -152,8 +152,8 @@ redirects. **No SPA fallback:** `404.html` must never route an indexable article
 
 ## Future slug rules (specified, not activated)
 
-Implemented as pure checks in `blog-module/build/url-policy.js` (used by no build step) and tested in
-`blog-module/build/__tests__/url-policy.test.js`.
+Implemented as pure checks in `tools/blog/url-policy.js` (used by no build step) and tested in
+`tools/blog/__tests__/url-policy.test.js`.
 
 - **Format:** lowercase ASCII words joined by single hyphens, `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 3–80 characters, at
   least one letter, never starting with eight digits (never mistaken for a folder id). Matches the entity hub slugs.

@@ -7,10 +7,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'scripts/deployment/**'
-      - 'scripts/race-desk/**'
+      - 'tools/deploy/**'
+      - 'tools/race-desk/**'
       - 'data/race-desk/**'
-      - 'scripts/build/race-desk-*.mjs'
+      - 'tools/build/race-desk-*.mjs'
       - '.github/actions/setup/**'
       - '.github/actions/build-pages/**'
       - '.github/workflows/aggregate-dry-run.yml'
@@ -51,7 +51,7 @@ jobs:
         id: build
         run: npm run build:ecosystem -- --rehearsal --node-bin "$F1S_NODE_BIN" --output "$SITE" --reports "$REPORTS"
       - name: Public URL integrity (sitemap, canonicals, Main sections, domain files)
-        run: node scripts/deployment/verify-public.mjs --site "$SITE" | tee "$REPORTS/public-integrity.json"
+        run: node tools/deploy/verify-public.mjs --site "$SITE" | tee "$REPORTS/public-integrity.json"
       - name: Browser integration suite
         run: npm run test:integration -- --site "$SITE" --reports "$REPORTS"
       - name: Race Desk navigation on the assembled artifact
@@ -66,17 +66,17 @@ jobs:
           set -o pipefail
           status=0
           gate() { echo "::group::$*"; "$@" 2>&1 | tee -a "$REPORTS/publisher-gates.log" || { status=1; echo "FAILED: $*" | tee -a "$REPORTS/publisher-gates.log"; }; echo "::endgroup::"; }
-          gate node scripts/intelligence/snapshot.mjs verify dist/dashboard/data/snapshot.json
+          gate node tools/intelligence/snapshot.mjs verify dist/dashboard/data/snapshot.json
           gate npm run quality:static
           gate npm run qa:media
-          gate node --test scripts/build/__tests__/editorial-media-release.test.mjs scripts/build/__tests__/primary-domain.test.mjs scripts/build/__tests__/social-cards-release.test.mjs
+          gate node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs
           gate npm run audit:runtime
           exit $status
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
           [ -f "$SITE/deployment-manifest.json" ] && cp "$SITE/deployment-manifest.json" "$REPORTS/"
-          node scripts/deployment/summary.mjs --site "$SITE" --reports "$REPORTS" >> "$GITHUB_STEP_SUMMARY"
+          node tools/deploy/summary.mjs --site "$SITE" --reports "$REPORTS" >> "$GITHUB_STEP_SUMMARY"
       # Reports only (manifest, collision/build reports, smoke JSON and screenshots): never a Pages artifact.
       - name: Upload diagnostic reports
         if: ${{ !cancelled() }}

@@ -8,7 +8,7 @@ Maintainer guides, contracts, and operational runbooks for `f1-stories.gr`.
 - [Deployment architecture](architecture/deployment-architecture.md) — GitHub Pages deployment and sibling application assembly
 - [Data contracts](architecture/data-contracts.md) — generated JSON indexes and schema contracts
 - [CSS architecture](architecture/css-architecture.md) — stylesheet layers and editorial cascade
-- [Design tokens](design-tokens.md) ([JSON manifest](design-tokens.json)) — canonical visual tokens verified by `npm run check:tokens`
+- [Design tokens](design-tokens.md) ([JSON manifest](../config/design-tokens.json)) — canonical visual tokens verified by `npm run check:tokens`
 - [Security headers](architecture/security-headers.md) — CSP profiles and header verification
 - [CI guide](ci/README.md) — GitHub Actions workflow routing and quality gates
 

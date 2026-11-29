@@ -6,7 +6,7 @@ It does not authorize activation, and a completed row is not legal advice.
 ## How the gate uses it
 
 [`data/audience/newsletter.v1.json`](../../data/audience/newsletter.v1.json) holds one evidence item per key below.
-[`scripts/build/newsletter-gate.mjs`](../../scripts/build/newsletter-gate.mjs) validates it on every `build:public`,
+[`tools/build/newsletter-gate.mjs`](../../tools/build/newsletter-gate.mjs) validates it on every `build:public`,
 every artifact validation and every Pages upload.
 
 - An item is `{ "status": "open" }` or `{ "status": "complete", "by", "date", "reference" }`.

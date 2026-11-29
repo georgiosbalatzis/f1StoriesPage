@@ -134,14 +134,14 @@
         return Object.keys(seen).length;
     }
 
-    // Advisory: 2–3 contextual links to earlier stories, sections or topic hubs (blog-module/build/body-links.js).
+    // Advisory: 2–3 contextual links to earlier stories, sections or topic hubs (tools/blog/body-links.js).
     function linkWarnings(body) {
         var count = internalLinkCount(body);
         if (!String(body || '').trim() || count >= 2) return [];
         return [(count ? 'Ένας μόνο εσωτερικός σύνδεσμος' : 'Κανένας εσωτερικός σύνδεσμος') + ' στο κείμενο. Προτείνονται 2–3 όπου βοηθούν τον αναγνώστη: προς προηγούμενα άρθρα, ενότητες ή θέματα του F1 Stories, π.χ. [Τεχνικά](/blog-module/blog/section/technical/).'];
     }
 
-    // The article description (`excerpt:`) contract of blog-module/build/description.js: the same normalisation,
+    // The article description (`excerpt:`) contract of tools/blog/description.js: the same normalisation,
     // grapheme count, issue codes and messages, so the tools block exactly what the build rejects (parity is tested).
     var DESCRIPTION_MAX = 155;
     var segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('el', { granularity: 'grapheme' }) : null;

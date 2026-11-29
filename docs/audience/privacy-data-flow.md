@@ -18,12 +18,12 @@ third parties may use other storage.
 | --- | --- | --- | --- |
 | Static hosting: GitHub Pages | Browser requests public pages; hosting may process technical request data. [Privacy page, sections 2 and 4](../../privacy/privacy.html); [Pages deployment](../../.github/workflows/deploy-pages.yml). | No analytics opt-in required to request a page. Storage by host: not stated in repo. | Technical logs: provider-determined, no duration stated in [section 6](../../privacy/privacy.html). |
 | Essential choice: browser | Saving or changing the analytics choice writes a timestamp, essential flag and analytics choice. [Consent controller](../../scripts/cookie-consent.js). | Essential `localStorage`: `f1stories-cookie-consent-v1`. This local record is not itself a network transmission. | “μέχρι να αλλάξεις ή να διαγράψεις” — until changed or deleted. [Section 6](../../privacy/privacy.html). |
-| Analytics: Google Analytics 4 | Consented page and custom events, including navigation intent and performance observations, are sent after opt-in. [Analytics emitter](../../scripts/analytics.js); [RUM contract](../../perf/rum-pilot/README.md). | Analytics must be explicitly true. Consent record above; GA cookies `_ga`, `_ga_*` may be set; code also attempts to clear `_gid` and `_gat` on withdrawal. [Privacy section 5](../../privacy/privacy.html); [analytics.js](../../scripts/analytics.js). | “καθορίζονται από τους αντίστοιχους παρόχους” — determined by the providers; no duration stated. [Section 6](../../privacy/privacy.html). |
+| Analytics: Google Analytics 4 | Consented page and custom events, including navigation intent and performance observations, are sent after opt-in. [Analytics emitter](../../scripts/analytics.js); [RUM contract](../../docs/intelligence/rum-pilot/README.md). | Analytics must be explicitly true. Consent record above; GA cookies `_ga`, `_ga_*` may be set; code also attempts to clear `_gid` and `_gat` on withdrawal. [Privacy section 5](../../privacy/privacy.html); [analytics.js](../../scripts/analytics.js). | “καθορίζονται από τους αντίστοιχους παρόχους” — determined by the providers; no duration stated. [Section 6](../../privacy/privacy.html). |
 | Export and reporting: Google BigQuery / encrypted dashboard | GA4 export feeds mature aggregate models; a scheduled workflow encrypts an aggregate snapshot for the dashboard. [Validation record](../intelligence/bigquery-validation.md); [snapshot design](../intelligence/dashboard-snapshots.md#how-it-works). | Source population is consented analytics; no separate browser storage required for export. Dashboard key is entered by an authorized user and handled in memory. | Export retention: not stated in repo. Workflow encrypted upload: one day; committed encrypted envelopes may remain in Git history. [Snapshot design](../intelligence/dashboard-snapshots.md#how-it-works), [encryption](../intelligence/dashboard-snapshots.md#encryption). |
 | Contact: Formspree | A visitor submits contact fields through the Formspree endpoint in [index.html](../../index.html); [AJAX handler](../../scripts/f1-optimized.js) posts the form and supports native fallback. | Submission is a separate user action, not gated by analytics. Formspree browser storage: not stated in repo. | “μόνο για όσο χρόνο χρειάζεται” — only as long as needed for response, cooperation or security; no fixed duration. [Privacy sections 4 and 6](../../privacy/privacy.html). |
-| Video and social embeds: YouTube and relevant social providers | Loading or playing embedded content may contact the provider and expose technical request data. [Privacy section 4](../../privacy/privacy.html); [CSP frame and script sources](../../scripts/build/security-policy.mjs). | Not governed by the analytics toggle as an embed gate; provider storage may be used. Exact names and retention: not stated in repo. | Not stated in repo; provider policy applies. [Privacy sections 4–6](../../privacy/privacy.html). |
-| F1 data: Jolpica F1 and OpenF1 | Requests for public race data support Βαθμολογία & Στατιστικά. Every page with the shared navigation also requests the current season's race schedule from Jolpica for the countdown, unless a fresh copy is cached in the tab. [Privacy section 4](../../privacy/privacy.html); [CSP connect sources](../../scripts/build/security-policy.mjs); [schedule fetch](../../scripts/shared-nav.js) (`loadLiveSchedule`, lines 739–767). | Functional requests are not analytics-consent gated. First-party `sessionStorage` `f1s-schedule-v2` caches the parsed schedule (see the table below); provider storage names not stated in repo. | Not stated in repo. |
-| Podcast feed and audio: anchor.fm feed and episode audio host | Top-level pages whose shared navigation bar has the audio control (`.blog-nav-right`; not embeds) fetch the BetCast RSS feed from `anchor.fm` once the page has loaded, without credentials. The episode audio is requested from the feed's enclosure URL only when a listener presses play, or when a tab resumes an episode that was playing. [Feed fetch](../../scripts/shared-nav.js) (`loadLatest`, lines 276–291); [audio start](../../scripts/shared-nav.js) (`begin`, lines 221–224); [CSP `connect-src` and `media-src`](../../scripts/build/security-policy.mjs). | Functional requests are not analytics-consent gated. Playback state is first-party `sessionStorage` `f1stories-audio` (see the table below). The audio host follows the feed and is not fixed in the repository; provider storage names not stated in repo. | Not stated in repo. |
+| Video and social embeds: YouTube and relevant social providers | Loading or playing embedded content may contact the provider and expose technical request data. [Privacy section 4](../../privacy/privacy.html); [CSP frame and script sources](../../tools/build/security-policy.mjs). | Not governed by the analytics toggle as an embed gate; provider storage may be used. Exact names and retention: not stated in repo. | Not stated in repo; provider policy applies. [Privacy sections 4–6](../../privacy/privacy.html). |
+| F1 data: Jolpica F1 and OpenF1 | Requests for public race data support Βαθμολογία & Στατιστικά. Every page with the shared navigation also requests the current season's race schedule from Jolpica for the countdown, unless a fresh copy is cached in the tab. [Privacy section 4](../../privacy/privacy.html); [CSP connect sources](../../tools/build/security-policy.mjs); [schedule fetch](../../scripts/shared-nav.js) (`loadLiveSchedule`, lines 739–767). | Functional requests are not analytics-consent gated. First-party `sessionStorage` `f1s-schedule-v2` caches the parsed schedule (see the table below); provider storage names not stated in repo. | Not stated in repo. |
+| Podcast feed and audio: anchor.fm feed and episode audio host | Top-level pages whose shared navigation bar has the audio control (`.blog-nav-right`; not embeds) fetch the BetCast RSS feed from `anchor.fm` once the page has loaded, without credentials. The episode audio is requested from the feed's enclosure URL only when a listener presses play, or when a tab resumes an episode that was playing. [Feed fetch](../../scripts/shared-nav.js) (`loadLatest`, lines 276–291); [audio start](../../scripts/shared-nav.js) (`begin`, lines 221–224); [CSP `connect-src` and `media-src`](../../tools/build/security-policy.mjs). | Functional requests are not analytics-consent gated. Playback state is first-party `sessionStorage` `f1stories-audio` (see the table below). The audio host follows the feed and is not fixed in the repository; provider storage names not stated in repo. | Not stated in repo. |
 
 Other first-party browser storage, none of it transmitted by these flows:
 
@@ -56,7 +56,7 @@ GA4 measures only its consented population; no absence of data proves zero reade
 - Cross-tab withdrawal is handled only for Web Vitals: the beacon and collector listen for
   `storage` events and stop telemetry when another tab withdraws consent
   (`scripts/perf/web-vitals-beacon.js:34`, `scripts/perf/web-vitals-collector.js:93`; local
-  fixture `scripts/perf/__tests__/web-vitals.test.mjs:143`). The [consent
+  fixture `tools/qa/__tests__/web-vitals.test.mjs:143`). The [consent
   controller](../../scripts/cookie-consent.js) and [analytics
   emitter](../../scripts/analytics.js) have no `storage` listener. Their custom events re-read
   the shared choice on later guarded calls, but immediate cross-tab GA reconfiguration, cookie
@@ -66,10 +66,10 @@ GA4 measures only its consented population; no absence of data proves zero reade
   video/social frames and functional API requests may also load independently; the analytics
   toggle is not a universal third-party consent gate. [Privacy sections
   4–5](../../privacy/privacy.html); [security
-  policy](../../scripts/build/security-policy.mjs).
-- [consent-guard.mjs](../../scripts/perf/consent-guard.mjs) checks analytics requests on
+  policy](../../tools/build/security-policy.mjs).
+- [consent-guard.mjs](../../tools/qa/consent-guard.mjs) checks analytics requests on
   representative built routes; [analytics event
-  tests](../../scripts/perf/__tests__/analytics-events.test.mjs) exercise opt-in, decline
+  tests](../../tools/qa/__tests__/analytics-events.test.mjs) exercise opt-in, decline
   and guarded events. These checks do not establish the behaviour of all third-party embeds
   or production configurations.
 - Any future newsletter consent, notification permission or community consent must be
@@ -94,7 +94,7 @@ An encrypted public artifact still exposes its envelope metadata, and old key ho
 decrypt historical envelopes sealed with that key. Follow the existing rotation and
 disclosure constraints; do not publish plaintext snapshot rows.
 
-[Security policy](../../scripts/build/security-policy.mjs) restricts `form-action` and
+[Security policy](../../tools/build/security-policy.mjs) restricts `form-action` and
 `connect-src` by origin; a proposed provider or endpoint needs a source-specific CSP review,
 not an assumption that the existing policy allows it.
 [Privacy section 4](../../privacy/privacy.html) describes static GitHub Pages hosting
@@ -144,7 +144,7 @@ review even if no server sync is proposed.
   identifiers in outputs or visitor-level joins. Small-group disclosure and retention need
   review.
 5. Extend relevant `test:consent` node tests and [consent
-  guard](../../scripts/perf/consent-guard.mjs) coverage for new routes and events; run the
+  guard](../../tools/qa/consent-guard.mjs) coverage for new routes and events; run the
   browser guard in an environment that supports it. Fixtures are not production evidence.
 6. Update [privacy/privacy.html](../../privacy/privacy.html) before shipping a changed flow,
   and review CSP, retention, processor responsibilities, user controls and required legal

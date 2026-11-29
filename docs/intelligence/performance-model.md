@@ -6,7 +6,7 @@ confirmed property time zone. All four models reconcile to 171 observations. The
 124, and are superseded. The I-03 and I-04 models have the same status. The I-02 interim validation draft
 ([#353](https://github.com/georgiosbalatzis/f1StoriesPage/pull/353)) was closed without merging. Results and
 outstanding items: [bigquery-validation.md](bigquery-validation.md). The synthetic tests prove nothing about
-production data. The collector and its event contract are owned by [perf/rum-pilot](../../perf/rum-pilot/README.md),
+production data. The collector and its event contract are owned by [docs/intelligence/rum-pilot](../../docs/intelligence/rum-pilot/README.md),
 which remains the source of truth.
 
 The data covers **consented, observable Main-site navigations** with the official collector. It is not the F1 Stories
@@ -15,14 +15,14 @@ audience, not all visitors and not CrUX. It cannot estimate visitors or the cons
 ## Architecture and reuse
 
 ```text
-scripts/intelligence/editorial-model.mjs render 3x-… --project= --property=   (prints SQL; never queries)
+tools/intelligence/editorial-model.mjs render 3x-… --project= --property=   (prints SQL; never queries)
   models/3x-*.sql
     └─ {{RUM_BASE}} = models/rum-base.sql
          window_bounds   cohort, extraction cutoff, caps (reported on every row)
          events          one bounded scan of web_vital; allowlisted parameters only
          eligible        consented · https://f1-stories.gr · 'wv6.2.3-rum1' · id · revision ≥ 1
          snapshots       copies per (version, metric, metric_id, revision): duplicate / conflicting
-         latest          ← QUALIFY clause copied verbatim from perf/rum-pilot/report.sql
+         latest          ← QUALIFY clause copied verbatim from docs/intelligence/rum-pilot/report.sql
          rated           valid values, navigation date, CLS ÷ 1000, rating; no metric_id, no path
 ```
 
@@ -51,7 +51,7 @@ I-05 does not replace it.
 | `@period` | STRING | 32 only: `day` or `week` (ISO weeks) |
 
 ```sh
-node scripts/intelligence/editorial-model.mjs render 30-cwv-summary --project=f1-stories-analytics --property=485678890 > /tmp/m30.sql
+node tools/intelligence/editorial-model.mjs render 30-cwv-summary --project=f1-stories-analytics --property=485678890 > /tmp/m30.sql
 bq query --location=EU --use_legacy_sql=false --dry_run \
   --parameter=start_day:DATE:2026-10-19 --parameter=end_day:DATE:2026-10-25 --parameter=as_of_day:DATE:2026-10-30 \
   --parameter=report_timezone:STRING:America/Los_Angeles --parameter=min_observations:INT64:30 "$(cat /tmp/m30.sql)"

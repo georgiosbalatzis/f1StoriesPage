@@ -70,7 +70,7 @@ jobs:
                 (.files | length) >= 300 or
                 any(.files[];
                   [.filename, (.previous_filename // "")]
-                  | any(test("^(blog-module/blog-entries/|blog-module/blog-processor\\.js$|blog-module/build/(?!__tests__/)|blog-module/taxonomy\\.js$|blog-module/editorial-selection\\.json$|blog-module/blog/template\\.html$|\\.github/workflows/publish-blog\\.yml$)"))
+                  | any(test("^(blog-module/blog-entries/|tools/blog/(?!__tests__/)|blog-module/taxonomy\\.js$|config/editorial/editorial-selection\\.json$|blog-module/blog/template\\.html$|\\.github/workflows/publish-blog\\.yml$)"))
                 )' comparison.json)"
               fast="$(jq -r '
                 (.files | length) > 0 and (.files | length) < 300 and
@@ -149,7 +149,7 @@ jobs:
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
       - name: Run blog processor
-        run: node blog-module/blog-processor.js
+        run: node tools/blog/blog-processor.js
 
       - name: Stamp article runtime markup
         # The processor renders from the template; stamp-html applies the article
@@ -157,10 +157,10 @@ jobs:
         # Bootstrap subset and minified hash manifest it reads are gitignored.
         # Sponsor normalization is skipped: its outputs are tracked images.
         run: |
-          node scripts/build/build-icon-sprite.mjs
+          node tools/build/build-icon-sprite.mjs
           npm run build:bootstrap
-          node scripts/build/minify.mjs
-          node scripts/build/stamp-html.mjs
+          node tools/build/minify.mjs
+          node tools/build/stamp-html.mjs
 
       - name: Commit generated artifacts
         id: commit

@@ -30,16 +30,16 @@ Newsletter analytics events.
 data/audience/newsletter.v1.json   committed default: enabled false, provider null, every evidence item open
         │
         ▼
-scripts/build/newsletter-gate.mjs  validateNewsletterConfig → rejects every enabled:true (production-adapter-unavailable)
+tools/build/newsletter-gate.mjs  validateNewsletterConfig → rejects every enabled:true (production-adapter-unavailable)
         │                          validateNewsletterArtifact → scans dist/ for preview/form/mock/config leaks
         ├── npm run build:public            (newsletter:check runs before any build step)
         ├── validate-public-artifact.mjs    (config + artifact check on every validation run)
         └── .github/actions/build-pages     (final check on the uploaded dist/, incl. the assembled path)
 
-blog-module/build/newsletter/model.js    lifecycle, validation, neutral public results, requestSignup()
-blog-module/build/newsletter/adapter.js  provider adapter contract + createDisabledAdapter()
+tools/blog/newsletter/model.js    lifecycle, validation, neutral public results, requestSignup()
+tools/blog/newsletter/adapter.js  provider adapter contract + createDisabledAdapter()
 
-scripts/build/newsletter-preview/        LOCAL ONLY (never copied: no *.min.* names, not in any allowlist)
+tools/build/newsletter-preview/        LOCAL ONLY (never copied: no *.min.* names, not in any allowlist)
     server.mjs         127.0.0.1-only server, pure route(), Host/Origin checks, 4 KiB bodies, strict CSP
     mock-provider.mjs  in-memory provider: lifecycle via model.transition(), synthetic outbox, failure triggers
     ui/                render.mjs (signup, mock inbox, manage pages), styles.css, client.js
@@ -162,7 +162,7 @@ Nothing in the preview is evidence that a real provider behaves the same way.
 ## CSP requirements
 
 Today the public `form-action` is `'self' https://formspree.io`, and `connect-src` lists only named services
-([security-policy.mjs](../../scripts/build/security-policy.mjs)). A-06 adds nothing. At activation:
+([security-policy.mjs](../../tools/build/security-policy.mjs)). A-06 adds nothing. At activation:
 
 - a native POST adds the provider's exact form origin to `form-action` (no wildcard; the redirect targets are reviewed);
 - a script/iframe embed needs a separate `script-src`, `connect-src` or `frame-src` review;

@@ -400,7 +400,7 @@
         // A blocking issue names the field that fixes it.
         if (!title) issues.push({ step: 0, text: 'Λείπει ο τίτλος', block: true, field: titleInput });
         articleSource.titleWarnings(title, body).forEach(function (text) { issues.push({ step: 0, text: text }); });
-        // Every article published from here is new, so its description is required (blog-module/build/description.js).
+        // Every article published from here is new, so its description is required (tools/blog/description.js).
         articleSource.excerptIssues(sourceMetadata.excerpt).forEach(function (issue) {
             issues.push({ step: 0, text: articleSource.excerptMessage(issue), block: true, field: excerptInput });
         });

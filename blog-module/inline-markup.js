@@ -6,7 +6,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
-    // Inline markup for article text, shared by the build (blog-module/build/parse-txt.js) and the author
+    // Inline markup for article text, shared by the build (tools/blog/parse-txt.js) and the author
     // preview (scripts/author/generate-page.js) so both render a source the same way.
     //
     //   **bold**  __bold__  *italic*  _italic_  [link text](https://example.com)

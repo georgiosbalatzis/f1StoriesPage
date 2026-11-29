@@ -12,6 +12,7 @@
 # Generated build output — images are served directly from blog-entries/
 blog-module/blog/images/
 dist/
+.build/assets/
 .build/pages/
 .build/public-images/
 .build/child-artifacts/
@@ -63,6 +64,7 @@ images/avatars/FAAM.webp
 images/avatars/Poulikidis.webp
 
 # Local QA / audit evidence (screenshots, probes) — never source
+.build/visual-qa/
 perf/visual-qa/
 /audit/
 

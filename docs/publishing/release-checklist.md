@@ -27,7 +27,7 @@ npm run qa:edition
 
 `qa:edition` is part of `verify` and the full Site Quality CI path after its public build. It requires installed Chrome/Chromium (set `CHROME_PATH` if automatic discovery fails); missing output, an unavailable browser or missing Linux runtime libraries fail with instructions. CI uses the browser already installed on `ubuntu-latest`; no new browser download or dependency is needed. Article-only CI retains its existing content path; run the full discovery gate before release.
 
-The icon generator scans product HTML/templates and the runtime dependency graph from `scripts/build/asset-sources.mjs`. Add new runtime entry points there when they become public assets; imported dependencies, lazy standings tabs and article-only icons are included automatically. Audit, scratch and test files cannot enlarge the sprite.
+The icon generator scans product HTML/templates and the runtime dependency graph from `tools/build/asset-sources.mjs`. Add new runtime entry points there when they become public assets; imported dependencies, lazy standings tabs and article-only icons are included automatically. Audit, scratch and test files cannot enlarge the sprite.
 
 ## Manual Visual Pass
 

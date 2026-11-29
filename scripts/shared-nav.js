@@ -542,7 +542,7 @@
 
     // ── Next Race Countdown ───────────────────────
     // Offline/pre-fetch calendar: race START instants (UTC) of the 2026 season, kept equal to the FIA schedule
-    // (scripts/build/__tests__/race-calendar.test.mjs checks rounds, instants and local start times).
+    // (tools/build/__tests__/race-calendar.test.mjs checks rounds, instants and local start times).
     var FALLBACK_RACES = [
         { name: 'Australian GP',    flag: '\u{1F1E6}\u{1F1FA}', date: '2026-03-08T04:00:00Z' },
         { name: 'Chinese GP',       flag: '\u{1F1E8}\u{1F1F3}', date: '2026-03-15T07:00:00Z' },

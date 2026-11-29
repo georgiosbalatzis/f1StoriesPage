@@ -25,7 +25,7 @@ Desk model:
 
 | Gateway shows | Comes from |
 | --- | --- |
-| Race identity, hub path | [registry](../../data/race-desk/registry.v1.json) via `createPublicationModels` and `PUBLIC_RACE_IDS` ([hub-publication](../../scripts/race-desk/hub-publication.mjs)) |
+| Race identity, hub path | [registry](../../data/race-desk/registry.v1.json) via `createPublicationModels` and `PUBLIC_RACE_IDS` ([hub-publication](../../tools/race-desk/hub-publication.mjs)) |
 | Article title, URL, date | the R-05 editorial selection ([race-desk-editorial](../race-desk/editorial.md)) for that exact `raceId` |
 | Tool URL, label, exact / partial / generic note | the hub model's `tools`, from `planToolLink` ([link contract](../race-desk/links.md)); the note is the same `toolNote` the tools section prints |
 | Section availability | the validated schedule, results, timeline, pace and stories contexts already rendered on the hub |
@@ -134,7 +134,7 @@ It works with JavaScript disabled; headings stay h1 → h2 → h3; links are des
 ## Build integration
 
 `writeRaceDeskHubs` (the existing single writer, called by `build:blog` and standalone by
-`node scripts/build/race-desk-hubs.mjs`) prepares the hub models, selects gateways **before preparing any page**, and
+`node tools/build/race-desk-hubs.mjs`) prepares the hub models, selects gateways **before preparing any page**, and
 passes each eligible view to `renderHub`. A structural error therefore writes nothing. The homepage GP discovery marker is
 written by the same pass, unchanged. With no eligible gateway every generated file is byte-identical to the base.
 

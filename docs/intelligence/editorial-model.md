@@ -11,8 +11,8 @@ was closed without merging. Results and outstanding items: [bigquery-validation.
 
 ```text
 blog-module/blog-index-data.json   (compact v2, existing; docs/architecture/data-contracts.md)
-blog-module/retired-articles.json  (existing)
-        │  scripts/intelligence/editorial-model.mjs   (reads only; never queries)
+config/editorial/retired-articles.json  (existing)
+        │  tools/intelligence/editorial-model.mjs   (reads only; never queries)
         ├─ metadata → { articles, aliases, summary }    JSON on stdout
         └─ render <model> --project= --property=      SQL on stdout
               docs/intelligence/sql/models/<model>.sql
@@ -39,7 +39,7 @@ the commit you render from. Nothing is uploaded to BigQuery. The I-01 queries ([
 
 The output is sorted by id, with no timestamps, so it is deterministic. Duplicate ids, retired ids that are still
 live, retired targets missing from the index, and URL keys mapping to two articles all fail loudly. At `7d55c67a`: 412
-articles, 416 keys (4 retired), no missing field (`node scripts/intelligence/editorial-model.mjs metadata`).
+articles, 416 keys (4 retired), no missing field (`node tools/intelligence/editorial-model.mjs metadata`).
 
 **Identity from URLs.** Only `https://f1-stories.gr` paths matching `/blog-module/blog-entries/<key>/` or
 `.../<key>/article.html` count. Assets, nested paths, other hosts, `http:`, `www.` and previews are excluded. The
@@ -54,7 +54,7 @@ a key count, never listed.
 Render, then dry-run and run by hand in the EU dataset, with maximum bytes billed of 100 MB:
 
 ```sh
-node scripts/intelligence/editorial-model.mjs render 10-article-pageviews --project=f1-stories-analytics --property=485678890 > /tmp/m10.sql
+node tools/intelligence/editorial-model.mjs render 10-article-pageviews --project=f1-stories-analytics --property=485678890 > /tmp/m10.sql
 ```
 
 Parameters, all models: `@start_day`, `@end_day`, `@as_of_day` (DATE). Models 10–14 also take `@min_events` (INT64).

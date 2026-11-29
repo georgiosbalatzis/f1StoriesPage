@@ -15,7 +15,7 @@ This repository publishes a static site through GitHub Pages. Article media can 
 - Do not add new raw article images unless there is a clear reason to keep the original in git.
 - Convert article images to optimized AVIF/WebP variants before publishing.
 - Keep card and small variants generated and reviewable.
-- If a raw original must stay, update `perf/article-media-budget.json` in the same review and explain why.
+- If a raw original must stay, update `config/budgets/article-media-budget.json` in the same review and explain why.
 - If the total article media budget grows, check whether the growth came from a real article need or an avoidable raw asset.
 
 ## Ingestion (author tools)
@@ -86,12 +86,12 @@ New raw article image paths fail the guard until the baseline is intentionally u
 
 ## Editorial media record (P3D)
 
-`blog-module/media-metadata.json` holds what the editors have verified about an
+`config/editorial/media-metadata.json` holds what the editors have verified about an
 image, keyed by `"<article id>/<slot>"` (slot `1` card, `2` cover background,
 `3`+ body images). It works for every article, including the legacy ones without
 a `source.txt`. Every field is optional; a missing entry changes nothing, and the
 build never infers a credit, caption, type or label. `npm run test:blog` and
-`node scripts/perf/media-qa.mjs` validate it.
+`node tools/qa/media-qa.mjs` validate it.
 
 | Field | Meaning | Public? |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ its own WebP source, because that file is the only high-resolution copy.
 measured width (`srcset` widths are never nominal).
 ## Preserved public destinations and release checks
 
-`scripts/build/preserved-public-media.json` pins previously emitted originals whose page references disappeared. The normal public build retains their exact bytes and rejects missing or changed inputs; use a new destination for an optimized or different image. Add entries only with evidence that the path was public, its authoritative input, and its published SHA-256. The scoped list does not publish every historical original.
+`tools/build/preserved-public-media.json` pins previously emitted originals whose page references disappeared. The normal public build retains their exact bytes and rejects missing or changed inputs; use a new destination for an optimized or different image. Add entries only with evidence that the path was public, its authoritative input, and its published SHA-256. The scoped list does not publish every historical original.
 
 `npm run qa:media` checks the completed `dist/` artifact, including final optimizer widths, viewer originals, retained destinations and verified AI markers. Run `npm run build:public` first. `--root=.` checks generated source pages for the content-only CI path. Missing prerequisites fail; verification never fetches media from the network. `verify`, quality CI and Pages artifact preparation run the gate after their build.
 

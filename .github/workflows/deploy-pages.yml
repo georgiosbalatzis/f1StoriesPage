@@ -47,11 +47,11 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
-          sparse-checkout: scripts/deployment/sources.json
+          sparse-checkout: config/ecosystem-sources.json
           sparse-checkout-cone-mode: false
       - name: Read aggregation state
         id: lock
-        run: echo "enabled=$(jq -r '.enabled == true' scripts/deployment/sources.json)" >> "$GITHUB_OUTPUT"
+        run: echo "enabled=$(jq -r '.enabled == true' config/ecosystem-sources.json)" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build Pages artifact

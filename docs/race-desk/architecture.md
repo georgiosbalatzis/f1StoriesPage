@@ -71,4 +71,4 @@ Markup is in `standings/index.html` and styles are in `standings/standings-edito
 
 ## Race Desk index (this repo)
 
-`partials/race-desk-index.html` explains the family on the main site: the four products in switcher order, each with one line on what it shows and its data source. It is a `<section>` with a heading, not a second `aria-label="Race Desk"` nav. It sits under THE GRID on the homepage (h3) and at the foot of `/standings/` (h2, THE GRID `aria-current`), is hidden in standings embeds, and is styled in `styles/editorial.css` (`.desk-index`). `scripts/build/__tests__/race-desk-index.test.mjs` pins the order, URLs and current item.
+`partials/race-desk-index.html` explains the family on the main site: the four products in switcher order, each with one line on what it shows and its data source. It is a `<section>` with a heading, not a second `aria-label="Race Desk"` nav. It sits under THE GRID on the homepage (h3) and at the foot of `/standings/` (h2, THE GRID `aria-current`), is hidden in standings embeds, and is styled in `styles/editorial.css` (`.desk-index`). `tools/build/__tests__/race-desk-index.test.mjs` pins the order, URLs and current item.

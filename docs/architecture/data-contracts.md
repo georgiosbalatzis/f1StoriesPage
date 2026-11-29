@@ -13,7 +13,7 @@ Current checked contracts:
 - `standings/dirty-air-cache.json`: dirty-air cache `version: 1` (build input, not published).
 - `standings/dirty-air/index.json` + `standings/dirty-air/<session_key>.json`: the published split of the dirty-air cache: session metadata, then one file per session loaded on selection.
 - `standings/debrief-cache.json`: Friday debrief cache `version: 2`.
-- `scripts/build/asset-manifest.json` and `sitemap.xml`.
+- `tools/build/asset-manifest.json` and `sitemap.xml`.
 
 When a versioned generated format changes, update the validator and record the migration here:
 

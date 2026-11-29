@@ -1,5 +1,5 @@
 -- I-05 shared base of the Real User Performance models. Not runnable alone: `scripts/intelligence/editorial-model.mjs
--- render` inserts it and copies the revision rule (QUALIFY) verbatim from perf/rum-pilot/report.sql into `latest`.
+-- render` inserts it and copies the revision rule (QUALIFY) verbatim from docs/intelligence/rum-pilot/report.sql into `latest`.
 -- Parameters: @start_day, @end_day (DATE, NAVIGATION cohort in @report_timezone), @as_of_day (DATE, extraction
 -- cutoff), @report_timezone (STRING). Observations can be revised after their navigation day, so daily tables are
 -- scanned from the day before the cohort (time-zone margin) through the extraction cutoff, not only the cohort days:

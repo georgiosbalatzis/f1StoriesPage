@@ -2,7 +2,7 @@
 //
 // A pinned view never refreshes live, so an article keeps saying what it said when it was written.
 // Source order: the committed per-round snapshot (standings/rounds/<season>-<round>.json, written by
-// scripts/build/refresh-standings-data.mjs), then Jolpica's per-round endpoints. Pure logic only; the
+// tools/build/refresh-standings-data.mjs), then Jolpica's per-round endpoints. Pure logic only; the
 // shell passes in the fetch and validation functions.
 
 export const FIRST_SEASON = 2024;

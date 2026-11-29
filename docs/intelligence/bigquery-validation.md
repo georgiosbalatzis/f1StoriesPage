@@ -215,16 +215,16 @@ grep -c '"default_channel_group"' /tmp/ga4-schema.json   # 0 means the field is 
 
 # 2. Initial four dry-runs. Each prints "Query successfully validated ... will process N bytes" or the exact error.
 for m in 10-article-pageviews 20-daily-activity 30-cwv-summary 33-rum-coverage; do
-  node scripts/intelligence/editorial-model.mjs dry-run-command "$m" --project=f1-stories-analytics --property=485678890 \
+  node tools/intelligence/editorial-model.mjs dry-run-command "$m" --project=f1-stories-analytics --property=485678890 \
     --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=day
 done > /tmp/dry-run-initial.sh
 sh /tmp/dry-run-initial.sh
 
 # 3. Only if all four pass: every model (32 with period=day), then 32 again with period=week.
-node scripts/intelligence/editorial-model.mjs dry-run-command all --project=f1-stories-analytics --property=485678890 \
+node tools/intelligence/editorial-model.mjs dry-run-command all --project=f1-stories-analytics --property=485678890 \
   --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=day > /tmp/dry-run-all.sh
 sh /tmp/dry-run-all.sh
-node scripts/intelligence/editorial-model.mjs dry-run-command 32-cwv-trend --project=f1-stories-analytics --property=485678890 \
+node tools/intelligence/editorial-model.mjs dry-run-command 32-cwv-trend --project=f1-stories-analytics --property=485678890 \
   --start=2026-10-19 --end=2026-10-22 --as-of=2026-10-26 --timezone=America/Los_Angeles --min=30 --period=week | sh
 ```
 
@@ -235,7 +235,7 @@ the parameters the model references are passed. `dry-run-command` refuses malfor
 - An unrecognised `default_channel_group` failing all of `20`–`29` on some other table is the risk above; one fix
   covers them all.
 - A failure shared by `30`–`33` points at the rum-base pattern: `QUALIFY` after `WHERE TRUE`, or analytic
-  `PERCENTILE_CONT` with `SELECT DISTINCT`, both copied from `perf/rum-pilot/report.sql`. The phase-2 runs executed
+  `PERCENTILE_CONT` with `SELECT DISTINCT`, both copied from `docs/intelligence/rum-pilot/report.sql`. The phase-2 runs executed
   both patterns.
 - Stop at a systematic failure and record the first error verbatim. Do not adjust filters to make a query pass.
 
@@ -253,7 +253,7 @@ These checks use the existing models only, with no new diagnostics. Run them wit
 | I-04 | Scope separation | Structural (tests). Then compare `24`, `25`, `26` side by side, never summed | Executed: each scope reconciles to 84 / 32; Facebook 15 / 14 / 18 kept apart |
 | I-05 | Version mix, consent and host stages, identity and revision integrity, duplicate/conflicting snapshots, missing fields, cohort placement, library-rating agreement | `33` (plus I-01 `03` for a ≤ 7-day sub-window) | `33` executed: see the reconciliations. I-01 `03` was not run as written |
 | I-05 | CLS conversion and valid zeros | `30` (CLS p75 in native units; zeros are kept by construction and tested). A separate zero count is not produced; add one only if a concrete question needs it | Executed: CLS p75 0 (n = 32). The conversion is not exercised by a zero p75 |
-| I-05 | Agreement with `perf/rum-pilot/report.sql` | Possible only for a **28-day** cohort, which `report.sql` hard-codes: `@first_day = start_day`, I-05 `end_day = start_day + 27`, `report.sql @as_of_day = I-05 as_of_day − 2` (for I-05 `as_of_day=2026-11-19`, both extraction cutoffs are 2026-11-17), `@deployment_day = start_day − 1` for identical scan bounds, same `@report_timezone`, `@version = 'wv6.2.3-rum1'`, `@coverage = 'all'`, `@navigation_type = 'all'`. `report.sql` has no consent or host filter: `33` must show no such exclusions for matching populations. Sum reference samples per coverage/metric to compare with `30` (LCP/INP/CLS only). Reference p75s are additionally stratified by navigation type, page group and viewport; they cannot be pooled or averaged into `30`'s p75. Exact p75 agreement requires identical grain and population; otherwise it remains NOT VERIFIED. The first cohort (19 Oct → 15 Nov) remains eligible for this reference comparison from **2026-11-19**. See [closeout conditions](i06c4-closeout.md#rum-reference-comparison). | Pending |
+| I-05 | Agreement with `docs/intelligence/rum-pilot/report.sql` | Possible only for a **28-day** cohort, which `report.sql` hard-codes: `@first_day = start_day`, I-05 `end_day = start_day + 27`, `report.sql @as_of_day = I-05 as_of_day − 2` (for I-05 `as_of_day=2026-11-19`, both extraction cutoffs are 2026-11-17), `@deployment_day = start_day − 1` for identical scan bounds, same `@report_timezone`, `@version = 'wv6.2.3-rum1'`, `@coverage = 'all'`, `@navigation_type = 'all'`. `report.sql` has no consent or host filter: `33` must show no such exclusions for matching populations. Sum reference samples per coverage/metric to compare with `30` (LCP/INP/CLS only). Reference p75s are additionally stratified by navigation type, page group and viewport; they cannot be pooled or averaged into `30`'s p75. Exact p75 agreement requires identical grain and population; otherwise it remains NOT VERIFIED. The first cohort (19 Oct → 15 Nov) remains eligible for this reference comparison from **2026-11-19**. See [closeout conditions](i06c4-closeout.md#rum-reference-comparison). | Pending |
 
 ## Final window
 

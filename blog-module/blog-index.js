@@ -1,4 +1,4 @@
-// The Edition Index in the browser. Every page is static (blog-module/build/discovery.js) and reads without this
+// The Edition Index in the browser. Every page is static (tools/blog/discovery.js) and reads without this
 // script. It adds, on every Edition page: ΝΕΟ marks that have expired since the build, the active category in the
 // phone strip, cover fallbacks and story prefetch. On index.html it also renders the *views* from the compact index:
 // the legacy ?category= and ?author= links keep working, and q, sort and page are new, additive parameters.
@@ -194,7 +194,7 @@
         return pending;
     }
 
-    // ── Pieces (the class names of blog-module/build/discovery.js) ──
+    // ── Pieces (the class names of tools/blog/discovery.js) ──
     function row(post) {
         var primary = post.categories[0] || 'News';
         var date = T.isDay(post.date) ? T.ledgerDate(post.date) : null;

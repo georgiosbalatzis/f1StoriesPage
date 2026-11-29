@@ -1,7 +1,7 @@
 # I-06C4 — Data quality, reconciliation and validation
 
 Status (2026-10-29): **offline validator implemented and tested on synthetic snapshots. Not run on production data.**
-`scripts/intelligence/validate-snapshot.mjs` checks a decrypted snapshot payload in memory. It is not wired into any
+`tools/intelligence/validate-snapshot.mjs` checks a decrypted snapshot payload in memory. It is not wired into any
 workflow, it runs no BigQuery query, and it writes nothing. The owner runs it locally with the dashboard key
 ([Run it](#run-it)). Until that run happens, no I-06 model is `PRODUCTION_VALIDATED`
 ([evidence](#production-evidence)).
@@ -196,9 +196,9 @@ containing the literal key would enter history; the environment is not a secret 
 ```sh
 set +x
 read -rs DASHBOARD_SNAPSHOT_KEY && export DASHBOARD_SNAPSHOT_KEY   # paste locally; it is not echoed
-node scripts/intelligence/validate-snapshot.mjs                   # report with counts (terminal only)
-node scripts/intelligence/validate-snapshot.mjs --redact          # local review; dates and diagnostic counts remain
-node scripts/intelligence/validate-snapshot.mjs --json --redact   # local review; details removed, report counts remain
+node tools/intelligence/validate-snapshot.mjs                   # report with counts (terminal only)
+node tools/intelligence/validate-snapshot.mjs --redact          # local review; dates and diagnostic counts remain
+node tools/intelligence/validate-snapshot.mjs --json --redact   # local review; details removed, report counts remain
 unset DASHBOARD_SNAPSHOT_KEY
 ```
 
@@ -222,7 +222,7 @@ but that is not guaranteed.
 | 1 | `bq show --format=prettyjson f1-stories-analytics:analytics_485678890.events_YYYYMMDD` per day (`numRows`, `lastModifiedTime`) | each window day | 0: metadata API call, not a query | — | no | dataset metadata read (owner already has it) | `external.export-completeness`: a present but partial table; late modifications |
 | 2 | `docs/intelligence/sql/02-event-inventory.sql` as written | 2026-10-19 → 25 (capped at 7 tables) | 70 MiB planning floor, not an upper bound; dry-run required | `104857600` (100 MiB) | yes | BigQuery Job User + dataset Data Viewer (owner) | `external.parameters`: which `internal_page_click` parameters exist, their types, host and path classes |
 | 3 | `docs/intelligence/sql/03-web-vital-integrity.sql` as written | 2026-10-19 → 25 | 70 MiB planning floor, not an upper bound; dry-run required | `104857600` | yes | as 2 | RUM id, revision and conflict integrity per version (complements `rum.integrity`) |
-| 4 | `perf/rum-pilot/report.sql` against model 30 for the same 28-day cohort | owner date ≥ 2026-11-19; reference `first_day=2026-10-19`, `as_of_day=2026-11-15`, `deployment_day=2026-10-18` | 29 suffix dates (including the pre-export margin); 290 MiB planning floor, not an upper bound | `419430400` (400 MiB) | yes | as 2 | `external.rum-reference`: compare counts at matching grain; stratified reference p75s cannot be pooled into 30's p75 ([conditions](i06c4-closeout.md#rum-reference-comparison)) |
+| 4 | `docs/intelligence/rum-pilot/report.sql` against model 30 for the same 28-day cohort | owner date ≥ 2026-11-19; reference `first_day=2026-10-19`, `as_of_day=2026-11-15`, `deployment_day=2026-10-18` | 29 suffix dates (including the pre-export margin); 290 MiB planning floor, not an upper bound | `419430400` (400 MiB) | yes | as 2 | `external.rum-reference`: compare counts at matching grain; stratified reference p75s cannot be pooled into 30's p75 ([conditions](i06c4-closeout.md#rum-reference-comparison)) |
 | 5 | GA4 Admin → Data streams | — | — | — | no | GA4 property access | `external.ga4-stream` |
 
 Use the owner's account, never the snapshot workflow's service account. A read-only query still costs money. The

@@ -4,7 +4,7 @@ Use this runbook for pipeline health. [I-06C4](data-quality.md) answers analytic
 its validator with the dashboard key. A snapshot can be `HEALTHY` while analytical checks remain **NOT VERIFIED**
 (`NOT_VERIFIED` in the validator). The watchdog never reads the key, decrypts a snapshot or runs BigQuery.
 
-The implementation is [health-check.mjs](../../scripts/intelligence/health-check.mjs),
+The implementation is [health-check.mjs](../../tools/intelligence/health-check.mjs),
 [Intelligence Health](../../.github/workflows/intelligence-health.yml),
 [Intelligence Snapshot](../../.github/workflows/intelligence-snapshot.yml) and
 [Deploy Pages](../../.github/workflows/deploy-pages.yml). Setup, encryption and snapshot shutdown procedures remain
@@ -287,7 +287,7 @@ Equal headers with different SHA-256 envelope digests instead produce immediate 
 **Diagnosis:** compare `https://f1-stories.gr/dashboard/data/snapshot.json` metadata and canonical-envelope digest with main and the relevant
 **Deploy Pages artifact** job. A successful dispatch or gate is not proof of deployment or endpoint version.
 The Deploy Pages TYRES schedule (every 6 h Thursday–Monday, daily Tuesday–Wednesday) has a **Scheduled refresh gate** controlled by
-`scripts/deployment/sources.json` `enabled`; do not rely on it to repair the snapshot. **Recovery:** dispatch
+`config/ecosystem-sources.json` `enabled`; do not rely on it to repair the snapshot. **Recovery:** dispatch
 **Deploy Pages** on `main`, wait for deployment, then recheck public metadata and digest without credentials or decryption.
 Do not regenerate an already correct repository snapshot.
 

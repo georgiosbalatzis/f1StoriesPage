@@ -10,7 +10,7 @@ runs:
       run: |
         node -e '
           const fs = require("node:fs");
-          const c = require("./scripts/deployment/sources.json");
+          const c = require("./config/ecosystem-sources.json");
           const mode = process.env.F1S_PUBLISH_MODE === "ARTICLE_FAST_PATH" ? "ARTICLE_FAST_PATH" : "FULL_RELEASE";
           fs.appendFileSync(process.env.GITHUB_OUTPUT, "enabled=" + c.enabled + "\nmode=" + mode + "\n");
         '
@@ -19,18 +19,18 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/public-images
-        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'blog-module/media-metadata.json', 'blog-module/build/media-meta.js', 'scripts/build/social-cards.mjs', 'scripts/build/assets/*', 'docs/design-tokens.json', 'images/brand/f1s-header-dark@2x.webp') }}
+        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'tools/blog/media-meta.js', 'tools/build/social-cards.mjs', 'tools/build/assets/*', 'config/design-tokens.json', 'images/brand/f1s-header-dark@2x.webp') }}
         restore-keys: |
-          public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build/public-article-images.mjs') }}-
+          public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-
 
     - name: Reuse verified child application artifacts
       if: steps.assembly.outputs.enabled == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/child-artifacts
-        key: child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deployment/sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-${{ github.run_id }}
+        key: child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('config/ecosystem-sources.json', 'tools/deploy/build.mjs', 'tools/deploy/assemble.mjs', 'tools/deploy/release.mjs') }}-${{ github.run_id }}
         restore-keys: |
-          child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deployment/sources.json', 'scripts/deployment/build.mjs', 'scripts/deployment/assemble.mjs', 'scripts/deployment/release.mjs') }}-
+          child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('config/ecosystem-sources.json', 'tools/deploy/build.mjs', 'tools/deploy/assemble.mjs', 'tools/deploy/release.mjs') }}-
           child-artifacts-v1-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build public artifact
@@ -42,14 +42,14 @@ runs:
       if: steps.assembly.outputs.enabled == 'true'
       shell: bash
       run: |
-        node scripts/deployment/build.mjs --node-bin "$F1S_NODE_BIN" --child-cache .build/child-artifacts --output .build/priority6/site --reports .build/priority6/reports
+        node tools/deploy/build.mjs --node-bin "$F1S_NODE_BIN" --child-cache .build/child-artifacts --output .build/priority6/site --reports .build/priority6/reports
         rm -rf dist
         mv .build/priority6/site dist
 
     - name: Verify public URL integrity
       if: steps.assembly.outputs.enabled == 'true'
       shell: bash
-      run: node scripts/deployment/verify-public.mjs --site dist | tee .build/priority6/reports/public-integrity.json
+      run: node tools/deploy/verify-public.mjs --site dist | tee .build/priority6/reports/public-integrity.json
 
     - name: Run static source guard
       shell: bash
@@ -61,7 +61,7 @@ runs:
 
     - name: Verify release media and primary domain
       shell: bash
-      run: node --test scripts/build/__tests__/editorial-media-release.test.mjs scripts/build/__tests__/primary-domain.test.mjs scripts/build/__tests__/social-cards-release.test.mjs
+      run: node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs
 
     - name: Audit runtime dependencies
       shell: bash
@@ -91,11 +91,11 @@ runs:
     - name: Write deployment summary
       if: ${{ !cancelled() && steps.assembly.outputs.enabled == 'true' }}
       shell: bash
-      run: node scripts/deployment/summary.mjs --site dist --reports .build/priority6/reports >> "$GITHUB_STEP_SUMMARY"
+      run: node tools/deploy/summary.mjs --site dist --reports .build/priority6/reports >> "$GITHUB_STEP_SUMMARY"
 
     - name: Verify dashboard snapshot envelope
       shell: bash
-      run: node scripts/intelligence/snapshot.mjs verify dist/dashboard/data/snapshot.json
+      run: node tools/intelligence/snapshot.mjs verify dist/dashboard/data/snapshot.json
 
     - name: Configure Pages
       uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

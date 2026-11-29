@@ -61,8 +61,8 @@
    Το COMPLETED απαιτεί ώριμα δεδομένα· INCONCLUSIVE ή ROLLED_BACK μπορούν να καταγραφούν νωρίτερα.
 
 ```sh
-node scripts/intelligence/experiment-registry.mjs check
-node scripts/intelligence/experiment-registry.mjs check experiments/editorial-growth/registry.json
+node tools/intelligence/experiment-registry.mjs check
+node tools/intelligence/experiment-registry.mjs check experiments/editorial-growth/registry.json
 npm run test:intelligence
 ```
 
@@ -120,7 +120,7 @@ Tests may inject `{ today: 'YYYY-MM-DD' }` as the second argument for determinis
 | `pr`, `commit` | Both keys required on the record; nullable. PR: `https://github.com/georgiosbalatzis/f1StoriesPage/pull/<positive integer>`. Commit: same repository `/commit/<40 lowercase hex>`. At least one valid link once any approval exists, or current status is RUNNING/ROLLED_BACK. Each APPROVED/RUNNING/ROLLED_BACK history entry independently requires one link; optional links elsewhere must also have valid format |
 
 URL identities for duplicate and RUNNING-conflict checks use `buildMapping(readInputs()).aliases` from
-`scripts/intelligence/editorial-model.mjs` and `articleUrl` from `blog-module/build/retired.js`.
+`tools/intelligence/editorial-model.mjs` and `articleUrl` from `tools/blog/retired.js`.
 Known article URLs (including directory forms) resolve to the surviving article URL after decoding the article key;
 known retired aliases and percent-encoding variants therefore collide. Unknown/unmapped URLs retain exact-string
 comparison, even when their encodings differ. Metric identifiers compare exactly. All four pairings of the two records'

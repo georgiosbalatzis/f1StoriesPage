@@ -3,7 +3,7 @@
 Project constraint: the owner's **total Google Cloud budget is 10 EUR/month** (all services, not per service).
 Nothing in this workflow can enforce that total; see [Cost controls](#cost-controls).
 
-Status: **enabled with owner approval (2026-10-27)**. GitHub environment `intelligence-snapshots`, Workload Identity Federation, and dataset-scoped BigQuery permissions were configured. An authenticated, no-charge BigQuery dry-run succeeded on 2026-10-27 (5 mature days, 2026-10-19 through 2026-10-23). No billable refresh or encrypted snapshot publication had succeeded at activation time. `scripts/intelligence/snapshot.mjs` ships with `ENABLED = true`.
+Status: **enabled with owner approval (2026-10-27)**. GitHub environment `intelligence-snapshots`, Workload Identity Federation, and dataset-scoped BigQuery permissions were configured. An authenticated, no-charge BigQuery dry-run succeeded on 2026-10-27 (5 mature days, 2026-10-19 through 2026-10-23). No billable refresh or encrypted snapshot publication had succeeded at activation time. `tools/intelligence/snapshot.mjs` ships with `ENABLED = true`.
 
 This replaces the I-06A plan (a Cloud Run key/session API). That API was never deployed. Its code
 (`services/dashboard-api`), its docs and the page's API wiring are removed. No Firebase, Cloud Run, load balancer
@@ -416,7 +416,7 @@ A visual check that the page shows the carried labels also remains.
 
 ## I-06C4 — Data quality and reconciliation
 
-`scripts/intelligence/validate-snapshot.mjs` checks a decrypted payload offline: the quality contract, exact
+`tools/intelligence/validate-snapshot.mjs` checks a decrypted payload offline: the quality contract, exact
 cross-model reconciliations (only for the same unit, window and a compatible population), windows, carried data,
 freshness and instrumentation completeness. It runs no query, writes nothing, and is not part of this workflow.
 Snapshot format, encryption, schedule, caps and models are unchanged. See [data-quality.md](data-quality.md).
