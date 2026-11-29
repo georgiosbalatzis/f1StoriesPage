@@ -2,7 +2,7 @@
    shared-nav.css — Unified Blog Navbar + Theme Toggle + Scroll-to-top
    Owns masthead structure and behaviour. Some skin still lives here and wins the cascade (mobile-link type and rules,
    light-theme hover/active colours, countdown, BetCast link, nav theme-button size): pending migration to
-   styles/editorial.css (docs/css-architecture.md). Do not add new skin here.
+   styles/editorial.css (docs/architecture/css-architecture.md). Do not add new skin here.
    Replaces duplicated navbar CSS from:
    - index.html <style> block
    - blog/index.html <style> block  

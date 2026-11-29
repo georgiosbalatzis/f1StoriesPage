@@ -15,7 +15,7 @@ const { PUBLIC_CATEGORIES } = createRequire(import.meta.url)('../../../blog-modu
 const template = name => fs.readFileSync(path.join(MODELS_DIR, `${name}.sql`), 'utf8');
 const code = text => text.replace(/--.*$/gm, '');
 
-// Synthetic compact index (docs/data-contracts.md v2). Rows deliberately unsorted.
+// Synthetic compact index (docs/architecture/data-contracts.md v2). Rows deliberately unsorted.
 const index = {
     v: 2,
     a: ['Writer A', 'Writer B'],

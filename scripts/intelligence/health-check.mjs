@@ -367,14 +367,14 @@ export function planIncidents(currentIssues, assessment) {
 // All reads have bounded bodies, attempts and total time, including mocks that ignore AbortSignal.
 export function reader({ fetch = globalThis.fetch, token, config = {} } = {}) {
     const c = { ...CONFIG, ...config };
-    return async function read(url, { binary = false, publicRead = false } = {}) {
+    return async function read(url, { binary = false, publicRead = false, headers } = {}) {
         for (let attempt = 0; attempt < c.readAttempts; attempt++) {
             const controller = new AbortController();
             let timer;
             try {
                 const result = await Promise.race([
                     (async () => {
-                        const response = await fetch(url, { signal: controller.signal, headers: publicRead ? {} : {
+                        const response = await fetch(url, { signal: controller.signal, headers: publicRead ? (headers ? { ...headers } : {}) : {
                             Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28'
                         } });
                         if (!response.ok) return { ok: false, error: `HTTP_${response.status}`, retry: response.status >= 500 || response.status === 429 };

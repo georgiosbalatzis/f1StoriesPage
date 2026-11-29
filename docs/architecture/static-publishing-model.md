@@ -42,7 +42,7 @@ Tracked article content can include:
 - optimized article media, primarily AVIF/WebP
 - small data files used by a specific article, such as CSV input for tables
 
-Raw JPG, JPEG, PNG, and GIF article originals are not default source assets. The current policy is zero tracked raw article images unless a review explicitly updates the media baseline. See `docs/article-media-policy.md`.
+Raw JPG, JPEG, PNG, and GIF article originals are not default source assets. The current policy is zero tracked raw article images unless a review explicitly updates the media baseline. See `docs/publishing/article-media-policy.md`.
 
 ### Generated And Committed Files
 
@@ -59,7 +59,7 @@ These files are generated but intentionally committed:
 - `standings/debrief-cache.json`
 - `sitemap.xml`
 
-Generated data contracts are documented in `docs/data-contracts.md` and checked by `npm run build:data-contracts`.
+Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
 
 The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `scripts/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
@@ -253,7 +253,7 @@ npm run verify
 - Do not commit `dist/` or `perf/visual-qa/`.
 - Do not add raw article images without updating the article media baseline and explaining the exception.
 - Do not bypass `build:public` for deploy validation.
-- When a generated data format changes, update `scripts/build/validate-data-contracts.mjs` and `docs/data-contracts.md` in the same change.
+- When a generated data format changes, update `scripts/build/validate-data-contracts.mjs` and `docs/architecture/data-contracts.md` in the same change.
 - When public artifact ownership changes, update `scripts/build/public-artifact.mjs`, `scripts/build/validate-public-artifact.mjs`, and this guide.
 
 ## Decision Records
@@ -308,7 +308,7 @@ Consequence: Shared behavior must be kept modular through local helper files and
 
 ## Related Docs
 
-- `docs/article-media-policy.md`
-- `docs/data-contracts.md`
-- `docs/release-checklist.md`
-- `docs/security-headers.md`
+- `docs/publishing/article-media-policy.md`
+- `docs/architecture/data-contracts.md`
+- `docs/publishing/release-checklist.md`
+- `docs/architecture/security-headers.md`

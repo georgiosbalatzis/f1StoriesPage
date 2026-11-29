@@ -14,7 +14,7 @@ const block = html => {
 const links = html => [...html.matchAll(/<a href="([^"]+)"([^>]*)><span class="desk-index__name" lang="en">([^<]+)<\/span>/g)]
     .map(([, href, attrs, name]) => ({ href, name, current: attrs.includes('aria-current="page"') }));
 
-// docs/race-desk-architecture.md: four products in this order, same-tab links, the live apps (not the redirect stubs).
+// docs/race-desk/architecture.md: four products in this order, same-tab links, the live apps (not the redirect stubs).
 const PRODUCTS = [
     ['THE GRID', '/standings/'],
     ['TELEMETRY', 'https://georgiosbalatzis.github.io/f1-telemetry-dashboard/'],

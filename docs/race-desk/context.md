@@ -2,7 +2,7 @@
 
 The checked-in `data/race-desk/registry.v1.json` is a small, reviewed identity registry. A race is a Grand Prix event in a season, independent of its venue, calendar round, provider key or published URL. The naming convention is `<season>-<event-name>-gp`; once published, a `raceId` is immutable even when the venue or round changes. The Bahrain-named event at Sepang illustrates why venue is not event identity. Display and event names, venue identity and IANA time zone are separate fields.
 
-This is a foundation for future adapters, not a public route or a source for results, weather, standings or article associations. Current hosting is described by [deployment architecture](deployment-architecture.md) and the source lock. Existing tool URLs and calculations remain independent.
+This is a foundation for future adapters, not a public route or a source for results, weather, standings or article associations. Current hosting is described by [deployment architecture](../architecture/deployment-architecture.md) and the source lock. Existing tool URLs and calculations remain independent.
 
 ## Registry and evidence
 

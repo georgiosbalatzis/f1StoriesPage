@@ -15,6 +15,11 @@ on:
 
 permissions: {}
 
+# Do not race two author PR merges while the previous article is being built and committed.
+concurrency:
+  group: publish-article-${{ github.repository }}
+  queue: max
+
 jobs:
   merge:
     name: Merge trusted author PR

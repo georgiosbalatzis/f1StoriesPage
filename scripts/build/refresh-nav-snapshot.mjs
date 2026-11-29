@@ -93,10 +93,12 @@ export async function createSnapshot(fetchText, now = new Date()) {
     return snapshot;
 }
 
+const USER_AGENT = 'F1Stories/1.0 (+https://f1-stories.gr)';
+
 async function refresh() {
     const read = reader();
     async function fetchText(url) {
-        const result = await read(url, { publicRead: true });
+        const result = await read(url, { publicRead: true, headers: { 'User-Agent': USER_AGENT } });
         if (!result.ok) throw new Error(`${url}: ${result.error}`);
         return result.value;
     }

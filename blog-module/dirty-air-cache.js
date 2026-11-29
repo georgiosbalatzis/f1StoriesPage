@@ -67,12 +67,15 @@ function parseTimeSeconds(value) {
     return Number.NaN;
 }
 
+const USER_AGENT = 'F1Stories/1.0 (+https://f1-stories.gr)';
+
 async function fetchJSON(url, timeoutMs) {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), typeof timeoutMs === 'number' ? timeoutMs : DEFAULT_TIMEOUT_MS) : null;
 
     try {
-        const response = await fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' });
+        const headers = { accept: 'application/json', 'user-agent': USER_AGENT };
+        const response = await fetch(url, controller ? { signal: controller.signal, cache: 'no-store', headers } : { cache: 'no-store', headers });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
     } finally {

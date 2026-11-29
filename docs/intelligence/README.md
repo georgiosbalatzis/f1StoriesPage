@@ -62,6 +62,6 @@ No GA4, consent or Web Vitals reporting code in any of them [R][L].
 ```
 
 Deployment boundary [R]: `scripts/deployment/sources.json` pins each child repository by SHA; `assemble.mjs` copies
-child output into its namespace and does not inject Main scripts. `docs/deployment-architecture.md` records the
+child output into its namespace and does not inject Main scripts. `docs/architecture/deployment-architecture.md` records the
 decision "do not inject [CSP] or analytics into child apps". Shared origin means shared `localStorage` and `_ga`
 cookies are *readable* by child code, not that child pages are measured.

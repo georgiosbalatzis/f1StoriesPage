@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
+const USER_AGENT = 'F1Stories/1.0 (+https://f1-stories.gr)';
 const FETCH_TIMEOUT_MS = 20000;
 const MAX_ATTEMPTS = 3;
 const STANDINGS_OUTPUT_PATH = path.join(REPO_ROOT, 'standings', 'standings-cache.json');
@@ -60,7 +61,10 @@ async function fetchJSON(url, attempt = 1) {
     try {
         const response = await fetch(url, {
             cache: 'no-store',
-            headers: { accept: 'application/json' },
+            headers: {
+                accept: 'application/json',
+                'user-agent': USER_AGENT
+            },
             signal: controller.signal
         });
 
@@ -70,12 +74,14 @@ async function fetchJSON(url, attempt = 1) {
                 await sleep((response.status === 429 ? 3000 : 500) * attempt);
                 return fetchJSON(url, attempt + 1);
             }
-            throw new Error(`HTTP ${response.status} from ${url}`);
+            const error = new Error(`HTTP ${response.status} from ${url}`);
+            error.retriable = false;
+            throw error;
         }
 
         return await response.json();
     } catch (error) {
-        if (attempt < MAX_ATTEMPTS) {
+        if (error?.retriable !== false && attempt < MAX_ATTEMPTS) {
             await sleep(500 * attempt);
             return fetchJSON(url, attempt + 1);
         }

@@ -254,3 +254,21 @@ for (const { description, races, instant, expected } of [
         assert.equal(context.calendarSource, 'fallback');
     });
 }
+
+test('nav snapshot sends a custom User-Agent header on public upstream reads', async () => {
+    const { reader } = await import('../../intelligence/health-check.mjs');
+    const seen = [];
+    const read = reader({
+        fetch: async (url, options) => {
+            seen.push({ url, headers: options.headers });
+            return new Response('ok');
+        }
+    });
+    assert.deepEqual(await read('https://example.com/a', { publicRead: true }), { ok: true, value: 'ok' });
+    assert.deepEqual(await read('https://api.jolpi.ca/ergast/f1/2026.json', { publicRead: true, headers: { 'User-Agent': 'F1Stories/1.0 (+https://f1-stories.gr)' } }), { ok: true, value: 'ok' });
+    assert.deepEqual(seen[0].headers, {});
+    assert.equal(seen[1].headers['User-Agent'], 'F1Stories/1.0 (+https://f1-stories.gr)');
+    const script = readFileSync(new URL('../refresh-nav-snapshot.mjs', import.meta.url), 'utf8');
+    assert.match(script, /headers:\s*\{\s*'User-Agent':\s*USER_AGENT\s*\}/);
+});
+

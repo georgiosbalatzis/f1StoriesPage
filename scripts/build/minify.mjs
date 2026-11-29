@@ -207,11 +207,44 @@ async function minifyJs(rel) {
     return { outRel, sourceBytes: Buffer.byteLength(source, 'utf8'), bytes: Buffer.byteLength(outputCode, 'utf8') };
 }
 
+export const GENERATED_MIN_PATTERN = /\.min\.(?:css|js)(?:\.map)?$/i;
+
+export function assetOutputDirs() {
+    const dirs = new Set(['.', 'standings', 'standings/core', 'standings/tabs']);
+    for (const rel of [...CSS_INPUTS, ...JS_INPUTS]) {
+        dirs.add(path.posix.dirname(rel));
+    }
+    return [...dirs].sort();
+}
+
+export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROOT, dirs = assetOutputDirs() } = {}) {
+    const removed = [];
+    for (const dir of dirs) {
+        const absDir = dir === '.' ? repoRoot : path.join(repoRoot, dir);
+        if (!fs.existsSync(absDir)) continue;
+        for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+            if (!entry.isFile() || !GENERATED_MIN_PATTERN.test(entry.name)) continue;
+            const rel = dir === '.' ? entry.name : `${dir}/${entry.name}`;
+            if (expectedOutputs.has(rel)) continue;
+            fs.rmSync(path.join(absDir, entry.name), { force: true });
+            removed.push(rel);
+        }
+    }
+    return removed.sort();
+}
+
 async function buildOnce() {
     ensureRaceDeskLinks(REPO_ROOT);
     buildResearchCatalog(REPO_ROOT);
     const manifest = {};
     const rows = [];
+    const expectedOutputs = new Set();
+
+    const recordExpected = outRel => {
+        expectedOutputs.add(outRel);
+        const mapRel = `${outRel}.map`;
+        if (fs.existsSync(path.join(REPO_ROOT, mapRel))) expectedOutputs.add(mapRel);
+    };
 
     for (const rel of CSS_INPUTS) {
         if (!fs.existsSync(path.join(REPO_ROOT, rel))) {
@@ -219,6 +252,7 @@ async function buildOnce() {
             continue;
         }
         const { outRel, sourceBytes, bytes } = await minifyCss(rel);
+        recordExpected(outRel);
         const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, outRel)));
         manifest[rel] = { min: outRel, hash, bytes, sourceBytes };
         rows.push({ rel, outRel, sourceBytes, bytes });
@@ -230,17 +264,22 @@ async function buildOnce() {
             continue;
         }
         const { outRel, sourceBytes, bytes } = await minifyJs(rel);
+        recordExpected(outRel);
         const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, outRel)));
         manifest[rel] = { min: outRel, hash, bytes, sourceBytes };
         rows.push({ rel, outRel, sourceBytes, bytes });
     }
 
     for (const row of await buildStandingsGraph()) {
+        recordExpected(row.outRel);
         const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, row.outRel)));
         manifest[row.rel] = { min: row.outRel, hash, bytes: row.bytes, sourceBytes: row.sourceBytes };
         if (row.staticImports) manifest[row.rel].staticImports = row.staticImports;
         rows.push(row);
     }
+
+    const pruned = pruneStaleMinifiedOutputs(expectedOutputs);
+    for (const rel of pruned) console.log(`pruned stale: ${rel}`);
 
     const existingManifest = readExistingManifest();
     const filesUnchanged = existingManifest?.updatedAt
@@ -292,6 +331,8 @@ async function watch() {
     }
 }
 
-const mode = process.argv.includes('--watch') ? 'watch' : 'once';
-if (mode === 'watch') watch();
-else buildOnce().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+    const mode = process.argv.includes('--watch') ? 'watch' : 'once';
+    if (mode === 'watch') watch();
+    else buildOnce().catch(e => { console.error(e); process.exit(1); });
+}

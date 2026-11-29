@@ -26,8 +26,8 @@ Desk model:
 | Gateway shows | Comes from |
 | --- | --- |
 | Race identity, hub path | [registry](../../data/race-desk/registry.v1.json) via `createPublicationModels` and `PUBLIC_RACE_IDS` ([hub-publication](../../scripts/race-desk/hub-publication.mjs)) |
-| Article title, URL, date | the R-05 editorial selection ([race-desk-editorial](../race-desk-editorial.md)) for that exact `raceId` |
-| Tool URL, label, exact / partial / generic note | the hub model's `tools`, from `planToolLink` ([link contract](../race-desk-links.md)); the note is the same `toolNote` the tools section prints |
+| Article title, URL, date | the R-05 editorial selection ([race-desk-editorial](../race-desk/editorial.md)) for that exact `raceId` |
+| Tool URL, label, exact / partial / generic note | the hub model's `tools`, from `planToolLink` ([link contract](../race-desk/links.md)); the note is the same `toolNote` the tools section prints |
 | Section availability | the validated schedule, results, timeline, pace and stories contexts already rendered on the hub |
 
 No schedule or result table is repeated. Existing sections, their numbering, provenance statements, tools, stories,
@@ -66,7 +66,7 @@ Source of truth: [`data/audience/race-gateways.v1.json`](../../data/audience/rac
 - `perspectives`: 1–3, in the order before → weekend → after, each kind at most once; 1–5 links each, no duplicate
   link within a perspective (a tool is identified by its target). The table above is enforced per perspective.
 - An `article` link requires an existing R-05 association of that article with that race. A historical mention, shared tag
-  or entity is never enough; a new association goes through the [R-05 procedure](../race-desk-editorial.md#associating-a-new-article) first.
+  or entity is never enough; a new association goes through the [R-05 procedure](../race-desk/editorial.md#associating-a-new-article) first.
 - A `tool` link records the **approved expectation** of the planner result. If the planner later returns a different kind,
   the gateway is withheld, so a link approved as race-specific can never silently become generic (or the reverse).
 - Approved review: `{ "status": "approved", "kind": "human", "by", "date" ≥ revised, "contentSha256" }`, the SHA-256 of the

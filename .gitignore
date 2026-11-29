@@ -4,10 +4,10 @@
 
 # Local workspace state
 .idea/
-context.md
-appdev.txt
-laststeps.txt
-nextsteps.txt
+/context.md
+/appdev.txt
+/laststeps.txt
+/nextsteps.txt
 
 # Generated build output — images are served directly from blog-entries/
 blog-module/blog/images/
@@ -35,6 +35,7 @@ standings/standings.legacy.js
 
 # Source documents — not needed on the web server
 blog-module/blog-entries/**/*.docx
+blog-module/blog-entries/**/*.odt
 
 # Note: .avif and -sm.* variants ARE tracked in git (required for deployment on GitHub Pages)
 # Regenerate missing ones with: node blog-module/generate-image-variants.js --run
@@ -65,11 +66,11 @@ images/avatars/Poulikidis.webp
 perf/visual-qa/
 /audit/
 
-
-# Independent-source aggregate builds and local migration evidence
+# Independent-source aggregate builds, rehearsal, and local migration evidence
 .build/aggregate/
+.build/priority6/
 scratchpad/priority6/
 
-# Local ecosystem deployment rehearsal and redirect preparation
-.build/priority6/
-.build/aggregate/
+# Standalone mobile application project
+/f1StoriesApp/
+

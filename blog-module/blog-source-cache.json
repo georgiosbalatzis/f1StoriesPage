@@ -387,7 +387,7 @@
       "displayDate": "20 Νοεμβρίου 2026",
       "image": "/blog-module/blog-entries/20261120G/1.webp",
       "backgroundImage": "/blog-module/blog-entries/20261120G/1.webp",
-      "excerpt": "BetCast, και ανάλυση σε ένα άρθρο για το GP του Miami",
+      "excerpt": "BetCast, και ανάλυση σε ένα άρθρο για το GP του Las Vegas",
       "editorialExcerpt": true,
       "sources": "",
       "comments": 0,
@@ -405,7 +405,7 @@
       "imageHeight": 900,
       "backgroundImageWidth": 1600,
       "backgroundImageHeight": 900,
-      "inputDigest": "d1248ea385b669c8ba568e530242328b9216363ed9be71a80eaca059d5372239"
+      "inputDigest": "26d57b544e027361dbde7d14c95b85651fe2625eeaddba0e5e86db4493161fa2"
     },
     {
       "id": "20261119W",
@@ -12612,5 +12612,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-11-28T19:53:18.920Z"
+  "lastUpdated": "2026-11-29T11:59:40.022Z"
 }
