@@ -19,6 +19,7 @@ import { optimizePublicArticleImage } from './public-article-images.mjs';
 import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from './public-media-integrity.mjs';
 import { buildSocialCards } from './social-cards.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
+import { GENERATED_ASSETS_DIR, resolveAssetPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -137,14 +138,14 @@ function ensureDir(dir) {
     fs.mkdirSync(dir, { recursive: true });
 }
 
-function walk(absDir, visitor) {
+function walk(absDir, visitor, baseDir = REPO_ROOT) {
     for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-        if (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist') continue;
+        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist')) continue;
         const abs = path.join(absDir, entry.name);
         if (entry.isDirectory()) {
-            walk(abs, visitor);
+            walk(abs, visitor, baseDir);
         } else if (entry.isFile()) {
-            visitor(abs, toPosix(path.relative(REPO_ROOT, abs)));
+            visitor(abs, toPosix(path.relative(baseDir, abs)));
         }
     }
 }
@@ -319,7 +320,7 @@ function collectPublicImageRefs() {
     });
 
     for (const relPath of sourceFiles) {
-        const abs = path.join(REPO_ROOT, relPath);
+        const abs = resolveAssetPath(REPO_ROOT, relPath);
         if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
         collectPublicImageRefsFromText(refs, fs.readFileSync(abs, 'utf8'), relPath);
     }
@@ -382,6 +383,7 @@ function shouldCopyStandings(relPath) {
 
 function shouldCopyPublicImage(relPath) {
     if (!/\.(?:avif|webp|png|jpe?g|svg)$/i.test(relPath)) return false;
+    if (relPath === 'images/icons/sprite.svg') return false;
     // Social cards are emitted and accounted for by buildSocialCards.
     if (relPath.startsWith('images/social/')) return false;
     if (relPath.startsWith('images/brand/')) return true;
@@ -448,13 +450,13 @@ function rewritePublicLogoRefs(html) {
 }
 
 async function copyFile(relPath) {
-    const src = path.join(REPO_ROOT, relPath);
+    const src = resolveAssetPath(REPO_ROOT, relPath);
     const dest = path.join(DIST_ROOT, relPath);
     ensureDir(path.dirname(dest));
     if (/\.html$/i.test(relPath)) {
         // Each page gets the CSP of its profile (public or an author tool); public pages inline their head CSS.
         let html = rewritePublicLogoRefs(fs.readFileSync(src, 'utf8'));
-        if (cspProfileForPath(relPath) === 'public') html = inlineHeadStylesheets(html, relPath, rel => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
+        if (cspProfileForPath(relPath) === 'public') html = inlineHeadStylesheets(html, relPath, rel => fs.readFileSync(resolveAssetPath(REPO_ROOT, rel), 'utf8'));
         fs.writeFileSync(dest, injectSecurityMeta(html, relPath), 'utf8');
         return null;
     }
@@ -470,14 +472,28 @@ async function main() {
     ensureDir(DIST_ROOT);
 
     const copied = [];
+    const copiedSet = new Set();
     const optimizedImages = [];
-    walk(REPO_ROOT, function (_, relPath) {
-        if (!shouldCopy(relPath)) return;
+    const addCopied = relPath => {
+        if (copiedSet.has(relPath) || !shouldCopy(relPath)) return;
+        copiedSet.add(relPath);
         copied.push(relPath);
+    };
+    walk(REPO_ROOT, function (_, relPath) {
+        addCopied(relPath);
     });
+    const generatedRoot = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
+    if (fs.existsSync(generatedRoot)) {
+        walk(generatedRoot, function (_, relPath) {
+            addCopied(relPath);
+        }, generatedRoot);
+    }
     AUTHOR_TOOL_FILES.forEach(relPath => {
-        if (copied.includes(relPath)) return;
-        if (fs.existsSync(path.join(REPO_ROOT, relPath))) copied.push(relPath);
+        if (copiedSet.has(relPath)) return;
+        if (fs.existsSync(resolveAssetPath(REPO_ROOT, relPath))) {
+            copiedSet.add(relPath);
+            copied.push(relPath);
+        }
     });
 
     for (const relPath of copied) {

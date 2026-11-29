@@ -146,8 +146,13 @@ function parseArgs(argv) {
     return args;
 }
 
+function resolveAsset(relPath) {
+    const generated = path.join(REPO_ROOT, '.build', 'assets', relPath);
+    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, relPath);
+}
+
 function fileSize(relPath) {
-    const abs = path.join(REPO_ROOT, relPath);
+    const abs = resolveAsset(relPath);
     try { return fs.statSync(abs).size; }
     catch { return null; }
 }
@@ -178,13 +183,19 @@ const STANDINGS_BUNDLE_BUDGET = {
 };
 
 function checkStandingsBundleBudgets() {
-    const standingsDir = path.join(REPO_ROOT, 'standings');
+    const generatedStandingsDir = path.join(REPO_ROOT, '.build', 'assets', 'standings');
+    const standingsDir = fs.existsSync(path.join(generatedStandingsDir, 'standings.min.js'))
+        ? generatedStandingsDir
+        : path.join(REPO_ROOT, 'standings');
     const shellRel = 'standings/standings.min.js';
     const shell = fileSize(shellRel);
     if (shell == null) return [];
-    const files = fs.readdirSync(path.join(standingsDir, 'tabs'), { withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
-        .map(entry => `standings/tabs/${entry.name}`);
+    const tabsDir = path.join(standingsDir, 'tabs');
+    const files = fs.existsSync(tabsDir)
+        ? fs.readdirSync(tabsDir, { withFileTypes: true })
+            .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
+            .map(entry => `standings/tabs/${entry.name}`)
+        : [];
     const optionalNavigation = 'standings/race-desk-navigation.min.js';
     if (fileSize(optionalNavigation) != null) files.push(optionalNavigation);
     const chunksDir = path.join(standingsDir, 'chunks');
@@ -193,7 +204,7 @@ function checkStandingsBundleBudgets() {
             .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
             .map(entry => `standings/chunks/${entry.name}`)
         : [];
-    const directImports = fs.readFileSync(path.join(REPO_ROOT, shellRel), 'utf8')
+    const directImports = fs.readFileSync(resolveAsset(shellRel), 'utf8')
         .match(/(?:\.\/)?chunks\/[^"']+\.min\.js/g) || [];
     const initialGraph = shell + [...new Set(directImports)].reduce((sum, spec) => {
         return sum + fileSize(`standings/${spec.replace(/^\.\//, '')}`);
@@ -312,7 +323,7 @@ function main() {
     }
     // Independent hard caps: these new files cannot borrow the original runtime's allowance.
     const searchFiles = ['blog-module/search-destinations.json', 'blog-module/search-destinations.min.js'];
-    const searchSizes = searchFiles.map(rel => fs.readFileSync(path.join(REPO_ROOT, rel)));
+    const searchSizes = searchFiles.map(rel => fs.readFileSync(resolveAsset(rel)));
     const searchCaps = [4096, 5632];
     // Count positive growth of initial assets too; archive CSS is inlined in public HTML.
     // These are audited asset measurements, not replacements for existing budget baselines.
@@ -320,7 +331,7 @@ function main() {
     let raw = searchSizes.reduce((n, b) => n + b.length, 0);
     let gzip = searchSizes.reduce((n, b) => n + gzipSync(b).length, 0);
     for (const [rel, baselineRaw, baselineGzip] of initial) {
-        const file = path.join(REPO_ROOT, rel);
+        const file = resolveAsset(rel);
         const bytes = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.alloc(0);
         raw += Math.max(0, bytes.length - baselineRaw);
         gzip += Math.max(0, gzipSync(bytes).length - baselineGzip);

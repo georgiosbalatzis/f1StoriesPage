@@ -30,8 +30,13 @@ const server = http.createServer((req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
     if (pathname === '/reference.js') { res.setHeader('content-type', 'text/javascript'); res.end(reference.outputFiles[0].text); return; }
     if (pathname.startsWith('/scripts/')) {
-        const file = path.join(root, pathname);
-        if (!file.startsWith(root + '/') || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+        const rel = pathname.replace(/^\/+/, '');
+        const generated = path.resolve(root, '.build', 'assets', rel);
+        const direct = path.resolve(root, rel);
+        const file = generated.startsWith(path.join(root, '.build', 'assets') + path.sep) && fs.existsSync(generated)
+            ? generated
+            : direct;
+        if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
         res.setHeader('content-type', 'text/javascript');
         let source = fs.readFileSync(file, 'utf8');
         if (pathname.endsWith('/web-vitals-collector.min.js')) source += '\nimport "/reference.js";';

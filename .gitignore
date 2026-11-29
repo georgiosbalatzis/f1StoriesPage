@@ -12,6 +12,7 @@
 # Generated build output — images are served directly from blog-entries/
 blog-module/blog/images/
 dist/
+.build/assets/
 .build/pages/
 .build/public-images/
 .build/child-artifacts/

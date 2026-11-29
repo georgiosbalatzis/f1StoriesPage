@@ -49,11 +49,18 @@ function sendText(res, status, body) {
     res.end(body);
 }
 
+const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
+
 function resolveFile(urlPath) {
     const relPath = normalizeUrlPath(urlPath);
     if (relPath === null) return null;
     if (!relPath) return path.join(REPO_ROOT, 'index.html');
     if (BLOCKED_ROOTS.has(relPath.split('/')[0])) return null;
+
+    const generated = path.resolve(GENERATED_ASSETS_ROOT, relPath);
+    if (generated.startsWith(`${GENERATED_ASSETS_ROOT}${path.sep}`) && fs.existsSync(generated) && fs.statSync(generated).isFile()) {
+        return generated;
+    }
 
     const requested = path.resolve(REPO_ROOT, relPath);
     if (!requested.startsWith(`${REPO_ROOT}${path.sep}`)) return null;

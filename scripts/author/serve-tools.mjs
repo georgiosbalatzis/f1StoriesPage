@@ -107,11 +107,17 @@ function serveFile(req, res) {
         return;
     }
 
-    const absPath = path.resolve(REPO_ROOT, relPath);
-    if (!absPath.startsWith(REPO_ROOT + path.sep)) {
+    const generatedRoot = path.join(REPO_ROOT, '.build', 'assets');
+    const generatedPath = path.resolve(generatedRoot, relPath);
+    const repoPath = path.resolve(REPO_ROOT, relPath);
+    if (!repoPath.startsWith(REPO_ROOT + path.sep)) {
         sendText(res, 403, 'Forbidden');
         return;
     }
+
+    const absPath = generatedPath.startsWith(generatedRoot + path.sep) && fs.existsSync(generatedPath) && fs.statSync(generatedPath).isFile()
+        ? generatedPath
+        : repoPath;
 
     if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) {
         sendText(res, 404, 'Not found');

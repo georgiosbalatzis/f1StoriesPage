@@ -17,8 +17,11 @@ before(async () => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-draft-tests-'));
     await buildAuthorPreview(root, path.relative(root, path.join(scratch, 'preview.js')));
     server = http.createServer((request, response) => {
-        let file = path.resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
+        const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
+        const generated = path.resolve(root, '.build/assets', rel);
+        let file = path.resolve(root, rel);
         if (file === path.join(root, 'scripts/author/article-preview.min.js')) file = path.join(scratch, 'preview.js');
+        else if (!rel.startsWith('scripts/author/') && generated.startsWith(path.join(root, '.build/assets') + '/') && fs.existsSync(generated)) file = generated;
         else if (file.includes('/scripts/author/') || !fs.existsSync(file)) file = file.replace(/\.min\.(js|css)$/, '.$1');
         if ((!file.startsWith(root + '/') && !file.startsWith(scratch + '/')) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }[path.extname(file)] || 'application/octet-stream';

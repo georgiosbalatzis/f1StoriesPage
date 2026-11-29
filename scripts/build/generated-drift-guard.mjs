@@ -10,7 +10,9 @@ import { hubFiles } from '../race-desk/hub-files.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const MANIFEST_PATH = path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+const MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
+    ? path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json')
+    : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
 
 const GENERATED_EXACT = new Set([
     '404.html',

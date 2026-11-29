@@ -39,7 +39,7 @@ test('production sprite keeps runtime dependencies, articles and templates; loca
     const build = () => {
         const result = spawnSync(process.execPath, ['scripts/build/build-icon-sprite.mjs'], { cwd: root, encoding: 'utf8' });
         assert.equal(result.status, 0, result.stderr);
-        return fs.readFileSync(path.join(root, 'images/icons/sprite.svg'));
+        return fs.readFileSync(path.join(root, '.build/assets/images/icons/sprite.svg'));
     };
     const before = build();
     assert.deepEqual([...before.toString().matchAll(/<symbol id="fa-([^"]+)"/g)].map(m => m[1]),

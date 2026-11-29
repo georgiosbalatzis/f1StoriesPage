@@ -20,14 +20,14 @@ test('pruneStaleMinifiedOutputs removes orphaned .min.* and .map files while pre
     const root = makeTempRepo();
     try {
         writeFile(root, 'styles.css', 'body{}');
-        writeFile(root, 'styles.min.css', 'body{}');
-        writeFile(root, 'legacy.min.css', 'old{}');
+        writeFile(root, '.build/assets/styles.min.css', 'body{}');
+        writeFile(root, '.build/assets/legacy.min.css', 'old{}');
         writeFile(root, 'blog-module/blog/article-script.js', 'console.log(1);');
-        writeFile(root, 'blog-module/blog/article-script.min.js', 'console.log(1);');
-        writeFile(root, 'blog-module/blog/article-script.min.js.map', '{}');
-        writeFile(root, 'blog-module/blog/article-comments.min.js', 'old');
-        writeFile(root, 'blog-module/blog/article-comments.min.js.map', '{}');
-        writeFile(root, 'blog-module/blog/article-rail.min.css', 'old');
+        writeFile(root, '.build/assets/blog-module/blog/article-script.min.js', 'console.log(1);');
+        writeFile(root, '.build/assets/blog-module/blog/article-script.min.js.map', '{}');
+        writeFile(root, '.build/assets/blog-module/blog/article-comments.min.js', 'old');
+        writeFile(root, '.build/assets/blog-module/blog/article-comments.min.js.map', '{}');
+        writeFile(root, '.build/assets/blog-module/blog/article-rail.min.css', 'old');
         // Untouched directory outside known asset dirs
         writeFile(root, 'vendor/keep.min.js', 'keep');
 
@@ -45,9 +45,9 @@ test('pruneStaleMinifiedOutputs removes orphaned .min.* and .map files while pre
             'legacy.min.css'
         ]);
         assert.ok(fs.existsSync(path.join(root, 'styles.css')));
-        assert.ok(fs.existsSync(path.join(root, 'styles.min.css')));
-        assert.ok(fs.existsSync(path.join(root, 'blog-module/blog/article-script.min.js')));
-        assert.ok(fs.existsSync(path.join(root, 'blog-module/blog/article-script.min.js.map')));
+        assert.ok(fs.existsSync(path.join(root, '.build/assets/styles.min.css')));
+        assert.ok(fs.existsSync(path.join(root, '.build/assets/blog-module/blog/article-script.min.js')));
+        assert.ok(fs.existsSync(path.join(root, '.build/assets/blog-module/blog/article-script.min.js.map')));
         assert.ok(fs.existsSync(path.join(root, 'vendor/keep.min.js')));
     } finally {
         fs.rmSync(root, { recursive: true, force: true });

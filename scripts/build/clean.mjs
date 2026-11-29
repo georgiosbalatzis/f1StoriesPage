@@ -28,7 +28,7 @@ export function cleanGeneratedOutputs(repoRoot = REPO_ROOT) {
         fs.rmSync(abs, { recursive: true, force: true });
         removed.push(rel);
     }
-    removed.push(...pruneStaleMinifiedOutputs(new Set(), { repoRoot }));
+    removed.push(...pruneStaleMinifiedOutputs(new Set(), { repoRoot, baseDir: repoRoot }));
     return removed.sort();
 }
 

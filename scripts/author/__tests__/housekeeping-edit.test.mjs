@@ -28,8 +28,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 let browser, server, origin;
 before(async () => {
     server = http.createServer((request, response) => {
-        let file = path.resolve(root, '.' + decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
-        if (file.includes('/scripts/author/') || !fs.existsSync(file)) file = file.replace(/\.min\.(js|css)$/, '.$1');
+        const rel = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '');
+        const generated = path.resolve(root, '.build/assets', rel);
+        let file = path.resolve(root, rel);
+        if ((rel === 'scripts/author/article-preview.min.js' || !rel.startsWith('scripts/author/')) && generated.startsWith(path.join(root, '.build/assets') + '/') && fs.existsSync(generated)) file = generated;
+        else if (file.includes('/scripts/author/') || !fs.existsSync(file)) file = file.replace(/\.min\.(js|css)$/, '.$1');
         if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }[path.extname(file)] || 'application/octet-stream';
         response.writeHead(200, { 'Content-Type': type }); fs.createReadStream(file).pipe(response);

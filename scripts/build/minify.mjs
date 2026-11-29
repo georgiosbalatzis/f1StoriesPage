@@ -16,7 +16,16 @@
 //   - <name>.min.js.map (linked sourcemaps for JS)
 //   - scripts/build/asset-manifest.json (path → { hash, bytes, sourceBytes })
 
-import { CSS_INPUTS, CSS_DEPENDENCIES, JS_INPUTS, STANDINGS_TAB_ENTRIES } from './asset-sources.mjs';
+import {
+    ASSET_MANIFEST_REL,
+    CSS_INPUTS,
+    CSS_DEPENDENCIES,
+    GENERATED_ASSETS_DIR,
+    JS_INPUTS,
+    STANDINGS_TAB_ENTRIES,
+    generatedAssetPath,
+    resolveAssetPath
+} from './asset-sources.mjs';
 import { buildAuthorPreview } from './author-preview.mjs';
 import { buildResearchCatalog } from './author-research.mjs';
 import { ensureRaceDeskLinks } from './race-desk-links.mjs';
@@ -29,7 +38,8 @@ import { bundle as lightningBundle, transform as lightningTransform, Features } 
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const MANIFEST_PATH = path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+const ASSETS_OUT_DIR = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
+const MANIFEST_PATH = path.join(REPO_ROOT, ASSET_MANIFEST_REL);
 
 const CSS_BUNDLE_INPUTS = new Set([
     'styles.css'
@@ -46,18 +56,21 @@ function standingsEntryPoints() {
 }
 
 function cleanStandingsGeneratedOutputs() {
-    for (const dir of ['core', 'tabs']) {
-        const absDir = path.join(REPO_ROOT, 'standings', dir);
-        if (!fs.existsSync(absDir)) continue;
-        for (const name of fs.readdirSync(absDir)) {
-            if (/\.min\.js(?:\.map)?$/i.test(name)) fs.rmSync(path.join(absDir, name), { force: true });
+    for (const base of [ASSETS_OUT_DIR, REPO_ROOT]) {
+        for (const dir of ['core', 'tabs']) {
+            const absDir = path.join(base, 'standings', dir);
+            if (!fs.existsSync(absDir)) continue;
+            for (const name of fs.readdirSync(absDir)) {
+                if (/\.min\.js(?:\.map)?$/i.test(name)) fs.rmSync(path.join(absDir, name), { force: true });
+            }
         }
+        fs.rmSync(path.join(base, 'standings', 'chunks'), { recursive: true, force: true });
     }
-    fs.rmSync(path.join(REPO_ROOT, 'standings', 'chunks'), { recursive: true, force: true });
 }
 
 async function buildStandingsGraph() {
     cleanStandingsGeneratedOutputs();
+    fs.mkdirSync(ASSETS_OUT_DIR, { recursive: true });
     const result = await esbuildBuild({
         absWorkingDir: REPO_ROOT,
         entryPoints: Object.values(standingsEntryPoints()),
@@ -77,11 +90,20 @@ async function buildStandingsGraph() {
         legalComments: 'none',
         sourcemap: 'external',
         metafile: true,
+        write: false,
         logLevel: 'silent'
     });
 
+    for (const outputFile of result.outputFiles || []) {
+        const relOut = path.relative(REPO_ROOT, outputFile.path).replace(/\\/g, '/');
+        const dest = generatedAssetPath(REPO_ROOT, relOut);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, outputFile.contents);
+    }
+
     const rows = [];
     const outputs = result.metafile?.outputs || {};
+    const toAssetRel = filePath => path.relative(REPO_ROOT, path.resolve(REPO_ROOT, filePath)).replace(/\\/g, '/');
     // Chunks an entry needs before it can run (static imports, transitively); lazy tabs are dynamic imports.
     const staticChunks = (key, seen = new Set()) => {
         for (const dep of outputs[key]?.imports || []) {
@@ -89,15 +111,16 @@ async function buildStandingsGraph() {
             seen.add(dep.path);
             staticChunks(dep.path, seen);
         }
-        return [...seen].map(p => path.relative(REPO_ROOT, path.resolve(REPO_ROOT, p)).replace(/\\/g, '/')).sort();
+        return [...seen].map(toAssetRel).sort();
     };
     for (const [outputPath, meta] of Object.entries(outputs)) {
-        const relOut = path.relative(REPO_ROOT, outputPath).replace(/\\/g, '/');
+        const relOut = toAssetRel(outputPath);
         if (!relOut.endsWith('.min.js')) continue;
-        const bytes = fs.statSync(outputPath).size;
+        const absOut = generatedAssetPath(REPO_ROOT, relOut);
+        const bytes = fs.statSync(absOut).size;
         if (meta.entryPoint) {
-            const relSource = path.relative(REPO_ROOT, meta.entryPoint).replace(/\\/g, '/');
-            const row = { rel: relSource, outRel: relOut, sourceBytes: fs.statSync(meta.entryPoint).size, bytes };
+            const relSource = path.relative(REPO_ROOT, path.resolve(REPO_ROOT, meta.entryPoint)).replace(/\\/g, '/');
+            const row = { rel: relSource, outRel: relOut, sourceBytes: fs.statSync(path.resolve(REPO_ROOT, meta.entryPoint)).size, bytes };
             if (relSource === 'standings/standings.js') row.staticImports = staticChunks(outputPath);
             rows.push(row);
         }
@@ -129,7 +152,7 @@ function minPathFor(rel) {
 }
 
 async function minifyCss(rel) {
-    const abs = path.join(REPO_ROOT, rel);
+    const abs = resolveAssetPath(REPO_ROOT, rel);
     const source = fs.readFileSync(abs);
     const options = {
         filename: CSS_BUNDLE_INPUTS.has(rel) ? abs : rel,
@@ -148,7 +171,8 @@ async function minifyCss(rel) {
         ? lightningBundle(options)
         : lightningTransform({ ...options, code: source });
     const outRel = minPathFor(rel);
-    const outAbs = path.join(REPO_ROOT, outRel);
+    const outAbs = generatedAssetPath(REPO_ROOT, outRel);
+    fs.mkdirSync(path.dirname(outAbs), { recursive: true });
     fs.writeFileSync(outAbs, code);
     return { outRel, sourceBytes: source.length, bytes: code.length };
 }
@@ -158,16 +182,20 @@ async function minifyJs(rel) {
     const source = fs.readFileSync(abs, 'utf8');
     if (rel === 'scripts/author/article-preview.js') {
         const outRel = minPathFor(rel);
-        await buildAuthorPreview(REPO_ROOT, outRel);
-        return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(path.join(REPO_ROOT, outRel)).size };
+        const outAbs = generatedAssetPath(REPO_ROOT, outRel);
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        await buildAuthorPreview(REPO_ROOT, path.relative(REPO_ROOT, outAbs));
+        return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
     }
     const inlineSourceMap = rel !== 'scripts/perf/error-beacon.js';
     if (rel === 'scripts/perf/web-vitals-collector.js') {
         const outRel = minPathFor(rel);
+        const outAbs = generatedAssetPath(REPO_ROOT, outRel);
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
         await esbuildBuild({
             absWorkingDir: REPO_ROOT,
             entryPoints: [rel],
-            outfile: path.join(REPO_ROOT, outRel),
+            outfile: outAbs,
             bundle: true,
             format: 'esm',
             platform: 'browser',
@@ -177,15 +205,15 @@ async function minifyJs(rel) {
             legalComments: 'inline',
             banner: { js: '/*! web-vitals 6.2.3 | Copyright Google LLC | Apache-2.0: /assets/licenses/web-vitals-Apache-2.0.txt */' }
         });
-        return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(path.join(REPO_ROOT, outRel)).size };
+        return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
     }
     const collector = 'scripts/perf/web-vitals-collector.min.js';
     const result = await esbuildTransform(source, {
         charset: rel === 'scripts/author/research-assistant.js' ? 'utf8' : undefined,
         define: rel === 'scripts/perf/web-vitals-beacon.js' ? {
-            RUM_COLLECTOR_URL: JSON.stringify('/' + collector + '?v=' + sha256Short(fs.readFileSync(path.join(REPO_ROOT, collector))))
+            RUM_COLLECTOR_URL: JSON.stringify('/' + collector + '?v=' + sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, collector))))
         } : rel === 'blog-module/blog-index.js' ? {
-            SEARCH_DESTINATIONS_URL: JSON.stringify('/blog-module/search-destinations.min.js?v=' + sha256Short(fs.readFileSync(path.join(REPO_ROOT, 'blog-module/search-destinations.min.js'))))
+            SEARCH_DESTINATIONS_URL: JSON.stringify('/blog-module/search-destinations.min.js?v=' + sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, 'blog-module/search-destinations.min.js'))))
         } : {},
         loader: 'js',
         minify: true,
@@ -195,14 +223,15 @@ async function minifyJs(rel) {
         sourcefile: rel
     });
     const outRel = minPathFor(rel);
-    const outAbs = path.join(REPO_ROOT, outRel);
+    const outAbs = generatedAssetPath(REPO_ROOT, outRel);
     const sourcemapRel = outRel + '.map';
     const outputCode = inlineSourceMap
         ? result.code + `//# sourceMappingURL=${path.basename(sourcemapRel)}\n`
         : result.code;
+    fs.mkdirSync(path.dirname(outAbs), { recursive: true });
     fs.writeFileSync(outAbs, outputCode);
     if (inlineSourceMap) {
-        fs.writeFileSync(path.join(REPO_ROOT, sourcemapRel), result.map);
+        fs.writeFileSync(generatedAssetPath(REPO_ROOT, sourcemapRel), result.map);
     }
     return { outRel, sourceBytes: Buffer.byteLength(source, 'utf8'), bytes: Buffer.byteLength(outputCode, 'utf8') };
 }
@@ -217,10 +246,10 @@ export function assetOutputDirs() {
     return [...dirs].sort();
 }
 
-export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROOT, dirs = assetOutputDirs() } = {}) {
+export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROOT, baseDir = path.join(repoRoot, GENERATED_ASSETS_DIR), dirs = assetOutputDirs() } = {}) {
     const removed = [];
     for (const dir of dirs) {
-        const absDir = dir === '.' ? repoRoot : path.join(repoRoot, dir);
+        const absDir = dir === '.' ? baseDir : path.join(baseDir, dir);
         if (!fs.existsSync(absDir)) continue;
         for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
             if (!entry.isFile() || !GENERATED_MIN_PATTERN.test(entry.name)) continue;
@@ -243,17 +272,17 @@ async function buildOnce() {
     const recordExpected = outRel => {
         expectedOutputs.add(outRel);
         const mapRel = `${outRel}.map`;
-        if (fs.existsSync(path.join(REPO_ROOT, mapRel))) expectedOutputs.add(mapRel);
+        if (fs.existsSync(generatedAssetPath(REPO_ROOT, mapRel))) expectedOutputs.add(mapRel);
     };
 
     for (const rel of CSS_INPUTS) {
-        if (!fs.existsSync(path.join(REPO_ROOT, rel))) {
+        if (!fs.existsSync(resolveAssetPath(REPO_ROOT, rel))) {
             console.warn(`skip (missing): ${rel}`);
             continue;
         }
         const { outRel, sourceBytes, bytes } = await minifyCss(rel);
         recordExpected(outRel);
-        const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, outRel)));
+        const hash = sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, outRel)));
         manifest[rel] = { min: outRel, hash, bytes, sourceBytes };
         rows.push({ rel, outRel, sourceBytes, bytes });
     }
@@ -265,21 +294,29 @@ async function buildOnce() {
         }
         const { outRel, sourceBytes, bytes } = await minifyJs(rel);
         recordExpected(outRel);
-        const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, outRel)));
+        const hash = sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, outRel)));
         manifest[rel] = { min: outRel, hash, bytes, sourceBytes };
         rows.push({ rel, outRel, sourceBytes, bytes });
     }
 
     for (const row of await buildStandingsGraph()) {
         recordExpected(row.outRel);
-        const hash = sha256Short(fs.readFileSync(path.join(REPO_ROOT, row.outRel)));
+        const hash = sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, row.outRel)));
         manifest[row.rel] = { min: row.outRel, hash, bytes: row.bytes, sourceBytes: row.sourceBytes };
         if (row.staticImports) manifest[row.rel].staticImports = row.staticImports;
         rows.push(row);
     }
 
-    const pruned = pruneStaleMinifiedOutputs(expectedOutputs);
+    const pruned = [
+        ...pruneStaleMinifiedOutputs(expectedOutputs),
+        // Also clear any legacy .min.* files left in source folders from earlier builds.
+        ...pruneStaleMinifiedOutputs(new Set(), { baseDir: REPO_ROOT })
+    ];
     for (const rel of pruned) console.log(`pruned stale: ${rel}`);
+    // Clear legacy root manifest/sprite/bootstrap leftovers if present.
+    for (const legacy of ['scripts/build/asset-manifest.json', 'styles/vendor/bootstrap.slim.css', 'images/icons/sprite.svg']) {
+        fs.rmSync(path.join(REPO_ROOT, legacy), { force: true });
+    }
 
     const existingManifest = readExistingManifest();
     const filesUnchanged = existingManifest?.updatedAt
@@ -289,6 +326,7 @@ async function buildOnce() {
         note: 'Generated by scripts/build/minify.mjs. Do not edit by hand. Run `npm run build:assets` to refresh.',
         files: manifest
     };
+    fs.mkdirSync(path.dirname(MANIFEST_PATH), { recursive: true });
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 
     // Summary table.

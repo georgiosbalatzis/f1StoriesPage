@@ -1,3 +1,19 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const GENERATED_ASSETS_DIR = '.build/assets';
+export const ASSET_MANIFEST_REL = `${GENERATED_ASSETS_DIR}/asset-manifest.json`;
+
+export function generatedAssetPath(repoRoot, relPath) {
+    return path.join(repoRoot, GENERATED_ASSETS_DIR, relPath);
+}
+
+export function resolveAssetPath(repoRoot, relPath) {
+    const generated = generatedAssetPath(repoRoot, relPath);
+    if (fs.existsSync(generated)) return generated;
+    return path.join(repoRoot, relPath);
+}
+
 // Production asset entry points shared by minification and icon discovery.
 export const CSS_INPUTS = [
     'styles.css',

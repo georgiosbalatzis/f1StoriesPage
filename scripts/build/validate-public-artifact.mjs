@@ -29,7 +29,9 @@ import { REFERRER_POLICY, contentSecurityPolicyFor, cspProfileForPath, injectSec
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const DIST_ROOT = path.join(REPO_ROOT, 'dist');
-const BUILD_MANIFEST_PATH = path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+const BUILD_MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
+    ? path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json')
+    : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
 const SITE_ORIGIN = 'https://f1-stories.gr';
 const GP_PUBLIC_FILES = new Set(hubFiles(REPO_ROOT));
 const MAX_FILE_BYTES = Number(process.env.PUBLIC_ARTIFACT_MAX_BYTES || 2 * 1024 * 1024);
@@ -45,6 +47,7 @@ const FORBIDDEN_EXACT = new Set([
     'blog-module/blog/template.html',
     'blog-module/blog-data.json',
     'blog-module/blog-source-cache.json',
+    'asset-manifest.json',
     'scripts/build/asset-manifest.json'
 ]);
 

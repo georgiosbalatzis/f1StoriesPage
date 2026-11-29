@@ -11,8 +11,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 let browser, server, origin;
 before(async () => {
     server = http.createServer((request, response) => {
-        let file = path.resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
-        if (!fs.existsSync(file) && file.includes('/scripts/author/')) file = file.replace(/\.min\.js$/, '.js');
+        const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
+        const generated = path.resolve(root, '.build/assets', rel);
+        let file = path.resolve(root, rel);
+        if (generated.startsWith(path.join(root, '.build/assets') + '/') && fs.existsSync(generated)) file = generated;
+        else if (!fs.existsSync(file) && file.includes('/scripts/author/')) file = file.replace(/\.min\.js$/, '.js');
         if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         response.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' }[path.extname(file)] || 'application/octet-stream' });
         fs.createReadStream(file).pipe(response);

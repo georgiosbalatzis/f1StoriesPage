@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generatedAssetPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -19,7 +20,7 @@ const REQUIRED_ASSETS = [
 ];
 
 const missing = REQUIRED_ASSETS.filter(relPath => {
-    const absPath = path.join(REPO_ROOT, relPath);
+    const absPath = generatedAssetPath(REPO_ROOT, relPath);
     return !fs.existsSync(absPath) || !fs.statSync(absPath).isFile();
 });
 

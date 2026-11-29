@@ -28,13 +28,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { productionIconSources } from './icon-sources.mjs';
+import { generatedAssetPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const FA_ROOT = path.join(REPO_ROOT, 'node_modules', '@fortawesome', 'fontawesome-free');
 const FA_SVGS = path.join(FA_ROOT, 'svgs');
 const FA_ICONS_YML = path.join(FA_ROOT, 'metadata', 'icons.yml');
-const OUT_PATH = path.join(REPO_ROOT, 'images', 'icons', 'sprite.svg');
+const OUT_PATH = generatedAssetPath(REPO_ROOT, 'images/icons/sprite.svg');
 
 // Map `fa<prefix>` class → FA svgs subdir.
 const PREFIX_DIR = { fas: 'solid', fab: 'brands', far: 'regular', fa: 'solid' };

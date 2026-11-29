@@ -40,7 +40,15 @@ const { replaceYouTubeIframes } = createRequire(import.meta.url)('../../blog-mod
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const MANIFEST_PATH = path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
+const resolveAsset = relPath => {
+    const generated = path.join(GENERATED_ASSETS_ROOT, relPath);
+    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, relPath);
+};
+const MANIFEST_PATH = (() => {
+    const generated = path.join(GENERATED_ASSETS_ROOT, 'asset-manifest.json');
+    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+})();
 let articleScope = null;
 
 // Redirect stubs to external tools: no theme-init, no deferred head scripts (they redirect before paint).
@@ -375,7 +383,7 @@ function loadCriticalCss(manifest) {
     if (!info) {
         throw new Error(`manifest missing entry for ${CRITICAL_SOURCE} — run build:assets:minify`);
     }
-    const abs = path.join(REPO_ROOT, info.min);
+    const abs = resolveAsset(info.min);
     if (!fs.existsSync(abs)) {
         throw new Error(`critical CSS build missing at ${abs} — run build:assets:minify`);
     }
@@ -394,7 +402,7 @@ function loadRouteCriticalCss(manifest, relPath, commonCritical) {
     if (!info) {
         throw new Error(`manifest missing entry for ${routeSource} — run build:assets:minify`);
     }
-    const abs = path.join(REPO_ROOT, info.min);
+    const abs = resolveAsset(info.min);
     if (!fs.existsSync(abs)) {
         throw new Error(`route critical CSS build missing at ${abs} — run build:assets:minify`);
     }
@@ -1106,8 +1114,10 @@ function subsetSprite(html, relPath) {
     const needed = new Set([...markup.matchAll(/href="#([^"]+)"/g)].map(m => m[1]));
     for (const m of markup.matchAll(/<script\b[^>]*\bsrc="([^"?#]+)/g)) {
         if (/^(?:https?:)?\/\//.test(m[1])) continue;
-        const abs = m[1].startsWith('/') ? path.join(REPO_ROOT, m[1]) : path.resolve(path.dirname(path.join(REPO_ROOT, relPath)), m[1]);
-        scriptIconIds(abs).forEach(id => needed.add(id));
+        const scriptRel = m[1].startsWith('/')
+            ? m[1].slice(1)
+            : path.posix.normalize(path.posix.join(path.posix.dirname(relPath), m[1]));
+        scriptIconIds(resolveAsset(scriptRel)).forEach(id => needed.add(id));
     }
     const pool = new Map([...currentSpriteSymbols, ...spriteSymbols(block[2])]);
     const kept = [...pool].filter(([id]) => needed.has(id)).map(([, symbol]) => symbol).join('');
@@ -1117,7 +1127,7 @@ function subsetSprite(html, relPath) {
 // Load the sprite once per stamp run. Stripped of the leading <?xml?> + the
 // outer comment so the inlined form reads as ordinary markup inside <body>.
 function loadSprite() {
-    const abs = path.join(REPO_ROOT, SPRITE_SOURCE);
+    const abs = resolveAsset(SPRITE_SOURCE);
     if (!fs.existsSync(abs)) {
         throw new Error(`sprite missing at ${abs} — run: npm run build:icons`);
     }

@@ -249,7 +249,7 @@ function cliFixture(t) {
         manifest.files[file] = { min, hash: '12345678' };
         write(dist, min, '');
     }
-    write(root, 'scripts/build/asset-manifest.json', JSON.stringify(manifest));
+    write(root, '.build/assets/asset-manifest.json', JSON.stringify(manifest));
     const markers = `<main id="about"><div id="contact"><form id="contact-form"></form></div>
         <div id="journal-archive" class="ed-lead"></div><div class="ed-row"></div><div class="ed-contents"></div>
         <div class="standings-wrapper" id="tab-drivers"></div><div class="author-profile"></div>

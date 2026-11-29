@@ -19,6 +19,7 @@ import { readPaceContexts } from '../race-desk/pace-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
 import { readHubEvidence } from '../race-desk/hub-files.mjs';
 import raceDeskLinks from '../../standings/core/race-desk-links.generated.js';
+import { ASSET_MANIFEST_REL, resolveAssetPath } from './asset-sources.mjs';
 
 const { PUBLIC_CATEGORIES, isPublicCategory, normalizeTags } = taxonomy;
 
@@ -32,7 +33,7 @@ const FILE_LIMITS = {
     'blog-module/search-destinations.json': 4 * 1024,
     'blog-module/blog-source-cache.json': 1024 * 1024,
     'blog-module/home-latest.json': 16 * 1024,
-    'scripts/build/asset-manifest.json': 256 * 1024,
+    [ASSET_MANIFEST_REL]: 256 * 1024,
     'sitemap.xml': 256 * 1024,
     'feed.xml': 128 * 1024,
     'standings/debrief-cache.json': 1024 * 1024,
@@ -548,7 +549,7 @@ function validateDebriefCache() {
 }
 
 function validateAssetManifest() {
-    const relPath = 'scripts/build/asset-manifest.json';
+    const relPath = ASSET_MANIFEST_REL;
     const data = requireObject(readJson(relPath), relPath);
     validateDateTimeString(`${relPath}.updatedAt`, requireString(data, 'updatedAt', relPath, { maxLength: 40 }));
     const files = requireObject(data.files, `${relPath}.files`);
@@ -562,10 +563,12 @@ function validateAssetManifest() {
         assertCondition(/^[a-f0-9]{8}$/i.test(String(info.hash || '')), label, 'hash must be 8 hex chars');
         requireInteger(info, 'bytes', label, { min: 1, max: 1024 * 1024 });
         requireInteger(info, 'sourceBytes', label, { min: 1, max: 1024 * 1024 });
-        assertCondition(fs.existsSync(relAbs(sourcePath)), label, `source file missing: ${sourcePath}`);
-        assertCondition(fs.existsSync(relAbs(minPath)), label, `minified file missing: ${minPath}`);
-        if (fs.existsSync(relAbs(minPath)) && isInteger(info.bytes)) {
-            const generatedLength = fs.statSync(relAbs(minPath)).size;
+        const sourceAbs = resolveAssetPath(REPO_ROOT, sourcePath);
+        const minAbs = resolveAssetPath(REPO_ROOT, minPath);
+        assertCondition(fs.existsSync(sourceAbs), label, `source file missing: ${sourcePath}`);
+        assertCondition(fs.existsSync(minAbs), label, `minified file missing: ${minPath}`);
+        if (fs.existsSync(minAbs) && isInteger(info.bytes)) {
+            const generatedLength = fs.statSync(minAbs).size;
             assertCondition(generatedLength === info.bytes, label, 'bytes must match minified output length');
         }
     });

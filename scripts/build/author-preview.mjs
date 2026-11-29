@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { sha256Short } from './stamp-html.mjs';
+import { resolveAssetPath } from './asset-sources.mjs';
 
 const buildRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -17,7 +18,8 @@ export async function buildAuthorPreview(root, outRel) {
     const styles = [...template.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => {
         const href = match[1];
         if (!/[?&]v=/.test(href)) return href;
-        const file = path.resolve(root, '.' + new URL(href, 'https://preview.invalid').pathname);
+        const rel = new URL(href, 'https://preview.invalid').pathname.replace(/^\/+/, '');
+        const file = resolveAssetPath(root, rel);
         if (!fs.existsSync(file)) throw new Error(`Preview stylesheet missing: ${file}`);
         return href.replace(/([?&]v=)[^&#]*/, `$1${sha256Short(path.relative(buildRoot, file))}`);
     });
