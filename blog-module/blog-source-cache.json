@@ -1,6 +1,37 @@
 {
   "posts": [
     {
+      "id": "20261129W",
+      "title": "Μεγαλώνοντας με ένα τιμόνι στα χέρια.",
+      "author": "Themis Charvalis",
+      "date": "2026-11-29",
+      "dateISO": "2026-11-29",
+      "displayDate": "29 Νοεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261129W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261129W/2.webp",
+      "excerpt": "Ο Mikko Hirvonen δεν κατέκτησε ποτέ τον παγκόσμιο τίτλο, αλλά με τέσσερις δεύτερες θέσεις και 15 νίκες, έγραψε τη δική του ιστορία στο WRC.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261129W/article.html",
+      "category": "History",
+      "categories": [
+        "History"
+      ],
+      "tags": [
+        "Mikko Hirvonen",
+        "WRC",
+        "Ford Focus WRC"
+      ],
+      "wordCount": 303,
+      "readingTime": "2 min",
+      "imageWidth": 430,
+      "imageHeight": 252,
+      "backgroundImageWidth": 474,
+      "backgroundImageHeight": 312,
+      "inputDigest": "e6b11987a235573df5e6beef032713159d0e0baa522f9a5783c9cf82dc8b30b0"
+    },
+    {
       "id": "20261128W",
       "title": "Το παιδί-θαύμα των 125cc και θρύλος του MotoGP",
       "author": "Themis Charvalis",
@@ -12612,5 +12643,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-11-29T11:59:40.022Z"
+  "lastUpdated": "2026-11-29T21:11:41.331Z"
 }

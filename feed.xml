@@ -6,7 +6,16 @@
     <description>Άρθρα Formula 1, αναλύσεις και ιστορίες από το F1 Stories.</description>
     <language>el</language>
     <atom:link href="https://f1-stories.gr/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Fri, 27 Nov 2026 22:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 28 Nov 2026 22:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Μεγαλώνοντας με ένα τιμόνι στα χέρια.</title>
+      <link>https://f1-stories.gr/blog-module/blog-entries/20261129W/article.html</link>
+      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261129W/article.html</guid>
+      <pubDate>Sat, 28 Nov 2026 22:00:00 GMT</pubDate>
+      <description>Ο Mikko Hirvonen δεν κατέκτησε ποτέ τον παγκόσμιο τίτλο, αλλά με τέσσερις δεύτερες θέσεις και 15 νίκες, έγραψε τη δική του ιστορία στο WRC.</description>
+      <category>Ιστορία</category>
+      <dc:creator>Θέμης Χαρβάλης</dc:creator>
+    </item>
     <item>
       <title>Το παιδί-θαύμα των 125cc και θρύλος του MotoGP</title>
       <link>https://f1-stories.gr/blog-module/blog-entries/20261128W/article.html</link>
@@ -267,15 +276,6 @@
       <description>Από τη σκιά του θρυλικού πατέρα του μέχρι την κορυφή των 500cc, ο Kenny Roberts Jr. απέδειξε το 2000 πως άξιζε να γράψει τη δική του ιστορία.</description>
       <category>Ειδήσεις</category>
       <dc:creator>Θέμης Χαρβάλης</dc:creator>
-    </item>
-    <item>
-      <title>This is Brazil... BetCast #279</title>
-      <link>https://f1-stories.gr/blog-module/blog-entries/20261107-2J/article.html</link>
-      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261107-2J/article.html</guid>
-      <pubDate>Fri, 06 Nov 2026 22:00:00 GMT</pubDate>
-      <description>BetCast #279 και οι επιλογές της Βραζιλίας.</description>
-      <category>Ειδήσεις</category>
-      <dc:creator>Γιάννης Πουλικίδης</dc:creator>
     </item>
   </channel>
 </rss>
