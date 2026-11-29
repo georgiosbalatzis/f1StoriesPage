@@ -128,6 +128,7 @@ test('Publish Article runs the guard from main on the tested commit before mergi
     assert.match(guard, /if: \$\{\{ steps\.pr\.outputs\.publish == 'true' \}\}/);
     assert.match(guard, /TESTED_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
     assert.match(guard, /node scripts\/deployment\/author-pr-guard\.mjs --repo "\$REPO" --pr "\$NUMBER" --sha "\$TESTED_SHA"/);
+    assert.match(workflow, /^concurrency:\n  group: publish-article-\$\{\{ github\.repository \}\}\n  queue: max\n/m);
     assert.match(workflow.slice(step('Merge author PR')), /--match-head-commit "\$TESTED_SHA"/);
 });
 
