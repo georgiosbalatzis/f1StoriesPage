@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-21T13:15:02.948Z",
-  "raceName": "Las Vegas Grand Prix",
+  "generatedAt": "2026-11-30T16:36:48.562Z",
+  "raceName": "Qatar Grand Prix",
   "source": {
     "driverStandingsUrl": "https://api.jolpi.ca/ergast/f1/2026/driverstandings.json?limit=30",
     "constructorStandingsUrl": "https://api.jolpi.ca/ergast/f1/2026/constructorstandings.json?limit=30"
@@ -15,17 +15,17 @@
       "total": "25",
       "StandingsTable": {
         "season": "2026",
-        "round": "21",
+        "round": "22",
         "StandingsLists": [
           {
             "season": "2026",
-            "round": "21",
+            "round": "22",
             "DriverStandings": [
               {
                 "position": "1",
                 "positionText": "1",
-                "points": "390",
-                "wins": "9",
+                "points": "427",
+                "wins": "10",
                 "Driver": {
                   "driverId": "antonelli",
                   "permanentNumber": "12",
@@ -48,8 +48,8 @@
               {
                 "position": "2",
                 "positionText": "2",
-                "points": "279",
-                "wins": "3",
+                "points": "316",
+                "wins": "4",
                 "Driver": {
                   "driverId": "max_verstappen",
                   "permanentNumber": "3",
@@ -72,7 +72,7 @@
               {
                 "position": "3",
                 "positionText": "3",
-                "points": "262",
+                "points": "282",
                 "wins": "3",
                 "Driver": {
                   "driverId": "russell",
@@ -96,7 +96,7 @@
               {
                 "position": "4",
                 "positionText": "4",
-                "points": "261",
+                "points": "275",
                 "wins": "1",
                 "Driver": {
                   "driverId": "hamilton",
@@ -120,31 +120,7 @@
               {
                 "position": "5",
                 "positionText": "5",
-                "points": "249",
-                "wins": "1",
-                "Driver": {
-                  "driverId": "leclerc",
-                  "permanentNumber": "16",
-                  "code": "LEC",
-                  "url": "http://en.wikipedia.org/wiki/Charles_Leclerc",
-                  "givenName": "Charles",
-                  "familyName": "Leclerc",
-                  "dateOfBirth": "1997-10-16",
-                  "nationality": "Monegasque"
-                },
-                "Constructors": [
-                  {
-                    "constructorId": "ferrari",
-                    "url": "https://en.wikipedia.org/wiki/Scuderia_Ferrari",
-                    "name": "Ferrari",
-                    "nationality": "Italian"
-                  }
-                ]
-              },
-              {
-                "position": "6",
-                "positionText": "6",
-                "points": "246",
+                "points": "274",
                 "wins": "3",
                 "Driver": {
                   "driverId": "norris",
@@ -166,9 +142,33 @@
                 ]
               },
               {
+                "position": "6",
+                "positionText": "6",
+                "points": "256",
+                "wins": "1",
+                "Driver": {
+                  "driverId": "leclerc",
+                  "permanentNumber": "16",
+                  "code": "LEC",
+                  "url": "http://en.wikipedia.org/wiki/Charles_Leclerc",
+                  "givenName": "Charles",
+                  "familyName": "Leclerc",
+                  "dateOfBirth": "1997-10-16",
+                  "nationality": "Monegasque"
+                },
+                "Constructors": [
+                  {
+                    "constructorId": "ferrari",
+                    "url": "https://en.wikipedia.org/wiki/Scuderia_Ferrari",
+                    "name": "Ferrari",
+                    "nationality": "Italian"
+                  }
+                ]
+              },
+              {
                 "position": "7",
                 "positionText": "7",
-                "points": "152",
+                "points": "182",
                 "wins": "0",
                 "Driver": {
                   "driverId": "piastri",
@@ -192,7 +192,7 @@
               {
                 "position": "8",
                 "positionText": "8",
-                "points": "122",
+                "points": "126",
                 "wins": "0",
                 "Driver": {
                   "driverId": "hadjar",
@@ -216,7 +216,7 @@
               {
                 "position": "9",
                 "positionText": "9",
-                "points": "89",
+                "points": "91",
                 "wins": "0",
                 "Driver": {
                   "driverId": "lawson",
@@ -246,7 +246,7 @@
               {
                 "position": "10",
                 "positionText": "10",
-                "points": "42",
+                "points": "52",
                 "wins": "0",
                 "Driver": {
                   "driverId": "gasly",
@@ -294,7 +294,7 @@
               {
                 "position": "12",
                 "positionText": "12",
-                "points": "27",
+                "points": "35",
                 "wins": "0",
                 "Driver": {
                   "driverId": "colapinto",
@@ -342,7 +342,7 @@
               {
                 "position": "14",
                 "positionText": "14",
-                "points": "14",
+                "points": "15",
                 "wins": "0",
                 "Driver": {
                   "driverId": "bortoleto",
@@ -390,6 +390,30 @@
               {
                 "position": "16",
                 "positionText": "16",
+                "points": "11",
+                "wins": "0",
+                "Driver": {
+                  "driverId": "sainz",
+                  "permanentNumber": "55",
+                  "code": "SAI",
+                  "url": "http://en.wikipedia.org/wiki/Carlos_Sainz_Jr.",
+                  "givenName": "Carlos",
+                  "familyName": "Sainz",
+                  "dateOfBirth": "1994-09-01",
+                  "nationality": "Spanish"
+                },
+                "Constructors": [
+                  {
+                    "constructorId": "williams",
+                    "url": "https://en.wikipedia.org/wiki/Williams_Racing",
+                    "name": "Williams",
+                    "nationality": "British"
+                  }
+                ]
+              },
+              {
+                "position": "17",
+                "positionText": "17",
                 "points": "7",
                 "wins": "0",
                 "Driver": {
@@ -412,8 +436,8 @@
                 ]
               },
               {
-                "position": "17",
-                "positionText": "17",
+                "position": "18",
+                "positionText": "18",
                 "points": "7",
                 "wins": "0",
                 "Driver": {
@@ -431,30 +455,6 @@
                     "constructorId": "aston_martin",
                     "url": "https://en.wikipedia.org/wiki/Aston_Martin_in_Formula_One",
                     "name": "Aston Martin",
-                    "nationality": "British"
-                  }
-                ]
-              },
-              {
-                "position": "18",
-                "positionText": "18",
-                "points": "7",
-                "wins": "0",
-                "Driver": {
-                  "driverId": "sainz",
-                  "permanentNumber": "55",
-                  "code": "SAI",
-                  "url": "http://en.wikipedia.org/wiki/Carlos_Sainz_Jr.",
-                  "givenName": "Carlos",
-                  "familyName": "Sainz",
-                  "dateOfBirth": "1994-09-01",
-                  "nationality": "Spanish"
-                },
-                "Constructors": [
-                  {
-                    "constructorId": "williams",
-                    "url": "https://en.wikipedia.org/wiki/Williams_Racing",
-                    "name": "Williams",
                     "nationality": "British"
                   }
                 ]
@@ -643,17 +643,17 @@
       "total": "11",
       "StandingsTable": {
         "season": "2026",
-        "round": "21",
+        "round": "22",
         "StandingsLists": [
           {
             "season": "2026",
-            "round": "21",
+            "round": "22",
             "ConstructorStandings": [
               {
                 "position": "1",
                 "positionText": "1",
-                "points": "652",
-                "wins": "12",
+                "points": "709",
+                "wins": "13",
                 "Constructor": {
                   "constructorId": "mercedes",
                   "url": "https://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One",
@@ -664,7 +664,7 @@
               {
                 "position": "2",
                 "positionText": "2",
-                "points": "510",
+                "points": "531",
                 "wins": "2",
                 "Constructor": {
                   "constructorId": "ferrari",
@@ -676,8 +676,8 @@
               {
                 "position": "3",
                 "positionText": "3",
-                "points": "415",
-                "wins": "3",
+                "points": "456",
+                "wins": "4",
                 "Constructor": {
                   "constructorId": "red_bull",
                   "url": "https://en.wikipedia.org/wiki/Red_Bull_Racing",
@@ -688,7 +688,7 @@
               {
                 "position": "4",
                 "positionText": "4",
-                "points": "398",
+                "points": "456",
                 "wins": "3",
                 "Constructor": {
                   "constructorId": "mclaren",
@@ -700,7 +700,7 @@
               {
                 "position": "5",
                 "positionText": "5",
-                "points": "114",
+                "points": "116",
                 "wins": "0",
                 "Constructor": {
                   "constructorId": "rb",
@@ -712,7 +712,7 @@
               {
                 "position": "6",
                 "positionText": "6",
-                "points": "69",
+                "points": "87",
                 "wins": "0",
                 "Constructor": {
                   "constructorId": "alpine",
@@ -736,7 +736,7 @@
               {
                 "position": "8",
                 "positionText": "8",
-                "points": "28",
+                "points": "29",
                 "wins": "0",
                 "Constructor": {
                   "constructorId": "audi",
@@ -748,7 +748,7 @@
               {
                 "position": "9",
                 "positionText": "9",
-                "points": "12",
+                "points": "16",
                 "wins": "0",
                 "Constructor": {
                   "constructorId": "williams",
