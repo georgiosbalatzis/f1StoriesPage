@@ -1,6 +1,36 @@
 {
   "posts": [
     {
+      "id": "20261201W",
+      "title": "Toyota: Το ακριβότερο όνειρο που χάθηκε.",
+      "author": "Themis Charvalis",
+      "date": "2026-12-01",
+      "dateISO": "2026-12-01",
+      "displayDate": "1 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261201W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261201W/2.webp",
+      "excerpt": "Οκτώ χρόνια, τεράστιες επενδύσεις και 13 βάθρα. Η ιστορία της Toyota στη Formula 1 και ενός ονείρου που δεν ολοκληρώθηκε ποτέ.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261201W/article.html",
+      "category": "History",
+      "categories": [
+        "History"
+      ],
+      "tags": [
+        "Toyota",
+        "F1"
+      ],
+      "wordCount": 2080,
+      "readingTime": "11 min",
+      "imageWidth": 660,
+      "imageHeight": 514,
+      "backgroundImageWidth": 767,
+      "backgroundImageHeight": 561,
+      "inputDigest": "e7c3eecfe86ab9c7cbaae85e724a116376e36670db2c82df3c709ce1cdeeb515"
+    },
+    {
       "id": "20261129W",
       "title": "Μεγαλώνοντας με ένα τιμόνι στα χέρια.",
       "author": "Themis Charvalis",
@@ -12643,5 +12673,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-01T07:56:34.643Z"
+  "lastUpdated": "2026-12-01T08:30:22.459Z"
 }

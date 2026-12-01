@@ -6,7 +6,16 @@
     <description>Άρθρα Formula 1, αναλύσεις και ιστορίες από το F1 Stories.</description>
     <language>el</language>
     <atom:link href="https://f1-stories.gr/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Sat, 28 Nov 2026 22:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 30 Nov 2026 22:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Toyota: Το ακριβότερο όνειρο που χάθηκε.</title>
+      <link>https://f1-stories.gr/blog-module/blog-entries/20261201W/article.html</link>
+      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261201W/article.html</guid>
+      <pubDate>Mon, 30 Nov 2026 22:00:00 GMT</pubDate>
+      <description>Οκτώ χρόνια, τεράστιες επενδύσεις και 13 βάθρα. Η ιστορία της Toyota στη Formula 1 και ενός ονείρου που δεν ολοκληρώθηκε ποτέ.</description>
+      <category>Ιστορία</category>
+      <dc:creator>Θέμης Χαρβάλης</dc:creator>
+    </item>
     <item>
       <title>Μεγαλώνοντας με ένα τιμόνι στα χέρια.</title>
       <link>https://f1-stories.gr/blog-module/blog-entries/20261129W/article.html</link>
@@ -267,15 +276,6 @@
       <description>Η Ferrari προσπαθεί και ο Lewis... Θα καταφέρει η Ferrari να βγει από την κατηφόρα;</description>
       <category>Ειδήσεις</category>
       <dc:creator>Γιάννης Πουλικίδης</dc:creator>
-    </item>
-    <item>
-      <title>Kenny Roberts Jr.: Ξεπερνώντας το επώνυμο</title>
-      <link>https://f1-stories.gr/blog-module/blog-entries/20261110W/article.html</link>
-      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261110W/article.html</guid>
-      <pubDate>Mon, 09 Nov 2026 22:00:00 GMT</pubDate>
-      <description>Από τη σκιά του θρυλικού πατέρα του μέχρι την κορυφή των 500cc, ο Kenny Roberts Jr. απέδειξε το 2000 πως άξιζε να γράψει τη δική του ιστορία.</description>
-      <category>Ειδήσεις</category>
-      <dc:creator>Θέμης Χαρβάλης</dc:creator>
     </item>
   </channel>
 </rss>
