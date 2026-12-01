@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const INDEX_PATH = path.join(REPO_ROOT, 'scripts', 'author', 'article-index.js');
+const INDEX_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-index.js');
 
 function loadArticleIndex() {
     const context = { console };
@@ -101,7 +101,7 @@ assert.equal(articleIndex.decodeRunFlags('x2', 2), null);
 const source = (() => {
     const context = { console };
     context.window = context;
-    const file = path.join(REPO_ROOT, 'scripts', 'author', 'article-source.js');
+    const file = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-source.js');
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
     return context.window.F1S_AUTHOR_ARTICLE_SOURCE;
 })();

@@ -45,7 +45,7 @@ test('gateway changes only the inserted section and referenced section attribute
 });
 
 test('section labels agree with a rendered hub', () => {
-  const html = readFileSync(new URL('../../../race-desk/gp/2026-singapore-gp/index.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../../../site/race-desk/gp/2026-singapore-gp/index.html', import.meta.url), 'utf8');
   for (const { headingId, label } of Object.values(GATEWAY_SECTIONS)) {
     const heading = html.match(new RegExp(`<h2 id="${headingId}">([^<]+)</h2>`));
     assert.ok(heading, headingId);

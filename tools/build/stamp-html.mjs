@@ -35,19 +35,18 @@ import { applyArticleEditorial } from './article-editorial.mjs';
 import { removeRetiredComments } from './remove-retired-comments.mjs';
 import { resolveArticleScope } from './article-scope.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
+import { repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const { replaceYouTubeIframes } = createRequire(import.meta.url)('../blog/youtube-facade.js');
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
-const resolveAsset = relPath => {
-    const generated = path.join(GENERATED_ASSETS_ROOT, relPath);
-    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, relPath);
-};
+const resolveRepoFile = relPath => repoSourcePath(REPO_ROOT, relPath);
+const resolveAsset = relPath => resolveAssetPath(REPO_ROOT, relPath);
 const MANIFEST_PATH = (() => {
     const generated = path.join(GENERATED_ASSETS_ROOT, 'asset-manifest.json');
-    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+    return fs.existsSync(generated) ? generated : repoSourcePath(REPO_ROOT, 'scripts/build/asset-manifest.json');
 })();
 let articleScope = null;
 
@@ -215,7 +214,7 @@ function listDiscoveryPages() {
     return pages.sort();
 }
 // The static author pages (authors/<slug>/, written by tools/blog/authors-page.js) are the /authors/ shell.
-const AUTHORS_ROOT = path.join(REPO_ROOT, 'authors');
+const AUTHORS_ROOT = resolveRepoFile('authors');
 const authorPages = fs.existsSync(AUTHORS_ROOT) ? fs.readdirSync(AUTHORS_ROOT, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.name) && fs.existsSync(path.join(AUTHORS_ROOT, entry.name, 'index.html')))
     .map(entry => `authors/${entry.name}/index.html`).sort() : [];
@@ -226,7 +225,7 @@ for (const rel of authorPages) {
     ROUTE_FONTS_SOURCES[rel] = ROUTE_FONTS_SOURCES['authors/index.html'];
     FONT_PRELOADS[rel] = FONT_PRELOADS['authors/index.html'];
 }
-for (const rel of hubFiles(REPO_ROOT).filter(file => fs.existsSync(path.join(REPO_ROOT, file)))) {
+for (const rel of hubFiles(REPO_ROOT).filter(file => fs.existsSync(resolveRepoFile(file)))) {
     TARGET_HTML.push(rel);
     SPRITE_TARGETS.add(rel);
     EDITORIAL_TARGETS.add(rel);
@@ -257,7 +256,7 @@ const MODULEPRELOAD_END   = '<!-- f1s:modulepreload:end -->';
 // final text: the report line re-wrapped when the data arrived and moved its source links.
 function stampStandingsSnapshotText(html, relPath) {
     if (relPath !== 'standings/index.html') return html;
-    const snapshot = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'standings', 'standings-cache.json'), 'utf8'));
+    const snapshot = JSON.parse(fs.readFileSync(resolveRepoFile('standings/standings-cache.json'), 'utf8'));
     const list = snapshot.driverStandings?.MRData?.StandingsTable?.StandingsLists?.[0];
     if (!list || !list.season) return html;
     const round = list.round ? String(list.round) : '';
@@ -515,7 +514,7 @@ function swapFonts(html, relPath, fontsInfo, manifest) {
     if (preloadList.length) {
         const lines = [FONTS_BEGIN];
         for (const rel of preloadList) {
-            const abs = path.join(REPO_ROOT, rel);
+            const abs = resolveRepoFile(rel);
             if (!fs.existsSync(abs)) continue;
             const hash = sha256Short(rel);
             lines.push(`    <link rel="preload" as="font" type="font/woff2" href="/${rel}?v=${hash}" crossorigin>`);
@@ -921,7 +920,7 @@ function useGalleryThumbs(html, relPath) {
 function addDensitySrcset(html) {
     return html.replace(/<img src="(\/images\/(?:sponsors\/normalized|youtube)\/[^"/]+)\.webp"(?: srcset="[^"]*")?/g, (match, base) => {
         const tag = `<img src="${base}.webp"`;
-        return fs.existsSync(path.join(REPO_ROOT, `${base.slice(1)}-1x.webp`)) ? `${tag} srcset="${base}-1x.webp 1x, ${base}.webp 2x"` : tag;
+        return fs.existsSync(resolveRepoFile(`${base.slice(1)}-1x.webp`)) ? `${tag} srcset="${base}-1x.webp 1x, ${base}.webp 2x"` : tag;
     });
 }
 
@@ -1007,7 +1006,7 @@ function stampArticleRuntimeMarkup(dry, manifest) {
 // Small sha256-short for font files (content hash based on path, since
 // fonts are woff2 binaries and we don't re-read them on every stamp).
 export function sha256Short(input) {
-    const abs = path.join(REPO_ROOT, input);
+    const abs = resolveRepoFile(input);
     const buf = fs.existsSync(abs) ? fs.readFileSync(abs) : Buffer.from(input);
     return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8);
 }
@@ -1216,7 +1215,7 @@ function main() {
     let totalGtmDnsDrops = 0;
 
     for (const rel of articlesOnly ? [] : TARGET_HTML) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         if (!fs.existsSync(abs)) {
             console.warn(`skip (missing): ${rel}`);
             continue;

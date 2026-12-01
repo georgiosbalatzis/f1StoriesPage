@@ -150,7 +150,7 @@ query or identifier.
 | Question | Existing source | Label |
 | --- | --- | --- |
 | Collection supply | The manifest and the eligible set in the build | `VERIFIED_CODE` |
-| Clicks from a collection page to an article ([KPI 3](measurement-contract.md#3-article-to-article-discovery), [KPI 4](measurement-contract.md#4-curated-collections)) | Rows use `.blog-card-link`, so the existing consented `internal_page_click` records `link_section=article_link` and `source_path=/blog-module/blog/collections/<slug>/` ([analytics.js](../../scripts/analytics.js)). Models classify that path as `edition` (`classify_path`), so no model separates collections from other Edition pages. | Per collection: `NOT_VERIFIED` (raw export only; no query authorised). Aggregate: `PROXY_ONLY` |
+| Clicks from a collection page to an article ([KPI 3](measurement-contract.md#3-article-to-article-discovery), [KPI 4](measurement-contract.md#4-curated-collections)) | Rows use `.blog-card-link`, so the existing consented `internal_page_click` records `link_section=article_link` and `source_path=/blog-module/blog/collections/<slug>/` ([analytics.js](../../site/scripts/analytics.js)). Models classify that path as `edition` (`classify_path`), so no model separates collections from other Edition pages. | Per collection: `NOT_VERIFIED` (raw export only; no query authorised). Aggregate: `PROXY_ONLY` |
 | Collection page views | GA4 `page_view` exists for the path; model 21 groups it under `edition` | `PROXY_ONLY` |
 | Reach, exposure, impressions, CTR | None | `NOT_MEASURABLE` |
 | Collection completion or a reader's journey | None; clicks are intent, not loads; no visitor joins | `NOT_MEASURABLE` |

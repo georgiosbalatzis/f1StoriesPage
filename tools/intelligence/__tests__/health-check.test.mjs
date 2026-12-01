@@ -458,7 +458,7 @@ test('freshness matches the dashboard’s strictly greater than 48h boundary', (
     value.publicSnapshot = ok(envelope('2026-11-18', old));
     assert.equal(state(assess(value), 'freshness'), 'DEGRADED');
     assert.equal(state(assess(value, '2026-11-20T09:10:00.001Z'), 'freshness'), 'CRITICAL');
-    const dashboard = fs.readFileSync(new URL('../../../dashboard/dashboard.js', import.meta.url), 'utf8');
+    const dashboard = fs.readFileSync(new URL('../../../site/dashboard/dashboard.js', import.meta.url), 'utf8');
     const expression = dashboard.match(/var STALE_MS = ([^;]+);/)[1];
     assert.equal(STALE_MS, Number(expression.split('*').map(Number).reduce((a, b) => a * b)));
 });

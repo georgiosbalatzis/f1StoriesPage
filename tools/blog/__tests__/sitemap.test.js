@@ -118,22 +118,24 @@ test('legal dates come only from explicit source metadata and react to recorded 
 
 test('generated sitemap XML has unique canonical URLs, existing targets and valid dates', () => {
     const root = path.resolve(__dirname, '../../..');
-    const urls = entries(fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8'));
+    const urls = entries(fs.readFileSync(path.join(root, 'site/sitemap.xml'), 'utf8'));
     assert.equal(new Set(urls.map(entry => entry.loc)).size, urls.length);
     for (const entry of urls) {
         const url = new URL(entry.loc);
         assert.equal(url.origin, origin);
         assert.equal(url.search + url.hash, '');
-        const file = path.join(root, decodeURIComponent(url.pathname), url.pathname.endsWith('/') ? 'index.html' : '');
+        const decoded = decodeURIComponent(url.pathname);
+        const base = decoded.startsWith('/blog-module/') ? root : path.join(root, 'site');
+        const file = path.join(base, decoded, url.pathname.endsWith('/') ? 'index.html' : '');
         const html = fs.readFileSync(file, 'utf8');
         const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/);
         assert.ok(canonical, file);
         assert.equal(canonical[1], entry.loc, file);
         if (entry.lastmod) assert.ok(isDay(entry.lastmod), entry.loc);
     }
-    const result = dates(fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8'));
+    const result = dates(fs.readFileSync(path.join(root, 'site/sitemap.xml'), 'utf8'));
     for (const file of ['privacy.html', 'terms.html']) {
-        assert.equal(result[`/privacy/${file}`], legalLastmod(path.join(root, 'privacy', file)));
+        assert.equal(result[`/privacy/${file}`], legalLastmod(path.join(root, 'site/privacy', file)));
     }
     assert.ok(result['/']);
     assert.ok(result[blog]);

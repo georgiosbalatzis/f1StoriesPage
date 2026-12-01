@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { promises as fs } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -8,16 +8,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = process.cwd();
 
 const TARGET_HTML = [
-  'index.html',
-  'standings/index.html',
+  'site/index.html',
+  'site/standings/index.html',
   'blog-module/blog/index.html',
   'blog-module/blog/template.html',
-  'authors/index.html',
-  'housekeeping.html',
-  'privacy/privacy.html',
-  'privacy/terms.html',
-  'generate.html',
-  '404.html',
+  'site/authors/index.html',
+  'site/housekeeping.html',
+  'site/privacy/privacy.html',
+  'site/privacy/terms.html',
+  'site/generate.html',
+  'site/404.html',
 ];
 
 const DEFAULT_CONTEXT = {
@@ -35,11 +35,11 @@ const DEFAULT_CONTEXT = {
 
 const ACTIVE = ' active';
 const PAGE_CONTEXT = {
-  'index.html': { navHome: ACTIVE },
+  'site/index.html': { navHome: ACTIVE },
   'blog-module/blog/index.html': { navJournal: ACTIVE },
   'blog-module/blog/template.html': { navJournal: ACTIVE },
-  'authors/index.html': { navAuthors: ACTIVE },
-  'standings/index.html': {
+  'site/authors/index.html': { navAuthors: ACTIVE },
+  'site/standings/index.html': {
     navStandings: ACTIVE,
     deskHeading: 'h2',
     deskGridCurrent: ' aria-current="page"',
@@ -81,6 +81,8 @@ function resolveIncludePath(includePath, currentDir, root) {
   if (includePath.startsWith('./') || includePath.startsWith('../')) {
     return path.resolve(currentDir, includePath);
   }
+  const siteCandidate = path.join(root, 'site', includePath);
+  if (existsSync(siteCandidate)) return siteCandidate;
   return path.join(root, includePath);
 }
 

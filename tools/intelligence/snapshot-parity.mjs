@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SNAPSHOT_PATH = 'dashboard/data/snapshot.json';
+export const SNAPSHOT_PATH = 'site/dashboard/data/snapshot.json';
+export const SNAPSHOT_ARTIFACT_PATH = 'dashboard/data/snapshot.json';
 
 export function snapshotArtifact(file, root = process.cwd()) {
     const read = file => {

@@ -11,12 +11,12 @@ const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
 const USER_AGENT = 'F1Stories/1.0 (+https://f1-stories.gr)';
 const FETCH_TIMEOUT_MS = 20000;
 const MAX_ATTEMPTS = 3;
-const STANDINGS_OUTPUT_PATH = path.join(REPO_ROOT, 'standings', 'standings-cache.json');
-const ROUND_SNAPSHOT_DIR = path.join(REPO_ROOT, 'standings', 'rounds');
+const STANDINGS_OUTPUT_PATH = path.join(REPO_ROOT, 'site', 'standings', 'standings-cache.json');
+const ROUND_SNAPSHOT_DIR = path.join(REPO_ROOT, 'site', 'standings', 'rounds');
 const ROUND_PACING_MS = 700;
 
 const { updateDirtyAirCache } = require(path.join(REPO_ROOT, 'tools', 'standings', 'dirty-air-cache.js'));
-const { updateDebriefCache } = require(path.join(REPO_ROOT, 'standings', 'debrief-cache.js'));
+const { updateDebriefCache } = require(path.join(REPO_ROOT, 'site', 'standings', 'debrief-cache.js'));
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));

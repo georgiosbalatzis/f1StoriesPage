@@ -8,7 +8,7 @@ const CACHE_VERSION = 1;
 const DIRTY_AIR_MINISECTORS = 30;
 const DEFAULT_TIMEOUT_MS = 12000;
 const LOCATION_TIMEOUT_MS = 18000;
-const OUTPUT_PATH = path.join(__dirname, '..', '..', 'standings', 'dirty-air-cache.json');
+const OUTPUT_PATH = path.join(__dirname, '..', '..', 'site', 'standings', 'dirty-air-cache.json');
 const DIRTY_AIR_CATEGORIES = [
     { key: 'drs', label: 'DRS', range: '<= 1.0s', color: 'ef4444' },
     { key: 'heavy', label: 'Heavy', range: '1.0-2.0s', color: 'f97316' },
@@ -762,7 +762,7 @@ function buildDirtyAirSessionPayload(session, drivers, laps, results, raceContro
 // The page fetches a small index plus the one session it shows, not the whole bundle
 // (which stays the builder's own state in OUTPUT_PATH and is not published).
 // Sessions without rows are left out of the index, as the tab never lists them.
-const SPLIT_DIR = path.join(__dirname, '..', '..', 'standings', 'dirty-air');
+const SPLIT_DIR = path.join(__dirname, '..', '..', 'site', 'standings', 'dirty-air');
 const INDEX_SESSION_FIELDS = ['session_key', 'meeting_name', 'circuit_short_name', 'location', 'country_name', 'session_name', 'session_type', 'date_start', 'date_end', 'maxLaps'];
 
 function populatedSessions(bundle) {

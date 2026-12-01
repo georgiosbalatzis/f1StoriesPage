@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const context = vm.createContext({ window: { crypto: globalThis.crypto }, URL, Date, console, TextEncoder });
-for (const file of ['blog-module/taxonomy.js', 'scripts/author/article-index.js', 'scripts/author/research-assistant.js']) {
+for (const file of ['blog-module/taxonomy.js', 'site/scripts/author/article-index.js', 'site/scripts/author/research-assistant.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
     if (file.includes('taxonomy')) context.window.F1S_TAXONOMY = context.F1S_TAXONOMY;
 }
@@ -17,10 +17,10 @@ const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const clone = value => JSON.parse(JSON.stringify(value));
 const cases = read('tools/author/__tests__/fixtures/archive-review-cases.json').cases;
 const posts = new Map(api.decodeIndex(read('blog-module/blog-index-data.json')).map(post => [post.id, post]));
-const manifest = api.validateContentManifest(read('scripts/author/research-content/manifest.json'));
+const manifest = api.validateContentManifest(read('site/scripts/author/research-content/manifest.json'));
 const content = new Map();
 for (const descriptor of manifest.shards) {
-    api.validateContentShard(read('scripts/author/research-content/' + descriptor.file), descriptor).articles.forEach(article => content.set(article.id, article));
+    api.validateContentShard(read('site/scripts/author/research-content/' + descriptor.file), descriptor).articles.forEach(article => content.set(article.id, article));
 }
 const resolve = id => posts.has(id) && content.has(id) ? { post: posts.get(id), article: content.get(id) } : null;
 const form = { text: '', section: 'unverified', type: 'unverified', kind: 'general', verification: 'pending', sourceTitle: '', url: '', sourceDate: '', event: '', market: '', units: '', period: '', calculation: '', limitations: '' };

@@ -35,8 +35,12 @@ function internalPath(href, pageUrl) {
 
 function pageExists(sitePath, root) {
     const rel = sitePath.slice(1);
-    const file = path.resolve(root, !rel || rel.endsWith('/') ? `${rel}index.html` : rel);
-    return file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();
+    const target = !rel || rel.endsWith('/') ? `${rel}index.html` : rel;
+    for (const base of sitePath.startsWith('/blog-module/') ? [root] : [path.join(root, 'site'), root]) {
+        const file = path.resolve(base, target);
+        if (file.startsWith(base + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return true;
+    }
+    return false;
 }
 
 function deployedRoots(root) {

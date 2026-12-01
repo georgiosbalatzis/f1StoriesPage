@@ -52,7 +52,7 @@ export async function makeHomeCard(original, header) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const kit = process.argv[2];
 if (!kit) throw new Error('Usage: node tools/build/brand-assets.mjs <kitDir>');
-const out = 'images/brand';
+const out = path.join(repo, 'site/images/brand');
 await fs.mkdir(out, { recursive: true });
 for (const theme of ['Light', 'Dark']) {
     const source = path.join(kit, '03-Header', `F1-Stories-B-Header-${theme}.png`);
@@ -64,9 +64,9 @@ for (const theme of ['Light', 'Dark']) {
 await sharp(path.join(kit, '03-Header/F1-Stories-B-Header-Light.png')).resize({ width: 600, kernel: 'lanczos3' }).png().toFile(`${out}/f1s-logo-600.png`);
 await sharp(path.join(kit, '01-Original/F1-Stories-B-Original-Master.png')).resize(1200, 600, { kernel: 'lanczos3' }).jpeg({ quality: 88 }).toFile(`${out}/f1s-og-default.jpg`);
 await fs.copyFile(path.join(kit, '04-Favicons/F1-Stories-B-Favicon-Light-180.png'), `${out}/apple-touch-icon.png`);
-await fs.copyFile(path.join(kit, '04-Favicons/favicon-light.ico'), 'favicon.ico');
+await fs.copyFile(path.join(kit, '04-Favicons/favicon-light.ico'), path.join(repo, 'site/favicon.ico'));
 
 const original = await fs.readFile(process.argv[3] || path.join(repo, 'tools/build/assets/home-social-source.jpg'));
-await fs.mkdir('images/social', { recursive: true });
-await fs.writeFile('images/social/home-brand-b2.jpg', await makeHomeCard(original, path.join(kit, '03-Header/F1-Stories-B-Header-Light.png')));
+await fs.mkdir(path.join(repo, 'site/images/social'), { recursive: true });
+await fs.writeFile(path.join(repo, 'site/images/social/home-brand-b2.jpg'), await makeHomeCard(original, path.join(kit, '03-Header/F1-Stories-B-Header-Light.png')));
 }

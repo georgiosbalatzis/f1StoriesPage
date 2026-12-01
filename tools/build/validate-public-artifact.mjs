@@ -23,7 +23,7 @@ import retired from '../blog/retired.js';
 import taxonomy from '../../blog-module/taxonomy.js';
 import { hubFiles, readHubRegistry, readHubEvidence } from '../race-desk/hub-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
-import { SNAPSHOT_PATH, assertEnvelope } from '../intelligence/snapshot.mjs';
+import { SNAPSHOT_ARTIFACT_PATH, assertEnvelope } from '../intelligence/snapshot.mjs';
 import { REFERRER_POLICY, contentSecurityPolicyFor, cspProfileForPath, injectSecurityMeta, securityHeadersText } from './security-policy.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -31,7 +31,7 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const DIST_ROOT = path.join(REPO_ROOT, 'dist');
 const BUILD_MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
     ? path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json')
-    : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+    : path.join(REPO_ROOT, 'site', 'scripts', 'build', 'asset-manifest.json');
 const SITE_ORIGIN = 'https://f1-stories.gr';
 const GP_PUBLIC_FILES = new Set(hubFiles(REPO_ROOT));
 const MAX_FILE_BYTES = Number(process.env.PUBLIC_ARTIFACT_MAX_BYTES || 2 * 1024 * 1024);
@@ -150,6 +150,7 @@ function forbiddenReason(relPath) {
     if (/^blog-module\/blog-entries\/.*\.(?:jpe?g|png)$/i.test(relPath)) return 'raw article image';
     if (/^tools\//.test(relPath)) return 'build/tooling script';
     if (/^config\//.test(relPath)) return 'configuration file';
+    if (/^site(?:\/|$)/.test(relPath)) return 'unflattened site source';
     if (/^scripts\/build\//.test(relPath)) return 'build script';
     if (/^(?:scripts|data)\/race-desk\//.test(relPath)) return 'Race Desk source';
     if (relPath.startsWith('race-desk/') && !GP_PUBLIC_FILES.has(relPath)) return 'unapproved GP output';
@@ -174,7 +175,7 @@ const SECRET_PATTERN = /f1sdk_[a-z0-9]{8}_[A-Za-z0-9_-]{43}|sha256:[a-f0-9]{64}|
 const PLAINTEXT_ANALYTICS_PATTERN = /"(?:10-article-pageviews|11-category-pageviews|13-article-discovery|20-daily-activity|26-acquisition-session|28-internal-navigation|29-audience-coverage|30-cwv-summary|33-rum-coverage)"\s*:|"format"\s*:\s*"f1s-dashboard-snapshot-payload"/;
 
 function validateSnapshot(errors, relPath, abs) {
-    if (relPath === SNAPSHOT_PATH) {
+    if (relPath === SNAPSHOT_ARTIFACT_PATH) {
         try {
             // shortcut: accepts the exact pre-2026-11-16 4-day window; remove once no 4-day snapshot can be published
             assertEnvelope(fs.readFileSync(abs, 'utf8'), { allowPreviousLag: true });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 let instance = 0;
 async function bridge() {
-  return import(`../../../standings/core/race-desk-bridge.js?test=${instance++}`);
+  return import(`../../../site/standings/core/race-desk-bridge.js?test=${instance++}`);
 }
 
 test('late subscriber receives latest independently accepted standings scopes and native year', async () => {

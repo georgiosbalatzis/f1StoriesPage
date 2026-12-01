@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildToolLink } from "../core/links.mjs";
-import { parseRoundPin } from "../../../standings/core/rounds.js";
+import { parseRoundPin } from "../../../site/standings/core/rounds.js";
 import { RegistryValidationError } from "../core/index.mjs";
 
 const seed = JSON.parse(

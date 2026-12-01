@@ -2,12 +2,12 @@
 // Keep this intentionally narrow: grid/layout primitives, used utilities,
 // and the small helper/component styles referenced by the site shell.
 
-@import "../../node_modules/bootstrap/scss/functions";
-@import "../../node_modules/bootstrap/scss/variables";
-@import "../../node_modules/bootstrap/scss/variables-dark";
-@import "../../node_modules/bootstrap/scss/maps";
-@import "../../node_modules/bootstrap/scss/mixins";
-@import "../../node_modules/bootstrap/scss/utilities";
+@import "../../../node_modules/bootstrap/scss/functions";
+@import "../../../node_modules/bootstrap/scss/variables";
+@import "../../../node_modules/bootstrap/scss/variables-dark";
+@import "../../../node_modules/bootstrap/scss/maps";
+@import "../../../node_modules/bootstrap/scss/mixins";
+@import "../../../node_modules/bootstrap/scss/utilities";
 
 // Only the grid, utility and alert classes the published pages (including author tools and
 // JS-built markup) reference; audited against every token in dist HTML/JS. Add a class here
@@ -21,9 +21,9 @@ $utilities: (
   "text-align": map-merge(map-get($utilities, "text-align"), (responsive: false, values: (center: center)))
 );
 
-@import "../../node_modules/bootstrap/scss/root";
-@import "../../node_modules/bootstrap/scss/reboot";
-@import "../../node_modules/bootstrap/scss/containers";
+@import "../../../node_modules/bootstrap/scss/root";
+@import "../../../node_modules/bootstrap/scss/reboot";
+@import "../../../node_modules/bootstrap/scss/containers";
 
 // Grid: what bootstrap/scss/grid emits, minus make-grid-columns() (every col/offset/gutter/
 // row-cols class at every breakpoint); only the columns in use are generated.
@@ -50,7 +50,7 @@ $utilities: (
 // Alerts: only .alert-danger is used, so generate the colour modifiers for danger alone.
 $_all-theme-colors: $theme-colors;
 $theme-colors: (danger: $danger);
-@import "../../node_modules/bootstrap/scss/alert";
+@import "../../../node_modules/bootstrap/scss/alert";
 $theme-colors: $_all-theme-colors;
 
-@import "../../node_modules/bootstrap/scss/utilities/api";
+@import "../../../node_modules/bootstrap/scss/utilities/api";

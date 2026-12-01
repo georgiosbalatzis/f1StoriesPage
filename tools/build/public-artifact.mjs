@@ -19,10 +19,11 @@ import { optimizePublicArticleImage } from './public-article-images.mjs';
 import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from './public-media-integrity.mjs';
 import { buildSocialCards } from './social-cards.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
-import { GENERATED_ASSETS_DIR, resolveAssetPath } from './asset-sources.mjs';
+import { GENERATED_ASSETS_DIR, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
+const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
 const DIST_ROOT = path.join(REPO_ROOT, 'dist');
 const PUBLIC_LOGO_IMAGE = 'images/brand/f1s-logo-600.png';
 const PUBLIC_IMAGE_MAX_BYTES = Number(process.env.PUBLIC_IMAGE_MAX_BYTES || 300 * 1024);
@@ -140,7 +141,7 @@ function ensureDir(dir) {
 
 function walk(absDir, visitor, baseDir = REPO_ROOT) {
     for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist')) continue;
+        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === SITE_DIR)) continue;
         const abs = path.join(absDir, entry.name);
         if (entry.isDirectory()) {
             walk(abs, visitor, baseDir);
@@ -270,7 +271,7 @@ function collectBlogEntryPublicRefs() {
     ];
 
     dataSources.forEach(relPath => {
-        const abs = path.join(REPO_ROOT, relPath);
+        const abs = repoSourcePath(REPO_ROOT, relPath);
         if (!fs.existsSync(abs)) return;
         if (/\.json$/i.test(relPath)) {
             collectRefsFromJsonValue(refs, JSON.parse(fs.readFileSync(abs, 'utf8')));
@@ -310,7 +311,7 @@ function collectPublicImageRefs() {
     }
 
     ['authors', 'dashboard', 'ghostcar', 'f1telemetry', 'tyres', 'privacy'].forEach(dir => {
-        const absDir = path.join(REPO_ROOT, dir);
+        const absDir = repoSourcePath(REPO_ROOT, dir);
         if (!fs.existsSync(absDir)) return;
         for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
             if (entry.isFile() && /\.html$/i.test(entry.name)) {
@@ -482,6 +483,11 @@ async function main() {
     walk(REPO_ROOT, function (_, relPath) {
         addCopied(relPath);
     });
+    if (fs.existsSync(SITE_ROOT)) {
+        walk(SITE_ROOT, function (_, relPath) {
+            addCopied(relPath);
+        }, SITE_ROOT);
+    }
     const generatedRoot = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
     if (fs.existsSync(generatedRoot)) {
         walk(generatedRoot, function (_, relPath) {

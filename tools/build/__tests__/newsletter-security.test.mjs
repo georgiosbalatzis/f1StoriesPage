@@ -18,7 +18,7 @@ test('preview enforces host, origin, size and response headers', async () => {
     const privacy = await route({ method: 'GET', url: '/privacy/privacy.html', headers: { host: '127.0.0.1:1234' } }, ctx);
     assert.equal(privacy.status, 200);
     assert.match(privacy.headers['content-type'], /^text\/html/);
-    assert.equal(String(privacy.body), fs.readFileSync('privacy/privacy.html', 'utf8'));
+    assert.equal(String(privacy.body), fs.readFileSync('site/privacy/privacy.html', 'utf8'));
 });
 test('publication wiring excludes preview', () => {
     const pkg = JSON.parse(fs.readFileSync('package.json'));

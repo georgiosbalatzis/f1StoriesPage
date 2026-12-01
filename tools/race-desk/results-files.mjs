@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { readBounded as readCaptureFile } from './capture-files.mjs';
 import { adaptJolpicaClassification, adaptChampionshipSnapshot, compareChampionshipSnapshots } from './results.mjs';
 
@@ -71,7 +72,8 @@ export function readResultsContexts(root, registry) {
   }
   const checkedSnapshots = new Map();
   for (const [round, capture] of snapshots) {
-    const result = adaptChampionshipSnapshot({ season: 2026, round, capture, raw: readBounded(base, capture.path) });
+    const diskRel = fs.existsSync(path.join(base, 'site', capture.path)) ? path.join('site', capture.path) : capture.path;
+    const result = adaptChampionshipSnapshot({ season: 2026, round, capture, raw: readBounded(base, diskRel) });
     if (result.status !== 'available') fail(`invalid standings ${round}: ${JSON.stringify(result.errors ?? result.reason)}`);
     checkedSnapshots.set(round, result);
   }

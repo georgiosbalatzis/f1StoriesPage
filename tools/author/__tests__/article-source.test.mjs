@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const SOURCE_PATH = path.join(REPO_ROOT, 'scripts', 'author', 'article-source.js');
+const SOURCE_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-source.js');
 
 function loadArticleSource() {
     const context = { console };

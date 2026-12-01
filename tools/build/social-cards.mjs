@@ -8,15 +8,16 @@ import sharp from 'sharp';
 import shared from '../blog/shared.js';
 import taxonomy from '../../blog-module/taxonomy.js';
 import media from '../blog/media-meta.js';
+import { repoSourcePath } from './asset-sources.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FONT = fileURLToPath(new URL('./assets/IBMPlexSans-SemiBold.ttf', import.meta.url));
 // Only the pinned face participates in shaping, including on machines with no system Fontconfig.
 process.env.FONTCONFIG_FILE = fileURLToPath(new URL('./assets/fontconfig.conf', import.meta.url));
-const logo = fs.readFileSync(path.join(ROOT, 'images/brand/f1s-header-dark@2x.webp'));
+const logo = fs.readFileSync(repoSourcePath(ROOT, 'images/brand/f1s-header-dark@2x.webp'));
 export const HOME_SOCIAL_IMAGE = 'images/social/home-brand-b2.jpg';
 export const HOME_SOCIAL_ALT = 'F1 Stories — Η Formula 1 στα ελληνικά. Νέα, ανάλυση, δεδομένα και Race Desk εργαλεία.';
-const homeCard = fs.readFileSync(path.join(ROOT, HOME_SOCIAL_IMAGE));
+const homeCard = fs.readFileSync(repoSourcePath(ROOT, HOME_SOCIAL_IMAGE));
 const themes = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/design-tokens.json'))).themes;
 const tokens = themes.light;
 export const TEMPLATE = 'cinematic-v2';

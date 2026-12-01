@@ -6,7 +6,7 @@ const test = require('node:test');
 const { latestDebriefRound, renderTelemetry } = require('../home-panels');
 const { injectHomeJournal } = require('../index');
 const { CONFIG } = require('../shared');
-const debrief = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../standings/debrief-cache.json')));
+const debrief = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../site/standings/debrief-cache.json')));
 const round = debrief.rounds.find(r => r.round === 16);
 const article = { season: '2026', round: 16, date: '2026-10-06', location: 'Kuala Lumpur' };
 
@@ -56,7 +56,8 @@ test('C-5 publishing reads explicit metadata and keeps the selected article with
     try {
         CONFIG.BLOG_DIR = path.join(temp, 'blog-module', 'blog-entries');
         fs.mkdirSync(path.join(CONFIG.BLOG_DIR, tech.id), { recursive: true });
-        const htmlPath = path.join(temp, 'index.html');
+        fs.mkdirSync(path.join(temp, 'site'), { recursive: true });
+        const htmlPath = path.join(temp, 'site', 'index.html');
         const sourcePath = path.join(CONFIG.BLOG_DIR, tech.id, 'source.txt');
         fs.writeFileSync(htmlPath, '<!-- f1s:home-journal:begin --><!-- f1s:home-journal:end --><section id="tech"><!-- f1s:home-tech:begin --><!-- f1s:home-tech:end --></section>');
         for (const [metadata, compatible] of [

@@ -44,7 +44,17 @@ export async function writeRaceDeskHubs(root, currentYear, { posts, today = taxo
   const registry = readHubRegistry(root);
   const { lock, models } = prepareHubModels(root, { posts, today, currentYear });
   const gateways = readGatewaySelection(root, registry, models, { today });
-  const homePath = safeDestination(root, 'index.html');
+  const siteCandidate = path.join(root, 'site');
+  let siteExists = false;
+  try {
+    const stat = fs.lstatSync(siteCandidate);
+    if (stat.isSymbolicLink()) throw new Error('Refusing symlink: site');
+    siteExists = stat.isDirectory();
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const siteRoot = siteExists ? siteCandidate : root;
+  const homePath = safeDestination(siteRoot, 'index.html');
   const home = fs.readFileSync(homePath, 'utf8');
   const marker = /<!-- f1s:gp-discovery:begin -->[\s\S]*?<!-- f1s:gp-discovery:end -->/;
   if (!marker.test(home)) throw new Error('Missing homepage GP discovery marker');
@@ -52,8 +62,9 @@ export async function writeRaceDeskHubs(root, currentYear, { posts, today = taxo
   const prepared = [];
   for (const model of models) {
     const file = model.path.slice(1) + 'index.html';
-    const destination = safeDestination(root, file);
-    const html = await expandPageIncludes(renderHub({ ...model, gateway: gateways.get(model.raceId) }, { origin: lock.origin }), { root, relativePath: file });
+    const destination = safeDestination(siteRoot, file);
+    const relFromRoot = path.relative(root, destination).split(path.sep).join('/');
+    const html = await expandPageIncludes(renderHub({ ...model, gateway: gateways.get(model.raceId) }, { origin: lock.origin }), { root, relativePath: relFromRoot });
     prepared.push({ destination, html, page: { file, path: model.path, changefreq: 'monthly', priority: '0.5' } });
   }
   // Only this marked region is generated; the four-product index stays separate.

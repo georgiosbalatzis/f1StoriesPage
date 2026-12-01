@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adaptJolpicaClassification, adaptChampionshipSnapshot, compareChampionshipSnapshots } from '../results.mjs';
 import { renderResultsSection } from '../results-render.mjs';
 
-const read = path => readFileSync(new URL(`../../../${path}`, import.meta.url));
+const read = path => readFileSync(new URL(`../../../${path.startsWith('standings/') ? `site/${path}` : path}`, import.meta.url));
 const archive = JSON.parse(read('data/race-desk/results.v1.json'));
 const registry = JSON.parse(read('data/race-desk/registry.v1.json'));
 const snapshot = round => {

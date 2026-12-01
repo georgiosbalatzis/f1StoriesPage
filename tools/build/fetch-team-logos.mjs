@@ -7,8 +7,8 @@ import sharp from 'sharp';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const SOURCE_PATH = path.join(REPO_ROOT, 'standings', 'core', 'teams.js');
-const OUTPUT_DIR = path.join(REPO_ROOT, 'images', 'teams');
+const SOURCE_PATH = path.join(REPO_ROOT, 'site', 'standings', 'core', 'teams.js');
+const OUTPUT_DIR = path.join(REPO_ROOT, 'site', 'images', 'teams');
 const USER_AGENT = 'Mozilla/5.0 (compatible; F1StoriesImageBuild/1.0)';
 
 function readTeams() {

@@ -27,7 +27,7 @@ function fixture(t) {
     fs.writeFileSync(path.join(dir, 'blog-module/blog-source-cache.json'), JSON.stringify({ posts: [{ id: 'story', title: 'Ειδήσεις & αναλύσεις', author: 'Unknown author' }] }));
     fs.writeFileSync(path.join(dir, article), page);
     fs.writeFileSync(path.join(dir, 'index.html'), page);
-    fs.copyFileSync(path.join(root, 'images/brand/f1s-logo-600.png'), path.join(dir, 'blog-module/blog-entries/story/1.webp'));
+    fs.copyFileSync(path.join(root, 'site/images/brand/f1s-logo-600.png'), path.join(dir, 'blog-module/blog-entries/story/1.webp'));
     return { dir, article, cache: path.join(dir, '.build/public-images/social-cards'), options: { repoRoot: dir, distRoot: dir, htmlFiles: ['index.html', article], warn() {} } };
 }
 
@@ -116,7 +116,7 @@ test('official logo remains recognizable and no accent stripe crosses the header
     const image = await source();
     const { data } = await renderSocialCard({ title: 'Δοκιμή', image });
     const card = await sharp(data).raw().toBuffer({ resolveWithObject: true });
-    const logo = await sharp(path.join(root, 'images/brand/f1s-header-dark@2x.webp')).resize({ height: 42 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const logo = await sharp(path.join(root, 'site/images/brand/f1s-header-dark@2x.webp')).resize({ height: 42 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const pairs = [];
     for (let y = 0; y < logo.info.height; y++) for (let x = 0; x < logo.info.width; x++) {
         const i = (y * logo.info.width + x) * 4;
@@ -155,7 +155,7 @@ test('white and checkerboard sources retain dark backgrounds around every text r
             [layout.displayText, layout.fontSize, 1104, { left: 48, top: layout.headlineTop }],
             ['Γιώργος Μπαλατζής', 26, 650, layout.bylineBox], [media.AI_LABEL, 17, 440, layout.disclosureBox]
         ].map(async ([text, size, width, box]) => ({ input: await textMask(text, size, width), left: box.left, top: box.top })));
-        maskLayers.push({ input: await sharp(path.join(root, 'images/brand/f1s-header-dark@2x.webp')).resize({ height: 42 }).png().toBuffer(), left: 48, top: 36 });
+        maskLayers.push({ input: await sharp(path.join(root, 'site/images/brand/f1s-header-dark@2x.webp')).resize({ height: 42 }).png().toBuffer(), left: 48, top: 36 });
         const maskBase = await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#000' } }).composite(maskLayers).png().toBuffer();
         const mask = await sharp(maskBase).greyscale().extractChannel(0).raw().toBuffer();
         for (const box of [layout.wordmarkBox, layout.domainBox, ...layout.headlineBoxes, layout.bylineBox, layout.disclosureBox]) {
@@ -313,7 +313,7 @@ test('warm cache does not decode source bytes', async t => {
 test('recognized brand assets are valid sources', async t => {
     const f = fixture(t);
     fs.mkdirSync(path.join(f.dir, 'images/brand'), { recursive: true });
-    fs.copyFileSync(path.join(root, 'images/brand/f1s-logo-600.png'), path.join(f.dir, 'images/brand/f1s-logo-600.png'));
+    fs.copyFileSync(path.join(root, 'site/images/brand/f1s-logo-600.png'), path.join(f.dir, 'images/brand/f1s-logo-600.png'));
     fs.writeFileSync(path.join(f.dir, f.article), page.replaceAll('https://f1-stories.gr/blog-module/blog-entries/story/1.webp', 'https://f1-stories.gr/images/brand/f1s-logo-600.png'));
     const result = await buildSocialCards({ ...f.options, htmlFiles: [f.article] });
     assert.equal(result.records[0].fallback, undefined);

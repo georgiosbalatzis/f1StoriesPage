@@ -6,7 +6,7 @@ const { SITE } = require('./discovery');
 const { isPublishedArticle, jsonLd } = require('./entities/hubs');
 const { renderAuthorProfile, AUTHORS_HTML_PATH } = require('./authors-page');
 
-const FOOTER_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'partials', 'footer.html');
+const FOOTER_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'partials', 'footer.html');
 // authors/<slug>/ folders the build owns (one per AUTHORS record).
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

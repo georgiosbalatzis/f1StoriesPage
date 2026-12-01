@@ -23,7 +23,7 @@ const PRODUCTS = [
 ];
 
 test('the Race Desk index lists the four products in canonical order on the homepage and THE GRID', () => {
-    for (const page of ['index.html', 'standings/index.html']) {
+    for (const page of ['site/index.html', 'site/standings/index.html']) {
         const html = block(read(page));
         assert.deepEqual(links(html).map(link => [link.name, link.href]), PRODUCTS, page);
         assert.doesNotMatch(html, /target="_blank"|BetCast|href="\/(f1telemetry|ghostcar|tyres)\/"/i, `${page}: same tab, no BetCast, no stubs`);
@@ -32,8 +32,8 @@ test('the Race Desk index lists the four products in canonical order on the home
 });
 
 test('only THE GRID page marks a product current, and its index heading sits at the page level', () => {
-    const home = block(read('index.html'));
-    const grid = block(read('standings/index.html'));
+    const home = block(read('site/index.html'));
+    const grid = block(read('site/standings/index.html'));
     assert.deepEqual(links(home).filter(link => link.current), []);
     assert.deepEqual(links(grid).filter(link => link.current).map(link => link.name), ['THE GRID']);
     assert.match(home, /<h3 class="desk-index__title"/);

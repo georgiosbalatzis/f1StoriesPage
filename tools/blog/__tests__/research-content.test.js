@@ -43,7 +43,7 @@ test('build is deterministic, changes only one shard and manifest, and never wri
         fs.mkdirSync(path.dirname(article(id)), { recursive: true });
         fs.writeFileSync(article(id), wrap('<p>A sufficiently long piece of published article prose here.</p>'));
     }
-    const directory = path.join(root, 'scripts/author/research-content');
+    const directory = path.join(root, 'site/scripts/author/research-content');
     const files = () => Object.fromEntries(fs.readdirSync(directory).sort().map(name => [name, fs.readFileSync(path.join(directory, name), 'utf8')]));
     const beforeArticle = fs.readFileSync(article('20260101A'));
     const manifest = buildResearchContent(root, index, '2026-10-29');

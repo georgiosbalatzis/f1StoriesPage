@@ -22,8 +22,11 @@ import {
     CSS_DEPENDENCIES,
     GENERATED_ASSETS_DIR,
     JS_INPUTS,
+    SITE_DIR,
     STANDINGS_TAB_ENTRIES,
     generatedAssetPath,
+    isSiteSourcePath,
+    repoSourcePath,
     resolveAssetPath
 } from './asset-sources.mjs';
 import { buildAuthorPreview } from './author-preview.mjs';
@@ -38,6 +41,7 @@ import { bundle as lightningBundle, transform as lightningTransform, Features } 
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
+const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
 const ASSETS_OUT_DIR = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
 const MANIFEST_PATH = path.join(REPO_ROOT, ASSET_MANIFEST_REL);
 
@@ -45,18 +49,18 @@ const CSS_BUNDLE_INPUTS = new Set([
     'styles.css'
 ]);
 
-function standingsEntryPoints() {
+function standingsEntryPoints(standingsBase = SITE_ROOT) {
     return Object.fromEntries([
-        ['standings', path.join(REPO_ROOT, 'standings', 'standings.js')],
-        ['race-desk-navigation', path.join(REPO_ROOT, 'standings', 'race-desk-navigation.js')],
+        ['standings', path.join(standingsBase, 'standings', 'standings.js')],
+        ['race-desk-navigation', path.join(standingsBase, 'standings', 'race-desk-navigation.js')],
         ...STANDINGS_TAB_ENTRIES.map(name => [
-            `tabs/${name}`, path.join(REPO_ROOT, 'standings', 'tabs', `${name}.js`)
+            `tabs/${name}`, path.join(standingsBase, 'standings', 'tabs', `${name}.js`)
         ])
     ]);
 }
 
 function cleanStandingsGeneratedOutputs() {
-    for (const base of [ASSETS_OUT_DIR, REPO_ROOT]) {
+    for (const base of [ASSETS_OUT_DIR, SITE_ROOT, REPO_ROOT]) {
         for (const dir of ['core', 'tabs']) {
             const absDir = path.join(base, 'standings', dir);
             if (!fs.existsSync(absDir)) continue;
@@ -71,11 +75,12 @@ function cleanStandingsGeneratedOutputs() {
 async function buildStandingsGraph() {
     cleanStandingsGeneratedOutputs();
     fs.mkdirSync(ASSETS_OUT_DIR, { recursive: true });
+    const standingsBase = fs.existsSync(path.join(SITE_ROOT, 'standings')) ? SITE_ROOT : REPO_ROOT;
     const result = await esbuildBuild({
-        absWorkingDir: REPO_ROOT,
-        entryPoints: Object.values(standingsEntryPoints()),
-        outdir: REPO_ROOT,
-        outbase: REPO_ROOT,
+        absWorkingDir: standingsBase,
+        entryPoints: Object.values(standingsEntryPoints(standingsBase)),
+        outdir: standingsBase,
+        outbase: standingsBase,
         entryNames: '[dir]/[name].min',
         chunkNames: 'standings/chunks/[name]-[hash].min',
         bundle: true,
@@ -95,7 +100,7 @@ async function buildStandingsGraph() {
     });
 
     for (const outputFile of result.outputFiles || []) {
-        const relOut = path.relative(REPO_ROOT, outputFile.path).replace(/\\/g, '/');
+        const relOut = path.relative(standingsBase, outputFile.path).replace(/\\/g, '/');
         const dest = generatedAssetPath(REPO_ROOT, relOut);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, outputFile.contents);
@@ -103,7 +108,7 @@ async function buildStandingsGraph() {
 
     const rows = [];
     const outputs = result.metafile?.outputs || {};
-    const toAssetRel = filePath => path.relative(REPO_ROOT, path.resolve(REPO_ROOT, filePath)).replace(/\\/g, '/');
+    const toAssetRel = filePath => path.relative(standingsBase, path.resolve(standingsBase, filePath)).replace(/\\/g, '/');
     // Chunks an entry needs before it can run (static imports, transitively); lazy tabs are dynamic imports.
     const staticChunks = (key, seen = new Set()) => {
         for (const dep of outputs[key]?.imports || []) {
@@ -119,8 +124,8 @@ async function buildStandingsGraph() {
         const absOut = generatedAssetPath(REPO_ROOT, relOut);
         const bytes = fs.statSync(absOut).size;
         if (meta.entryPoint) {
-            const relSource = path.relative(REPO_ROOT, path.resolve(REPO_ROOT, meta.entryPoint)).replace(/\\/g, '/');
-            const row = { rel: relSource, outRel: relOut, sourceBytes: fs.statSync(path.resolve(REPO_ROOT, meta.entryPoint)).size, bytes };
+            const relSource = path.relative(standingsBase, path.resolve(standingsBase, meta.entryPoint)).replace(/\\/g, '/');
+            const row = { rel: relSource, outRel: relOut, sourceBytes: fs.statSync(path.resolve(standingsBase, meta.entryPoint)).size, bytes };
             if (relSource === 'standings/standings.js') row.staticImports = staticChunks(outputPath);
             rows.push(row);
         }
@@ -178,7 +183,7 @@ async function minifyCss(rel) {
 }
 
 async function minifyJs(rel) {
-    const abs = path.join(REPO_ROOT, rel);
+    const abs = repoSourcePath(REPO_ROOT, rel);
     const source = fs.readFileSync(abs, 'utf8');
     if (rel === 'scripts/author/article-preview.js') {
         const outRel = minPathFor(rel);
@@ -192,8 +197,9 @@ async function minifyJs(rel) {
         const outRel = minPathFor(rel);
         const outAbs = generatedAssetPath(REPO_ROOT, outRel);
         fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        const collectorBase = isSiteSourcePath(rel) && fs.existsSync(path.join(SITE_ROOT, rel)) ? SITE_ROOT : REPO_ROOT;
         await esbuildBuild({
-            absWorkingDir: REPO_ROOT,
+            absWorkingDir: collectorBase,
             entryPoints: [rel],
             outfile: outAbs,
             bundle: true,
@@ -248,16 +254,22 @@ export function assetOutputDirs() {
 
 export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROOT, baseDir = path.join(repoRoot, GENERATED_ASSETS_DIR), dirs = assetOutputDirs() } = {}) {
     const removed = [];
-    for (const dir of dirs) {
-        const absDir = dir === '.' ? baseDir : path.join(baseDir, dir);
-        if (!fs.existsSync(absDir)) continue;
-        for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-            if (!entry.isFile() || !GENERATED_MIN_PATTERN.test(entry.name)) continue;
-            const rel = dir === '.' ? entry.name : `${dir}/${entry.name}`;
-            if (expectedOutputs.has(rel)) continue;
-            fs.rmSync(path.join(absDir, entry.name), { force: true });
-            removed.push(rel);
+    const scanFrom = (scanBase, prefix = '') => {
+        for (const dir of dirs) {
+            const absDir = dir === '.' ? scanBase : path.join(scanBase, dir);
+            if (!fs.existsSync(absDir)) continue;
+            for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+                if (!entry.isFile() || !GENERATED_MIN_PATTERN.test(entry.name)) continue;
+                const logicalRel = dir === '.' ? entry.name : `${dir}/${entry.name}`;
+                if (expectedOutputs.has(logicalRel)) continue;
+                fs.rmSync(path.join(absDir, entry.name), { force: true });
+                removed.push(prefix ? `${prefix}/${logicalRel}` : logicalRel);
+            }
         }
+    };
+    scanFrom(baseDir);
+    if (baseDir === repoRoot && fs.existsSync(path.join(repoRoot, SITE_DIR))) {
+        scanFrom(path.join(repoRoot, SITE_DIR), SITE_DIR);
     }
     return removed.sort();
 }
@@ -288,7 +300,7 @@ async function buildOnce() {
     }
 
     for (const rel of JS_INPUTS) {
-        if (!fs.existsSync(path.join(REPO_ROOT, rel))) {
+        if (!fs.existsSync(repoSourcePath(REPO_ROOT, rel))) {
             console.warn(`skip (missing): ${rel}`);
             continue;
         }
@@ -314,7 +326,13 @@ async function buildOnce() {
     ];
     for (const rel of pruned) console.log(`pruned stale: ${rel}`);
     // Clear legacy root manifest/sprite/bootstrap leftovers if present.
-    for (const legacy of ['tools/build/asset-manifest.json', 'styles/vendor/bootstrap.slim.css', 'images/icons/sprite.svg']) {
+    for (const legacy of [
+        'tools/build/asset-manifest.json',
+        'styles/vendor/bootstrap.slim.css',
+        'images/icons/sprite.svg',
+        'site/styles/vendor/bootstrap.slim.css',
+        'site/images/icons/sprite.svg'
+    ]) {
         fs.rmSync(path.join(REPO_ROOT, legacy), { force: true });
     }
 
@@ -357,7 +375,7 @@ async function watch() {
     console.log('watching…');
     await buildOnce();
     const srcs = [...CSS_INPUTS, ...CSS_DEPENDENCIES, ...JS_INPUTS, 'data/race-desk/registry.v1.json', 'config/ecosystem-sources.json']
-        .map(r => path.join(REPO_ROOT, r))
+        .map(r => repoSourcePath(REPO_ROOT, r))
         .filter(fs.existsSync);
     for (const s of srcs) {
         fs.watch(s, { persistent: true }, async (ev) => {

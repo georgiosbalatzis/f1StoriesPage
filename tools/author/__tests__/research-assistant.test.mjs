@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const context = vm.createContext({ window: {}, URL, Date, console });
-for (const file of ['blog-module/taxonomy.js', 'scripts/author/article-index.js', 'scripts/author/research-assistant.js']) {
+for (const file of ['blog-module/taxonomy.js', 'site/scripts/author/article-index.js', 'site/scripts/author/research-assistant.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
     if (file.includes('taxonomy')) context.window.F1S_TAXONOMY = context.F1S_TAXONOMY;
 }
 const api = context.window.F1S_RESEARCH;
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-const fixture = () => read('standings/rounds/2026-17.json');
+const fixture = () => read('site/standings/rounds/2026-17.json');
 const note = overrides => ({ text: 'Δοκιμαστικό εύρημα', type: 'unverified', section: 'unverified', kind: 'general', verification: 'pending',
     sourceTitle: '', url: '', sourceDate: '', event: '', market: '', units: '', period: '', calculation: '', limitations: '', ...overrides });
 
@@ -113,8 +113,8 @@ test('PR 8 decisions: accepted targets are found by natural searches; rejected p
     }
 });
 test('catalogue inventories only existing round files and confirmed tool destinations', () => {
-    const data = api.validateCatalog(read('scripts/author/research-catalog.json'));
-    const actual = fs.readdirSync(path.join(root, 'standings/rounds')).filter(file => /^\d{4}-[1-9]\d?\.json$/.test(file));
+    const data = api.validateCatalog(read('site/scripts/author/research-catalog.json'));
+    const actual = fs.readdirSync(path.join(root, 'site/standings/rounds')).filter(file => /^\d{4}-[1-9]\d?\.json$/.test(file));
     assert.equal(data.rounds.length, actual.length);
     for (const pair of data.rounds) assert.ok(actual.includes(pair.join('-') + '.json'));
     const bad = structuredClone(data); bad.tools[0].href = 'https://evil.example/'; assert.throws(() => api.validateCatalog(bad));
@@ -170,7 +170,7 @@ test('brief contains eight sections, exact Greek notes, uncertainty and citation
     assert.match(text, /Δεν έχουν καταγραφεί στοιχεία/);
 });
 test('module has no editor writes, persistence, publishing, arbitrary fetch or executable HTML access', () => {
-    const source = fs.readFileSync(path.join(root, 'scripts/author/research-assistant.js'), 'utf8');
+    const source = fs.readFileSync(path.join(root, 'site/scripts/author/research-assistant.js'), 'utf8');
     // The one editor reference reads the selected phrase of the article body; nothing writes to it.
     assert.equal(source.match(/gen-content/g).length, 1);
     assert.match(source, /var body = document\.getElementById\('gen-content'\);\n\s+return body \? body\.value\.slice\(body\.selectionStart, body\.selectionEnd\)\.trim\(\) : '';/);
@@ -206,10 +206,10 @@ test('brief output remains byte-identical for a validated workspace', () => {
 
 
 test('full text ranks the 25 reviewed archive passages within the first eight', () => {
-    const manifest = api.validateContentManifest(read('scripts/author/research-content/manifest.json'));
+    const manifest = api.validateContentManifest(read('site/scripts/author/research-content/manifest.json'));
     const content = new Map();
     for (const descriptor of manifest.shards) {
-        const shard = api.validateContentShard(read('scripts/author/research-content/' + descriptor.file), descriptor);
+        const shard = api.validateContentShard(read('site/scripts/author/research-content/' + descriptor.file), descriptor);
         for (const article of shard.articles) content.set(article.id, article);
     }
     const posts = api.eligible(api.decodeIndex(read('blog-module/blog-index-data.json')), '2026-10-29');
@@ -366,10 +366,10 @@ test('body matching guards prefixes, numbers and passage coherence', () => {
 });
 
 test('content manifests and shards reject unsafe paths and malformed records', () => {
-    const manifest = read('scripts/author/research-content/manifest.json');
+    const manifest = read('site/scripts/author/research-content/manifest.json');
     assert.doesNotThrow(() => api.validateContentManifest(manifest));
     assert.throws(() => api.validateContentManifest({ ...manifest, shards: manifest.shards.map((shard, i) => i ? shard : { ...shard, file: '../manifest.json' }) }));
-    const descriptor = manifest.shards[0], shard = read('scripts/author/research-content/' + descriptor.file);
+    const descriptor = manifest.shards[0], shard = read('site/scripts/author/research-content/' + descriptor.file);
     assert.doesNotThrow(() => api.validateContentShard(shard, descriptor));
     assert.throws(() => api.validateContentShard({ ...shard, articles: shard.articles.map((article, i) => i ? article : { ...article, id: '../bad' }) }, descriptor));
 });
@@ -385,7 +385,7 @@ test('body scoring counts distinct words, caps repetition and selects the cohere
     assert.equal(hits[0].post.id, 'x'); assert.equal(hits[0].passage.ordinal, 2);
     assert.equal(hits[0].matched, 5); assert.equal(hits[0].score, 10);
     assert.equal(hits[1].matched, 2);
-    const widget = read('scripts/author/research-content/2026-05.json').articles.find(article => article.id === '20260502J');
+    const widget = read('site/scripts/author/research-content/2026-05.json').articles.find(article => article.id === '20260502J');
     assert.deepEqual(widget.passages, []);
 });
 

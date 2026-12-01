@@ -198,7 +198,7 @@ function cliFixture(t) {
     // Zero recorded associations: a valid selection, so every GP page carries an empty stories section.
     write(root, 'data/race-desk/editorial.v1.json', '{ "schemaVersion": 1, "associations": [] }');
     write(root, 'blog-module/blog-source-cache.json', '{ "posts": [] }');
-    for (const round of [2, 3, 14, 15, 16, 17]) write(root, `standings/rounds/2026-${round}.json`, fs.readFileSync(new URL(`../../../standings/rounds/2026-${round}.json`, import.meta.url)));
+    for (const round of [2, 3, 14, 15, 16, 17]) write(root, `site/standings/rounds/2026-${round}.json`, fs.readFileSync(new URL(`../../../site/standings/rounds/2026-${round}.json`, import.meta.url)));
     for (const file of ['race-desk-hubs.mjs', 'include.mjs', 'newsletter-gate.mjs']) write(root, `tools/build/${file}`, fs.readFileSync(new URL(`../${file}`, import.meta.url)));
     write(root, 'data/audience/race-gateways.v1.json', '{"version":1,"gateways":[]}');
     // The committed disabled newsletter config: the validator rejects anything else.
@@ -313,7 +313,7 @@ test('validator CLI publishes only a valid encrypted snapshot, and no plaintext 
     const invalid = run();
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, /not a valid encrypted snapshot envelope/);
-    write(dist, 'dashboard/data/snapshot.json', fs.readFileSync(new URL('../../../dashboard/data/snapshot.json', import.meta.url)));
+    write(dist, 'dashboard/data/snapshot.json', fs.readFileSync(new URL('../../../site/dashboard/data/snapshot.json', import.meta.url)));
     const committed = run();
     assert.equal(committed.status, 0, committed.stdout + committed.stderr);
     write(dist, 'dashboard/data/snapshot.json', envelope);

@@ -21,8 +21,8 @@ export function validateHubOutput(root, registry, lock, currentYear, evidence, s
   const pacePrivate = ['pace.v1.json', '"timelineBindings"', '"diagnostics"', '"reasonCodes"', ...paceInventory.captures.flatMap(item => [item.sha256, item.captureId, item.requestUrl])];
   // Quotes are excerpts of public articles (one equals a hub title), so only private markers are checked.
   const privateValues = ['editorial.v1.json', 'source.txt', ...manifest.associations.flatMap(({ evidence: item }) => [item.sha256, item.reviewedRevision])];
-  const localManifest = path.join(root, 'data/audience/race-gateways.v1.json');
-  const gatewayManifest = JSON.parse(fs.readFileSync(fs.existsSync(localManifest) ? localManifest : new URL('../../data/audience/race-gateways.v1.json', import.meta.url), 'utf8'));
+  const localManifest = [path.join(root, 'data/audience/race-gateways.v1.json'), path.join(root, '..', 'data/audience/race-gateways.v1.json')].find(file => fs.existsSync(file));
+  const gatewayManifest = JSON.parse(fs.readFileSync(localManifest || new URL('../../data/audience/race-gateways.v1.json', import.meta.url), 'utf8'));
   const gatewayPrivate = ['race-gateways.v1.json', 'data/audience/', ...gatewayManifest.gateways.map(item => item.review?.contentSha256).filter(Boolean)];
   const models = createPublicationModels(registry, lock, evidence, { currentYear });
   const read = file => {

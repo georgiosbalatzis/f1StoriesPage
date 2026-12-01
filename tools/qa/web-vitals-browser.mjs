@@ -31,12 +31,14 @@ const server = http.createServer((req, res) => {
     if (pathname === '/reference.js') { res.setHeader('content-type', 'text/javascript'); res.end(reference.outputFiles[0].text); return; }
     if (pathname.startsWith('/scripts/')) {
         const rel = pathname.replace(/^\/+/, '');
-        const generated = path.resolve(root, '.build', 'assets', rel);
-        const direct = path.resolve(root, rel);
-        const file = generated.startsWith(path.join(root, '.build', 'assets') + path.sep) && fs.existsSync(generated)
+        const generatedRoot = path.join(root, '.build', 'assets');
+        const siteRoot = path.join(root, 'site');
+        const generated = path.resolve(generatedRoot, rel);
+        const direct = path.resolve(siteRoot, rel);
+        const file = generated.startsWith(generatedRoot + path.sep) && fs.existsSync(generated)
             ? generated
             : direct;
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+        if ((!file.startsWith(generatedRoot + path.sep) && !file.startsWith(siteRoot + path.sep)) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
         res.setHeader('content-type', 'text/javascript');
         let source = fs.readFileSync(file, 'utf8');
         if (pathname.endsWith('/web-vitals-collector.min.js')) source += '\nimport "/reference.js";';

@@ -1,8 +1,47 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export const SITE_DIR = 'site';
 export const GENERATED_ASSETS_DIR = '.build/assets';
 export const ASSET_MANIFEST_REL = `${GENERATED_ASSETS_DIR}/asset-manifest.json`;
+
+const REPO_ROOT_PREFIXES = [
+    'blog-module/',
+    'data/',
+    'config/',
+    'tools/',
+    'docs/',
+    'experiments/',
+    'node_modules/',
+    '.build/',
+    'dist/',
+    '.github/',
+    'site/'
+];
+const REPO_ROOT_EXACT = new Set([
+    '.gitignore',
+    '.mailmap',
+    'README.md',
+    'package.json',
+    'package-lock.json'
+]);
+
+export function isSiteSourcePath(relPath) {
+    const clean = String(relPath || '').replace(/^\/+/, '');
+    if (!clean || REPO_ROOT_EXACT.has(clean)) return false;
+    return !REPO_ROOT_PREFIXES.some(prefix => clean === prefix.slice(0, -1) || clean.startsWith(prefix));
+}
+
+export function repoSourcePath(repoRoot, relPath) {
+    const clean = String(relPath || '').replace(/^\/+/, '');
+    if (isSiteSourcePath(clean)) {
+        const siteCandidate = path.join(repoRoot, SITE_DIR, clean);
+        const rootCandidate = path.join(repoRoot, clean);
+        if (fs.existsSync(siteCandidate) || !fs.existsSync(rootCandidate)) return siteCandidate;
+        return rootCandidate;
+    }
+    return path.join(repoRoot, clean);
+}
 
 export function generatedAssetPath(repoRoot, relPath) {
     return path.join(repoRoot, GENERATED_ASSETS_DIR, relPath);
@@ -11,7 +50,7 @@ export function generatedAssetPath(repoRoot, relPath) {
 export function resolveAssetPath(repoRoot, relPath) {
     const generated = generatedAssetPath(repoRoot, relPath);
     if (fs.existsSync(generated)) return generated;
-    return path.join(repoRoot, relPath);
+    return repoSourcePath(repoRoot, relPath);
 }
 
 // Production asset entry points shared by minification and icon discovery.

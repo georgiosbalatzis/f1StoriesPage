@@ -217,9 +217,10 @@ test('front matter `homeImage: graphic` reaches the post, and only that value do
 test('an empty eligible Technical pool clears the previous spread, and a later build restores it', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-home-tech-empty-'));
     const originalBlogDir = CONFIG.BLOG_DIR;
-    const homepage = path.join(tempDir, 'index.html');
+    const homepage = path.join(tempDir, 'site', 'index.html');
     try {
         CONFIG.BLOG_DIR = path.join(tempDir, 'blog-module', 'blog-entries');
+        fs.mkdirSync(path.join(tempDir, 'site'), { recursive: true });
         fs.writeFileSync(homepage, '<!-- f1s:home-journal:begin -->old Journal<!-- f1s:home-journal:end -->\n<section id="tech" class="home-tech" aria-labelledby="tech-heading"><!-- f1s:home-tech:begin -->stale feature<!-- f1s:home-tech:end --></section>');
         const none = posts.filter(item => item.categories[0] !== 'Technical');
         assert.equal(injectHomeJournal(none, none), true);

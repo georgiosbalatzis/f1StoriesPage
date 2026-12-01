@@ -36,10 +36,10 @@ const tempRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-snapshot-'));
 const quiet = () => {};
 const run = (options = {}) => refresh({ mode: 'refresh', enabled: true, root: tempRoot(), env: env(), now: NOW, log: quiet, ...options });
 
-// The browser's own decryption code (dashboard/snapshot-crypto.js), run on Node's Web Crypto.
+// The browser's own decryption code (site/dashboard/snapshot-crypto.js), run on Node's Web Crypto.
 function browserSnapshot() {
     const context = vm.createContext({ crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, btoa, Uint8Array });
-    vm.runInContext(read('dashboard/snapshot-crypto.js'), context);
+    vm.runInContext(read('site/dashboard/snapshot-crypto.js'), context);
     return context.F1SSnapshot;
 }
 
@@ -492,7 +492,7 @@ test('unwritable summaries preserve plan and refresh results, envelope output an
             const RealDate = Date;
             globalThis.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [${JSON.stringify(NOW.toISOString())}])); } };
             const exists = fs.existsSync;
-            fs.existsSync = file => String(file).endsWith('dashboard/data/snapshot.json') ? false : exists(file);
+            fs.existsSync = file => String(file).endsWith('site/dashboard/data/snapshot.json') ? false : exists(file);
             const results = ${JSON.stringify(results)};
             const queries = new Map();
             globalThis.fetch = async (url, options) => {
@@ -589,7 +589,7 @@ test('the workflow keeps credentials, writes and deploys in separate least-privi
     assert.match(publishJob, /needs\.refresh\.outputs\.envelope == 'true'/);
     assert.match(publishJob, /concurrency:\n {6}group: content-publishing\n {6}queue: max/);
     assert.match(publishJob, /snapshot\.mjs install "\$RUNNER_TEMP\/snapshot\/snapshot\.json"[\s\S]*uses: \.\/\.github\/actions\/commit-and-push/);
-    assert.match(publishJob, /paths: dashboard\/data\/snapshot\.json\n/);
+    assert.match(publishJob, /paths: site\/dashboard\/data\/snapshot\.json\n/);
     assert.match(publishJob, /token: \$\{\{ github\.token \}\}/);
 
     // Deployment: only after a changed commit, by dispatching the existing Pages workflow on main.

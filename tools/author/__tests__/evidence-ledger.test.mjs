@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const context = vm.createContext({ window: {}, URL, Date });
-vm.runInContext(fs.readFileSync(path.join(root, 'scripts/author/research-assistant.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'site/scripts/author/research-assistant.js'), 'utf8'), context);
 const locate = context.window.F1S_RESEARCH.locateClaimAnchor;
 const anchor = { quote: 'α\u0301', prefix: 'πριν ', suffix: ' μετά', start: 5, end: 7 };
 const result = (content, value = anchor) => JSON.parse(JSON.stringify(locate(content, value)));

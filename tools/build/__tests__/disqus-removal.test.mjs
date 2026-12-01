@@ -86,7 +86,7 @@ test('the real stamper cleans source-less historical HTML without a comments man
 test('all maintained articles and the production artifact exclude retired UI, assets and permissions', () => {
     assert.doesNotMatch(CONTENT_SECURITY_POLICY + securityHeadersText(), /disqus/i);
     assert.ok(!JS_INPUTS.some(file => /article-comments/.test(file)));
-    for (const rel of ['blog-module/blog/template.html', 'blog-module/blog/article-styles.css', 'blog-module/blog/article-editorial.css', 'styles/editorial.css']) {
+    for (const rel of ['blog-module/blog/template.html', 'blog-module/blog/article-styles.css', 'blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
         assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), forbidden, rel);
     }
     const entries = path.join(ROOT, 'blog-module/blog-entries');

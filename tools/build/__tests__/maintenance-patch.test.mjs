@@ -33,10 +33,10 @@ function fixture(t) {
         git('-c', 'user.name=Maintenance test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture');
     };
     git('init', '-q');
-    for (const file of ['standings/standings-cache.json',
-        'standings/dirty-air-cache.json', 'standings/dirty-air/index.json',
-        'standings/dirty-air/old-session.json', 'standings/rounds/2026-1.json',
-        'standings/debrief-cache.json']) write(file, '{"version":1}\n');
+    for (const file of ['site/standings/standings-cache.json',
+        'site/standings/dirty-air-cache.json', 'site/standings/dirty-air/index.json',
+        'site/standings/dirty-air/old-session.json', 'site/standings/rounds/2026-1.json',
+        'site/standings/debrief-cache.json']) write(file, '{"version":1}\n');
     write('README.md', 'original docs\n');
     commit();
     const output = path.join(root, 'output');
@@ -75,7 +75,7 @@ test('refresh_standings_data skips publishing when its data is unchanged', t => 
 
 test('standings patches preserve a newer article and leave unrelated fetch-job edits out', t => {
     const f = fixture(t);
-    f.write('standings/standings-cache.json', '{"version":2}\n');
+    f.write('site/standings/standings-cache.json', '{"version":2}\n');
     f.write('README.md', 'unrelated fetch-job edit\n');
     assert.equal(f.prepare('refresh_standings_data', 'Prepare standings patch'), 'changed=true');
     assert.doesNotMatch(fs.readFileSync(f.patch, 'utf8'), /README.md/);
@@ -86,18 +86,18 @@ test('standings patches preserve a newer article and leave unrelated fetch-job e
     assert.equal(result.status, 0, result.stderr);
     assert.equal(fs.readFileSync(path.join(f.repo, 'blog-module/blog-entries/new/source.txt'), 'utf8'), 'new article\n');
     assert.equal(fs.readFileSync(path.join(f.repo, 'README.md'), 'utf8'), 'original docs\n');
-    assert.equal(f.git('diff', '--cached', '--name-only'), 'standings/standings-cache.json');
+    assert.equal(f.git('diff', '--cached', '--name-only'), 'site/standings/standings-cache.json');
 });
 
 test('standings patches include split snapshots and their deletions after main moves', t => {
     const f = fixture(t);
-    f.write('standings/standings-cache.json', '{"version":2}\n');
-    f.write('standings/dirty-air-cache.json', '{"version":2}\n');
-    f.write('standings/debrief-cache.json', '{"version":2}\n');
-    f.write('standings/dirty-air/index.json', '{"version":2}\n');
-    f.write('standings/dirty-air/new-session.json', '{"laps":[]}\n');
-    f.write('standings/rounds/2026-2.json', '{"round":2}\n');
-    fs.unlinkSync(path.join(f.repo, 'standings/dirty-air/old-session.json'));
+    f.write('site/standings/standings-cache.json', '{"version":2}\n');
+    f.write('site/standings/dirty-air-cache.json', '{"version":2}\n');
+    f.write('site/standings/debrief-cache.json', '{"version":2}\n');
+    f.write('site/standings/dirty-air/index.json', '{"version":2}\n');
+    f.write('site/standings/dirty-air/new-session.json', '{"laps":[]}\n');
+    f.write('site/standings/rounds/2026-2.json', '{"round":2}\n');
+    fs.unlinkSync(path.join(f.repo, 'site/standings/dirty-air/old-session.json'));
     assert.equal(f.prepare('refresh_standings_data', 'Prepare standings patch'), 'changed=true');
     const changed = f.git('diff', '--cached', '--name-only');
     f.git('reset', '--hard', 'HEAD');
@@ -106,28 +106,28 @@ test('standings patches include split snapshots and their deletions after main m
     const result = f.apply();
     assert.equal(result.status, 0, result.stderr);
     assert.equal(f.git('diff', '--cached', '--name-only'), changed);
-    assert.equal(fs.existsSync(path.join(f.repo, 'standings/dirty-air/old-session.json')), false);
+    assert.equal(fs.existsSync(path.join(f.repo, 'site/standings/dirty-air/old-session.json')), false);
     assert.equal(fs.readFileSync(path.join(f.repo, 'README.md'), 'utf8'), 'newer docs\n');
 });
 
 test('overlapping data refreshes fail before committing rather than overwriting newer data', t => {
     const f = fixture(t);
-    f.write('standings/standings-cache.json', '{"version":2}\n');
+    f.write('site/standings/standings-cache.json', '{"version":2}\n');
     f.prepare('refresh_standings_data', 'Prepare standings patch');
     f.git('reset', '--hard', 'HEAD');
-    f.write('standings/standings-cache.json', '{"version":3}\n');
+    f.write('site/standings/standings-cache.json', '{"version":3}\n');
     f.commit();
     const head = f.git('rev-parse', 'HEAD');
     const result = f.apply();
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /conflict/i);
     assert.equal(f.git('rev-parse', 'HEAD'), head);
-    assert.equal(f.git('show', 'HEAD:standings/standings-cache.json'), '{"version":3}');
+    assert.equal(f.git('show', 'HEAD:site/standings/standings-cache.json'), '{"version":3}');
 });
 
 test('an already-published snapshot applies cleanly without another commit', t => {
     const f = fixture(t);
-    f.write('standings/standings-cache.json', '{"version":2}\n');
+    f.write('site/standings/standings-cache.json', '{"version":2}\n');
     f.prepare('refresh_standings_data', 'Prepare standings patch');
     f.commit();
     const result = f.apply();

@@ -43,16 +43,17 @@ function startServer() {
     const server = http.createServer((req, res) => {
         let pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
-        let abs = path.resolve(ROOT, `.${pathname}`);
-        if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
-            const generatedRoot = path.join(ROOT, '.build', 'assets');
-            const generated = path.resolve(generatedRoot, `.${pathname}`);
-            if (generated.startsWith(generatedRoot + path.sep) && fs.existsSync(generated) && fs.statSync(generated).isFile()) {
-                abs = generated;
-            } else {
-                res.writeHead(404).end('not found');
-                return;
-            }
+        const generatedRoot = path.join(ROOT, '.build', 'assets');
+        const siteRoot = path.join(ROOT, 'site');
+        const candidates = ROOT === REPO_ROOT
+            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [ROOT, path.resolve(ROOT, `.${pathname}`)]]
+            : [[ROOT, path.resolve(ROOT, `.${pathname}`)]];
+        const abs = candidates.find(([base, candidate]) =>
+            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+        )?.[1];
+        if (!abs) {
+            res.writeHead(404).end('not found');
+            return;
         }
         res.writeHead(200, { 'content-type': MIME.get(path.extname(abs)) || 'application/octet-stream', 'cache-control': 'no-store' });
         fs.createReadStream(abs).pipe(res);

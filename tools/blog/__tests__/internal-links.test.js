@@ -253,7 +253,7 @@ function linkSite() {
     write(root, 'blog-module/blog-entries/20261028G/article.html', body('<p>Μεταγενέστερο.</p>'));
     write(root, 'blog-module/blog/entities/drivers/lando-norris/index.html', 'hub');
     write(root, 'blog-module/blog/section/technical/index.html', 'section');
-    write(root, 'standings/index.html', 'standings');
+    write(root, 'site/standings/index.html', 'standings');
     return { root, body };
 }
 

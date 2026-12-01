@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { createSnapshot } from '../refresh-nav-snapshot.mjs';
 import { validatePublicText } from '../validate-public-artifact.mjs';
 
-const source = readFileSync(new URL('../../../scripts/shared-nav.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
 const countdown = source.slice(source.indexOf('    var FALLBACK_RACES'), source.indexOf('    Array.prototype.forEach.call(document.querySelectorAll(\'[data-current-year]\')'));
 const now = new Date('2026-06-01T00:00:00Z');
 const race = {

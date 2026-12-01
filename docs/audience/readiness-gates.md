@@ -76,7 +76,7 @@ For existing RUM reports, `min_observations = 30` is a sample flag, not a genera
 
 **Measurement prerequisites:** validate any reused click source at the relevant grain; observe actual presentation and destination behaviour before making claims. Existing generic navigation cannot prove path progression or completion.
 
-**Missing evidence:** explicit ordered-path progress and completion; placement-level exposure and confirmed destination loads. [Editorial model](../intelligence/editorial-model.md); [analytics emitter](../../scripts/analytics.js).
+**Missing evidence:** explicit ordered-path progress and completion; placement-level exposure and confirmed destination loads. [Editorial model](../intelligence/editorial-model.md); [analytics emitter](../../site/scripts/analytics.js).
 
 **Privacy/legal items:** [review matrix](privacy-data-flow.md#future-feature-review-matrix), especially progress storage; [instrumentation restrictions](privacy-data-flow.md#restrictions-on-new-instrumentation).
 
@@ -198,7 +198,7 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Measurement prerequisites:** define and validate authoritative aggregate subscription-state and delivery reporting before making claims; validate the scope of any consented GA4 attribution separately. Email opens cannot establish human reading.
 
-**Missing evidence:** the current privacy page says there is no newsletter; a contact submission is not a subscription. [Privacy section 4](../../privacy/privacy.html); [contact handler](../../scripts/f1-optimized.js).
+**Missing evidence:** the current privacy page says there is no newsletter; a contact submission is not a subscription. [Privacy section 4](../../site/privacy/privacy.html); [contact handler](../../site/scripts/f1-optimized.js).
 
 **Privacy/legal items:** independent newsletter consent, confirmation, unsubscribe, retention, processor and legal review in the [matrix](privacy-data-flow.md#future-feature-review-matrix); [consent model](privacy-data-flow.md#consent-model).
 
@@ -214,13 +214,13 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Feature:** enable participation beyond the existing contact form, subject to moderation and publication decisions. A-08 is the narrower case of reader questions answered editorially; this A-01 community gate applies to it in full.
 
-**Depends on:** A-01; [editorial review](../publishing/editorial-review.md), [contact implementation](../../scripts/f1-optimized.js), [privacy disclosure](../../privacy/privacy.html).
+**Depends on:** A-01; [editorial review](../publishing/editorial-review.md), [contact implementation](../../site/scripts/f1-optimized.js), [privacy disclosure](../../site/privacy/privacy.html).
 
 **KPIs:** [KPI 13 Reader participation](measurement-contract.md).
 
 **Measurement prerequisites:** determine whether a privacy-safe aggregate participation source exists and validate its units; neither form submission acceptance nor a synthetic test establishes substantive participation or a reply.
 
-**Missing evidence:** reliable current participation outcomes, moderation capacity and any future UGC lifecycle are not established by the [contact handler](../../scripts/f1-optimized.js).
+**Missing evidence:** reliable current participation outcomes, moderation capacity and any future UGC lifecycle are not established by the [contact handler](../../site/scripts/f1-optimized.js).
 
 **Privacy/legal items:** [review matrix](privacy-data-flow.md#future-feature-review-matrix), covering submitted content, rights, abuse, appeals, deletion, processors and retention.
 
@@ -286,7 +286,7 @@ links the archive, and when (if ever) A-06/A-07 start.
 
 **Measurement prerequisites:** establish existing-source limits first; independently verify permission, delivery and any aggregate reporting before claiming effect. Production-validate existing metrics used for impact comparisons.
 
-**Missing evidence:** permission lifecycle, delivery and notification outcomes are not established in the current [privacy disclosure](../../privacy/privacy.html) or [event inventory](../intelligence/event-inventory.md).
+**Missing evidence:** permission lifecycle, delivery and notification outcomes are not established in the current [privacy disclosure](../../site/privacy/privacy.html) or [event inventory](../intelligence/event-inventory.md).
 
 **Privacy/legal items:** [review matrix](privacy-data-flow.md#future-feature-review-matrix), including browser permission, subscription revocation, provider and service-worker lifecycle; [instrumentation restrictions](privacy-data-flow.md#restrictions-on-new-instrumentation).
 

@@ -86,11 +86,12 @@ function main() {
     }
 
     for (const file of AUTHOR_TOOL_FILES) {
-        const html = readText(file);
-        assertNoPattern(file, html, /cdn\.jsdelivr\.net\/npm\/jszip/i, 'author tools must not load JSZip from jsDelivr while handling GitHub tokens');
-        assertNoPattern(file, html, /writeStorage\(\s*localStorage\s*,\s*TOKEN_KEY/i, 'author tools must not persist GitHub tokens to localStorage');
-        assertNoPattern(file, html, /localStorage\.setItem\(\s*TOKEN_KEY/i, 'author tools must not persist GitHub tokens to localStorage');
-        assertNoPattern(file, html, /\/git\/refs\/heads\/main/i, 'author tools must not patch main directly; use branch + PR publishing');
+        const repoFile = `site/${file}`;
+        const html = readText(repoFile);
+        assertNoPattern(repoFile, html, /cdn\.jsdelivr\.net\/npm\/jszip/i, 'author tools must not load JSZip from jsDelivr while handling GitHub tokens');
+        assertNoPattern(repoFile, html, /writeStorage\(\s*localStorage\s*,\s*TOKEN_KEY/i, 'author tools must not persist GitHub tokens to localStorage');
+        assertNoPattern(repoFile, html, /localStorage\.setItem\(\s*TOKEN_KEY/i, 'author tools must not persist GitHub tokens to localStorage');
+        assertNoPattern(repoFile, html, /\/git\/refs\/heads\/main/i, 'author tools must not patch main directly; use branch + PR publishing');
     }
 
     if (errors.length) {

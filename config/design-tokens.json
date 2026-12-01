@@ -1,5 +1,5 @@
 {
-  "source": "styles/editorial.css",
+  "source": "site/styles/editorial.css",
   "themes": {
     "light": {
       "--bg-base": "#f2eee4",

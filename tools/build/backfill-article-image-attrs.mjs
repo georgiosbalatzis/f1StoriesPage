@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { repoSourcePath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -37,7 +38,7 @@ function setAttr(tag, name, value) {
 
 function resolveImagePath(articlePath, src) {
     if (!src || /^https?:\/\//i.test(src) || /^data:/i.test(src)) return null;
-    if (src.startsWith('/')) return path.join(REPO_ROOT, src.slice(1));
+    if (src.startsWith('/')) return repoSourcePath(REPO_ROOT, src.slice(1));
     return path.join(path.dirname(articlePath), src);
 }
 

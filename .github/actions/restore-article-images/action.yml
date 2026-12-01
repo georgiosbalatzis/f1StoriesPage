@@ -10,6 +10,6 @@ runs:
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/public-images
-        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'tools/blog/media-meta.js', 'tools/build/social-cards.mjs', 'tools/build/assets/*', 'config/design-tokens.json', 'images/brand/f1s-header-dark@2x.webp') }}
+        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'blog-module/blog-entries/**/*.webp', 'blog-module/blog-entries/**/*.avif', 'blog-module/blog-source-cache.json', 'blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'tools/blog/media-meta.js', 'tools/build/social-cards.mjs', 'tools/build/assets/*', 'config/design-tokens.json', 'site/images/brand/f1s-header-dark@2x.webp') }}
         restore-keys: |
           public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-

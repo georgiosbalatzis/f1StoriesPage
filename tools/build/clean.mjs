@@ -13,11 +13,14 @@ const GENERATED_PATHS = [
     '.build',
     'dist',
     'standings/chunks',
+    'site/standings/chunks',
     'blog-module/blog-data.json',
     'data/nav-snapshot.json',
     'images/icons/sprite.svg',
+    'site/images/icons/sprite.svg',
     'tools/build/asset-manifest.json',
-    'styles/vendor/bootstrap.slim.css'
+    'styles/vendor/bootstrap.slim.css',
+    'site/styles/vendor/bootstrap.slim.css'
 ];
 
 export function cleanGeneratedOutputs(repoRoot = REPO_ROOT) {

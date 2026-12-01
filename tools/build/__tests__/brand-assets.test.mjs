@@ -10,7 +10,7 @@ test('brand derivatives have the intended dimensions', async () => {
         ...['light', 'dark'].flatMap(theme => [16, 32].map(size => [`favicon-${theme}-${size}.png`, size, size])),
         ['apple-touch-icon.png', 180, 180]
     ]) {
-        const meta = await sharp(`images/brand/${name}`).metadata();
+        const meta = await sharp(`site/images/brand/${name}`).metadata();
         assert.deepEqual([meta.width, meta.height], [width, height], name);
     }
 });
@@ -24,7 +24,7 @@ test('theme hook updates both favicon sizes', async () => {
         const document = { documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k), getAttribute: k => attrs.get(k) }, querySelectorAll: () => icons };
         const window = { location: { search: '', pathname: '/' }, matchMedia: () => ({ matches: false }) };
         const storage = { getItem: () => theme };
-        runInNewContext(readFileSync('scripts/theme-init.js', 'utf8'), { document, window, localStorage: storage, sessionStorage: storage });
+        runInNewContext(readFileSync('site/scripts/theme-init.js', 'utf8'), { document, window, localStorage: storage, sessionStorage: storage });
         assert.deepEqual(icons.map(icon => icon.href), [16, 32].map(size => `/images/brand/favicon-${theme}-${size}.png`));
     }
 });

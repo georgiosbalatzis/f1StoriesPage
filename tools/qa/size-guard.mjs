@@ -148,7 +148,10 @@ function parseArgs(argv) {
 
 function resolveAsset(relPath) {
     const generated = path.join(REPO_ROOT, '.build', 'assets', relPath);
-    return fs.existsSync(generated) ? generated : path.join(REPO_ROOT, relPath);
+    if (fs.existsSync(generated)) return generated;
+    const siteAsset = path.join(REPO_ROOT, 'site', relPath);
+    if (fs.existsSync(siteAsset)) return siteAsset;
+    return path.join(REPO_ROOT, relPath);
 }
 
 function fileSize(relPath) {
@@ -184,9 +187,10 @@ const STANDINGS_BUNDLE_BUDGET = {
 
 function checkStandingsBundleBudgets() {
     const generatedStandingsDir = path.join(REPO_ROOT, '.build', 'assets', 'standings');
+    const siteStandingsDir = path.join(REPO_ROOT, 'site', 'standings');
     const standingsDir = fs.existsSync(path.join(generatedStandingsDir, 'standings.min.js'))
         ? generatedStandingsDir
-        : path.join(REPO_ROOT, 'standings');
+        : (fs.existsSync(path.join(siteStandingsDir, 'standings.min.js')) ? siteStandingsDir : path.join(REPO_ROOT, 'standings'));
     const shellRel = 'standings/standings.min.js';
     const shell = fileSize(shellRel);
     if (shell == null) return [];

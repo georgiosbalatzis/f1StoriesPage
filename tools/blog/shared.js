@@ -15,7 +15,7 @@ const CONFIG = {
     SOURCE_CACHE_JSON: path.join(BLOG_MODULE_DIR, 'blog-source-cache.json'),
     OUTPUT_HTML_DIR: path.join(BLOG_MODULE_DIR, 'blog'),
     TEMPLATE_PATH: path.join(BLOG_MODULE_DIR, 'blog', 'template.html'),
-    SITEMAP_PATH: path.join(BLOG_MODULE_DIR, '..', 'sitemap.xml'),
+    SITEMAP_PATH: path.join(BLOG_MODULE_DIR, '..', 'site', 'sitemap.xml'),
     DEFAULT_BLOG_IMAGE: '/blog-module/images/default-blog.jpg',
     IMAGE_FORMATS: ['webp', 'jpg', 'jpeg', 'png', 'gif'],
     IMAGE_EXTENSIONS: ['.jpg', '.jpeg', '.png', '.webp', '.gif'],
@@ -79,7 +79,7 @@ function publicPathToFsPath(publicPath) {
         return path.join(BLOG_MODULE_DIR, normalized.replace(/^\/blog-module\//, ''));
     }
     if (normalized.startsWith('/')) {
-        return path.join(BLOG_MODULE_DIR, '..', normalized.slice(1));
+        return path.join(BLOG_MODULE_DIR, '..', 'site', normalized.slice(1));
     }
     return path.join(BLOG_MODULE_DIR, normalized);
 }

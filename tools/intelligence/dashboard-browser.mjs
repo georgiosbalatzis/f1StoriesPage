@@ -81,8 +81,16 @@ const server = http.createServer((req, res) => {
         res.end(snapshot);
         return;
     }
-    const file = path.join(root, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
-    if (!file.startsWith(`${root}/`) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    const rel = (pathname.endsWith('/') ? `${pathname}index.html` : pathname).replace(/^\/+/, '');
+    const generatedRoot = path.join(root, '.build', 'assets');
+    const siteRoot = path.join(root, 'site');
+    const candidates = [path.resolve(generatedRoot, rel), path.resolve(siteRoot, rel)];
+    const file = candidates.find(candidate =>
+        (candidate.startsWith(`${generatedRoot}${path.sep}`) || candidate.startsWith(`${siteRoot}${path.sep}`))
+        && fs.existsSync(candidate)
+        && fs.statSync(candidate).isFile()
+    );
+    if (!file) { res.writeHead(404); res.end(); return; }
     res.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
     res.end(fs.readFileSync(file));
 });

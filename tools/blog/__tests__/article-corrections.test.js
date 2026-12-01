@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const corrections = require('../../../scripts/author/article-corrections');
+const corrections = require('../../../site/scripts/author/article-corrections');
 const { extractMetadata } = require('../metadata');
 const { renderArticleHtml } = require('../article-render');
 const sample = { type: 'factual-correction', date: '2026-01-16', section: 'Αρχή', reason: 'Διόρθωση <script> & "λόγος"', decision: 'approved', approvedBy: 'Synthetic Editor', approvedOn: '2026-01-16' };
@@ -12,7 +12,7 @@ const source = fields => `---\ncategory: News\ntitle: Δοκιμή\n${fields}\n-
 const post = { id: '20260115G', title: 'Δοκιμή', author: 'F1 Stories', date: '2026-01-15', dateISO: '2026-01-15', category: 'News', categories: ['News'], excerpt: 'Περίληψη', image: '/blog-module/images/default-blog.jpg', backgroundImage: '/blog-module/images/default-blog.jpg', content: '<p>Κείμενο.</p>' };
 
 test('browser and Node parse the same records and reject invalid data', () => {
-    const context = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../../scripts/author/article-corrections.js'), 'utf8'), context);
+    const context = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../../site/scripts/author/article-corrections.js'), 'utf8'), context);
     const json = corrections.serialize([sample, { ...sample, type: 'substantial-update' }]);
     assert.equal(context.F1S_ARTICLE_CORRECTIONS.serialize(context.F1S_ARTICLE_CORRECTIONS.parse(json)), json);
     assert.deepEqual(extractMetadata('source.txt', source(`corrections: ${json}`)).corrections, corrections.parse(json));
@@ -47,7 +47,7 @@ test('source controls correction rendering on fresh and cached paths and preserv
 
 test('source parser preserves correction JSON exactly through a source round trip', () => {
     const context = { console }; context.window = context;
-    for (const name of ['blog-module/taxonomy.js', 'scripts/author/article-corrections.js', 'scripts/author/article-source.js']) {
+    for (const name of ['blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
     }
     const json = JSON.stringify([sample], null, 0).replace(':', ': ');
@@ -59,7 +59,7 @@ test('source parser preserves correction JSON exactly through a source round tri
 
 test('both source parsers reject repeated correction fields before any record can be discarded', () => {
     const context = { console }; context.window = context;
-    for (const name of ['blog-module/taxonomy.js', 'scripts/author/article-corrections.js', 'scripts/author/article-source.js']) {
+    for (const name of ['blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
     }
     for (const first of ['', '[]', JSON.stringify([{ ...sample, decision: 'pending' }]), corrections.serialize([sample])]) {

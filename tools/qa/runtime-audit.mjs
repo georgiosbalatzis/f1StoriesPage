@@ -19,6 +19,7 @@ const FORBIDDEN_DIST_PATHS = [
     /(?:^|\/)(?:nextsteps|laststeps)\.txt$/,
     /^blog-module\/blog-data\.json$/,
     /^scripts\/build(?:\/|$)/,
+    /^site(?:\/|$)/,
     /^tools(?:\/|$)/,
     /^config(?:\/|$)/,
     /^\.github(?:\/|$)/,

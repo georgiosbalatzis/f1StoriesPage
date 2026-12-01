@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const source = fs.readFileSync(new URL('../../../standings/standings.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../../site/standings/standings.js', import.meta.url), 'utf8');
 const statusFunction = source.slice(source.indexOf('function setStandingsDataStatus('), source.indexOf('\nfunction renderStandingsPayload('));
 
 test('standings status names the API source without claiming live telemetry', () => {

@@ -29,12 +29,13 @@ const sharp = require('sharp');
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const ROOT = path.resolve(REPO_ROOT, args.get('root') || 'dist');
+const SITE_ROOT = ROOT === REPO_ROOT ? path.join(ROOT, 'site') : ROOT;
 const ENTRIES = path.join(ROOT, 'blog-module/blog-entries');
 const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config/editorial/media-metadata.json'), 'utf8'));
 
 try {
-    for (const rel of ['index.html', 'blog-module/blog/index.html', 'blog-module/blog-index-data.json', 'blog-module/blog-entries']) {
-        if (!fs.existsSync(path.join(ROOT, rel))) throw new Error(`missing ${rel}`);
+    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [ROOT, 'blog-module/blog/index.html'], [ROOT, 'blog-module/blog-index-data.json'], [ROOT, 'blog-module/blog-entries']]) {
+        if (!fs.existsSync(path.join(base, rel))) throw new Error(`missing ${rel}`);
     }
     const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-index-data.json'), 'utf8'));
     const posts = index.p || index.posts;
@@ -74,7 +75,7 @@ function walk(dir, out = []) {
 
 const pages = [
     ...fs.readdirSync(ENTRIES).map(id => path.join(ENTRIES, id, 'article.html')).filter(file => fs.existsSync(file)),
-    path.join(ROOT, 'index.html'),
+    path.join(SITE_ROOT, 'index.html'),
     path.join(ROOT, 'blog-module/blog/index.html'),
     ...walk(path.join(ROOT, 'blog-module/blog/section')),
     ...walk(path.join(ROOT, 'blog-module/blog/archive'))
@@ -87,7 +88,10 @@ const attr = (tag, name) => {
 const localFile = (page, url) => {
     if (!url || /^(?:https?:|data:|\/\/)/i.test(url)) return null;
     const clean = decodeURIComponent(url.split(/[?#]/)[0]);
-    return clean.startsWith('/') ? path.join(ROOT, clean) : path.join(path.dirname(page), clean);
+    if (!clean.startsWith('/')) return path.join(path.dirname(page), clean);
+    const rootCandidate = path.join(ROOT, clean);
+    if (fs.existsSync(rootCandidate)) return rootCandidate;
+    return path.join(SITE_ROOT, clean);
 };
 const candidates = value => String(value || '').split(',').map(part => part.trim()).filter(Boolean)
     .map(part => { const [url, descriptor = ''] = part.split(/\s+/); return { url, descriptor }; });

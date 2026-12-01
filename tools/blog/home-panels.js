@@ -5,9 +5,9 @@ const { cardSrcset } = require('./image-sizes');
 const { greekUpper, authorLabel, formatDate, findAuthor } = require('../../blog-module/taxonomy');
 
 const REPO_ROOT = path.join(CONFIG.BLOG_DIR, '..', '..');
-const HOME_HTML_PATH = path.join(REPO_ROOT, 'index.html');
-const STANDINGS_PATH = path.join(REPO_ROOT, 'standings', 'standings-cache.json');
-const DEBRIEF_PATH = path.join(REPO_ROOT, 'standings', 'debrief-cache.json');
+const HOME_HTML_PATH = path.join(REPO_ROOT, 'site', 'index.html');
+const STANDINGS_PATH = path.join(REPO_ROOT, 'site', 'standings', 'standings-cache.json');
+const DEBRIEF_PATH = path.join(REPO_ROOT, 'site', 'standings', 'debrief-cache.json');
 const TOWER_ROWS = 10;
 const SHARE_ROWS = 6;
 const PACE_ROWS = 6;
@@ -382,7 +382,7 @@ function replaceMarked(html, name, value) {
 async function injectHomePanels(htmlPath = HOME_HTML_PATH, posts = readJson(CONFIG.SOURCE_CACHE_JSON)?.posts || []) {
     if (!fs.existsSync(htmlPath)) return false;
     // standings/core is shared with the browser as an ES module.
-    const { getCanonicalTeamColor } = await import(pathToFileURL(path.join(REPO_ROOT, 'standings', 'core', 'teams.js')).href);
+    const { getCanonicalTeamColor } = await import(pathToFileURL(path.join(REPO_ROOT, 'site', 'standings', 'core', 'teams.js')).href);
     const teamColor = (id, name) => `#${getCanonicalTeamColor(id, name, '9C9FA2')}`;
     const html = fs.readFileSync(htmlPath, 'utf8');
     let updated = html;

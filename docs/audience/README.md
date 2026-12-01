@@ -36,7 +36,7 @@ Authoritative sources stay where they are. Phase 4 links them and never re-defin
 Intelligence ([README](../intelligence/README.md), [metrics contract](../intelligence/metrics-contract.md),
 [audience model](../intelligence/audience-model.md), [data quality](../intelligence/data-quality.md)), Editorial OS
 ([editorial review](../publishing/editorial-review.md)), Race Desk ([context contract](../race-desk/context.md)) and the
-[privacy policy](../../privacy/privacy.html).
+[privacy policy](../../site/privacy/privacy.html).
 
 ## Executive findings
 
@@ -60,7 +60,7 @@ Intelligence ([README](../intelligence/README.md), [metrics contract](../intelli
    (KPI 10). TEAM RADIO is an implemented private Formspree contact form: its mechanism is `VERIFIED_CODE`, while
    accepted-submission counts are `NOT_VERIFIED` (KPI 13). No custom GA4 submission outcome is emitted; automatic GA4
    form measurement settings are unverified ([measurement contract](measurement-contract.md#13-reader-participation),
-   [contact handler](../../scripts/f1-optimized.js)).
+   [contact handler](../../site/scripts/f1-optimized.js)).
 6. **The privacy-respecting order is reuse first, personal data last.** Features that reuse existing consented
    aggregates and approval-gated content come before features that need new consent, storage, email or moderation.
 

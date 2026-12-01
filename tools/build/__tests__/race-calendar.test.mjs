@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 // The masthead countdown falls back to this inline calendar whenever the live schedule is unavailable.
 // It must stay equal to the published race START times, checked here through real time-zone conversion.
-const source = fs.readFileSync(new URL('../../../scripts/shared-nav.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
 const literal = source.slice(source.indexOf('var FALLBACK_RACES = ') + 'var FALLBACK_RACES = '.length, source.indexOf('];', source.indexOf('var FALLBACK_RACES')) + 1);
 const fallback = JSON.parse(JSON.stringify(vm.runInNewContext(literal))); // plain objects: vm arrays carry another realm's prototype
 const { rounds } = JSON.parse(fs.readFileSync(new URL('./fixtures/f1-2026-race-starts.json', import.meta.url), 'utf8'));

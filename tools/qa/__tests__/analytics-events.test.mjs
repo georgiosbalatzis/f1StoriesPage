@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'scripts/analytics.js'), 'utf8');
+const SOURCE = fs.readFileSync(path.join(ROOT, 'site/scripts/analytics.js'), 'utf8');
 const CONSENT_KEY = 'f1stories-cookie-consent-v1';
 
 function boot(pathname = '/', search = '?email=private@example.com&utm_source=weekly', scrollY = 0, options = {}) {

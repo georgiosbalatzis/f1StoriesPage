@@ -521,7 +521,7 @@ function selectHomeStories(posts, selection = {}) {
 }
 
 function injectHomeJournal(indexPosts, blogPosts, selection = {}) {
-    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'index.html');
+    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');
     if (!fs.existsSync(indexHtmlPath)) return false;
     const html = fs.readFileSync(indexHtmlPath, 'utf8');
     if (!html.includes('<!-- f1s:home-journal:begin -->')) {
@@ -670,7 +670,7 @@ const HOME_COVER_MIN_WIDTH = 1200;
 const HOME_COVER_RENDER_WIDTH = 1100;
 
 function injectHomepageHero(hero) {
-    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'index.html');
+    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');
     if (!fs.existsSync(indexHtmlPath) || !hero) {
         console.warn(`⚠️  Homepage HTML not found, static lead render skipped: ${indexHtmlPath}`);
         return false;

@@ -23,7 +23,7 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGE_TOOLS = path.join(REPO_ROOT, 'scripts', 'author', 'image-tools.js');
+const IMAGE_TOOLS = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
 const ORIGINAL_RE = /^blog-module\/blog-entries\/[^/]+\/\d+\.webp$/;
 
 export function loadImagePolicy() {

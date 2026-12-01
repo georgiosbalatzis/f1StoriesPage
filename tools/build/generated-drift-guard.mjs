@@ -7,40 +7,46 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { hubFiles } from '../race-desk/hub-files.mjs';
+import { repoSourcePath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
     ? path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json')
-    : path.join(REPO_ROOT, 'scripts', 'build', 'asset-manifest.json');
+    : repoSourcePath(REPO_ROOT, 'scripts/build/asset-manifest.json');
 
 const GENERATED_EXACT = new Set([
-    '404.html',
-    'feed.xml',
+    'site/404.html',
+    'site/feed.xml',
     'blog-module/blog/index.html',
     'blog-module/search-destinations.json',
-    'scripts/author/research-catalog.json',
-    'scripts/author/research-content/manifest.json',
+    'site/scripts/author/research-catalog.json',
+    'site/scripts/author/research-content/manifest.json',
     'blog-module/blog/template.html',
-    'f1telemetry/index.html',
-    'generate.html',
-    'ghostcar/index.html',
-    'tyres/index.html',
+    'site/f1telemetry/index.html',
+    'site/generate.html',
+    'site/ghostcar/index.html',
+    'site/tyres/index.html',
     'home.min.css',
-    'housekeeping.html',
+    'site/home.min.css',
+    'site/housekeeping.html',
     'images/icons/sprite.svg',
-    'index.html',
-    'privacy/privacy.html',
-    'privacy/terms.html',
+    'site/images/icons/sprite.svg',
+    'site/index.html',
+    'site/privacy/privacy.html',
+    'site/privacy/terms.html',
     'tools/build/asset-manifest.json',
-    'standings/index.html',
-    'standings/core/race-desk-links.generated.js',
+    'site/standings/index.html',
+    'site/standings/core/race-desk-links.generated.js',
     'styles.min.css',
+    'site/styles.min.css',
     'styles/vendor/bootstrap.slim.css',
-    'sw.js',
-    'theme-overrides.min.css'
+    'site/styles/vendor/bootstrap.slim.css',
+    'site/sw.js',
+    'theme-overrides.min.css',
+    'site/theme-overrides.min.css'
 ]);
-for (const file of hubFiles(REPO_ROOT)) GENERATED_EXACT.add(file);
+for (const file of hubFiles(REPO_ROOT)) GENERATED_EXACT.add(`site/${file}`);
 
 function toPosix(relPath) {
     return relPath.split(path.sep).join('/');
@@ -50,13 +56,16 @@ function loadManifestFiles() {
     if (!fs.existsSync(MANIFEST_PATH)) return;
     const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
     for (const info of Object.values(manifest.files || {})) {
-        if (info?.min) GENERATED_EXACT.add(info.min);
+        if (info?.min) {
+            GENERATED_EXACT.add(info.min);
+            GENERATED_EXACT.add(`site/${info.min}`);
+        }
     }
 }
 
 export function isGeneratedPath(relPath) {
     if (GENERATED_EXACT.has(relPath)) return true;
-    if (/^scripts\/author\/research-content\/\d{4}-(?:0[1-9]|1[0-2])\.json$/.test(relPath)) return true;
+    if (/^(?:site\/)?scripts\/author\/research-content\/\d{4}-(?:0[1-9]|1[0-2])\.json$/.test(relPath)) return true;
     if (/^blog-module\/blog-entries\/[^/]+\/article\.html$/i.test(relPath)) return true;
     if (/^blog-module\/blog\/(?:section|archive|entities|collections|briefing)\/(?:[^/]+\/)*index\.html$/.test(relPath)) return true;
     return /\.min\.(?:css|js)$/i.test(relPath);
@@ -82,7 +91,7 @@ function parseStatus(output) {
 
 function main() {
     loadManifestFiles();
-    const directory = path.join(REPO_ROOT, 'scripts/author/research-content');
+    const directory = repoSourcePath(REPO_ROOT, 'scripts/author/research-content');
     const manifestFile = path.join(directory, 'manifest.json');
     if (fs.existsSync(manifestFile)) {
         const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
