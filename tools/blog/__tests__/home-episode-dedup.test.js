@@ -17,7 +17,8 @@ function journalOf(posts, selection = {}) {
     try {
         CONFIG.BLOG_DIR = path.join(temp, 'blog-module', 'blog-entries');
         fs.mkdirSync(CONFIG.BLOG_DIR, { recursive: true });
-        const htmlPath = path.join(temp, 'index.html');
+        fs.mkdirSync(path.join(temp, 'site'), { recursive: true });
+        const htmlPath = path.join(temp, 'site', 'index.html');
         fs.writeFileSync(htmlPath, '<!-- f1s:home-journal:begin --><!-- f1s:home-journal:end -->'
             + '<!-- f1s:home-cover-frames:begin --><!-- f1s:home-cover-frames:end -->'
             + '<section id="tech"><!-- f1s:home-tech:begin --><!-- f1s:home-tech:end --></section>');

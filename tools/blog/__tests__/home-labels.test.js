@@ -52,7 +52,7 @@ test('missing, empty or malformed standings give no edition and no stamp', () =>
 // Compares the two published markers with each other, not with the live cache: the standings job commits
 // only standings/*.json, so a committed index.html legitimately lags the cache until the next build.
 test('the published cover edition line and NUMBERS stamp come from one snapshot', () => {
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site', 'index.html'), 'utf8');
     const marked = name => (html.match(new RegExp(`<!-- f1s:${name}:begin -->([\\s\\S]*?)<!-- f1s:${name}:end -->`)) || [])[1];
     const edition = marked('home-edition-round');
     assert.equal(typeof edition, 'string', 'the cover edition marker pair exists');
@@ -63,7 +63,7 @@ test('the published cover edition line and NUMBERS stamp come from one snapshot'
 // P3A-R3 (Paddock Edition): the cover is three photographs — the lead story's and the next two stories' — with
 // the folio and the edition line; the stamp, the slogan strip and the photo caption are gone.
 test('the cover shows the lead photograph beside the next two stories, with the folio and no stamp, strip or caption', () => {
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site', 'index.html'), 'utf8');
     const hero = html.slice(html.indexOf('<section id="hero"'), html.indexOf('</section>', html.indexOf('<section id="hero"')));
     assert.match(hero, /<a class="cover-frame cover-frame--lead" id="hero-frame-link" href="\/blog-module\/blog-entries\/[^"]+\/article\.html"/);
     assert.match(hero, /<picture id="hero-picture">/);
@@ -76,7 +76,7 @@ test('the cover shows the lead photograph beside the next two stories, with the 
 });
 
 test('section masts carry no decorative numbers; the data tools stay and THE GRID ranks are real positions', () => {
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site', 'index.html'), 'utf8');
     const masts = [...html.matchAll(/<p class="pd-mast__word" aria-hidden="true">([^<]*)</g)].map(match => match[1]);
     assert.deepEqual(masts, ['THE PADDOCK', 'TECHNICAL', 'THE GRID', 'ON AIR', 'THE CREW', 'TEAM RADIO']);
     assert.doesNotMatch(html, /data-tools__num|team-roster__num|home-story__idx|home-ledger__num|section-kicker/);
@@ -97,13 +97,13 @@ test('the spread mast and the roster render without the removed numbers', () => 
 });
 
 test('the Race Desk link is named THE GRID and still opens the standings', () => {
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site', 'index.html'), 'utf8');
     assert.match(html, /<a class="pd-link" href="\/standings\/">THE GRID <span aria-hidden="true">→<\/span><\/a>/);
     assert.doesNotMatch(html, /ΑΝΟΙΞΕ ΤΟ RACE DESK/);
 });
 
 test('ON AIR keeps its identity and links readers to the article archive', () => {
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site', 'index.html'), 'utf8');
     const section = html.match(/<section id="onair"[\s\S]*?<\/section>/)[0];
     assert.match(section, /ON AIR<span>\.<\/span>/);
     assert.match(section, /href="\/blog-module\/blog\/">Περισσότερα άρθρα/);

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generatedAssetPath } from './asset-sources.mjs';
+import { generatedAssetPath, repoSourcePath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -40,7 +40,7 @@ const SHELLS = [
 ];
 const unresolved = [];
 for (const relPath of SHELLS) {
-    const absPath = path.join(REPO_ROOT, relPath);
+    const absPath = repoSourcePath(REPO_ROOT, relPath);
     if (!fs.existsSync(absPath)) continue;
     const html = fs.readFileSync(absPath, 'utf8');
     if (!html.includes('f1s:icon-sprite:begin')) continue;

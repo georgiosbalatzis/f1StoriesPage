@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRaceDeskNavigation } from '../../../standings/core/race-desk-nav.js';
-import generatedProjection from '../../../standings/core/race-desk-links.generated.js';
+import { createRaceDeskNavigation } from '../../../site/standings/core/race-desk-nav.js';
+import generatedProjection from '../../../site/standings/core/race-desk-links.generated.js';
 
 // Exercise enabled behavior independently of the current release mode and year.
 const projection = { ...generatedProjection, enabled: true, buildYear: 2026 };

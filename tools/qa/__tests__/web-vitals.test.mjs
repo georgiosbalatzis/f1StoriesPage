@@ -8,7 +8,7 @@ const root = new URL('../../../', import.meta.url).pathname;
 const { outputFiles } = await build({
     absWorkingDir: root,
     stdin: { contents: `
-        export {start} from './scripts/perf/web-vitals-collector.js';
+        export {start} from './site/scripts/perf/web-vitals-collector.js';
         import {onCLS, onINP, onLCP, onFCP, onTTFB} from 'web-vitals';
         export function reference(cb) { [onLCP,onINP,onCLS,onFCP,onTTFB].forEach(fn => fn(cb)); }
     `, resolveDir: root },
@@ -191,7 +191,7 @@ test('stable groups, coarse viewport, coverage, pinned version and allowlisted p
 });
 
 test('loader waits for consent, load and idle; repeated signals load exactly one local bundle', async () => {
-    const source = fs.readFileSync(new URL('../../../scripts/perf/web-vitals-beacon.js', import.meta.url), 'utf8').replace('import(RUM_COLLECTOR_URL)', 'loadCollector()');
+    const source = fs.readFileSync(new URL('../../../site/scripts/perf/web-vitals-beacon.js', import.meta.url), 'utf8').replace('import(RUM_COLLECTOR_URL)', 'loadCollector()');
     for (const initial of [false, true]) {
         const handlers = {}, idle = [], calls = [];
         let consent = initial;

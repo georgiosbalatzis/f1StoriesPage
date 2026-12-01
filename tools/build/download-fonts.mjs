@@ -28,8 +28,9 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const FONTS_DIR = path.join(REPO_ROOT, 'assets', 'fonts');
-const CSS_OUT = path.join(REPO_ROOT, 'styles', 'fonts.css');
+const SITE_ROOT = path.join(REPO_ROOT, 'site');
+const FONTS_DIR = path.join(SITE_ROOT, 'assets', 'fonts');
+const CSS_OUT = path.join(SITE_ROOT, 'styles', 'fonts.css');
 
 // A realistic modern-Chrome UA. Google's CSS endpoint returns older
 // TrueType URLs for non-woff2-capable clients, so a modern UA is required.
@@ -175,7 +176,7 @@ async function run() {
 
             const filename = fontFilename(face.family, weight, style, block.subset);
             const absOut = path.join(FONTS_DIR, filename);
-            const relOut = path.relative(REPO_ROOT, absOut).split(path.sep).join('/');
+            const relOut = path.relative(SITE_ROOT, absOut).split(path.sep).join('/');
 
             if (!dry) {
                 const existingHash = fs.existsSync(absOut)

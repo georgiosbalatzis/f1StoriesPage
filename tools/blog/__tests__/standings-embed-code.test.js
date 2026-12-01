@@ -6,7 +6,7 @@ const { buildEmbedHtml } = require('../embed-render');
 
 // The pasted embed code must survive the article build with its accessible name and fallback height.
 test('standings embed code keeps title, height and lazy loading through the article sanitizer', async () => {
-    const { embedIframeHTML } = await import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'standings', 'core', 'embed.js')).href);
+    const { embedIframeHTML } = await import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'site', 'standings', 'core', 'embed.js')).href);
     const src = 'https://f1-stories.gr/standings/?tab=drivers&focus=drivers-chart&embed=1&season=2026&round=16';
     const title = 'Γράφημα βαθμών οδηγών — F1 Stories';
     const code = embedIframeHTML(src, title, 490);
@@ -25,7 +25,7 @@ test('standings embed code keeps title, height and lazy loading through the arti
 });
 
 test('standings embed code escapes hostile titles and sources', async () => {
-    const { embedIframeHTML } = await import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'standings', 'core', 'embed.js')).href);
+    const { embedIframeHTML } = await import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'site', 'standings', 'core', 'embed.js')).href);
     const code = embedIframeHTML('https://f1-stories.gr/standings/?a="><script>', 'x" onload="alert(1)', 5);
     assert.ok(!code.includes('"><script>') && !code.includes('" onload="'));
     assert.match(code, /height:100px/, 'height has a sane floor');

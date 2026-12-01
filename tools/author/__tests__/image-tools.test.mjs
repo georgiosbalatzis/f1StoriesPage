@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const IMAGE_TOOLS_PATH = path.join(REPO_ROOT, 'scripts', 'author', 'image-tools.js');
+const IMAGE_TOOLS_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
 
 function loadImageTools(browser = {}) {
     const context = {

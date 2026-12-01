@@ -124,5 +124,5 @@ test('Pages artifact ships a current cinematic card for every eligible article',
     }
     assert.doesNotMatch(homeHtml.slice(homeHtml.search(/<body\b/i)), /images\/social\//);
     assert.doesNotMatch(homeHtml, /<link\b[^>]+(?:href|imagesrcset)=["'][^"']*images\/social\//i);
-    assert.deepEqual(jsonLd(homeHtml), jsonLd(normalizeLogo(fs.readFileSync(path.join(root, home.page), 'utf8'))));
+    assert.deepEqual(jsonLd(homeHtml), jsonLd(normalizeLogo(fs.readFileSync(path.join(root, 'site', home.page), 'utf8'))));
 });

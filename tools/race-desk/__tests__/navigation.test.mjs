@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseToolUrl, planToolLink } from "../core/navigation.mjs";
 import { RegistryValidationError } from "../core/index.mjs";
-import { parseRoundPin } from "../../../standings/core/rounds.js";
+import { parseRoundPin } from "../../../site/standings/core/rounds.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const seed = read("../../../data/race-desk/registry.v1.json");

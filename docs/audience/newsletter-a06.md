@@ -11,7 +11,7 @@ Status: **engineering foundation, production-disabled.** Base `origin/main` `8af
 | Emails | **None sent.** The mock provider has an in-memory outbox and no network access |
 | A-07 (delivery) | **Not started.** Blocked by this gate and the [activation checklist](newsletter-activation-checklist.md) |
 
-Merging A-06 does not launch a newsletter. The [privacy policy](../../privacy/privacy.html) still says the site has no
+Merging A-06 does not launch a newsletter. The [privacy policy](../../site/privacy/privacy.html) still says the site has no
 newsletter, and that stays true until an activation PR changes it.
 
 ## Scope
@@ -87,7 +87,7 @@ Every other pair is rejected (`invalid-transition`). The site can only observe *
   boolean `true` counts (the form sends `consent=yes`; a JSON client must send `true`).
 - The label states: the F1 Stories weekly briefing email, once a week, operator F1 Stories (f1-stories.gr),
   processing by the email provider, the confirmation email, unsubscribe at any time, and a link to the privacy notice.
-- Independent of analytics consent ([cookie-consent.js](../../scripts/cookie-consent.js) handles only essential +
+- Independent of analytics consent ([cookie-consent.js](../../site/scripts/cookie-consent.js) handles only essential +
   analytics), the TEAM RADIO / Formspree contact form, sharing, journeys and general site use. Nothing is added to the
   cookie banner.
 - The provider must retain the consent evidence: server-recorded UTC request time, newsletter identity, consent text

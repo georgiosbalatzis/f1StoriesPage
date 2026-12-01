@@ -28,7 +28,7 @@ const MIME_TYPES = new Map([
     ['.woff2', 'font/woff2']
 ]);
 
-const BLOCKED_ROOTS = new Set(['.git', '.github', '.idea', 'dist', 'node_modules']);
+const BLOCKED_ROOTS = new Set(['.git', '.github', '.idea', 'dist', 'node_modules', 'site', 'tools', 'config', 'docs', 'experiments']);
 
 function normalizeUrlPath(rawPath) {
     let decoded;
@@ -50,11 +50,12 @@ function sendText(res, status, body) {
 }
 
 const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
+const SITE_ROOT = path.join(REPO_ROOT, 'site');
 
 function resolveFile(urlPath) {
     const relPath = normalizeUrlPath(urlPath);
     if (relPath === null) return null;
-    if (!relPath) return path.join(REPO_ROOT, 'index.html');
+    if (!relPath) return path.join(SITE_ROOT, 'index.html');
     if (BLOCKED_ROOTS.has(relPath.split('/')[0])) return null;
 
     const generated = path.resolve(GENERATED_ASSETS_ROOT, relPath);
@@ -62,11 +63,13 @@ function resolveFile(urlPath) {
         return generated;
     }
 
-    const requested = path.resolve(REPO_ROOT, relPath);
-    if (!requested.startsWith(`${REPO_ROOT}${path.sep}`)) return null;
-    if (fs.existsSync(requested) && fs.statSync(requested).isFile()) return requested;
-    if (!path.extname(requested) && fs.existsSync(`${requested}.html`)) return `${requested}.html`;
-    if (fs.existsSync(path.join(requested, 'index.html'))) return path.join(requested, 'index.html');
+    for (const rootDir of [SITE_ROOT, REPO_ROOT]) {
+        const requested = path.resolve(rootDir, relPath);
+        if (!requested.startsWith(`${rootDir}${path.sep}`)) continue;
+        if (fs.existsSync(requested) && fs.statSync(requested).isFile()) return requested;
+        if (!path.extname(requested) && fs.existsSync(`${requested}.html`)) return `${requested}.html`;
+        if (fs.existsSync(path.join(requested, 'index.html'))) return path.join(requested, 'index.html');
+    }
     return null;
 }
 

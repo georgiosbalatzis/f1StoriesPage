@@ -6,7 +6,7 @@ import { extractMetadata } from '../../blog/metadata.js';
 
 test('preview source discovery exposes correction metadata to the renderer', async () => {
     const context = { module: { exports: {} }, PREVIEW_IFRAME_WHITELIST: [], PREVIEW_MEDIA: {} };
-    vm.runInNewContext(fs.readFileSync(new URL('../../../scripts/author/preview-environment.js', import.meta.url), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(new URL('../../../site/scripts/author/preview-environment.js', import.meta.url), 'utf8'), context);
     const adapter = context.module.exports;
     const record = { type: 'factual-correction', date: '2026-10-29', section: 'Αρχή', reason: 'Συνθετική διόρθωση', decision: 'approved', approvedBy: 'Synthetic Editor', approvedOn: '2026-10-29' };
     await adapter.configure({ metadata: { corrections: JSON.stringify([record]), updatedDateISO: record.date }, text: 'Κείμενο', images: [] });

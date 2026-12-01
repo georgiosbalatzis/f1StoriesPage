@@ -13,13 +13,13 @@
     "tools/qa/rendering-sink-guard.mjs"
   ],
   "files": {
-    "scripts/author/dom-tools.js": {
+    "site/scripts/author/dom-tools.js": {
       "innerHTML": 1,
       "outerHTML": 0,
       "insertAdjacentHTML": 0,
       "total": 1
     },
-    "standings/core/rendering.js": {
+    "site/standings/core/rendering.js": {
       "innerHTML": 1,
       "outerHTML": 0,
       "insertAdjacentHTML": 0,

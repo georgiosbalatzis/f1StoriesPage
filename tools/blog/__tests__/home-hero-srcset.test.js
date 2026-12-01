@@ -39,9 +39,10 @@ async function withEntry(files, masterWidth, fn, ratio = 16 / 9) {
 
 function render(files, hero, html = shell) {
     return withEntry(files, hero.heroImageWidth, temp => {
-        fs.writeFileSync(path.join(temp, 'index.html'), html);
+        fs.mkdirSync(path.join(temp, 'site'), { recursive: true });
+        fs.writeFileSync(path.join(temp, 'site', 'index.html'), html);
         injectHomepageHero({ id: 's1', title: 'T', heroImage: '/blog-module/blog-entries/s1/1.webp', heroAvif: '/blog-module/blog-entries/s1/1.avif', ...hero });
-        return fs.readFileSync(path.join(temp, 'index.html'), 'utf8');
+        return fs.readFileSync(path.join(temp, 'site', 'index.html'), 'utf8');
     });
 }
 

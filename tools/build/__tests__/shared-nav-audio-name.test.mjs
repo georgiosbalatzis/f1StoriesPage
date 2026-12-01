@@ -25,7 +25,7 @@ function mountPlayer(snapshot, readyState = 'loading', liveAudio = audioUrl) {
     const window = { location: { search: '' }, addEventListener(name, fn) { this[name] = fn; } }; window.self = window.top = window;
     let audio;
     class Audio extends Element { constructor() { super(); audio = this; } play() { return Promise.resolve(); } pause() { this.events.pause?.(); } }
-    const source = readFileSync(new URL('../../../scripts/shared-nav.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
     const start = source.indexOf('    var BETCAST_FEED');
     const end = source.indexOf('\n    initAudioPlayer();', start);
     const requests = [];

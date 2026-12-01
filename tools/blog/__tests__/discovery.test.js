@@ -274,7 +274,7 @@ test('paginated and month pages say what they are in title and description', () 
 });
 
 test('home and composed discovery pages have one aligned metadata set and distinct descriptions', () => {
-    const home = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+    const home = fs.readFileSync(path.join(REPO, 'site/index.html'), 'utf8');
     const shell = fs.readFileSync(path.join(REPO, 'blog-module/blog/index.html'), 'utf8');
     const { pages } = build(realPosts());
     const descriptions = [];
@@ -304,8 +304,8 @@ test('home and composed discovery pages have one aligned metadata set and distin
 });
 
 test('the homepage names the paper in its one h1 and declares one linked publisher identity', () => {
-    const home = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
-    const footer = fs.readFileSync(path.join(REPO, 'partials/footer.html'), 'utf8');
+    const home = fs.readFileSync(path.join(REPO, 'site/index.html'), 'utf8');
+    const footer = fs.readFileSync(path.join(REPO, 'site/partials/footer.html'), 'utf8');
     // The lead story changes daily; the page heading does not.
     const h1s = [...home.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
     assert.equal(h1s.length, 1);

@@ -18,13 +18,14 @@ import { readTimelineContexts } from '../race-desk/timeline-files.mjs';
 import { readPaceContexts } from '../race-desk/pace-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
 import { readHubEvidence } from '../race-desk/hub-files.mjs';
-import raceDeskLinks from '../../standings/core/race-desk-links.generated.js';
-import { ASSET_MANIFEST_REL, resolveAssetPath } from './asset-sources.mjs';
+import raceDeskLinks from '../../site/standings/core/race-desk-links.generated.js';
+import { ASSET_MANIFEST_REL, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const { PUBLIC_CATEGORIES, isPublicCategory, normalizeTags } = taxonomy;
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
+const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
 const SITE_ORIGIN = 'https://f1-stories.gr';
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -48,7 +49,7 @@ const ROUND_SNAPSHOT_MAX_BYTES = 64 * 1024;
 const errors = [];
 
 function relAbs(relPath) {
-    return path.join(REPO_ROOT, relPath);
+    return repoSourcePath(REPO_ROOT, relPath);
 }
 
 function addError(label, message) {
@@ -642,8 +643,8 @@ function main() {
                 const today = taxonomy.athensDay(), currentYear = Number(today.slice(0, 4));
                 const { models } = prepareHubModels(REPO_ROOT, { today, currentYear });
                 const gateways = readGatewaySelection(REPO_ROOT, registry, models, { today });
-                validateResultsOutput(REPO_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(error => addError('race-desk/results', error));
-                validateHubOutput(REPO_ROOT, registry, sourceLock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways).forEach(error => addError('race-desk/gp', error));
+                validateResultsOutput(SITE_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(error => addError('race-desk/results', error));
+                validateHubOutput(SITE_ROOT, registry, sourceLock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways).forEach(error => addError('race-desk/gp', error));
             } catch (error) {
                 addError('standings/core/race-desk-links.generated.js', error.message);
             }

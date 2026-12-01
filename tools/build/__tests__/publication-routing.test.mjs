@@ -25,11 +25,11 @@ test('push routing detects mixed changes, deletions and renames without overlook
     const comparison = path.join(root, 'fixture.json');
     const output = path.join(root, 'output');
     const cases = [
-        { files: [{ filename: 'styles.css' }], blog: false, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'site/styles.css' }], blog: false, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'blog-module/blog-entries/entry/source.txt' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
         { files: [{ filename: 'blog-module/blog-entries/20260329G/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'blog-module/blog-entries/20261012W/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'styles.css' }, { filename: 'blog-module/blog/template.html' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'site/styles.css' }, { filename: 'blog-module/blog/template.html' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'blog-module/blog-entries/deleted/article.html', status: 'removed' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
         { files: [{ filename: 'archive/source.txt', previous_filename: 'blog-module/blog-entries/moved/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'tools/blog/blog-processor.js' }], blog: true, mode: 'FULL_RELEASE' },

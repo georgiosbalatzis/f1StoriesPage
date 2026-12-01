@@ -59,7 +59,7 @@ function renderFeed(posts, { now = new Date() } = {}) {
 }
 
 function generateFeed(posts) {
-    fs.writeFileSync(path.resolve(__dirname, '../../feed.xml'), renderFeed(posts), 'utf8');
+    fs.writeFileSync(path.resolve(__dirname, '../../site/feed.xml'), renderFeed(posts), 'utf8');
     console.log(`RSS feed generated (latest ${FEED_LIMIT} published articles)`);
 }
 

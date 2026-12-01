@@ -63,7 +63,7 @@ test('no mapped rounds emits generic routes only', () => {
 test('generator writes deterministic bytes only when changed', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'race-desk-projection-'));
   try {
-    for (const dir of ['data/race-desk','config','standings/core']) mkdirSync(path.join(root,dir), {recursive:true});
+    for (const dir of ['data/race-desk','config','site/standings/core']) mkdirSync(path.join(root,dir), {recursive:true});
     writeFileSync(path.join(root,'data/race-desk/registry.v1.json'), JSON.stringify(registry));
     writeFileSync(path.join(root,'config/ecosystem-sources.json'), JSON.stringify(lock));
     const first = ensureRaceDeskLinks(root, 2026);

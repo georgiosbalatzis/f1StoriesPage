@@ -36,7 +36,7 @@ test('the six permanent identity keys, slugs and observed provider IDs stay stab
         ['circuit:sepang', 'circuit', 'sepang', null]
     ]);
     // Identity provenance must survive later roster changes and driver retirement.
-    const snapshot = require('../../../standings/rounds/2026-17.json');
+    const snapshot = require('../../../site/standings/rounds/2026-17.json');
     const drivers = snapshot.driverStandings.MRData.StandingsTable.StandingsLists[0].DriverStandings;
     const teams = snapshot.constructorStandings.MRData.StandingsTable.StandingsLists[0].ConstructorStandings;
     for (const entity of seed.registry.entities.filter(entity => entity.providerIds)) {

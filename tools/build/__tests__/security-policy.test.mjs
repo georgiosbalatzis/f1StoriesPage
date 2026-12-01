@@ -238,7 +238,7 @@ test('injectSecurityMeta gives each page its own policy and drops any other', ()
 
 test('tool page sources carry the same security block the artifact ships', () => {
     for (const relPath of Object.keys(PAGE_CSP_PROFILES)) {
-        const html = fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+        const html = fs.readFileSync(path.join(REPO_ROOT, 'site', relPath), 'utf8');
         assert.ok(html.includes(securityMetaHtml('    ', relPath)), `${relPath}: run injectSecurityMeta on the source`);
         assert.equal((html.match(/http-equiv="Content-Security-Policy"/g) || []).length, 1, relPath);
     }
@@ -258,8 +258,8 @@ test('_headers keeps the public rule and adds each tool page policy', () => {
 
 test('dashboard: reaches only its own origin, and its script requests only the encrypted snapshot', () => {
     assert.deepEqual(parseCsp(CSP_PROFILES.dashboard).get('connect-src'), ["'self'"]);
-    const html = fs.readFileSync(path.join(REPO_ROOT, 'dashboard/index.html'), 'utf8');
-    const scripts = ['dashboard.js', 'snapshot-crypto.js'].map(file => fs.readFileSync(path.join(REPO_ROOT, 'dashboard', file), 'utf8'));
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'site/dashboard/index.html'), 'utf8');
+    const scripts = ['dashboard.js', 'snapshot-crypto.js'].map(file => fs.readFileSync(path.join(REPO_ROOT, 'site/dashboard', file), 'utf8'));
     // One fetch, of one same-origin path; no XHR, beacon, socket, worker, import, form post or old API.
     assert.deepEqual(scripts.map(source => [...source.matchAll(/\bfetch\(/g)].length), [1, 0]);
     assert.match(scripts[0], /var SNAPSHOT_URL = '\/dashboard\/data\/snapshot\.json';\n[\s\S]*\bfetch\(SNAPSHOT_URL, /);

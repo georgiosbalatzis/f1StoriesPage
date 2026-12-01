@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const CLIENT_PATH = path.join(REPO_ROOT, 'scripts', 'author', 'github-client.js');
+const CLIENT_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'github-client.js');
 
 function response(json, status = 200) {
     return {

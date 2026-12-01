@@ -503,7 +503,7 @@ test('enumerations match the SQL that produces them', () => {
         for (const category of categories || []) assert.ok(rum.includes(`'${category}'`) || ['delayed_existing', 'delayed_consent', 'bfcache_observed'].includes(category), `${stage}/${category}`);
     }
     // analytics.js classifyLink emits exactly the allowlisted sections.
-    const emitted = [...read('scripts/analytics.js').split('function classifyLink(')[1].split('\n    }\n')[0].matchAll(/return '([a-z_]+)'/g)].map(m => m[1]);
+    const emitted = [...read('site/scripts/analytics.js').split('function classifyLink(')[1].split('\n    }\n')[0].matchAll(/return '([a-z_]+)'/g)].map(m => m[1]);
     assert.deepEqual(new Set(emitted), new Set(LINK_SECTIONS));
 });
 

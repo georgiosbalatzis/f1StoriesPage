@@ -120,7 +120,7 @@ function buildResearchContent(root, indexBytes, today = athensDay()) {
         if (!groups.has(month)) groups.set(month, []);
         groups.get(month).push(article);
     }
-    const output = path.join(root, 'scripts', 'author', 'research-content');
+    const output = path.join(root, 'site', 'scripts', 'author', 'research-content');
     fs.mkdirSync(output, { recursive: true });
     const shards = [];
     for (const month of Array.from(groups.keys()).sort()) {

@@ -13,7 +13,7 @@ const registry = JSON.parse(fs.readFileSync(path.join(root, 'data/race-desk/regi
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'race-results-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const relative of [manifestPath, ...manifest.captures.map(c => c.path), ...manifest.standings.map(c => c.path)]) {
+  for (const relative of [manifestPath, ...manifest.captures.map(c => c.path), ...manifest.standings.map(c => `site/${c.path}`)]) {
     const dest = path.join(dir, relative);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(path.join(root, relative), dest);
@@ -47,7 +47,7 @@ test('loads all four captures and comparisons with explicit unsupported states, 
 
 test('rejects modified and missing captured or pinned bytes', t => {
   const dir = fixture(t);
-  const capture = path.join(dir, manifest.captures[0].path), snapshot = path.join(dir, manifest.standings[0].path);
+  const capture = path.join(dir, manifest.captures[0].path), snapshot = path.join(dir, 'site', manifest.standings[0].path);
   const original = fs.readFileSync(capture);
   fs.appendFileSync(capture, ' ');
   assert.throws(() => readResultsContexts(dir, registry), /digest-mismatch/);

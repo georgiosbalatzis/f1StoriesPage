@@ -12,10 +12,15 @@ let browser, server, origin;
 before(async () => {
     server = http.createServer((request, response) => {
         const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
-        const generated = path.resolve(root, '.build/assets', rel);
+        const generatedRoot = path.join(root, '.build/assets');
+        const siteRoot = path.join(root, 'site');
+        const generated = path.resolve(generatedRoot, rel);
+        const siteFile = path.resolve(siteRoot, rel);
+        const siteUnmin = siteFile.replace(/\.min\.js$/, '.js');
         let file = path.resolve(root, rel);
-        if (generated.startsWith(path.join(root, '.build/assets') + '/') && fs.existsSync(generated)) file = generated;
-        else if (!fs.existsSync(file) && file.includes('/scripts/author/')) file = file.replace(/\.min\.js$/, '.js');
+        if (generated.startsWith(generatedRoot + '/') && fs.existsSync(generated)) file = generated;
+        else if (siteFile.startsWith(siteRoot + '/') && fs.existsSync(siteFile)) file = siteFile;
+        else if (siteUnmin.startsWith(siteRoot + '/') && rel.startsWith('scripts/author/') && fs.existsSync(siteUnmin)) file = siteUnmin;
         if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         response.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' }[path.extname(file)] || 'application/octet-stream' });
         fs.createReadStream(file).pipe(response);
@@ -99,11 +104,11 @@ test('pinned standings require available season/round and preserve values/proven
     assert.equal(await page.locator('#research-season').inputValue(), ''); assert.equal(await page.locator('#research-round').isDisabled(), true);
     await page.locator('#research-season').selectOption('2026');
     // The first round without a snapshot: the scheduled standings refresh keeps adding them.
-    const missing = Math.max(...fs.readdirSync(path.join(root, 'standings/rounds')).map(name => Number(/^2026-(\d+)\.json$/.exec(name)?.[1] || 0))) + 1;
+    const missing = Math.max(...fs.readdirSync(path.join(root, 'site/standings/rounds')).map(name => Number(/^2026-(\d+)\.json$/.exec(name)?.[1] || 0))) + 1;
     assert.equal(await page.locator(`#research-round option[value="${missing}"]`).count(), 0);
     await page.locator('#research-round').selectOption('17');
     await page.waitForSelector('#research-standing-entry');
-    const data = JSON.parse(fs.readFileSync(path.join(root, 'standings/rounds/2026-17.json')));
+    const data = JSON.parse(fs.readFileSync(path.join(root, 'site/standings/rounds/2026-17.json')));
     const text = await page.locator('#research-standing-entry').locator('..').locator('..').textContent();
     for (const value of [data.raceName, data.generatedAt, data.source.driverStandingsUrl, '340', 'Ανεπίσημη', 'Παλαιότερο στιγμιότυπο']) assert.ok(text.includes(value), value);
     await page.locator('#research-standing-entry').selectOption('22');
@@ -565,7 +570,7 @@ test('retry refreshes metadata after a manifest arrives from a newer deployment'
 
 test('retry refreshes a stale manifest after a shard arrives from a newer deployment', async t => {
     const { page, requests } = await pageFor(t); await open(page);
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'scripts/author/research-content/manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'site/scripts/author/research-content/manifest.json'), 'utf8'));
     manifest.shards.find(shard => shard.file === '2026-10.json').sha256 = '0'.repeat(64);
     await page.route('**/research-content/manifest.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(manifest) }));
     await page.locator('#research-question').fill('minisectors ακορντεόν');

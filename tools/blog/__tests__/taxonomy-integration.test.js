@@ -136,7 +136,7 @@ test('every author resolves from the one list, by canonical name or slug', () =>
         assert.equal(findAuthor(author.slug), author);
         assert.equal(authorLabel(author.name), author.label);
         assert.ok(author.portrait && author.specialty && author.bio && author.genitive && /^[A-Z]$/.test(author.code));
-        assert.ok(fs.existsSync(path.join(__dirname, '..', '..', '..', authorThumb(author))), `${author.slug} thumbnail`);
+        assert.ok(fs.existsSync(path.join(__dirname, '..', '..', '..', 'site', authorThumb(author))), `${author.slug} thumbnail`);
     }
     // The house byline is a writer like the others; unknown names still pass through.
     assert.equal(findAuthor('F1 Stories Team').slug, 'f1-stories');

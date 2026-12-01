@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { sha256Short } from './stamp-html.mjs';
-import { resolveAssetPath } from './asset-sources.mjs';
+import { repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const buildRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -38,17 +38,19 @@ export async function buildAuthorPreview(root, outRel) {
         if (hash in media && JSON.stringify(media[hash]) !== JSON.stringify(value)) media[hash] = null;
         else media[hash] = value;
     }
+    const previewEntry = path.relative(root, repoSourcePath(root, 'scripts/author/article-preview.js')).split(path.sep).join('/');
+    const previewEnv = repoSourcePath(root, 'scripts/author/preview-environment.js');
     await build({
-        absWorkingDir: root, entryPoints: ['scripts/author/article-preview.js'], outfile: path.join(root, outRel),
+        absWorkingDir: root, entryPoints: [previewEntry], outfile: path.join(root, outRel),
         bundle: true, platform: 'browser', format: 'iife', minify: true, target: 'es2020', charset: 'utf8',
         define: { __dirname: JSON.stringify('/pipeline'), PREVIEW_TEMPLATE: JSON.stringify(presentation), PREVIEW_SYMBOLS: JSON.stringify(symbols), PREVIEW_MEDIA: JSON.stringify(media), PREVIEW_IFRAME_WHITELIST: JSON.stringify(CONFIG.IFRAME_WHITELIST) },
         plugins: [{ name: 'author-preview-browser-adapters', setup(plugin) {
             plugin.onResolve({ filter: /^\.\/shared$/ }, args => args.importer.includes('/tools/blog/')
-                ? { path: path.join(root, 'scripts/author/preview-environment.js') } : null);
+                ? { path: previewEnv } : null);
             plugin.onResolve({ filter: /^\.\/(betcast|telemetry-figure)$/ }, args => ({ path: args.path, namespace: 'preview-limitation' }));
             plugin.onLoad({ filter: /.*/, namespace: 'preview-limitation' }, () => ({
                 resolveDir: root,
-                contents: 'const {unavailable} = require("' + path.join(root, 'scripts/author/preview-environment.js') + '"); module.exports = {renderBetcastArticleBlock:unavailable,renderBetcastChartBlock:unavailable,renderTelemetryFigure:unavailable};'
+                contents: 'const {unavailable} = require("' + previewEnv + '"); module.exports = {renderBetcastArticleBlock:unavailable,renderBetcastChartBlock:unavailable,renderTelemetryFigure:unavailable};'
             }));
             plugin.onResolve({ filter: /\/preview-styles$/ }, () => ({ path: 'styles', namespace: 'preview-styles' }));
             plugin.onLoad({ filter: /.*/, namespace: 'preview-styles' }, () => ({

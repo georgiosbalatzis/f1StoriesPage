@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const FONT_DIR = path.join(ROOT, 'assets/fonts');
+const FONT_DIR = path.join(ROOT, 'site/assets/fonts');
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
     + '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FAMILIES = [
@@ -95,7 +95,7 @@ async function main() {
     faces.push('/* IBM Plex Sans — arrows */', arrowBlock.replace(arrowUrl, `/assets/fonts/${arrowFile}?v=${arrowHash}`), '');
     totalBytes += arrowData.length;
 
-    writeIfChanged(path.join(ROOT, 'styles/home-fonts.css'), faces.join('\n'));
+    writeIfChanged(path.join(ROOT, 'site/styles/home-fonts.css'), faces.join('\n'));
     console.log(`Homepage fonts refreshed: ${(totalBytes / 1024).toFixed(1)} KB across 8 WOFF2 subsets.`);
 }
 

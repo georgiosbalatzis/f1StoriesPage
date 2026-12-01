@@ -332,7 +332,7 @@ function stampingFixture(t) {
         fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
         fs.copyFileSync(path.join(ROOT, rel), path.join(dir, rel));
     };
-    for (const file of ['stamp-html.mjs', 'article-editorial.mjs', 'article-scope.mjs', 'remove-retired-comments.mjs']) copy(`tools/build/${file}`);
+    for (const file of ['asset-sources.mjs', 'stamp-html.mjs', 'article-editorial.mjs', 'article-scope.mjs', 'remove-retired-comments.mjs']) copy(`tools/build/${file}`);
     for (const file of ['hub-files.mjs', 'hub-model.mjs', 'hub-publication.mjs', 'core/index.mjs', 'core/navigation.mjs', 'core/links.mjs']) copy(`tools/race-desk/${file}`);
     copy('tools/deploy/release.mjs');
     copy('data/race-desk/registry.v1.json');

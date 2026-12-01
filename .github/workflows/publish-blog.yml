@@ -205,7 +205,7 @@ jobs:
         id: patch
         run: |
           set -eu
-          git add -- standings/standings-cache.json standings/dirty-air-cache.json standings/dirty-air standings/rounds standings/debrief-cache.json
+          git add -- site/standings/standings-cache.json site/standings/dirty-air-cache.json site/standings/dirty-air site/standings/rounds site/standings/debrief-cache.json
           git diff --cached --binary --full-index > "$RUNNER_TEMP/maintenance.patch"
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"

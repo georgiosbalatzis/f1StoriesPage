@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const context = vm.createContext({ window: {}, URL, Date });
-vm.runInContext(fs.readFileSync(path.join(root, 'scripts/author/research-assistant.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'site/scripts/author/research-assistant.js'), 'utf8'), context);
 const api = context.window.F1S_RESEARCH;
 const cases = JSON.parse(fs.readFileSync(path.join(root, 'tools/author/__tests__/fixtures/editorial-preflight-cases.json')));
 const clone = value => JSON.parse(JSON.stringify(value));

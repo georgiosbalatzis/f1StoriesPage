@@ -30,7 +30,7 @@ values into it.
 | `processor-dpa-transfer-review` | DPA accepted, sub-processor list reviewed, transfer mechanism assessed for any non-EU processing | Privacy/legal reviewer |
 | `dpia-decision` | A recorded decision on whether a DPIA is required, with the reason; the DPIA itself if required | Privacy/legal reviewer |
 | `legal-review-consent-privacy` | Lawful basis and electronic-marketing rules reviewed. Final Greek consent wording approved and given a policy version | Legal reviewer |
-| `privacy-notice-update` | [privacy/privacy.html](../../privacy/privacy.html) updated in the activation PR: purpose, provider, retention, rights, withdrawal. "No newsletter" removed only then | Privacy/legal reviewer |
+| `privacy-notice-update` | [site/privacy/privacy.html](../../site/privacy/privacy.html) updated in the activation PR: purpose, provider, retention, rights, withdrawal. "No newsletter" removed only then | Privacy/legal reviewer |
 | `retention-deletion` | Pending-expiry period, retention after unsubscribe, suppression-record retention, access/deletion request procedure and response time | Operator + reviewer |
 | `double-opt-in-verified` | On the real account: a request creates a pending contact, the confirmation arrives in Greek, and confirming produces provider-recorded active status. Tested with an owner-controlled test inbox | Operator |
 | `unsubscribe-suppression-verified` | The unsubscribe link in every email works on mobile without analytics consent. It produces provider-recorded unsubscribed status. A suppressed or unsubscribed address cannot be silently re-added | Operator |

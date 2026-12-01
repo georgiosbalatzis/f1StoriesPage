@@ -101,7 +101,7 @@ function renderAuthorCard(post) {
 let partnersHtml = null;
 function renderPartners() {
     if (partnersHtml !== null) return partnersHtml;
-    const home = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+    const home = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'index.html'), 'utf8');
     const section = (/<section id="home-sponsors"[\s\S]*?<\/section>/.exec(home) || [''])[0];
     const label = /<h2 class="sponsor-strip-label"[^>]*>([\s\S]*?)<\/h2>/.exec(section);
     const list = /<ul class="sponsor-logos">[\s\S]*?<\/ul>/.exec(section);

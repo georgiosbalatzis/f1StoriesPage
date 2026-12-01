@@ -55,7 +55,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Window, timezone & maturity:** Shared mature window; separate GA4 reporting period must be verified.
 - **Freshness/cadence:** 12 and 27 were Console-executed; they are not in the daily snapshot model list.
 - **Identity rules:** One `article_engaged` per instrumented document instance; events are not paired with views.
-- **Limitations:** 30 visible consented seconds and 50% scroll is a threshold, not completion; the unmatched ratio can exceed 1 ([emitter](../../scripts/analytics.js), [editorial model](../intelligence/editorial-model.md)). GA4 generally defines an engaged session as lasting more than 10 seconds, containing a key event, or having at least two page/screen views; the threshold and property/report definition are not verified in this repository. It is distinct from the article threshold.
+- **Limitations:** 30 visible consented seconds and 50% scroll is a threshold, not completion; the unmatched ratio can exceed 1 ([emitter](../../site/scripts/analytics.js), [editorial model](../intelligence/editorial-model.md)). GA4 generally defines an engaged session as lasting more than 10 seconds, containing a key event, or having at least two page/screen views; the threshold and property/report definition are not verified in this repository. It is distinct from the article threshold.
 - **Evidence label + status:** `PROXY_ONLY`, `VERIFIED_CODE`; models `PRODUCTION_EXECUTED`.
 - **New instrumentation needed?:** Recommendation only: verify aggregate GA4 engaged-session reporting; existing threshold events cannot count engaged sessions.
 
@@ -129,7 +129,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** None today; future aggregate requests with a defined state.
 - **Denominator:** None unless a compatible exposure population is available.
 - **Unit & grain:** Requests per period, not people or confirmed opt-ins.
-- **Source & model:** None; [privacy notice](../../privacy/privacy.html) says there is no newsletter.
+- **Source & model:** None; [privacy notice](../../site/privacy/privacy.html) says there is no newsletter.
 - **Population & consent bias:** Future subscription population independent of analytics consent.
 - **Host & page coverage:** No newsletter collection surface established.
 - **Window, timezone & maturity:** No established source or maturity; specify LA reporting dates and source timezone conversion later.
@@ -145,7 +145,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** None today; future confirmed subscription-state transitions.
 - **Denominator:** Compatible requests from a defined cohort, only if source supports it.
 - **Unit & grain:** Confirmed transitions per period or cohort.
-- **Source & model:** None; no confirmed newsletter state in the repository ([privacy notice](../../privacy/privacy.html)).
+- **Source & model:** None; no confirmed newsletter state in the repository ([privacy notice](../../site/privacy/privacy.html)).
 - **Population & consent bias:** Future newsletter consent is separate from analytics consent.
 - **Host & page coverage:** No newsletter surface established.
 - **Window, timezone & maturity:** No established maturity; define LA reporting dates, source timezone and confirmation lag.
@@ -161,7 +161,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** None today; future unsubscribe transitions and email-link clicks reported separately.
 - **Denominator:** Compatible subscriptions or delivered messages only where the source defines them.
 - **Unit & grain:** Transitions or clicks per period; never combine the units.
-- **Source & model:** None for newsletter; website `outbound_click` is a different event ([analytics](../../scripts/analytics.js)).
+- **Source & model:** None for newsletter; website `outbound_click` is a different event ([analytics](../../site/scripts/analytics.js)).
 - **Population & consent bias:** Future newsletter population; independent of analytics consent.
 - **Host & page coverage:** Email delivery surface, currently absent.
 - **Window, timezone & maturity:** No established source; define LA dates, conversion and reporting delay later.
@@ -225,7 +225,7 @@ Event counts are event-grain, not deduplicated people or sessions; use only comp
 - **Numerator:** Owner-only aggregate accepted form submissions, if the external dashboard supports that count.
 - **Denominator:** None; no exposure or eligible-reader count established.
 - **Unit & grain:** Accepted submissions per period, not people or substantive conversations.
-- **Source & model:** Formspree endpoint in [index.html](../../index.html); [submit handler](../../scripts/f1-optimized.js); no custom GA4 submission outcome.
+- **Source & model:** Formspree endpoint in [index.html](../../site/index.html); [submit handler](../../site/scripts/f1-optimized.js); no custom GA4 submission outcome.
 - **Population & consent bias:** Form submissions are independent of analytics consent; any GA4 observation is consent-gated.
 - **Host & page coverage:** TEAM RADIO contact form on Main; automatic GA4 form measurement settings are unverified.
 - **Window, timezone & maturity:** No verified dashboard period or maturity; specify LA dates and provider timezone if observed.

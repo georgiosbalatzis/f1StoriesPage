@@ -1,11 +1,11 @@
 const environment = require('./preview-environment');
-const { convertTxtToHtml } = require('../../tools/blog/parse-txt');
-const { stripLeadingArticleBoilerplate } = require('../../tools/blog/metadata');
-const { processImageInsertTags, mergeConsecutiveFigures, appendOrphanContentImagesGallery } = require('../../tools/blog/media');
-const { renderArticleHtml } = require('../../tools/blog/article-render');
-const { parseInstant, isCalendarDay } = require('../../tools/blog/article-dates');
+const { convertTxtToHtml } = require('../../../tools/blog/parse-txt');
+const { stripLeadingArticleBoilerplate } = require('../../../tools/blog/metadata');
+const { processImageInsertTags, mergeConsecutiveFigures, appendOrphanContentImagesGallery } = require('../../../tools/blog/media');
+const { renderArticleHtml } = require('../../../tools/blog/article-render');
+const { parseInstant, isCalendarDay } = require('../../../tools/blog/article-dates');
 const corrections = require('./article-corrections');
-const { loadMediaRegister } = require('../../tools/blog/media-meta');
+const { loadMediaRegister } = require('../../../tools/blog/media-meta');
 const styles = require('./preview-styles');
 
 const allowedTags = new Set('main article header footer section aside nav div span p h1 h2 h3 h4 h5 h6 a strong em b i u s small sup sub mark abbr del ins br hr ul ol li dl dt dd figure figcaption picture source img blockquote pre code table thead tbody tfoot tr th td caption colgroup col details summary time button svg use path iframe'.split(' '));

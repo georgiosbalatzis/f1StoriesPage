@@ -30,7 +30,7 @@ const { chromium } = require('playwright-core');
 const { Launcher } = require('chrome-launcher');
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGE_TOOLS = path.join(REPO_ROOT, 'scripts', 'author', 'image-tools.js');
+const IMAGE_TOOLS = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
 const PUBLIC_MAX_WIDTH = 1600; // generate-image-variants.js FULL_MAX_WIDTH
 
 // Real landscape/portrait photos, including sources wider than the public limit.

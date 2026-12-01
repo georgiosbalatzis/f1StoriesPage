@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { adaptJolpicaClassification, adaptChampionshipSnapshot, compareChampionshipSnapshots } from '../results.mjs';
 
 const root = new URL('../../../', import.meta.url);
-const read = path => readFileSync(new URL(path, root));
+const read = path => readFileSync(new URL(path.startsWith('standings/') ? `site/${path}` : path, root));
 const registry = JSON.parse(read('data/race-desk/registry.v1.json'));
 const archive = JSON.parse(read('data/race-desk/results.v1.json'));
 const raceFor = id => ({ ...registry.races.find(r => r.raceId === id), resultsBinding: archive.bindings.find(b => b.raceId === id) });

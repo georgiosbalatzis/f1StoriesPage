@@ -63,7 +63,7 @@ function renderSitemap(articles = [], edition = [], { today = athensDay(), legal
 
 function generateSitemap(articles, edition = [], authors = []) {
     const legalDates = Object.fromEntries(['privacy.html', 'terms.html'].map(file => [
-        file, legalLastmod(path.join(__dirname, '../../privacy', file))
+        file, legalLastmod(path.join(__dirname, '../../site/privacy', file))
     ]));
     const xml = renderSitemap(articles, edition, { legalDates, authors });
     fs.writeFileSync(CONFIG.SITEMAP_PATH, xml, 'utf8');

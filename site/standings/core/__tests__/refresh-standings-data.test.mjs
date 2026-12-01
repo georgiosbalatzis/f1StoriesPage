@@ -7,15 +7,15 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
+const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
 const STUB = path.join(HERE, 'fixtures', 'refresh-fetch-stub.mjs');
-const SOURCES = ['tools/build/refresh-standings-data.mjs', 'tools/standings/dirty-air-cache.js', 'standings/debrief-cache.js'];
+const SOURCES = ['tools/build/refresh-standings-data.mjs', 'tools/standings/dirty-air-cache.js', 'site/standings/debrief-cache.js'];
 
-const STANDINGS = 'standings/standings-cache.json';
-const DIRTY_AIR = 'standings/dirty-air-cache.json';
-const DIRTY_AIR_SPLIT = 'standings/dirty-air/9001.json';
-const DIRTY_AIR_INDEX = 'standings/dirty-air/index.json';
-const DEBRIEF = 'standings/debrief-cache.json';
+const STANDINGS = 'site/standings/standings-cache.json';
+const DIRTY_AIR = 'site/standings/dirty-air-cache.json';
+const DIRTY_AIR_SPLIT = 'site/standings/dirty-air/9001.json';
+const DIRTY_AIR_INDEX = 'site/standings/dirty-air/index.json';
+const DEBRIEF = 'site/standings/debrief-cache.json';
 const OPTIONAL_CACHES = [DIRTY_AIR, DIRTY_AIR_SPLIT, DIRTY_AIR_INDEX, DEBRIEF];
 
 const cachedSession = key => ({
@@ -40,7 +40,7 @@ function sandbox(t, extraDirtyAirSessions = []) {
         MRData: { StandingsTable: { season: '2026', StandingsLists: [{ season: '2026', round: '1', [key]: [{ code }] }] } }
     });
     write(STANDINGS, { generatedAt: 'seed', driverStandings: table('DriverStandings', 'OLD'), constructorStandings: table('ConstructorStandings', 'OLD') });
-    write('standings/rounds/2026-1.json', { seed: true });
+    write('site/standings/rounds/2026-1.json', { seed: true });
     write(DIRTY_AIR, { version: 1, year: 2026, generatedAt: 'seed', minisectors: 30, sessions: [cachedSession(9001), ...extraDirtyAirSessions] });
     write(DIRTY_AIR_SPLIT, cachedSession(9001));
     write(DIRTY_AIR_INDEX, { version: 1, year: 2026, generatedAt: 'seed', minisectors: 30, sessions: [{ session_key: 9001, date_start: '2026-03-01T14:00:00Z', maxLaps: 50 }] });
@@ -186,7 +186,7 @@ test('an invalid session key fails before any Dirty Air file is written', t => {
     assertPartial(result, 'dirty-air');
     assert.match(result.finalLine, /unexpected session_key/);
     assert.deepEqual(snapshot(root, Object.keys(before)), before);
-    assert.ok(!fs.existsSync(path.join(root, 'standings/dirty-air/9002.json')));
+    assert.ok(!fs.existsSync(path.join(root, 'site/standings/dirty-air/9002.json')));
 });
 
 test('a single failed Dirty Air session is reported as PARTIAL', t => {
@@ -198,9 +198,9 @@ test('a single failed Dirty Air session is reported as PARTIAL', t => {
 
 test('a failed round snapshot is reported as PARTIAL', t => {
     const root = sandbox(t);
-    fs.rmSync(path.join(root, 'standings/rounds/2026-1.json'));
+    fs.rmSync(path.join(root, 'site/standings/rounds/2026-1.json'));
     assertPartial(refresh(root, { STUB_EMPTY: 'race-name' }), 'round-snapshots');
-    assert.ok(!fs.existsSync(path.join(root, 'standings/rounds/2026-1.json')));
+    assert.ok(!fs.existsSync(path.join(root, 'site/standings/rounds/2026-1.json')));
 });
 
 test('repeated runs are safe after success and after partial failure', t => {
@@ -256,7 +256,7 @@ test('Debrief retains each populated metric when stints disappear', t => {
 test('empty round standings are rejected even with force and rounds-only', t => {
     for (const empty of ['drivers', 'constructors']) {
         const root = sandbox(t);
-        const file = 'standings/rounds/2026-1.json';
+        const file = 'site/standings/rounds/2026-1.json';
         const before = read(root, file);
         const result = refresh(root, { STUB_EMPTY: empty }, ['--force', '--rounds-only']);
         assert.equal(result.status, 0, result.stderr);

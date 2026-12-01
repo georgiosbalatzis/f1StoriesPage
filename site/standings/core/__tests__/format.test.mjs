@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatEditorialDate, sessionLabel } from '../format.js';
-import taxonomy from '../../../blog-module/taxonomy.js';
+import taxonomy from '../../../../blog-module/taxonomy.js';
 
 test('chart dates match compact editorial dates and include the year', () => {
  for (let month=1;month<=12;month++) {

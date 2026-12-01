@@ -2314,10 +2314,10 @@
       ],
       "wordCount": 2056,
       "readingTime": "11 min",
-      "imageWidth": 770,
-      "imageHeight": 513,
-      "backgroundImageWidth": 770,
-      "backgroundImageHeight": 513,
+      "imageWidth": 900,
+      "imageHeight": 450,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "a6d0db461d4fcbf191e38d01a8bc9cc8cd6afcba59245f881eca1e3bf55c3566"
     },
     {
@@ -2730,10 +2730,10 @@
       ],
       "wordCount": 1186,
       "readingTime": "6 min",
-      "imageWidth": 1672,
-      "imageHeight": 941,
-      "backgroundImageWidth": 1672,
-      "backgroundImageHeight": 941,
+      "imageWidth": 900,
+      "imageHeight": 450,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "71ce60d28ce4f9889587e2c0243c161dabef0c00c91dc1464a3b45490b6bf2bf"
     },
     {
@@ -3161,10 +3161,10 @@
       ],
       "wordCount": 608,
       "readingTime": "4 min",
-      "imageWidth": 1536,
-      "imageHeight": 1024,
-      "backgroundImageWidth": 1536,
-      "backgroundImageHeight": 1024,
+      "imageWidth": 900,
+      "imageHeight": 450,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "1cee9920e78493b3257764e9853759f843e11fa4d13e07f90b6d040a1e54fca2"
     },
     {
@@ -3400,8 +3400,8 @@
       "readingTime": "5 min",
       "imageWidth": 678,
       "imageHeight": 452,
-      "backgroundImageWidth": 800,
-      "backgroundImageHeight": 533,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "0b5321b90d4767025fdae73008924e8dff9304c62bdbc2246c7b99fc14c404fd"
     },
     {
@@ -4660,10 +4660,10 @@
       ],
       "wordCount": 460,
       "readingTime": "3 min",
-      "imageWidth": 1536,
-      "imageHeight": 1024,
-      "backgroundImageWidth": 1536,
-      "backgroundImageHeight": 1024,
+      "imageWidth": 900,
+      "imageHeight": 450,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "ec4bcab692cc4e23ae5db11d2b3a4483a226be810d9d8d09e7d4ebb07341a2f5"
     },
     {
@@ -5181,10 +5181,10 @@
       ],
       "wordCount": 2280,
       "readingTime": "12 min",
-      "imageWidth": 1500,
-      "imageHeight": 1000,
-      "backgroundImageWidth": 1500,
-      "backgroundImageHeight": 1000,
+      "imageWidth": 900,
+      "imageHeight": 450,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "3771a5cace0c9cf49d3ecd3df87d5ab8b59f809c8f8154ef8daf255b1089c71b"
     },
     {
@@ -7222,8 +7222,8 @@
       "readingTime": "2 min",
       "imageWidth": 2550,
       "imageHeight": 1435,
-      "backgroundImageWidth": 800,
-      "backgroundImageHeight": 533,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "68f4c49c08d294931d8d88ec484bfad607c9952a4cf8b2a0a7955dfc00f2373a"
     },
     {
@@ -7592,8 +7592,8 @@
       "readingTime": "2 min",
       "imageWidth": 1024,
       "imageHeight": 682,
-      "backgroundImageWidth": 800,
-      "backgroundImageHeight": 533,
+      "backgroundImageWidth": 900,
+      "backgroundImageHeight": 450,
       "inputDigest": "ff8801663a6f78d91c40cfde5b04e049fdeb4ea9fc71444cc137f74714611e71"
     },
     {
@@ -12643,5 +12643,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-11-29T21:11:41.331Z"
+  "lastUpdated": "2026-12-01T07:56:34.643Z"
 }

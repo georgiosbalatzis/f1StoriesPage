@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const window = {};
-vm.runInNewContext(fs.readFileSync(new URL('../../../scripts/author/github-client.js', import.meta.url), 'utf8'), { window });
+vm.runInNewContext(fs.readFileSync(new URL('../../../site/scripts/author/github-client.js', import.meta.url), 'utf8'), { window });
 const api = window.F1S_AUTHOR_GITHUB;
 
 test('review branches preserve folder spelling and reject invalid refs', () => {
@@ -32,7 +32,7 @@ test('review PR creation sends a non-draft PR on the fixed branch', async () => 
             route.endsWith('/git/commits/base') ? { tree: { sha: 'tree' } } : { sha: 'new' };
         return { ok: true, status: 200, json: async () => data };
     };
-    vm.runInNewContext(fs.readFileSync(new URL('../../../scripts/author/github-client.js', import.meta.url), 'utf8'), { window: browser, fetch });
+    vm.runInNewContext(fs.readFileSync(new URL('../../../site/scripts/author/github-client.js', import.meta.url), 'utf8'), { window: browser, fetch });
     const text = browser.F1S_AUTHOR_GITHUB.reviewPullRequest('20261029Τ', 'Δημόσιος', false);
     await browser.F1S_AUTHOR_GITHUB.createClient().createPullRequestFromTree('synthetic-token', 'blog', '20261029Τ', [], 'public commit', text.title, text.body, null, true);
     const pr = calls.find(call => call.route.endsWith('/pulls')).body;

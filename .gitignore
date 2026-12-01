@@ -32,6 +32,7 @@ blog-module/blog-data.json
 
 # Legacy rollback artifacts, kept local only
 blog-module/blog-processor.legacy.js
+site/standings/standings.legacy.js
 standings/standings.legacy.js
 
 # Source documents — not needed on the web server
@@ -39,7 +40,7 @@ blog-module/blog-entries/**/*.docx
 blog-module/blog-entries/**/*.odt
 
 # Note: .avif and -sm.* variants ARE tracked in git (required for deployment on GitHub Pages)
-# Regenerate missing ones with: node blog-module/generate-image-variants.js --run
+# Regenerate missing ones with: node tools/blog/generate-image-variants.js --run
 
 # Generated build assets
 # Regenerate with: npm run build:assets
@@ -47,14 +48,24 @@ blog-module/blog-entries/**/*.odt
 *.min.css
 *.min.js.map
 *.min.css.map
+site/styles/vendor/bootstrap.slim.css
 styles/vendor/bootstrap.slim.css
+site/images/icons/sprite.svg
 images/icons/sprite.svg
+site/scripts/build/asset-manifest.json
 scripts/build/asset-manifest.json
 # Refreshed by npm run build:public
 data/nav-snapshot.json
 data/nav-snapshot.json.*.tmp
 
 # Local legacy/raw image leftovers that are no longer referenced by the site
+site/images/logo.png
+site/images/bg/bg[6-9]*
+site/images/bg/compress_videos.sh
+site/images/bg/convert-to-avif.sh
+site/images/authors/FAAM.webp
+site/images/avatars/FAAM.webp
+site/images/avatars/Poulikidis.webp
 images/logo.png
 images/bg/bg[6-9]*
 images/bg/compress_videos.sh

@@ -13,8 +13,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 test('preview uses current stylesheet hashes and reaches a fixpoint after stamping', async t => {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-hashes-'));
     t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
-    for (const dir of ['scripts', 'tools', 'blog-module/blog', 'styles/vendor', 'config/editorial']) fs.mkdirSync(path.join(scratch, dir), { recursive: true });
-    for (const rel of ['node_modules', 'scripts/author', 'tools/blog']) fs.symlinkSync(path.join(root, rel), path.join(scratch, rel));
+    for (const dir of ['site/scripts', 'tools', 'blog-module/blog', 'styles/vendor', 'config/editorial']) fs.mkdirSync(path.join(scratch, dir), { recursive: true });
+    for (const rel of ['node_modules', 'site/scripts/author', 'tools/blog']) fs.symlinkSync(path.join(root, rel), path.join(scratch, rel));
     fs.copyFileSync(path.join(root, 'package.json'), path.join(scratch, 'package.json'));
     fs.writeFileSync(path.join(scratch, 'config/editorial/media-metadata.json'), '{"images":{}}');
     const templatePath = path.join(scratch, 'blog-module/blog/template.html');

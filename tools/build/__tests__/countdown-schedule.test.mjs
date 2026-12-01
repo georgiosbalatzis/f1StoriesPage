@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 
-const source = fs.readFileSync(new URL('../../../scripts/shared-nav.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
 const countdown = source.slice(source.indexOf('    var FALLBACK_RACES'), source.indexOf('    if (countdownNameEl ||'));
 const now = '2026-10-21T00:00:00Z';
 const race = (raceName = 'United States Grand Prix', date = '2026-10-25', time = '20:00:00Z') =>

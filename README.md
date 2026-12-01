@@ -82,25 +82,13 @@ Aggregation is enabled in [sources.json](config/ecosystem-sources.json): the Pag
 | Directory | Contents |
 | --- | --- |
 | `.github/` | Actions, workflows and dependency configuration. |
-| `assets/` | Fonts and their licences. |
-| `authors/` | Generated author pages. |
 | `blog-module/` | Article sources, media, publishing engine and blog runtime. |
-| `dashboard/` | Intelligence dashboard and snapshot. |
+| `config/` | Ecosystem pins, design tokens, performance/rendering budgets and editorial config. |
 | `data/` | Site data, manifests and provider captures. |
 | `docs/` | Maintainer guides and operational documentation. |
 | `experiments/` | Editorial growth experiments. |
-| `f1telemetry/` | Legacy telemetry redirect. |
-| `ghostcar/` | GhostCar fallback page. |
-| `images/` | Site and editorial image assets. |
-| `partials/` | Shared HTML fragments. |
-| `perf/` | Performance budgets, fixtures and RUM material. |
-| `privacy/` | Privacy and terms pages. |
-| `quality/` | Reviewed rendering-sink baseline. |
-| `race-desk/` | Generated Grand Prix pages. |
-| `scripts/` | Build, authoring, deployment, quality and operations tools. |
-| `standings/` | THE GRID runtime, data and tests. |
-| `styles/` | Shared and route-specific styles. |
-| `tyres/` | TYRES fallback page. |
+| `site/` | Main-site HTML pages, partials, styles, scripts, fonts, images, THE GRID (`standings/`), Race Desk hubs (`race-desk/`), author tools (`generate.html`, `housekeeping.html`), Intelligence dashboard (`dashboard/`) and fallback pages (`f1telemetry/`, `ghostcar/`, `tyres/`). |
+| `tools/` | Build, blog, authoring, Race Desk, standings, intelligence, deployment and quality tools. |
 
 ## Quality gates
 

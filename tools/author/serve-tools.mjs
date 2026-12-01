@@ -29,10 +29,16 @@ const MIME_TYPES = new Map([
 ]);
 
 const BLOCKED_ROOTS = new Set([
+    '.build',
     '.git',
     '.github',
     '.idea',
-    'dist'
+    'config',
+    'dist',
+    'docs',
+    'experiments',
+    'site',
+    'tools'
 ]);
 
 function normalizeUrlPath(rawPath) {
@@ -108,18 +114,24 @@ function serveFile(req, res) {
     }
 
     const generatedRoot = path.join(REPO_ROOT, '.build', 'assets');
+    const siteRoot = path.join(REPO_ROOT, 'site');
     const generatedPath = path.resolve(generatedRoot, relPath);
+    const sitePath = path.resolve(siteRoot, relPath);
     const repoPath = path.resolve(REPO_ROOT, relPath);
     if (!repoPath.startsWith(REPO_ROOT + path.sep)) {
         sendText(res, 403, 'Forbidden');
         return;
     }
 
-    const absPath = generatedPath.startsWith(generatedRoot + path.sep) && fs.existsSync(generatedPath) && fs.statSync(generatedPath).isFile()
-        ? generatedPath
-        : repoPath;
+    const absPath = [
+        [generatedRoot, generatedPath],
+        [siteRoot, sitePath],
+        [REPO_ROOT, repoPath]
+    ].find(([base, candidate]) =>
+        candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+    )?.[1];
 
-    if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) {
+    if (!absPath) {
         sendText(res, 404, 'Not found');
         return;
     }

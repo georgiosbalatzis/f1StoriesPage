@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PARAMETERS, RUM_MODELS, queryParameters, readInputs, renderModel } from './editorial-model.mjs';
 import { SNAPSHOT_PATH, snapshotArtifact } from './snapshot-parity.mjs';
-export { SNAPSHOT_PATH } from './snapshot-parity.mjs';
+export { SNAPSHOT_PATH, SNAPSHOT_ARTIFACT_PATH } from './snapshot-parity.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -491,7 +491,7 @@ async function main(argv, env) {
         } else if (command === 'refresh') {
             if (options.mode === 'refresh' && !options.out) throw new Error('--out is required');
             const envelope = await refresh({ mode: options.mode, env, now, summary, client: bigQuery({ token: env.BIGQUERY_ACCESS_TOKEN }) });
-            // Written outside the repository; only the publish job copies it into dashboard/data/.
+            // Written outside the repository; only the publish job copies it into site/dashboard/data/.
             if (envelope) {
                 summary.stage = 'encryption';
                 fs.writeFileSync(options.out, envelope, { flag: 'wx' });

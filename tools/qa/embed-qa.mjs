@@ -88,17 +88,19 @@ function startServer(root) {
         const parsed = new URL(req.url || '/', 'http://127.0.0.1');
         let pathname = decodeURIComponent(parsed.pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
-        let abs = path.resolve(root, `.${pathname}`);
-        if (!abs.startsWith(root) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
-            const generatedRoot = path.join(root, '.build', 'assets');
-            const generated = path.resolve(generatedRoot, `.${pathname}`);
-            if (generated.startsWith(generatedRoot + path.sep) && fs.existsSync(generated) && fs.statSync(generated).isFile()) {
-                abs = generated;
-            } else {
-                res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-                res.end('not found');
-                return;
-            }
+        const resolvedRoot = path.resolve(root);
+        const generatedRoot = path.join(resolvedRoot, '.build', 'assets');
+        const siteRoot = path.join(resolvedRoot, 'site');
+        const candidates = resolvedRoot === REPO_ROOT
+            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [resolvedRoot, path.resolve(resolvedRoot, `.${pathname}`)]]
+            : [[resolvedRoot, path.resolve(resolvedRoot, `.${pathname}`)]];
+        const abs = candidates.find(([base, candidate]) =>
+            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+        )?.[1];
+        if (!abs) {
+            res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+            res.end('not found');
+            return;
         }
         res.writeHead(200, { 'content-type': MIME.get(path.extname(abs)) || 'application/octet-stream', 'cache-control': 'no-store' });
         fs.createReadStream(abs).pipe(res);
@@ -272,7 +274,9 @@ async function runWithRetry(context, origin, target, width, theme) {
 
 async function main() {
     const args = parseArgs(process.argv.slice(2));
-    if (!fs.existsSync(path.join(args.root, 'standings', 'index.html'))) throw new Error(`No standings/index.html under ${args.root}. For --root=dist run \`npm run build:public\` first.`);
+    const hasStandings = fs.existsSync(path.join(args.root, 'standings', 'index.html'))
+        || (path.resolve(args.root) === REPO_ROOT && fs.existsSync(path.join(args.root, 'site', 'standings', 'index.html')));
+    if (!hasStandings) throw new Error(`No standings/index.html under ${args.root}. For --root=dist run \`npm run build:public\` first.`);
     const chromePath = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
     if (!chromePath) throw new Error('No Chrome installation found for embed QA.');
 
