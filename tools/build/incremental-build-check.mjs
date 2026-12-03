@@ -36,7 +36,7 @@ function build(cwd) {
 
 // SHA-256 of every article page, and of the whole tracked working state.
 function pageHashes(cwd) {
-    const entries = path.join(cwd, 'blog-module/blog-entries');
+    const entries = path.join(cwd, 'content/articles');
     return new Map(fs.readdirSync(entries).filter(id => fs.existsSync(path.join(entries, id, 'article.html')))
         .map(id => [id, crypto.createHash('sha256').update(fs.readFileSync(path.join(entries, id, 'article.html'))).digest('hex')]));
 }
@@ -44,7 +44,7 @@ const treeState = cwd => crypto.createHash('sha256').update(git(cwd, 'diff', 'HE
 
 // The first source-backed article (by id) with a long body line after its front matter: the edit lands in the body.
 function pickArticle(cwd) {
-    const entries = path.join(cwd, 'blog-module/blog-entries');
+    const entries = path.join(cwd, 'content/articles');
     for (const id of fs.readdirSync(entries).sort()) {
         const file = path.join(entries, id, 'source.txt');
         if (!fs.existsSync(file) || !fs.existsSync(path.join(entries, id, 'article.html'))) continue;

@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import esbuild from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const widgetDir = path.join(root, 'blog-module/widgets/betcast');
+const widgetDir = path.join(root, 'site/blog-module/widgets/betcast');
 const entry = path.join(widgetDir, 'widget-entry.cjs');
 const output = path.join(widgetDir, 'widget.js');
 const manifest = path.join(widgetDir, 'manifest.json');

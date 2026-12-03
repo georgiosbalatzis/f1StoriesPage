@@ -11,7 +11,7 @@ import {
     buildMapping, readInputs, renderModel
 } from '../editorial-model.mjs';
 
-const { PUBLIC_CATEGORIES } = createRequire(import.meta.url)('../../../blog-module/taxonomy.js');
+const { PUBLIC_CATEGORIES } = createRequire(import.meta.url)('../../../site/blog-module/taxonomy.js');
 const template = name => fs.readFileSync(path.join(MODELS_DIR, `${name}.sql`), 'utf8');
 const code = text => text.replace(/--.*$/gm, '');
 

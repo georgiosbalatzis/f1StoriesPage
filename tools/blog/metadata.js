@@ -1,6 +1,6 @@
 const { path } = require('./shared');
 const corrections = require('../../site/scripts/author/article-corrections');
-const { normalizeCategories, isPublicCategory } = require('../../blog-module/taxonomy');
+const { normalizeCategories, isPublicCategory } = require('../../site/blog-module/taxonomy');
 
 function decodeHtmlEntities(str) {
     return String(str || '')

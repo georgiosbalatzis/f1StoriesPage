@@ -23,17 +23,18 @@ export async function productionIconSources(root) {
     // Its browser adapter bundles build-time modules; their rendered icons are
     // already covered by the article template and published bodies above.
     files.add(toRootRel('scripts/author/article-preview.js'));
-    const entriesRoot = path.join(root, 'blog-module/blog-entries');
+    const entriesRoot = repoSourcePath(root, 'blog-module/blog-entries');
     if (fs.existsSync(entriesRoot)) {
         for (const entry of fs.readdirSync(entriesRoot, { withFileTypes: true })) {
-            if (entry.isDirectory()) files.add(`blog-module/blog-entries/${entry.name}/article.html`);
+            if (entry.isDirectory()) files.add(toRootRel(`blog-module/blog-entries/${entry.name}/article.html`));
         }
     }
     function discoveryPages(dir) {
-        if (!fs.existsSync(path.join(root, dir))) return;
-        for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+        const absDir = repoSourcePath(root, dir);
+        if (!fs.existsSync(absDir)) return;
+        for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
             if (entry.isDirectory()) discoveryPages(`${dir}/${entry.name}`);
-            else if (entry.name === 'index.html') files.add(`${dir}/index.html`);
+            else if (entry.name === 'index.html') files.add(toRootRel(`${dir}/index.html`));
         }
     }
     for (const dir of ['section', 'archive']) discoveryPages(`blog-module/blog/${dir}`);
@@ -53,7 +54,8 @@ export async function productionIconSources(root) {
         platform: 'browser', logLevel: 'silent'
     });
     for (const file of Object.keys(graph.metafile.inputs)) files.add(file);
+    const sortKey = file => file.replace(/^site\//, '').replace(/^content\/articles\//, 'blog-module/blog-entries/');
     return [...files]
         .filter(file => fs.existsSync(path.join(root, file)))
-        .sort((a, b) => a.replace(/^site\//, '').localeCompare(b.replace(/^site\//, '')) || a.localeCompare(b));
+        .sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.localeCompare(b));
 }

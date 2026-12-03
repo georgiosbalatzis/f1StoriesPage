@@ -20,6 +20,8 @@ const FORBIDDEN_DIST_PATHS = [
     /^blog-module\/blog-data\.json$/,
     /^scripts\/build(?:\/|$)/,
     /^site(?:\/|$)/,
+    /^content(?:\/|$)/,
+    /^data\/betcast-snapshots(?:\/|$)/,
     /^tools(?:\/|$)/,
     /^config(?:\/|$)/,
     /^\.github(?:\/|$)/,

@@ -17,8 +17,8 @@ export const INTEGRATION_PINNED_ARTICLES = new Set([
 ]);
 
 export function isArticleFastPathFile(file) {
-    if (typeof file !== 'string' || !file.startsWith('blog-module/blog-entries/')) return false;
-    const rest = file.slice('blog-module/blog-entries/'.length);
+    if (typeof file !== 'string' || !file.startsWith('content/articles/')) return false;
+    const rest = file.slice('content/articles/'.length);
     const slash = rest.indexOf('/');
     if (slash <= 0) return false;
     const folder = rest.slice(0, slash);

@@ -5,7 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 // The homepage renderers read image sizes measured once per build (image-sizes.primeImageDimensions).
 test.before(() => require('../image-sizes').primeImageDimensions());
-const { PUBLIC_CATEGORIES, AUTHORS, findAuthor, authorLabel, authorThumb, getPostTaxonomy } = require('../../../blog-module/taxonomy');
+const { PUBLIC_CATEGORIES, AUTHORS, findAuthor, authorLabel, authorThumb, getPostTaxonomy } = require('../../../site/blog-module/taxonomy');
 const {
     buildIndexPosts, buildCompactIndexData, buildHomeLatest,
     loadEditorialSelection

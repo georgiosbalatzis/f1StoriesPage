@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const T = require('../../../blog-module/taxonomy');
-const source = fs.readFileSync(path.join(__dirname, '../../../blog-module/blog-index.js'), 'utf8');
+const T = require('../../../site/blog-module/taxonomy');
+const source = fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog-index.js'), 'utf8');
 
 function retainedMarks(instant, untils) {
     const marks = untils.map(until => ({ removed: false, getAttribute: () => until, remove() { this.removed = true; } }));

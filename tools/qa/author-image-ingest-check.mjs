@@ -35,12 +35,12 @@ const PUBLIC_MAX_WIDTH = 1600; // generate-image-variants.js FULL_MAX_WIDTH
 
 // Real landscape/portrait photos, including sources wider than the public limit.
 const REAL_PHOTOS = [
-    'blog-module/blog-entries/20260829W/4.webp',
-    'blog-module/blog-entries/20260725W/2.webp',
-    'blog-module/blog-entries/20250323G/2.webp',
-    'blog-module/blog-entries/20260910-4G/1.webp',
-    'blog-module/blog-entries/20260925W/3.webp',
-    'blog-module/blog-entries/20260918W/1.webp'
+    'content/articles/20260829W/4.webp',
+    'content/articles/20260725W/2.webp',
+    'content/articles/20250323G/2.webp',
+    'content/articles/20260910-4G/1.webp',
+    'content/articles/20260925W/3.webp',
+    'content/articles/20260918W/1.webp'
 ];
 
 function chromePath() {

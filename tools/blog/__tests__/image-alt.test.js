@@ -60,9 +60,9 @@ test('gallery photographs have distinct descriptions and repeated metadata appli
 });
 
 test('published homepage, article, category and archive samples always declare alt; article descriptions use metadata', () => {
-    const files = ['site/index.html', 'blog-module/blog/section/technical/index.html', 'blog-module/blog/archive/2026/10/index.html'];
+    const files = ['site/index.html', 'site/blog-module/blog/section/technical/index.html', 'site/blog-module/blog/archive/2026/10/index.html'];
     for (const [id, slot] of [['20261020W', 2], ['20261015G', 1], ['20261011J', 1]]) {
-        const file = `blog-module/blog-entries/${id}/article.html`;
+        const file = `content/articles/${id}/article.html`;
         files.push(file);
         const html = fs.readFileSync(path.join(root, file), 'utf8');
         const cover = images(html).find(tag => /class="article-header-img"/.test(tag));

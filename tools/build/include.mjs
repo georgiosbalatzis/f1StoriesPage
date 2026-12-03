@@ -10,8 +10,8 @@ const ROOT = process.cwd();
 const TARGET_HTML = [
   'site/index.html',
   'site/standings/index.html',
-  'blog-module/blog/index.html',
-  'blog-module/blog/template.html',
+  'site/blog-module/blog/index.html',
+  'site/blog-module/blog/template.html',
   'site/authors/index.html',
   'site/housekeeping.html',
   'site/privacy/privacy.html',
@@ -36,8 +36,8 @@ const DEFAULT_CONTEXT = {
 const ACTIVE = ' active';
 const PAGE_CONTEXT = {
   'site/index.html': { navHome: ACTIVE },
-  'blog-module/blog/index.html': { navJournal: ACTIVE },
-  'blog-module/blog/template.html': { navJournal: ACTIVE },
+  'site/blog-module/blog/index.html': { navJournal: ACTIVE },
+  'site/blog-module/blog/template.html': { navJournal: ACTIVE },
   'site/authors/index.html': { navAuthors: ACTIVE },
   'site/standings/index.html': {
     navStandings: ACTIVE,
@@ -160,12 +160,12 @@ export async function expandPageIncludes(source, { root = ROOT, relativePath, co
 // Rendered articles carry the same @include markers (from template.html), so
 // shared partials such as the footer must reach them too.
 async function articleTargets() {
-  const dir = path.join(ROOT, 'blog-module/blog-entries');
+  const dir = path.join(ROOT, 'content/articles');
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   const out = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    const rel = `blog-module/blog-entries/${entry.name}/article.html`;
+    const rel = `content/articles/${entry.name}/article.html`;
     try { await fs.access(path.join(ROOT, rel)); out.push(rel); } catch (_) {}
   }
   return out;

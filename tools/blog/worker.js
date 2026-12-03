@@ -14,7 +14,7 @@ const { convertTxtToHtml } = require('./parse-txt');
 const { renderArticleHtml } = require('./article-render');
 const { countWords, readingTimeFromWords } = require('./reading-time');
 const { articleDescription } = require('./description');
-const { getPostTaxonomy } = require('../../blog-module/taxonomy');
+const { getPostTaxonomy } = require('../../site/blog-module/taxonomy');
 const {
     processImages,
     convertImage,

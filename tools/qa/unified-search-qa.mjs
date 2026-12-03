@@ -189,7 +189,8 @@ export async function unifiedSearchQA({ open, base, root, check, settle }) {
         check('unified', 'no unexpected browser console errors', report.consoleErrors.length === 0, report.consoleErrors.join('\n'));
         const added = ['search-destinations.json', 'search-destinations.min.js'].map(name => {
             const generated = path.join(root, '.build', 'assets', 'blog-module', name);
-            return fs.readFileSync(fs.existsSync(generated) ? generated : path.join(root, 'blog-module', name));
+            const siteFile = path.join(root, 'site', 'blog-module', name);
+            return fs.readFileSync(fs.existsSync(generated) ? generated : (fs.existsSync(siteFile) ? siteFile : path.join(root, 'blog-module', name)));
         });
         report.addedPayload = { raw: added.reduce((n, b) => n + b.length, 0), gzip: added.reduce((n, b) => n + gzipSync(b).length, 0) };
         fs.writeFileSync(path.join(evidence, 'browser-results.json'), JSON.stringify(report, null, 2) + '\n');

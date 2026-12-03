@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { validateHtmlRefs, validateJsRefs, validateSearchDestinations } from '../validate-public-artifact.mjs';
 import { injectSecurityMeta, securityHeadersText } from '../security-policy.mjs';
-import taxonomy from '../../../blog-module/taxonomy.js';
+import taxonomy from '../../../site/blog-module/taxonomy.js';
 import { sealSnapshot } from '../../intelligence/snapshot.mjs';
 import { readResultsContexts } from '../../race-desk/results-files.mjs';
 import { readTimelineContexts } from '../../race-desk/timeline-files.mjs';
@@ -197,7 +197,7 @@ function cliFixture(t) {
     fs.cpSync(new URL('../../../data/race-desk/captures', import.meta.url), path.join(root, 'data/race-desk/captures'), { recursive: true });
     // Zero recorded associations: a valid selection, so every GP page carries an empty stories section.
     write(root, 'data/race-desk/editorial.v1.json', '{ "schemaVersion": 1, "associations": [] }');
-    write(root, 'blog-module/blog-source-cache.json', '{ "posts": [] }');
+    write(root, 'content/blog-source-cache.json', '{ "posts": [] }');
     for (const round of [2, 3, 14, 15, 16, 17]) write(root, `site/standings/rounds/2026-${round}.json`, fs.readFileSync(new URL(`../../../site/standings/rounds/2026-${round}.json`, import.meta.url)));
     for (const file of ['race-desk-hubs.mjs', 'include.mjs', 'newsletter-gate.mjs']) write(root, `tools/build/${file}`, fs.readFileSync(new URL(`../${file}`, import.meta.url)));
     write(root, 'data/audience/race-gateways.v1.json', '{"version":1,"gateways":[]}');
@@ -207,7 +207,7 @@ function cliFixture(t) {
     for (const module of ['snapshot.mjs', 'snapshot-parity.mjs', 'editorial-model.mjs']) {
         write(root, `tools/intelligence/${module}`, fs.readFileSync(new URL(`../../intelligence/${module}`, import.meta.url)));
     }
-    write(root, 'blog-module/search-destinations.js', fs.readFileSync(new URL('../../../blog-module/search-destinations.js', import.meta.url)));
+    write(root, 'site/blog-module/search-destinations.js', fs.readFileSync(new URL('../../../site/blog-module/search-destinations.js', import.meta.url)));
     write(root, 'tools/blog/entities/hubs.js', 'exports.publicHubFiles = () => new Set();');
     write(root, 'tools/blog/journeys/model.js', "exports.loadJourneyInputs = () => ({ manifest: {}, articles: [] }); exports.selectJourneys = () => [];");
     write(root, 'tools/blog/journeys/render.js', 'exports.journeyHtml = () => ""; exports.journeyRegions = () => [];');
@@ -218,7 +218,7 @@ function cliFixture(t) {
     write(root, 'tools/blog/retired.js', fs.readFileSync(new URL('../../blog/retired.js', import.meta.url)));
     write(root, 'tools/blog/html-attributes.js', fs.readFileSync(new URL('../../blog/html-attributes.js', import.meta.url)));
     write(root, 'config/editorial/retired-articles.json', '{ "retired": [] }');
-    write(root, 'blog-module/taxonomy.js', fs.readFileSync(new URL('../../../blog-module/taxonomy.js', import.meta.url)));
+    write(root, 'site/blog-module/taxonomy.js', fs.readFileSync(new URL('../../../site/blog-module/taxonomy.js', import.meta.url)));
     fs.symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), path.join(root, 'node_modules'), 'dir');
     const registry = JSON.parse(fs.readFileSync(path.join(root, 'data/race-desk/registry.v1.json')));
     const lock = JSON.parse(fs.readFileSync(path.join(root, 'config/ecosystem-sources.json')));

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import sharp from 'sharp';
 import shared from '../blog/shared.js';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import media from '../blog/media-meta.js';
 import { repoSourcePath } from './asset-sources.mjs';
 
@@ -230,7 +230,10 @@ export function socialMetadata(html, { url, title, width = SOCIAL_WIDTH, height 
 
 export async function buildSocialCards({ repoRoot = ROOT, distRoot, htmlFiles, cacheRoot = path.join(repoRoot, '.build/public-images/social-cards'), maxBytes = 300 * 1024, render = renderSocialCard, warn = console.warn }) {
     const started = performance.now();
-    const posts = new Map(JSON.parse(fs.readFileSync(path.join(repoRoot, 'blog-module/blog-source-cache.json'))).posts.map(post => [post.id, post]));
+    const sourceCachePath = fs.existsSync(path.join(repoRoot, 'content/blog-source-cache.json'))
+        ? path.join(repoRoot, 'content/blog-source-cache.json')
+        : path.join(repoRoot, 'blog-module/blog-source-cache.json');
+    const posts = new Map(JSON.parse(fs.readFileSync(sourceCachePath)).posts.map(post => [post.id, post]));
     const records = [];
     const files = new Set();
     const report = { eligible: 0, cards: 0, cacheHits: 0, fallbacks: [], failures: [], truncated: 0, overBudget: 0, metadataFailures: 0, missingFiles: 0, legacyTemplate: 0, home: null };

@@ -28,7 +28,7 @@ const { selectCastArticles, isCastArticle, injectHomePanels, findTeamKey, latest
 const {
     PUBLIC_CATEGORIES, authorThumb, findAuthor, getPostTaxonomy, categoryLabel, categoryKind, authorLabel, greekUpper, formatDate, ledgerDate,
     formatReadingTime, athensDay
-} = require('../../blog-module/taxonomy');
+} = require('../../site/blog-module/taxonomy');
 const { buildPages, writeDiscoveryPages } = require('./discovery');
 const { loadFoundation } = require('./entities');
 const { writeSearchDestinations } = require('./search-destinations');
@@ -1146,6 +1146,7 @@ async function processBlogEntries(options = {}) {
     if (sameJsonExceptKey(previousBlogData, blogData, 'lastUpdated') && previousBlogData.lastUpdated) {
         blogData.lastUpdated = previousBlogData.lastUpdated;
     }
+    utils.ensureDirectory(path.dirname(CONFIG.OUTPUT_JSON));
     fs.writeFileSync(CONFIG.OUTPUT_JSON, JSON.stringify(blogData, null, 2));
     console.log(`Blog data saved to ${CONFIG.OUTPUT_JSON}`);
 
@@ -1157,6 +1158,7 @@ async function processBlogEntries(options = {}) {
     if (sameJsonExceptKey(previousCache, sourceCache, 'lastUpdated') && previousCache.lastUpdated) {
         sourceCache.lastUpdated = previousCache.lastUpdated;
     }
+    utils.ensureDirectory(path.dirname(CONFIG.SOURCE_CACHE_JSON));
     fs.writeFileSync(CONFIG.SOURCE_CACHE_JSON, JSON.stringify(sourceCache, null, 2));
 
     // Workers may have just converted newly supplied hero images to WebP.
@@ -1166,7 +1168,7 @@ async function processBlogEntries(options = {}) {
     generateMissingImageVariants();
     await primeImageDimensions();
     const indexPosts = await buildIndexPosts(blogPosts);
-    const indexPath = path.join(CONFIG.BLOG_DIR, '..', 'blog-index-data.json');
+    const indexPath = path.join(path.dirname(CONFIG.OUTPUT_HTML_DIR), 'blog-index-data.json');
     const compactIndexData = buildCompactIndexData(indexPosts);
     fs.writeFileSync(indexPath, JSON.stringify(compactIndexData, null, 0));
     console.log(`Blog index data saved to ${indexPath} (${jsonKb(compactIndexData)} KB)`);
@@ -1190,7 +1192,7 @@ async function processBlogEntries(options = {}) {
     injectHomeTeam(indexPosts);
 
     const homeLatest = await buildHomeLatest(blogPosts);
-    const homeLatestPath = path.join(CONFIG.BLOG_DIR, '..', 'home-latest.json');
+    const homeLatestPath = path.join(path.dirname(CONFIG.OUTPUT_HTML_DIR), 'home-latest.json');
     fs.writeFileSync(homeLatestPath, JSON.stringify(homeLatest, null, 0));
     console.log(`Home latest data saved to ${homeLatestPath} (${jsonKb(homeLatest)} KB)`);
     injectHomepageHero(homeLatest[0]);

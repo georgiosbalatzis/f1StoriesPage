@@ -51,13 +51,13 @@ async function main() {
     if (!args.includes('--synthetic')) {
         const ids = idsArg === -1 ? defaultIds : args[idsArg + 1].split(',');
         if (!ids.length || ids.some(id => !/^[\w-]+$/.test(id)) || new Set(ids).size !== ids.length) throw new Error('Invalid or duplicate article IDs');
-        const posts = new Map(JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'))).posts.map(post => [post.id, post]));
+        const posts = new Map(JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'))).posts.map(post => [post.id, post]));
         const scratch = fs.mkdtempSync(path.join(temp, 'f1-social-review-'));
         try {
             const htmlFiles = ids.map(id => {
                 if (!posts.has(id)) throw new Error(`Unknown article: ${id}`);
                 const dir = `blog-module/blog-entries/${id}`;
-                fs.cpSync(path.join(root, dir), path.join(scratch, dir), { recursive: true });
+                fs.cpSync(path.join(root, 'content/articles', id), path.join(scratch, dir), { recursive: true });
                 return `${dir}/article.html`;
             });
             fs.mkdirSync(path.join(scratch, 'images/brand'), { recursive: true });
@@ -81,7 +81,7 @@ async function main() {
         }
     } else {
         for (const example of examples) {
-            const image = example.image ? fs.readFileSync(path.join(root, 'blog-module/blog-entries', example.image)) : null;
+            const image = example.image ? fs.readFileSync(path.join(root, 'content/articles', example.image)) : null;
             const start = performance.now();
             const { data, layout } = await renderSocialCard({ ...example, image });
             rows.push({ id: example.name, title: example.title || 'F1 Stories', data, layout, ms: Math.round(performance.now() - start) });

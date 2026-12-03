@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { buildModel, buildPages, composePage, writeDiscoveryPages, route, sectionPageCount, monthGroups, leadHtml, SITE, headHtml } = require('../discovery');
 
 const REPO = path.resolve(__dirname, '..', '..', '..');
@@ -35,7 +35,7 @@ test('approved topic navigation follows the category table inside the unfiltered
     assert.ok(html.indexOf(block) < html.indexOf('id="journal-archive"'));
     assert.equal(html.replace(block, ''), baseline.pages[0].main, 'the block is the only archive change');
     assert.deepEqual(result.pages.slice(1), baseline.pages.slice(1), 'other discovery pages are unchanged');
-    const css = fs.readFileSync(path.join(REPO, 'blog-module/blog/archive-editorial.css'), 'utf8');
+    const css = fs.readFileSync(path.join(REPO, 'site/blog-module/blog/archive-editorial.css'), 'utf8');
     assert.match(css, /html\[data-journal-filtered\] \.edition #journal-edition \{ display: none; \}/);
 });
 
@@ -93,7 +93,7 @@ test('topic navigation escapes dynamic labels and attributes', () => {
 
 // The real archive, from the committed compact index (the same data the browser loads).
 function realPosts() {
-    const data = JSON.parse(fs.readFileSync(path.join(REPO, 'blog-module', 'blog-index-data.json'), 'utf8'));
+    const data = JSON.parse(fs.readFileSync(path.join(REPO, 'site', 'blog-module', 'blog-index-data.json'), 'utf8'));
     return data.p.map(row => ({
         id: row[0], title: row[1], author: data.a[row[2]], date: row[3], excerpt: row[6], readingTime: row[7],
         categories: row[8].map(index => data.c[index]), thumbnail: `/blog-module/blog-entries/${row[0]}/1-card.webp`
@@ -275,7 +275,7 @@ test('paginated and month pages say what they are in title and description', () 
 
 test('home and composed discovery pages have one aligned metadata set and distinct descriptions', () => {
     const home = fs.readFileSync(path.join(REPO, 'site/index.html'), 'utf8');
-    const shell = fs.readFileSync(path.join(REPO, 'blog-module/blog/index.html'), 'utf8');
+    const shell = fs.readFileSync(path.join(REPO, 'site/blog-module/blog/index.html'), 'utf8');
     const { pages } = build(realPosts());
     const descriptions = [];
     for (const html of [home, ...pages.map(page => composePage(shell, page))]) {
@@ -458,7 +458,7 @@ test('every published article keeps its URL and its own canonical', () => {
     const { pages } = build(posts);
     const all = pages.map(page => page.main).join('\n');
     for (const item of posts) {
-        const file = path.join(REPO, 'blog-module', 'blog-entries', item.id, 'article.html');
+        const file = path.join(REPO, 'content', 'articles', item.id, 'article.html');
         assert.ok(fs.existsSync(file), `${item.id} still has its page`);
         const html = fs.readFileSync(file, 'utf8');
         const canonical = (/<link rel="canonical" href="([^"]+)">/.exec(html) || [])[1];
@@ -471,7 +471,7 @@ test('every published article keeps its URL and its own canonical', () => {
 test('pages are written into the shell and pages that no longer exist are removed', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-edition-'));
     try {
-        const shell = fs.readFileSync(path.join(REPO, 'blog-module', 'blog', 'index.html'), 'utf8');
+        const shell = fs.readFileSync(path.join(REPO, 'site', 'blog-module', 'blog', 'index.html'), 'utf8');
         fs.writeFileSync(path.join(dir, 'index.html'), shell);
         const first = build([post('a', '2026-10-12'), post('b', '2026-02-01', ['Betting'])]);
         writeDiscoveryPages(dir, first);

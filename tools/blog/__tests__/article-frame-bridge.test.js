@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setupBetCastFrameBridge, setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../blog-module/blog/article-script');
+const { setupBetCastFrameBridge, setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../site/blog-module/blog/article-script');
 
 function fixture(src = 'https://georgiosbalatzis.github.io/BetCastVisualisation/?embed=1&presentation=article&theme=host') {
     const listeners = new Map();
@@ -189,7 +189,7 @@ test('standalone and assembled TYRES and Ghost Car embeds follow theme changes',
     const { prepareMain } = await import('../../deploy/assemble.mjs');
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'p08-theme-'));
     try {
-        const original = fs.readFileSync(path.join(__dirname, '../../../blog-module/blog/article-script.js'), 'utf8');
+        const original = fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog/article-script.js'), 'utf8');
         fs.writeFileSync(path.join(root, 'article.js'), original);
         fs.writeFileSync(path.join(root, 'sitemap.xml'), '<urlset></urlset>');
         prepareMain(root);

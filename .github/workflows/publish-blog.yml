@@ -70,14 +70,14 @@ jobs:
                 (.files | length) >= 300 or
                 any(.files[];
                   [.filename, (.previous_filename // "")]
-                  | any(test("^(blog-module/blog-entries/|tools/blog/(?!__tests__/)|blog-module/taxonomy\\.js$|config/editorial/editorial-selection\\.json$|blog-module/blog/template\\.html$|\\.github/workflows/publish-blog\\.yml$)"))
+                  | any(test("^(content/articles/|tools/blog/(?!__tests__/)|site/blog-module/taxonomy\\.js$|config/editorial/editorial-selection\\.json$|site/blog-module/blog/template\\.html$|\\.github/workflows/publish-blog\\.yml$)"))
                 )' comparison.json)"
               fast="$(jq -r '
                 (.files | length) > 0 and (.files | length) < 300 and
                 all(.files[];
                   ([.filename, (.previous_filename // empty)] | all(
-                    test("^blog-module/blog-entries/[^/]+/.+$") and
-                    (test("^blog-module/blog-entries/(20260329G|20260331J|20261008J|20261012W|20261031J)/") | not)
+                    test("^content/articles/[^/]+/.+$") and
+                    (test("^content/articles/(20260329G|20260331J|20261008J|20261012W|20261031J)/") | not)
                   ))
                 )' comparison.json)"
               if [ "$fast" = "true" ]; then
@@ -138,8 +138,8 @@ jobs:
             if git rev-parse --verify -q HEAD^2 >/dev/null; then
               files="$(git diff --no-renames --name-only HEAD^1 HEAD --)"
               if [ -n "$files" ] && printf '%s\n' "$files" | awk '
-                !/^blog-module\/blog-entries\/[^/]+\/.+$/ { exit 1 }
-                /^blog-module\/blog-entries\/(20260329G|20260331J|20261008J|20261012W|20261031J)\// { exit 1 }
+                !/^content\/articles\/[^/]+\/.+$/ { exit 1 }
+                /^content\/articles\/(20260329G|20260331J|20261008J|20261012W|20261031J)\// { exit 1 }
               '; then
                 mode=ARTICLE_FAST_PATH
               fi

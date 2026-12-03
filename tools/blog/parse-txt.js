@@ -10,7 +10,7 @@ const {
     resolveEmbedPlaceholders
 } = require('./embeds');
 const { buildResponsiveDocTable, processDocumentTables, processEmbeddedCSV } = require('./csv-to-table');
-const { formatInline } = require('../../blog-module/inline-markup');
+const { formatInline } = require('../../site/blog-module/inline-markup');
 
 // **bold**, *italic* and [link text](https://example.com); shared with the author preview.
 function inlineFormat(text) {

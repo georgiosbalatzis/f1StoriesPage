@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
-const taxonomy = require('../../../blog-module/taxonomy');
+const taxonomy = require('../../../site/blog-module/taxonomy');
 const { PUBLIC_CATEGORIES, LEGACY_CATEGORY_OVERRIDES, normalizeTags, normalizeCategories, isPublicCategory, getPostTaxonomy } = taxonomy;
 
 test('public vocabulary is fixed, ordered and immutable; legacy aliases never become public labels', () => {
@@ -79,7 +79,7 @@ test('reviewed legacy series overrides apply only to nonspecific legacy metadata
 });
 
 test('migration remains idempotent across the source cache and preserves normalized legacy detail', () => {
-    const { posts } = require('../../../blog-module/blog-source-cache.json');
+    const { posts } = require('../../../content/blog-source-cache.json');
     for (const post of posts) {
         const result = getPostTaxonomy(post);
         assert.ok(result.categories.length > 0 && result.categories.every(isPublicCategory), post.id);
@@ -94,7 +94,7 @@ test('migration remains idempotent across the source cache and preserves normali
 
 test('browser and CommonJS share exactly the same taxonomy behavior', () => {
     const context = vm.createContext({});
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../blog-module/taxonomy.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../site/blog-module/taxonomy.js'), 'utf8'), context);
     const post = { tag: 'F1', category: 'Racing,-70ς,-History,-F1-Legends' };
     assert.equal(JSON.stringify(context.F1S_TAXONOMY.getPostTaxonomy(post)), JSON.stringify(getPostTaxonomy(post)));
     assert.equal(JSON.stringify(context.F1S_TAXONOMY.PUBLIC_CATEGORIES), JSON.stringify(PUBLIC_CATEGORIES));

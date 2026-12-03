@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const SITE_DIR = 'site';
+export const CONTENT_ARTICLES_DIR = 'content/articles';
+export const PUBLIC_BLOG_ENTRIES_DIR = 'blog-module/blog-entries';
 export const GENERATED_ASSETS_DIR = '.build/assets';
 export const ASSET_MANIFEST_REL = `${GENERATED_ASSETS_DIR}/asset-manifest.json`;
 
 const REPO_ROOT_PREFIXES = [
-    'blog-module/',
+    'content/',
     'data/',
     'config/',
     'tools/',
@@ -26,19 +28,37 @@ const REPO_ROOT_EXACT = new Set([
     'package-lock.json'
 ]);
 
+export function isPublicBlogEntryPath(relPath) {
+    const clean = String(relPath || '').replace(/^\/+/, '');
+    return clean === PUBLIC_BLOG_ENTRIES_DIR || clean.startsWith(`${PUBLIC_BLOG_ENTRIES_DIR}/`);
+}
+
 export function isSiteSourcePath(relPath) {
     const clean = String(relPath || '').replace(/^\/+/, '');
-    if (!clean || REPO_ROOT_EXACT.has(clean)) return false;
+    if (!clean || REPO_ROOT_EXACT.has(clean) || isPublicBlogEntryPath(clean)) return false;
     return !REPO_ROOT_PREFIXES.some(prefix => clean === prefix.slice(0, -1) || clean.startsWith(prefix));
 }
 
 export function repoSourcePath(repoRoot, relPath) {
     const clean = String(relPath || '').replace(/^\/+/, '');
+    if (isPublicBlogEntryPath(clean)) {
+        const suffix = clean.slice(PUBLIC_BLOG_ENTRIES_DIR.length);
+        const contentCandidate = path.join(repoRoot, `${CONTENT_ARTICLES_DIR}${suffix}`);
+        const legacyCandidate = path.join(repoRoot, clean);
+        if (fs.existsSync(contentCandidate)) return contentCandidate;
+        if (fs.existsSync(legacyCandidate)) return legacyCandidate;
+        if (!fs.existsSync(path.join(repoRoot, CONTENT_ARTICLES_DIR)) && fs.existsSync(path.join(repoRoot, PUBLIC_BLOG_ENTRIES_DIR))) {
+            return legacyCandidate;
+        }
+        return contentCandidate;
+    }
     if (isSiteSourcePath(clean)) {
         const siteCandidate = path.join(repoRoot, SITE_DIR, clean);
         const rootCandidate = path.join(repoRoot, clean);
-        if (fs.existsSync(siteCandidate) || !fs.existsSync(rootCandidate)) return siteCandidate;
-        return rootCandidate;
+        if (fs.existsSync(siteCandidate)) return siteCandidate;
+        if (fs.existsSync(rootCandidate)) return rootCandidate;
+        if (!fs.existsSync(path.join(repoRoot, SITE_DIR))) return rootCandidate;
+        return siteCandidate;
     }
     return path.join(repoRoot, clean);
 }

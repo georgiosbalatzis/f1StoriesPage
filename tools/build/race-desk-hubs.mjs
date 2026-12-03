@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicationModels } from '../race-desk/hub-publication.mjs';
 import { readHubRegistry, readHubEvidence } from '../race-desk/hub-files.mjs';
 import { readResultsContexts } from '../race-desk/results-files.mjs';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import { readEditorialSelection } from '../race-desk/editorial-files.mjs';
 import { readTimelineContexts } from '../race-desk/timeline-files.mjs';
 import { readPaceContexts } from '../race-desk/pace-files.mjs';

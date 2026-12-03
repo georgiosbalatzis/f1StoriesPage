@@ -81,7 +81,7 @@ Procedure:
    digest). Approvals require a named human reviewer; an approval of a collection, journey, gateway or article is not an approval of
    an edition.
 4. `npm run briefings:validate -- --strict` must pass. The same PR commits the rebuilt generated pages under
-   `blog-module/blog/briefing/` and the edition index; `build:check` fails otherwise.
+   `site/blog-module/blog/briefing/` and the edition index; `build:check` fails otherwise.
 5. Merge and deployment follow the normal reviewed process.
 
 ## Publication eligibility (fail closed)

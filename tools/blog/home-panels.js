@@ -2,7 +2,7 @@
 const { pathToFileURL } = require('url');
 const { fs, path, CONFIG, escapeHtmlAttribute: esc, getCardThumbnailPath } = require('./shared');
 const { cardSrcset } = require('./image-sizes');
-const { greekUpper, authorLabel, formatDate, findAuthor } = require('../../blog-module/taxonomy');
+const { greekUpper, authorLabel, formatDate, findAuthor } = require('../../site/blog-module/taxonomy');
 
 const REPO_ROOT = path.join(CONFIG.BLOG_DIR, '..', '..');
 const HOME_HTML_PATH = path.join(REPO_ROOT, 'site', 'index.html');

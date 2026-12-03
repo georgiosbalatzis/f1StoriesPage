@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { validateAssociations, loadFoundation } = require('./index');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { escapeHtmlAttribute: esc } = require('../shared');
 const { SITE, BLOG, route, headHtml, leadHtml, rowHtml, pagination, composePage } = require('../discovery');
 const { sitemapUrl } = require('../sitemap');
@@ -26,7 +26,12 @@ function articleUrl(article) {
 
 function articleIsPublic(article, root = ROOT) {
     // Folder ids may be Greek (20260227Τ): the URL carries them percent-encoded, the disk as written.
-    const file = path.join(root, decodeURIComponent(new URL(articleUrl(article)).pathname));
+    const pathname = decodeURIComponent(new URL(articleUrl(article)).pathname);
+    const legacyFile = path.join(root, pathname);
+    const contentFile = pathname.startsWith('/blog-module/blog-entries/')
+        ? path.join(root, 'content/articles', pathname.slice('/blog-module/blog-entries/'.length))
+        : legacyFile;
+    const file = fs.existsSync(contentFile) ? contentFile : legacyFile;
     if (!fs.existsSync(file)) return false;
     return pageIsIndexable(fs.readFileSync(file, 'utf8'), articleUrl(article));
 }

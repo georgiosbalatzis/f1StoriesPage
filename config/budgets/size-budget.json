@@ -51,7 +51,7 @@
     "blog-module/blog/article-script.js": 31877,
     "blog-module/blog-fixes.js": 5043,
     "tools/blog/blog-processor.js": 236,
-    "tools/blog/shared.js": 10168,
+    "tools/blog/shared.js": 11360,
     "tools/blog/metadata.js": 3830,
     "tools/blog/csv-to-table.js": 13578,
     "tools/blog/embeds.js": 17294,

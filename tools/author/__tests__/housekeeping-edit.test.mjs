@@ -11,7 +11,7 @@ import { Launcher } from 'chrome-launcher';
 import JSZip from 'jszip';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ENTRIES = 'blog-module/blog-entries';
+const ENTRIES = 'content/articles';
 const LOCK = 'Η ημερομηνία και ο συντάκτης καθορίζουν τη μόνιμη διεύθυνση του δημοσιευμένου άρθρου. Για αλλαγή τους απαιτείται ξεχωριστή διαδικασία.';
 // Standard, -N suffix, Greek capital Tau (a real folder), two-letter code and code-less ids.
 const POSTS = [
@@ -61,9 +61,9 @@ async function pageFor(t, options = {}) {
         const suffix = decodeURIComponent(new URL(url).pathname.replace('/repos/georgiosbalatzis/f1StoriesPage', ''));
         const method = request.method(), body = request.postDataJSON();
         calls.push({ suffix, method, body });
-        const listing = suffix.match(/^\/contents\/blog-module\/blog-entries\/([^/]+)$/);
+        const listing = suffix.match(/^\/contents\/content\/articles\/([^/]+)$/);
         if (listing) return route.fulfill({ json: (options.missingSource ? FILES.filter(name => name !== 'source.txt') : FILES).map(name => ({ type: 'file', name, sha: `${listing[1]}/${name}` })) });
-        const text = suffix.match(/^\/contents\/blog-module\/blog-entries\/([^/]+)\/source\.txt$/);
+        const text = suffix.match(/^\/contents\/content\/articles\/([^/]+)\/source\.txt$/);
         if (text) return route.fulfill({ json: { encoding: 'base64', content: Buffer.from(source(text[1])).toString('base64') } });
         if (suffix.startsWith('/pulls') && method === 'GET') return route.fulfill({ json: [] });
         if (suffix === '/git/ref/heads/main') return route.fulfill({ json: { object: { sha: 'base-sha' } } });

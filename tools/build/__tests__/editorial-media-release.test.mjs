@@ -5,15 +5,16 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import sharp from 'sharp';
+import { repoSourcePath } from '../asset-sources.mjs';
 
 // This bounded register covers the eleven R5/R6 release cases, not archive clearance.
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/editorial-media-release.json', import.meta.url)));
 const media = JSON.parse(fs.readFileSync(path.join(root, 'config/editorial/media-metadata.json'))).images;
-const posts = JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'))).posts;
+const posts = JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'))).posts;
 const socialCards = JSON.parse(fs.readFileSync(path.join(root, '.build/public-images/social-cards/report.json'))).records;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const read = rel => fs.readFileSync(path.join(root, rel));
+const read = rel => fs.readFileSync(rel.startsWith('dist/') ? path.join(root, rel) : repoSourcePath(root, rel));
 const walk = dir => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
     e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]) : [];
 const publicFiles = walk(path.join(root, 'dist'));

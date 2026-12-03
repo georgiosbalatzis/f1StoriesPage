@@ -28,7 +28,7 @@ const MIME_TYPES = new Map([
     ['.woff2', 'font/woff2']
 ]);
 
-const BLOCKED_ROOTS = new Set(['.git', '.github', '.idea', 'dist', 'node_modules', 'site', 'tools', 'config', 'docs', 'experiments']);
+const BLOCKED_ROOTS = new Set(['.git', '.github', '.idea', 'content', 'dist', 'node_modules', 'site', 'tools', 'config', 'docs', 'experiments']);
 
 function normalizeUrlPath(rawPath) {
     let decoded;
@@ -51,6 +51,8 @@ function sendText(res, status, body) {
 
 const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
 const SITE_ROOT = path.join(REPO_ROOT, 'site');
+const CONTENT_ARTICLES_ROOT = path.join(REPO_ROOT, 'content', 'articles');
+const PUBLIC_BLOG_ENTRIES_PREFIX = 'blog-module/blog-entries/';
 
 function resolveFile(urlPath) {
     const relPath = normalizeUrlPath(urlPath);
@@ -61,6 +63,16 @@ function resolveFile(urlPath) {
     const generated = path.resolve(GENERATED_ASSETS_ROOT, relPath);
     if (generated.startsWith(`${GENERATED_ASSETS_ROOT}${path.sep}`) && fs.existsSync(generated) && fs.statSync(generated).isFile()) {
         return generated;
+    }
+
+    if (relPath.startsWith(PUBLIC_BLOG_ENTRIES_PREFIX)) {
+        const entryRel = relPath.slice(PUBLIC_BLOG_ENTRIES_PREFIX.length);
+        const requested = path.resolve(CONTENT_ARTICLES_ROOT, entryRel);
+        if (requested.startsWith(`${CONTENT_ARTICLES_ROOT}${path.sep}`)) {
+            if (fs.existsSync(requested) && fs.statSync(requested).isFile()) return requested;
+            if (!path.extname(requested) && fs.existsSync(`${requested}.html`)) return `${requested}.html`;
+            if (fs.existsSync(path.join(requested, 'index.html'))) return path.join(requested, 'index.html');
+        }
     }
 
     for (const rootDir of [SITE_ROOT, REPO_ROOT]) {

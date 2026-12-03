@@ -4,7 +4,7 @@
     var REPO_OWNER = 'georgiosbalatzis';
     var REPO_NAME  = 'f1StoriesPage';
     var TOKEN_KEY  = 'f1stories-gh-token';
-    var ENTRIES_PATH = 'blog-module/blog-entries';
+    var ENTRIES_PATH = 'content/articles';
     var authorDom = window.F1S_AUTHOR_DOM_TOOLS;
     var authorDialogs = window.F1S_AUTHOR_DIALOGS;
     var articleSource = window.F1S_AUTHOR_ARTICLE_SOURCE;

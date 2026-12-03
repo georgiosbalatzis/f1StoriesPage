@@ -13,7 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 
 const EXCLUDED_PREFIXES = [
-    'blog-module/blog-entries/',
+    'content/articles/',
     'dist/',
     'node_modules/'
 ];
@@ -40,11 +40,11 @@ const BANNED_TRACKED_PATHS = [
         reason: 'legacy standings monolith must stay out of active runtime paths'
     },
     {
-        pattern: /^blog-module\/blog-processor\.legacy\.js$/,
+        pattern: /^(?:site\/)?blog-module\/blog-processor\.legacy\.js$/,
         reason: 'legacy blog processor must stay out of active runtime paths'
     },
     {
-        pattern: /^blog-module\/blog-data\.json$/,
+        pattern: /^(?:(?:site\/)?blog-module|content)\/blog-data\.json$/,
         reason: 'full-content blog aggregate must stay a local/generated artifact; commit blog-source-cache.json instead'
     },
     {

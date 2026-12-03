@@ -22,7 +22,7 @@ const put = (root, file, value) => {
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-publication-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', 'blog-module/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`blog-module/blog-entries/${id}/source.txt`, `blog-module/blog-entries/${id}/article.html`]), ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), 'config/ecosystem-sources.json', 'site/partials']) {
+  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', 'content/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`content/articles/${id}/source.txt`, `content/articles/${id}/article.html`]), ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), 'config/ecosystem-sources.json', 'site/partials']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.cpSync(path.join(source, rel), path.join(root, rel), { recursive: true });
   }
@@ -83,7 +83,7 @@ test('gateway publication is atomic, reversible, deterministic and validated', a
 
 test('real manifest on the real hub models: no published gateway is withheld (strict gate)', async () => {
   const repo = fileURLToPath(new URL('../../../', import.meta.url));
-  const { athensDay } = (await import('../../../blog-module/taxonomy.js')).default;
+  const { athensDay } = (await import('../../../site/blog-module/taxonomy.js')).default;
   const { selectGateways } = await import('../gateway.mjs');
   const today = athensDay(), { models } = prepareHubModels(repo, { today });
   const manifest = JSON.parse(fs.readFileSync(path.join(repo, 'data/audience/race-gateways.v1.json'), 'utf8'));

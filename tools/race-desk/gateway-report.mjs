@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import { readHubRegistry } from './hub-files.mjs';
 import { readGatewayManifest } from './gateway-files.mjs';
 import { gatewayDigest, selectGateways, validateGatewayManifest } from './gateway.mjs';

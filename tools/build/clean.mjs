@@ -15,6 +15,8 @@ const GENERATED_PATHS = [
     'standings/chunks',
     'site/standings/chunks',
     'blog-module/blog-data.json',
+    'content/blog-data.json',
+    'site/blog-module/blog-data.json',
     'data/nav-snapshot.json',
     'images/icons/sprite.svg',
     'site/images/icons/sprite.svg',

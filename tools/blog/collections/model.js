@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { isPublishedArticle, articleIsPublic } = require('../entities/hubs');
 const { loadRetired } = require('../retired');
 
@@ -15,7 +15,7 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function loadCollectionInputs() {
     return {
         manifest: JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
     };
 }
 

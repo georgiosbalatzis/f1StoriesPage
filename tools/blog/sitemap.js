@@ -1,5 +1,5 @@
 const { fs, path, CONFIG, escapeXml } = require('./shared');
-const { isDay, athensDay } = require('../../blog-module/taxonomy');
+const { isDay, athensDay } = require('../../site/blog-module/taxonomy');
 
 function formatSitemapDate(value) {
     if (isDay(value)) return String(value);

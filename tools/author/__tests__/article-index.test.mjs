@@ -12,7 +12,7 @@ const INDEX_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-in
 function loadArticleIndex() {
     const context = { console };
     context.window = context;
-    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'blog-module', 'taxonomy.js'), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'site', 'blog-module', 'taxonomy.js'), 'utf8'), context);
     vm.runInNewContext(fs.readFileSync(INDEX_PATH, 'utf8'), context, {
         filename: INDEX_PATH
     });

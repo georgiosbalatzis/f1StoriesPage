@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { categoryLabel, authorLabel, formatDate, formatReadingTime } = require('../../../blog-module/taxonomy');
+const { categoryLabel, authorLabel, formatDate, formatReadingTime } = require('../../../site/blog-module/taxonomy');
 
 test('category labels are Greek and fall back to the canonical value', () => {
     assert.equal(categoryLabel('News'), 'Ειδήσεις');

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { formatInline, sanitizeLinkUrl } = require('../../../blog-module/inline-markup');
+const { formatInline, sanitizeLinkUrl } = require('../../../site/blog-module/inline-markup');
 
 test('[words](url) becomes a link; external links open in a new tab safely', () => {
     assert.equal(

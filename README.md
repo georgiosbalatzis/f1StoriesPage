@@ -82,12 +82,12 @@ Aggregation is enabled in [sources.json](config/ecosystem-sources.json): the Pag
 | Directory | Contents |
 | --- | --- |
 | `.github/` | Actions, workflows and dependency configuration. |
-| `blog-module/` | Article sources, media, publishing engine and blog runtime. |
 | `config/` | Ecosystem pins, design tokens, performance/rendering budgets and editorial config. |
-| `data/` | Site data, manifests and provider captures. |
+| `content/` | Article sources and media (`articles/`) plus the blog source cache (`blog-source-cache.json`). |
+| `data/` | Site data, manifests, BetCast snapshots (`betcast-snapshots/`) and provider captures. |
 | `docs/` | Maintainer guides and operational documentation. |
 | `experiments/` | Editorial growth experiments. |
-| `site/` | Main-site HTML pages, partials, styles, scripts, fonts, images, THE GRID (`standings/`), Race Desk hubs (`race-desk/`), author tools (`generate.html`, `housekeeping.html`), Intelligence dashboard (`dashboard/`) and fallback pages (`f1telemetry/`, `ghostcar/`, `tyres/`). |
+| `site/` | Main-site HTML pages, partials, styles, scripts, fonts, images, blog runtime and generated discovery pages (`blog-module/`), THE GRID (`standings/`), Race Desk hubs (`race-desk/`), author tools (`generate.html`, `housekeeping.html`), Intelligence dashboard (`dashboard/`) and fallback pages (`f1telemetry/`, `ghostcar/`, `tyres/`). |
 | `tools/` | Build, blog, authoring, Race Desk, standings, intelligence, deployment and quality tools. |
 
 ## Quality gates

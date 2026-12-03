@@ -75,16 +75,16 @@ test('artifact validator checks files, order, sitemap, members and leaks', async
 test('export and preview directories must resolve outside the repository, TMPDIR included', t => {
     const { assertOutsideRepository, freshDirectory } = require('../briefings/export-cli');
     const repo = fs.realpathSync(path.resolve(__dirname, '../../..'));
-    assert.throws(() => assertOutsideRepository(path.join(repo, 'blog-module')), /outside the repository/);
+    assert.throws(() => assertOutsideRepository(path.join(repo, 'content')), /outside the repository/);
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'briefing-out-'));
     t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
     assert.equal(assertOutsideRepository(outside), fs.realpathSync(outside));
     const link = path.join(outside, 'to-repo');
-    fs.symlinkSync(path.join(repo, 'blog-module'), link);
+    fs.symlinkSync(path.join(repo, 'content'), link);
     assert.throws(() => assertOutsideRepository(link), /outside the repository/);
     const saved = process.env.TMPDIR;
     t.after(() => { if (saved === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = saved; });
-    for (const tmp of [path.join(repo, 'blog-module'), link]) {
+    for (const tmp of [path.join(repo, 'content'), link]) {
         process.env.TMPDIR = tmp;
         assert.throws(() => freshDirectory('briefing-test-'), /outside the repository/);
     }
@@ -98,12 +98,12 @@ test('publication day: build:blog records it, later stages reuse it across Athen
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'briefing-day-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const file = path.join(dir, '.build/briefings/publication-day');
-    assert.equal(model.publicationDay(file), require('../../../blog-module/taxonomy').athensDay()); // absent → today
+    assert.equal(model.publicationDay(file), require('../../../site/blog-module/taxonomy').athensDay()); // absent → today
     model.recordPublicationDay('2026-11-01', file);
     assert.equal(model.publicationDay(file), '2026-11-01');
     assert.throws(() => model.recordPublicationDay('2026-13-01', file));
     fs.writeFileSync(file, 'garbage\n');
-    assert.equal(model.publicationDay(file), require('../../../blog-module/taxonomy').athensDay()); // invalid → today
+    assert.equal(model.publicationDay(file), require('../../../site/blog-module/taxonomy').athensDay()); // invalid → today
     // A w44 edition approved on Monday 2026-11-02: generated on Sunday's day it is withheld, so the allowlist computed
     // with the recorded Sunday day (not the wall clock after midnight) must also be empty, and vice versa.
     const articles = [{ id: 'a', date: '2026-10-26' }, { id: 'b', date: '2026-10-27' }];

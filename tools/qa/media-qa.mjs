@@ -30,14 +30,14 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const ROOT = path.resolve(REPO_ROOT, args.get('root') || 'dist');
 const SITE_ROOT = ROOT === REPO_ROOT ? path.join(ROOT, 'site') : ROOT;
-const ENTRIES = path.join(ROOT, 'blog-module/blog-entries');
+const ENTRIES = ROOT === REPO_ROOT ? path.join(ROOT, 'content/articles') : path.join(ROOT, 'blog-module/blog-entries');
 const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config/editorial/media-metadata.json'), 'utf8'));
 
 try {
-    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [ROOT, 'blog-module/blog/index.html'], [ROOT, 'blog-module/blog-index-data.json'], [ROOT, 'blog-module/blog-entries']]) {
-        if (!fs.existsSync(path.join(base, rel))) throw new Error(`missing ${rel}`);
+    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [SITE_ROOT, 'blog-module/blog/index.html'], [SITE_ROOT, 'blog-module/blog-index-data.json'], [ENTRIES, '']]) {
+        if (!fs.existsSync(rel ? path.join(base, rel) : base)) throw new Error(`missing ${rel || path.relative(ROOT, base)}`);
     }
-    const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-index-data.json'), 'utf8'));
+    const index = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, 'blog-module/blog-index-data.json'), 'utf8'));
     const posts = index.p || index.posts;
     if (!Array.isArray(posts) || !posts.length) throw new Error('empty article index');
     for (const post of posts) {
@@ -76,9 +76,9 @@ function walk(dir, out = []) {
 const pages = [
     ...fs.readdirSync(ENTRIES).map(id => path.join(ENTRIES, id, 'article.html')).filter(file => fs.existsSync(file)),
     path.join(SITE_ROOT, 'index.html'),
-    path.join(ROOT, 'blog-module/blog/index.html'),
-    ...walk(path.join(ROOT, 'blog-module/blog/section')),
-    ...walk(path.join(ROOT, 'blog-module/blog/archive'))
+    path.join(SITE_ROOT, 'blog-module/blog/index.html'),
+    ...walk(path.join(SITE_ROOT, 'blog-module/blog/section')),
+    ...walk(path.join(SITE_ROOT, 'blog-module/blog/archive'))
 ].filter(file => fs.existsSync(file));
 
 const attr = (tag, name) => {
@@ -89,6 +89,9 @@ const localFile = (page, url) => {
     if (!url || /^(?:https?:|data:|\/\/)/i.test(url)) return null;
     const clean = decodeURIComponent(url.split(/[?#]/)[0]);
     if (!clean.startsWith('/')) return path.join(path.dirname(page), clean);
+    if (ROOT === REPO_ROOT && clean.startsWith('/blog-module/blog-entries/')) {
+        return path.join(ENTRIES, clean.slice('/blog-module/blog-entries/'.length));
+    }
     const rootCandidate = path.join(ROOT, clean);
     if (fs.existsSync(rootCandidate)) return rootCandidate;
     return path.join(SITE_ROOT, clean);
@@ -191,7 +194,7 @@ const TYPES = new Set(['photo', 'archival', 'poster', 'graphic', 'diagram', 'cha
 for (const [key, m] of Object.entries(media.images || {})) {
     const [id, slot] = key.split('/');
     // The register describes authoritative originals; unreferenced originals need not ship.
-    check('register', `${key}: authoritative file exists`, fs.existsSync(path.join(REPO_ROOT, 'blog-module/blog-entries', id, `${slot}.webp`)));
+    check('register', `${key}: authoritative file exists`, fs.existsSync(path.join(REPO_ROOT, 'content/articles', id, `${slot}.webp`)));
     if (m.type) check('register', `${key}: type`, TYPES.has(m.type), m.type);
 }
 

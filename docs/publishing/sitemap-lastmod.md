@@ -9,7 +9,7 @@ The P0.5 baseline at `8bb09bca` contains **450 URLs, 444 with lastmod** (rather 
 | `/privacy/privacy.html` | The page's explicit “last updated: 9 September 2026” statement | `2026-09-09` |
 | `/privacy/terms.html` | The page's explicit “last updated: 9 September 2026” statement | `2026-09-09` |
 | `/standings/` | Jolpica driver/constructor snapshots in `standings/standings-cache.json`, plus other standings caches and browser fetches | Omitted: `refresh-standings-data.mjs` sets `generatedAt` on every fetch, without comparing content or recording the upstream modification time. Race dates also do not establish when results/corrections changed. |
-| `/authors/` | Biographies and curated story selections in `blog-module/taxonomy.js`, rendered by `authors-page.js` | Omitted: no explicit modification metadata for profiles or selections. A new unrelated article does not establish a directory change. |
+| `/authors/` | Biographies and curated story selections in `site/blog-module/taxonomy.js`, rendered by `authors-page.js` | Omitted: no explicit modification metadata for profiles or selections. A new unrelated article does not establish a directory change. |
 
 Listing dates use the maximum valid publication day, excluding future days (in the publishing timezone, Europe/Athens), drafts and unpublished records. The current pipeline derives publication days from article folder names and preserves them in blog metadata. Empty listings receive no date. Dates do not depend on input order, filesystem times, cache refresh times, deployment time or build time.
 

@@ -99,7 +99,7 @@ test('selection sorts slugs deterministically and requires injected day', () => 
 // CI guard (test:blog): a PR may not leave a collection marked published but withheld by the gate.
 test('every published collection in the real manifest is eligible today', () => {
     const f = loadCollectionInputs();
-    const withheld = selectCollections(f.manifest, f.articles, { today: require('../../../blog-module/taxonomy').athensDay() })
+    const withheld = selectCollections(f.manifest, f.articles, { today: require('../../../site/blog-module/taxonomy').athensDay() })
         .filter(item => item.collection.status === 'published' && !item.eligible);
     assert.deepEqual(withheld.map(item => [item.collection.slug, item.reasons]), []);
 });

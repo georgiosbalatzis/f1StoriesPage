@@ -137,7 +137,7 @@ function closeServer(server) {
 function readLatestArticleRoute() {
     const candidates = [
         path.join(DIST_ROOT, 'blog-module', 'blog-index-data.json'),
-        path.join(REPO_ROOT, 'blog-module', 'blog-index-data.json')
+        path.join(REPO_ROOT, 'site', 'blog-module', 'blog-index-data.json')
     ];
 
     for (const candidate of candidates) {

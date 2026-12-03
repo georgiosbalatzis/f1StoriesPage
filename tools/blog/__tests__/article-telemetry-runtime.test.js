@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setupTelemetryFigures } = require('../../../blog-module/blog/article-script');
+const { setupTelemetryFigures } = require('../../../site/blog-module/blog/article-script');
 
 class Element {
     constructor(tag = 'div') { this.nodeType = 1; this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = new Map(); this.hidden = false; this.textContent = ''; this.classList = { add() {}, remove() {} }; }

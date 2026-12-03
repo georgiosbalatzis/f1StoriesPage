@@ -12,7 +12,7 @@ const read = path => readFileSync(new URL(`../../../${path}`, import.meta.url));
 const json = path => JSON.parse(read(path));
 const registry = json('data/race-desk/registry.v1.json');
 const manifest = json('data/race-desk/editorial.v1.json');
-const articles = json('blog-module/blog-source-cache.json');
+const articles = json('content/blog-source-cache.json');
 const evidenceByPath = Object.fromEntries(manifest.associations.map(({ evidence }) => [evidence.path, read(evidence.path)]));
 const publicArticleIds = new Set(articles.posts.filter(a => articleIsPublic(a)).map(a => a.id));
 const options = () => ({ manifest: structuredClone(manifest), registry: structuredClone(registry), articles: structuredClone(articles), evidenceByPath: structuredClone(evidenceByPath), publicArticleIds: new Set(publicArticleIds), today: '2026-11-01' });
@@ -137,7 +137,7 @@ test('source-less public article uses extractor digest and ignores page shell ch
   const opts = options(), row = opts.manifest.associations[0];
   const html = '<html><nav>shell</nav><div class="rr-body article-content" data-body><h2>Weekend</h2><p>Singapore 2026 race context.</p></div></html>';
   const parsed = extract(html); assert.equal(parsed.error, undefined);
-  row.evidence = { path: `blog-module/blog-entries/${row.articleId}/article.html`, basis: 'published-passages-v1', sha256: sha(JSON.stringify({ headings: parsed.headings, passages: parsed.passages })), reviewedRevision: 'bceff750ed0431cc151d3677d77b3fd5519bada3', references: [{ passageOrdinal: parsed.passages[1].ordinal, quote: 'Singapore 2026' }], note: 'Reviewed synthetic passage.' };
+  row.evidence = { path: `content/articles/${row.articleId}/article.html`, basis: 'published-passages-v1', sha256: sha(JSON.stringify({ headings: parsed.headings, passages: parsed.passages })), reviewedRevision: 'bceff750ed0431cc151d3677d77b3fd5519bada3', references: [{ passageOrdinal: parsed.passages[1].ordinal, quote: 'Singapore 2026' }], note: 'Reviewed synthetic passage.' };
   opts.evidenceByPath[row.evidence.path] = html;
   valid(opts);
   opts.evidenceByPath[row.evidence.path] = html.replace('shell', 'changed shell'); valid(opts);
@@ -157,7 +157,7 @@ test('Greek and Latin IDs remain distinct, encoded and sorted deterministically'
   for (const id of ['20261008T', '20261008Τ']) {
     const article = { ...post, id, url: `/blog-module/blog-entries/${encodeURIComponent(id)}/article.html` };
     const row = structuredClone(original), oldPath = row.evidence.path;
-    row.articleId = id; row.evidence.path = `blog-module/blog-entries/${id}/source.txt`;
+    row.articleId = id; row.evidence.path = `content/articles/${id}/source.txt`;
     opts.evidenceByPath[row.evidence.path] = opts.evidenceByPath[oldPath];
     opts.articles.posts.push(article); opts.publicArticleIds.add(id); opts.manifest.associations.push(row);
   }

@@ -522,7 +522,7 @@
             return li;
         }));
         if (currentStep === 4) renderAdvisories(issues);
-        reviewFolder.textContent = 'blog-entries/' + folderPreview() + '/';
+        reviewFolder.textContent = 'content/articles/' + folderPreview() + '/';
         publishBtn.disabled = publishing || published || issues.some(function (issue) { return issue.block; });
     }
 
@@ -937,10 +937,10 @@
                 'Category: ' + category + '\n' +
                 'Content images: ' + contentImageFiles.length + ' (markers in source.txt: ' + countMarkers() + ')\n\n' +
                 'To publish:\n' +
-                '1. Unzip this file into blog-module/blog-entries/ so you get:\n' +
-                '     blog-module/blog-entries/' + folderName + '/source.txt\n' +
-                '     blog-module/blog-entries/' + folderName + '/1.webp   (hero image)\n' +
-                '     blog-module/blog-entries/' + folderName + '/3.webp…  (content images, in order)\n' +
+                '1. Unzip this file into content/articles/ so you get:\n' +
+                '     content/articles/' + folderName + '/source.txt\n' +
+                '     content/articles/' + folderName + '/1.webp   (hero image)\n' +
+                '     content/articles/' + folderName + '/3.webp…  (content images, in order)\n' +
                 '2. Delete this README.txt from that folder (optional, keeps it tidy).\n' +
                 '3. Commit on a branch and open a pull request (or use Housekeeping → Import ZIP).\n' +
                 '4. After merge, the publish workflow builds article.html and the JSON feeds.\n';
@@ -1064,7 +1064,7 @@
 
     async function folderExists(token, folderName) {
         try {
-            await ghFetch('/contents/blog-module/blog-entries/' + encodeURIComponent(folderName), token);
+            await ghFetch('/contents/content/articles/' + encodeURIComponent(folderName), token);
             return true;
         } catch (e) {
             if (e.status === 404) return false;
@@ -1074,7 +1074,7 @@
 
     async function listFolderEntries(token, folderName) {
         try {
-            var data = await ghFetch('/contents/blog-module/blog-entries/' + encodeURIComponent(folderName), token);
+            var data = await ghFetch('/contents/content/articles/' + encodeURIComponent(folderName), token);
             return Array.isArray(data) ? data : [];
         } catch (e) {
             if (e.status === 404) return [];
@@ -1139,7 +1139,7 @@
             method: 'POST',
             body: { content: utf8ToBase64(sourceTxt), encoding: 'base64' }
         });
-        addBlobPath('blog-module/blog-entries/' + folderName + '/source.txt', txtBlob.sha);
+        addBlobPath('content/articles/' + folderName + '/source.txt', txtBlob.sha);
 
         if (heroFile) {
             tick('Ανέβασμα κεντρικής εικόνας…');
@@ -1148,7 +1148,7 @@
                 method: 'POST',
                 body: { content: heroB64, encoding: 'base64' }
             });
-            addBlobPath('blog-module/blog-entries/' + folderName + '/1.webp', heroBlob.sha);
+            addBlobPath('content/articles/' + folderName + '/1.webp', heroBlob.sha);
         }
 
         if (headerFile) {
@@ -1158,7 +1158,7 @@
                 method: 'POST',
                 body: { content: headerB64, encoding: 'base64' }
             });
-            addBlobPath('blog-module/blog-entries/' + folderName + '/2.webp', headerBlob.sha);
+            addBlobPath('content/articles/' + folderName + '/2.webp', headerBlob.sha);
         }
 
         for (var i = 0; i < (contentImages || []).length; i++) {
@@ -1169,7 +1169,7 @@
                 method: 'POST',
                 body: { content: ciB64, encoding: 'base64' }
             });
-            addBlobPath('blog-module/blog-entries/' + folderName + '/' + (i + 3) + '.webp', ciBlob.sha);
+            addBlobPath('content/articles/' + folderName + '/' + (i + 3) + '.webp', ciBlob.sha);
         }
 
         if (replaceExisting) {
@@ -1177,7 +1177,7 @@
             var existingEntries = await listFolderEntries(token, folderName);
             existingEntries.forEach(function (entry) {
                 if (entry.type !== 'file') return;
-                var repoPath = 'blog-module/blog-entries/' + folderName + '/' + entry.name;
+                var repoPath = 'content/articles/' + folderName + '/' + entry.name;
                 if (desiredPaths[repoPath]) return;
                 treeEntries.push({ path: repoPath, mode: '100644', type: 'blob', sha: null });
             });
@@ -1196,7 +1196,7 @@
             }
         });
         var prTitle = commitMessage;
-        var prBody = 'Author tool publish for `blog-module/blog-entries/' + folderName + '`.';
+        var prBody = 'Author tool publish for `content/articles/' + folderName + '`.';
         if (needsReview) {
             var review = window.F1S_AUTHOR_GITHUB.reviewPullRequest(folderName, title, replaceExisting);
             prTitle = review.title;
@@ -1230,7 +1230,7 @@
         var branch = el('p', 'gb-result-branch');
         branch.appendChild(el('code', '', publishResult.branchName));
         resultBox.appendChild(branch);
-        var note = el('p', '', needsReview ? 'Το PR για blog-entries/' + folderName + '/ αναμένει ανθρώπινο έλεγχο και χειροκίνητο merge μετά την έγκριση του τελικού commit. Το τοπικό πρόχειρο διατηρείται.' : 'Το PR για blog-entries/' + folderName + '/ άνοιξε. Η δημοσίευση εκκρεμεί: μετά τους ελέγχους γίνονται αυτόματα merge, build και deploy. Το τοπικό πρόχειρο διατηρείται.');
+        var note = el('p', '', needsReview ? 'Το PR για content/articles/' + folderName + '/ αναμένει ανθρώπινο έλεγχο και χειροκίνητο merge μετά την έγκριση του τελικού commit. Το τοπικό πρόχειρο διατηρείται.' : 'Το PR για content/articles/' + folderName + '/ άνοιξε. Η δημοσίευση εκκρεμεί: μετά τους ελέγχους γίνονται αυτόματα merge, build και deploy. Το τοπικό πρόχειρο διατηρείται.');
         if (pr.html_url) {
             var link = el('a', '', 'Προβολή PR στο GitHub');
             link.href = pr.html_url;
@@ -1288,7 +1288,7 @@
             var pendingFolders = pending.folders;
             if (await folderExists(token, folderName)) {
                 var choice = await authorDialogs.choose(
-                    'Υπάρχει ήδη άρθρο για ' + 'σήμερα' + ' στο blog-entries/' + folderName + '.',
+                    'Υπάρχει ήδη άρθρο για ' + 'σήμερα' + ' στο content/articles/' + folderName + '.',
                     [
                         { value: 'new', label: 'Νέα έκδοση με επόμενο -N', detail: 'Το υπάρχον άρθρο μένει ανέπαφο.' },
                         { value: 'replace', label: 'Αντικατάσταση του ' + folderName, detail: 'Τα αρχεία του φακέλου που δεν ξαναγράφονται θα διαγραφούν στο PR.' }
@@ -1314,7 +1314,7 @@
             }
 
             var markerCount = countMarkers();
-            var confirmMsg = 'Άνοιγμα Pull Request για το «' + title + '» στο blog-module/blog-entries/' + folderName + '/.';
+            var confirmMsg = 'Άνοιγμα Pull Request για το «' + title + '» στο content/articles/' + folderName + '/.';
             if (contentImageFiles.length) {
                 confirmMsg += '\n\nΠεριλαμβάνει ' + plural(contentImageFiles.length, 'εικόνα', 'εικόνες') +
                     ' κειμένου + ' + plural(markerCount, 'δείκτη', 'δείκτες') + '.';

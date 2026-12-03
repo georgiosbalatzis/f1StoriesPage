@@ -5,7 +5,7 @@
 // Usage (Publish Article): node tools/deploy/author-pr-guard.mjs --repo <owner/name> --pr <number> --sha <tested sha>
 import path from 'node:path';
 
-export const ENTRIES = 'blog-module/blog-entries/';
+export const ENTRIES = 'content/articles/';
 const MAX_CHANGED_FILES = 300;
 const FOLDER = /^[\p{L}\p{N}_-]+$/u;
 // What the blog build accepts as an article source (shared.js isSourceDocument), or a source-less legacy page.

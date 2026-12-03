@@ -13,7 +13,7 @@ const SOURCE_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-s
 function loadArticleSource() {
     const context = { console };
     context.window = context;
-    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'blog-module', 'taxonomy.js'), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'site', 'blog-module', 'taxonomy.js'), 'utf8'), context);
     vm.runInNewContext(fs.readFileSync(SOURCE_PATH, 'utf8'), context, {
         filename: SOURCE_PATH
     });

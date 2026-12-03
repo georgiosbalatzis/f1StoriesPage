@@ -25,7 +25,7 @@ const { transformBody } = require('../race-report');
 const { scoreRelatedPosts } = require('../related');
 const { collectImageVariantTasks } = require('../generate-image-variants');
 
-const ENTRIES = path.join(__dirname, '..', '..', '..', 'blog-module', 'blog-entries');
+const ENTRIES = path.join(__dirname, '..', '..', '..', 'content', 'articles');
 
 test('same-path editorial replacements use measured hero and gallery dimensions, not stale cached ones', async t => {
     const { renderArticleHtml } = require('../article-render');

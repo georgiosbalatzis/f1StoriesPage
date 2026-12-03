@@ -3,19 +3,22 @@ const path = require('path');
 const mammoth = require('mammoth');
 const sharp = require('sharp');
 const AdmZip = require('adm-zip');
-const { AUTHORS } = require('../../blog-module/taxonomy');
+const { AUTHORS } = require('../../site/blog-module/taxonomy');
 
-const BLOG_MODULE_DIR = path.join(__dirname, '..', '..', 'blog-module');
+const REPO_ROOT = path.join(__dirname, '..', '..');
+const BLOG_MODULE_DIR = path.join(REPO_ROOT, 'site', 'blog-module');
+const CONTENT_DIR = path.join(REPO_ROOT, 'content');
 
 const CONFIG = {
-    BLOG_DIR: path.join(BLOG_MODULE_DIR, 'blog-entries'),
-    BETCAST_SNAPSHOT_DIR: path.join(BLOG_MODULE_DIR, 'betcast-snapshots'),
+    BLOG_MODULE_DIR,
+    BLOG_DIR: path.join(CONTENT_DIR, 'articles'),
+    BETCAST_SNAPSHOT_DIR: path.join(REPO_ROOT, 'data', 'betcast-snapshots'),
     BETCAST_BASE_URL: process.env.BETCAST_BASE_URL || 'https://georgiosbalatzis.github.io/BetCastVisualisation/',
-    OUTPUT_JSON: path.join(BLOG_MODULE_DIR, 'blog-data.json'),
-    SOURCE_CACHE_JSON: path.join(BLOG_MODULE_DIR, 'blog-source-cache.json'),
+    OUTPUT_JSON: path.join(REPO_ROOT, '.build', 'blog-data.json'),
+    SOURCE_CACHE_JSON: path.join(CONTENT_DIR, 'blog-source-cache.json'),
     OUTPUT_HTML_DIR: path.join(BLOG_MODULE_DIR, 'blog'),
     TEMPLATE_PATH: path.join(BLOG_MODULE_DIR, 'blog', 'template.html'),
-    SITEMAP_PATH: path.join(BLOG_MODULE_DIR, '..', 'site', 'sitemap.xml'),
+    SITEMAP_PATH: path.join(REPO_ROOT, 'site', 'sitemap.xml'),
     DEFAULT_BLOG_IMAGE: '/blog-module/images/default-blog.jpg',
     IMAGE_FORMATS: ['webp', 'jpg', 'jpeg', 'png', 'gif'],
     IMAGE_EXTENSIONS: ['.jpg', '.jpeg', '.png', '.webp', '.gif'],
@@ -75,11 +78,14 @@ const imageMetadataCache = new Map();
 function publicPathToFsPath(publicPath) {
     const normalized = String(publicPath || '').trim();
     if (!normalized) return null;
+    if (normalized.startsWith('/blog-module/blog-entries/')) {
+        return path.join(CONFIG.BLOG_DIR, normalized.slice('/blog-module/blog-entries/'.length));
+    }
     if (normalized.startsWith('/blog-module/')) {
         return path.join(BLOG_MODULE_DIR, normalized.replace(/^\/blog-module\//, ''));
     }
     if (normalized.startsWith('/')) {
-        return path.join(BLOG_MODULE_DIR, '..', 'site', normalized.slice(1));
+        return path.join(REPO_ROOT, 'site', normalized.slice(1));
     }
     return path.join(BLOG_MODULE_DIR, normalized);
 }
@@ -112,7 +118,7 @@ function getCardThumbnailPath(imagePath) {
     const imageDir = path.posix.dirname(imagePath);
     const imageName = path.posix.basename(imagePath, path.posix.extname(imagePath));
     const cardThumbnail = `${imageDir}/${imageName}-card.webp`;
-    const cardThumbnailFsPath = path.join(BLOG_MODULE_DIR, cardThumbnail.replace(/^\/blog-module\//, ''));
+    const cardThumbnailFsPath = path.join(CONFIG.BLOG_DIR, cardThumbnail.slice('/blog-module/blog-entries/'.length));
     return fs.existsSync(cardThumbnailFsPath) ? cardThumbnail : imagePath;
 }
 

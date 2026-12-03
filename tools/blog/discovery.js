@@ -9,7 +9,7 @@
 // never NEW and never listed by date), so the output is a pure function of the data.
 const fs = require('fs');
 const path = require('path');
-const T = require('../../blog-module/taxonomy');
+const T = require('../../site/blog-module/taxonomy');
 const { escapeHtmlAttribute: esc } = require('./shared');
 
 const BLOG = '/blog-module/blog';

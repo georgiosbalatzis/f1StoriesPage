@@ -86,20 +86,24 @@ test('the real stamper cleans source-less historical HTML without a comments man
 test('all maintained articles and the production artifact exclude retired UI, assets and permissions', () => {
     assert.doesNotMatch(CONTENT_SECURITY_POLICY + securityHeadersText(), /disqus/i);
     assert.ok(!JS_INPUTS.some(file => /article-comments/.test(file)));
-    for (const rel of ['blog-module/blog/template.html', 'blog-module/blog/article-styles.css', 'blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
+    for (const rel of ['site/blog-module/blog/template.html', 'site/blog-module/blog/article-styles.css', 'site/blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
         assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), forbidden, rel);
     }
-    const entries = path.join(ROOT, 'blog-module/blog-entries');
-    const articles = fs.readdirSync(entries).map(id => `blog-module/blog-entries/${id}/article.html`).filter(rel => fs.existsSync(path.join(ROOT, rel)));
-    assert.ok(articles.length > 0);
-    for (const rel of articles) {
+    const entries = path.join(ROOT, 'content/articles');
+    const ids = fs.readdirSync(entries).filter(id => fs.existsSync(path.join(entries, id, 'article.html')));
+    assert.ok(ids.length > 0);
+    for (const id of ids) {
+        const rel = `content/articles/${id}/article.html`;
         const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         assert.doesNotMatch(html, forbidden, rel);
         assert.match(html, /<section class="rr-partners"[\s\S]*?<\/section>\s*<section class="rr-next"/, rel);
     }
     const dist = path.join(ROOT, 'dist');
     if (!fs.existsSync(dist)) return;
-    for (const rel of articles) assert.ok(fs.existsSync(path.join(dist, rel)), rel);
+    for (const id of ids) {
+        const distRel = `blog-module/blog-entries/${id}/article.html`;
+        assert.ok(fs.existsSync(path.join(dist, distRel)), distRel);
+    }
     for (const rel of fs.readdirSync(dist, { recursive: true })) {
         assert.doesNotMatch(rel, /article-comments|disqus/i);
         if (/\.(?:html|js|css)$|^_headers$/.test(rel)) assert.doesNotMatch(fs.readFileSync(path.join(dist, rel), 'utf8'), forbidden, rel);

@@ -1,6 +1,6 @@
 # BetCast article widget contract
 
-The widget is an optional, separately built enhancement for chart-only article embeds. It does not depend on the CRA dashboard bundle or React. Existing `npm start`, `npm run build`, and deployment commands remain unchanged; `npm run build:betcast-widget` builds only `blog-module/widgets/betcast/widget.js` and its manifest.
+The widget is an optional, separately built enhancement for chart-only article embeds. It does not depend on the CRA dashboard bundle or React. Existing `npm start`, `npm run build`, and deployment commands remain unchanged; `npm run build:betcast-widget` builds only `site/blog-module/widgets/betcast/widget.js` and its manifest.
 
 The versioned host manifest is `/blog-module/widgets/betcast/manifest.json`. Schema version 1 declares an immutable build version, the exact same-origin entry path with that version in its query string, SHA-384 Subresource Integrity, raw and gzip byte counts, and API name. The article loader accepts only this versioned entry path and validates the manifest before adding one script per article. The script is loaded lazily when a chart is within 240 pixels of the viewport. If loading, parsing, or mounting fails, the server-rendered SVG and full-analysis link remain available.
 

@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { fs, path, CONFIG, escapeHtmlAttribute, getCardThumbnailPath, getImageDimensionsForPublicPath } = require('./shared');
 const { cardSrcset } = require('./image-sizes');
-const { authorLabel, formatDate, formatReadingTime } = require('../../blog-module/taxonomy');
+const { authorLabel, formatDate, formatReadingTime } = require('../../site/blog-module/taxonomy');
 const { mediaAttributes, cardDisclosureHtml, mediaFor, slotOf } = require('./media-meta');
 const { scoreRelatedPosts, approvedSubjects } = require('./related-score');
 
@@ -10,7 +10,7 @@ const pictureHashes = new Map();
 function pictureKeysOf(post) {
     const files = [post.backgroundImage || post.image, post.image].map(image => {
         if (!image || !image.startsWith('/blog-module/blog-entries/')) return null;
-        return path.join(CONFIG.BLOG_DIR, '..', image.replace(/^\/blog-module\//, ''));
+        return path.join(CONFIG.BLOG_DIR, image.slice('/blog-module/blog-entries/'.length));
     });
     return files.map(file => {
         if (!file || !fs.existsSync(file)) return null;

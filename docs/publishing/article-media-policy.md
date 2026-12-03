@@ -4,7 +4,7 @@ This repository publishes a static site through GitHub Pages. Article media can 
 
 ## Source Of Truth
 
-- Article source text lives in each `blog-module/blog-entries/<entry>/` folder.
+- Article source text lives in each `content/articles/<entry>/` folder.
 - Public article media should be optimized AVIF/WebP variants.
 - The build-generated `embeds/telemetry-<sha256>-<variant>.svg` files are an intentional vector-chart exception. The telemetry publisher validates their XML, bounds each file to 1 MiB, names assets from the immutable publication bundle, and the public artifact copies only those referenced generated variants. SVGs are not raw photo uploads and are not included in the photo media budget.
 - Raw JPG, JPEG, PNG, and GIF files are treated as reviewed source assets, not default public assets.
@@ -143,7 +143,7 @@ The R6-approved remediation and upstream article integration may be updated on
 the non-production `ultrareview` branch. Public deployment still requires:
 
 - Owner/editor decisions on these ten existing assets under
-  `blog-module/blog-entries/`: `20260922W/2.webp`, `20260525-2W/2.webp`,
+  `content/articles/`: `20260922W/2.webp`, `20260525-2W/2.webp`,
   `20260430W/2.webp`, `20250905W/2.webp`, `20250618G/2.webp`,
   `20260722/1.webp`, `20250328G/5.webp`, `20261007F/1.webp`,
   `20250412G/7.webp`, and `20260926D/1.webp`. Agency/illustration permissions,

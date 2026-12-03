@@ -17,8 +17,9 @@ test('preview uses current stylesheet hashes and reaches a fixpoint after stampi
     for (const rel of ['node_modules', 'site/scripts/author', 'tools/blog']) fs.symlinkSync(path.join(root, rel), path.join(scratch, rel));
     fs.copyFileSync(path.join(root, 'package.json'), path.join(scratch, 'package.json'));
     fs.writeFileSync(path.join(scratch, 'config/editorial/media-metadata.json'), '{"images":{}}');
-    const templatePath = path.join(scratch, 'blog-module/blog/template.html');
-    const template = fs.readFileSync(path.join(root, 'blog-module/blog/template.html'), 'utf8')
+    const templatePath = path.join(scratch, 'site/blog-module/blog/template.html');
+    fs.mkdirSync(path.dirname(templatePath), { recursive: true });
+    const template = fs.readFileSync(path.join(root, 'site/blog-module/blog/template.html'), 'utf8')
         .replace('</head>', '<link rel="stylesheet" href="/unversioned.css">\n</head>');
     fs.writeFileSync(templatePath, template);
     const hrefs = [...template.matchAll(/<link rel="stylesheet" href="([^\"]+)"/g)].map(m => m[1]);

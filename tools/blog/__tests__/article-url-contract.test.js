@@ -10,7 +10,7 @@ const { renderSitemap } = require('../sitemap');
 const { renderFeed } = require('../feed');
 const { route } = require('../discovery');
 const { articleUrl } = require('../entities/hubs');
-const { athensDay } = require('../../../blog-module/taxonomy');
+const { athensDay } = require('../../../site/blog-module/taxonomy');
 
 const SITE = 'https://f1-stories.gr';
 const ROOT = path.resolve(__dirname, '../../..');
@@ -60,7 +60,7 @@ function site() {
     const handOvers = new Set(retired.loadRetired().map(entry => entry.id));
     const ids = fs.readdirSync(entries).filter(id => !handOvers.has(id) && fs.existsSync(path.join(entries, id, 'article.html')));
     const pages = new Map(ids.map(id => [id, fs.readFileSync(path.join(entries, id, 'article.html'), 'utf8')]));
-    const posts = JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts;
     const sitemap = locs(fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8'));
     const feed = feedItems(fs.readFileSync(path.join(DIST, 'feed.xml'), 'utf8'));
     return (cache = { ids, pages, posts, sitemap, feed });
@@ -147,7 +147,7 @@ test('entity evidence stays anchored to the article folder it describes', () => 
     for (const item of associations) {
         const evidence = item.evidence.path;
         assert.equal(evidence.normalize('NFC'), evidence);
-        assert.ok([`blog-module/blog-entries/${item.articleId}/source.txt`, `blog-module/blog-entries/${item.articleId}/article.html`]
+        assert.ok([`content/articles/${item.articleId}/source.txt`, `content/articles/${item.articleId}/article.html`]
             .includes(evidence), `${item.articleId}: evidence ${evidence}`);
         assert.ok(fs.existsSync(path.join(ROOT, evidence)), `${evidence}: missing`);
     }
@@ -193,7 +193,7 @@ test('artifact: a retired duplicate keeps its URL as a hand-over page and is lis
         assert.deepEqual(tagValue(html, /<link rel="canonical" href="([^"]*)">/g), [legacy(entry.target)]);
         assert.deepEqual(tagValue(html, /<meta http-equiv="refresh" content="0;url=([^"]*)">/g), [legacy(entry.target)]);
         assert.ok(ids.includes(entry.target) && posts.some(p => p.id === entry.target), `${entry.target}: still published`);
-        assert.ok(!fs.existsSync(path.join(ROOT, 'blog-module/blog-entries', entry.id)), `${entry.id}: its folder is gone`);
+        assert.ok(!fs.existsSync(path.join(ROOT, 'content/articles', entry.id)) && !fs.existsSync(path.join(ROOT, 'blog-module/blog-entries', entry.id)), `${entry.id}: its folder is gone`);
         assert.ok(!posts.some(p => p.id === entry.id), `${entry.id}: not a post`);
         assert.ok(!sitemap.some(loc => new URL(loc).href === legacy(entry.id)), `${entry.id}: not in the sitemap`);
         assert.ok(!feed.some(item => item.link === legacy(entry.id)), `${entry.id}: not in the feed`);

@@ -199,18 +199,19 @@ export const isCollectionDiscoveryPage = rel => /^blog-module\/blog\/collections
 export const isBriefingDiscoveryPage = rel => /^blog-module\/blog\/briefing\/(?:\d{4}-w\d{2}\/)?index\.html$/.test(rel);
 function listDiscoveryPages() {
     const pages = [];
+    const blogRoot = resolveRepoFile('blog-module/blog');
     function walk(dir) {
         if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) return;
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
             const abs = path.join(dir, entry.name);
             if (entry.isDirectory()) walk(abs);
             else if (entry.isFile() && entry.name === 'index.html') {
-                const rel = path.relative(REPO_ROOT, abs).split(path.sep).join('/');
+                const rel = `blog-module/blog/${path.relative(blogRoot, abs).split(path.sep).join('/')}`;
                 if ((!rel.startsWith('blog-module/blog/briefing/') || isBriefingDiscoveryPage(rel)) && (!rel.startsWith('blog-module/blog/collections/') || isCollectionDiscoveryPage(rel)) && (!rel.startsWith('blog-module/blog/entities/') || /^blog-module\/blog\/entities\/(?:drivers|teams|circuits|grands-prix)\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:page\/(?:[2-9]|[1-9]\d+)\/)?index\.html$/.test(rel))) pages.push(rel);
             }
         }
     }
-    ['section', 'archive', 'entities', 'collections', 'briefing'].forEach(root => walk(path.join(REPO_ROOT, 'blog-module/blog', root)));
+    ['section', 'archive', 'entities', 'collections', 'briefing'].forEach(root => walk(path.join(blogRoot, root)));
     return pages.sort();
 }
 // The static author pages (authors/<slug>/, written by tools/blog/authors-page.js) are the /authors/ shell.
@@ -621,7 +622,7 @@ function swapBootstrapCdn(html, bootstrapInfo) {
 
 function listArticleHtml() {
     if (articleScope !== null) return articleScope;
-    const root = path.join(REPO_ROOT, ARTICLE_HTML_ROOT);
+    const root = resolveRepoFile(ARTICLE_HTML_ROOT);
     const out = [];
     if (!fs.existsSync(root)) return out;
 
@@ -631,7 +632,7 @@ function listArticleHtml() {
             if (entry.isDirectory()) {
                 walk(abs);
             } else if (entry.isFile() && entry.name === 'article.html') {
-                out.push(path.relative(REPO_ROOT, abs).split(path.sep).join('/'));
+                out.push(`${ARTICLE_HTML_ROOT}/${path.relative(root, abs).split(path.sep).join('/')}`);
             }
         }
     }
@@ -643,7 +644,7 @@ function listArticleHtml() {
 function stampArticleBootstrap(bootstrapInfo, dry) {
     const totals = { files: 0, cssSwapped: 0, cssDropped: 0, jsDropped: 0, preconnectDropped: 0 };
     for (const rel of listArticleHtml()) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         const original = fs.readFileSync(abs, 'utf8');
         const { result, swaps } = swapBootstrapCdn(original, bootstrapInfo);
         if (result === original) continue;
@@ -669,7 +670,7 @@ function stampArticleRuntimeScripts(patterns, dry) {
     if (!articlePatterns.length) return totals;
 
     for (const rel of listArticleHtml()) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         const original = fs.readFileSync(abs, 'utf8');
         const { result, hits } = rewrite(original, articlePatterns);
         if (result === original) continue;
@@ -725,7 +726,7 @@ function placeHeadScripts(html, relPath = '') {
 function stampArticleThemeInit(themeInfo, dry) {
     const totals = { files: 0 };
     for (const rel of listArticleHtml()) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         const original = fs.readFileSync(abs, 'utf8');
         let result = dropInlineThemeBoot(original);
         result = placeHeadScripts(ensureThemeInitScript(result, themeInfo));
@@ -742,7 +743,7 @@ function stampArticleThemeInit(themeInfo, dry) {
 function stampArticleGtmDnsPrefetch(dry) {
     const totals = { files: 0, dropped: 0 };
     for (const rel of listArticleHtml()) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         const original = fs.readFileSync(abs, 'utf8');
         const { result, dropped } = dropGtmDnsPrefetch(original);
         if (result === original) continue;
@@ -904,7 +905,7 @@ function webpSize(file) {
 // (matches media.js buildImageCarousel). Re-derived every run, so regenerated thumbs keep
 // correct width/height.
 function useGalleryThumbs(html, relPath) {
-    const dir = path.dirname(path.join(REPO_ROOT, relPath));
+    const dir = path.dirname(resolveRepoFile(relPath));
     return html.replace(/(class="gallery-thumb[^"]*"[^>]*>\s*<img src=")(\d+)(?:-sm|-thumb)?\.webp"([^>]*>)/g, (match, head, num, tail) => {
         const thumb = path.join(dir, `${num}-thumb.webp`);
         const size = fs.existsSync(thumb) && webpSize(thumb);
@@ -980,7 +981,7 @@ function stampArticleRuntimeMarkup(dry, manifest) {
     };
     const totals = { files: 0 };
     for (const rel of listArticleHtml()) {
-        const abs = path.join(REPO_ROOT, rel);
+        const abs = resolveRepoFile(rel);
         const original = fs.readFileSync(abs, 'utf8');
         let result = normalizeArticleRuntimeMarkup(original, rel, manifest['scripts/sw-cleanup.js'], manifest['blog-module/blog/article-embeds.js']);
         // Refresh the marker block on every stamp. applyArticleEditorial is

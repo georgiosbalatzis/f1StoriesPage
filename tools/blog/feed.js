@@ -1,5 +1,5 @@
 const { fs, path, escapeXml } = require('./shared');
-const { isDay, athensDay, findAuthor, categoryLabel } = require('../../blog-module/taxonomy');
+const { isDay, athensDay, findAuthor, categoryLabel } = require('../../site/blog-module/taxonomy');
 
 const FEED_URL = 'https://f1-stories.gr/feed.xml';
 const FEED_LIMIT = 30;
