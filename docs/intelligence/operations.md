@@ -35,7 +35,7 @@ for `CRITICAL`; `UNKNOWN` and `DEGRADED` exit 0. Workflow infrastructure failure
 
 | Component name | What it checks |
 | --- | --- |
-| `schedule` | An execution since the expected schedule, or a successful manual `refresh` whose reporting day and repository snapshot cover it. A manual `dry-run` does not cover it. |
+| `schedule` | A trigger delivered since the expected schedule, or a successful manual `refresh` whose reporting day and repository snapshot cover it. A manual `dry-run` does not cover it. |
 | `bigquery` | Structured stage failures, the named WIF authentication step, or seven selected queries with seven billed-byte records and seven attempts. It does not inspect SQL results. |
 | `snapshot` | Public envelope shape, `f1s-dashboard-snapshot` format, version `1`, `AES-256-GCM`, dates, mature window and plausible generation time. Well-formed metadata is not cryptographic authentication. |
 | `publication` | Envelope-upload and `Commit the encrypted snapshot` outcomes, default-branch metadata versus refresh evidence, and evidence of a repository regression. Healthy publication requires an observed successful/skipped publish job and a covering repository snapshot. An intentional no-op is allowed. |
@@ -53,9 +53,12 @@ off-hour backups give GitHub more chances to deliver a run before the first heal
 11:00 and 17:00 Athens, plus manual `workflow_dispatch` with `dry-run: true` by default. Both health jobs run
 only on `refs/heads/main`. GitHub delivers all schedules on a best-effort basis.
 
-The schedule check uses the earliest qualifying execution from any of the four scheduled triggers or a
-successful manual refresh that covers the expected reporting day. A backup for an already published
-reporting day succeeds at `plan_skipped` before Google authentication or any BigQuery work.
+The schedule check uses the earliest qualifying time across scheduled triggers and successful manual refreshes.
+For a scheduled trigger, GitHub records delivery in the run's `created_at`, which stays fixed across reruns.
+Legacy evidence with a missing or invalid `created_at` uses the attempt start time. A manual refresh uses the
+latest attempt's start time and must cover the expected reporting day. The refresh, publication and freshness
+checks track execution and publication delays. A backup for an already published reporting day succeeds at
+`plan_skipped` before Google authentication or any BigQuery work.
 The producer uses `queue: max` to serialize runs through publication and keep pending runs when new ones
 arrive. A cancelled execution still counts as a failure.
 
@@ -72,8 +75,8 @@ The mature end is `asOf − 2 days`; the primary window is at most 28 days, acqu
 
 | Check | Implemented boundary |
 | --- | --- |
-| Execution observed late | Earliest qualifying execution more than 12 h after the expected schedule → `DEGRADED`. The 12 h allowance matches the missing-run critical boundary. GitHub started the 03:00 Athens primary 14–21 h late for the 2026-12-01 and 2026-12-02 schedules. [Issue #564](https://github.com/georgiosbalatzis/f1StoriesPage/issues/564) |
-| No scheduled or covering manual execution | Under 8 h → `HEALTHY` grace; at 8 h → `DEGRADED`; at 12 h → `CRITICAL`. A new day's grace carries an existing missing-run incident unchanged; only an observed execution can establish recovery. |
+| Scheduled trigger delivered or covering manual refresh started late | Earliest qualifying time more than 12 h after the expected schedule → `DEGRADED`. The 12 h allowance matches the missing-run critical boundary. GitHub started the 03:00 Athens primary 14–21 h late for the 2026-12-01 and 2026-12-02 schedules. [Issue #564](https://github.com/georgiosbalatzis/f1StoriesPage/issues/564) |
+| No scheduled trigger delivery or covering manual refresh | Under 8 h → `HEALTHY` grace. At 8 h → `DEGRADED`. At 12 h → `CRITICAL`. A new day's grace carries an existing missing-run incident until qualifying coverage is observed. |
 | Refresh still active | `UNKNOWN` through 12 h after expected schedule; strictly beyond 12 h → `DEGRADED`. |
 | Completed refresh not in repository | `DEGRADED`; strictly more than 1 h after recorded refresh evidence → `CRITICAL`. A recorded upload/publish failure is immediately critical. |
 | Pages evidence or public version has not reconciled | Through 1 h after repository `generatedAt` → `UNKNOWN`; strictly beyond 1 h → `DEGRADED`; strictly beyond 3 h → `CRITICAL`. A relevant failed deployment or equal headers with mismatching envelope digests is immediately critical. Missing API/job evidence otherwise stays unknown. |
@@ -132,8 +135,8 @@ Detection below assumes the watchdog runs and can read its evidence. Incidents o
 | Failure | Detected automatically? | Check / category id | What the owner sees | Action |
 | --- | --- | --- | --- | --- |
 | Refresh fails or is cancelled | yes | `refresh` / `refresh-failed` | Critical execution/stage and workflow link | Diagnose the stage; use the recovery cases below. |
-| Expected schedule never starts | yes | `schedule` / `schedule-missing` | Warning at 8 h, critical at 12 h | Check Actions and covering manual runs before dispatch. |
-| Schedule starts late | yes | `schedule` / `schedule-missing` | Degraded beyond 12 h, even if refresh succeeds | Reconcile reporting day; do not rerun a published day. |
+| Expected trigger never arrives | yes | `schedule` / `schedule-missing` | Warning at 8 h, critical at 12 h | Check Actions and covering manual runs before dispatch. |
+| Scheduled trigger arrives or covering manual refresh starts late | yes | `schedule` / `schedule-missing` | Degraded beyond 12 h, even if refresh succeeds | Reconcile the reporting day before considering a rerun. |
 | WIF, export table, SQL/schema, query or result validation fails | yes | `bigquery` / `bigquery-failed`; `refresh-failed` | Named structured stage; auth step can identify failure without artifact | Fix the cause; never blindly rerun queries. |
 | Key missing, malformed or rotated | partially | `refresh` / `refresh-failed` on configuration failure; `discovery-overdue` may follow lost carry | Configuration failure, or apparently healthy pipeline with unavailable carry | Owner checks environment/key lifecycle; watchdog cannot establish which key opens the file. |
 | Preflight refusal or observed byte-guard violation | yes | `costGuard` / `cost-preflight` | Critical refusal/guard evidence | Review estimates and caps; keep limits. |
@@ -185,14 +188,14 @@ from unreadable metadata. **Recovery:** the owner checks the GA4 daily export/li
 [existing setup](dashboard-snapshots.md#one-time-owner-setup). Wait for the real table, then use the manual recovery
 path above. Never substitute zeros, skip a missing day, or read an immature table.
 
-### Schedule delay or missing execution
+### Schedule delay or missing trigger
 
 **Symptoms:** `schedule-missing`, with no run or a delay greater than 12 h. **Diagnosis:** check the 8 h / 12 h missing-run
 boundaries, Actions enablement, queued runs and successful manual coverage. Compare Athens, LA and UTC clocks.
 **Recovery:** wait within grace if a run is queued; otherwise use the manual path after confirming no covering
 refresh. A delayed successful publication needs no query rerun. A newer LA day can legitimately cover the schedule.
 A new day's grace does not resolve an open `schedule-missing` incident: its state is carried without a close or
-an unchanged-state comment until a scheduled execution or successful covering manual refresh is observed.
+an unchanged-state comment until a scheduled trigger delivery or successful covering manual refresh is observed.
 
 ### Expired or invalid WIF
 

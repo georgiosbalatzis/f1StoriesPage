@@ -110,6 +110,17 @@ export function envelopeMetadata(value) {
 
 const runUrl = run => /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/\d+(?:\/attempts\/\d+)?$/.test(run?.html_url || '') ? run.html_url : null;
 const time = run => run?.run_started_at || run?.created_at;
+const creationTime = run => instant(run.created_at) ? run.created_at : time(run);
+const newestFirst = (a, b) => Date.parse(time(b)) - Date.parse(time(a));
+function latestAttempts(runs) {
+    const latest = new Map();
+    for (const run of runs) {
+        const previous = latest.get(run.id);
+        const attempt = (run.run_attempt ?? 1) - (previous?.run_attempt ?? 1);
+        if (!previous || attempt > 0 || (attempt === 0 && newestFirst(run, previous) < 0)) latest.set(run.id, run);
+    }
+    return [...latest.values()];
+}
 const failed = run => ['failure', 'timed_out', 'action_required', 'startup_failure', 'cancelled'].includes(run?.conclusion);
 const conclusions = ['success', 'failure', 'neutral', 'cancelled', 'skipped', 'timed_out', 'action_required', 'startup_failure', 'stale'];
 const conclusion = value => conclusions.includes(value) ? value : null;
@@ -143,8 +154,8 @@ export function assessHealth(evidence, { now, config = {} }) {
     }
     const reads = evidence || {};
     const runs = reads.runs?.ok && Array.isArray(reads.runs.value) && reads.runs.value.every(run => instant(time(run)))
-        ? reads.runs.value.slice().sort((a, b) => Date.parse(time(b)) - Date.parse(time(a)) || (b.run_attempt || 1) - (a.run_attempt || 1)) : null;
-    const unique = runs && [...new Map([...runs].reverse().map(run => [run.id, run])).values()].sort((a, b) => Date.parse(time(b)) - Date.parse(time(a)));
+        ? reads.runs.value : null;
+    const unique = runs && latestAttempts(runs).sort(newestFirst);
     const operations = new Map();
     for (const run of unique || []) {
         try {
@@ -174,20 +185,25 @@ export function assessHealth(evidence, { now, config = {} }) {
     const latest = unique?.find(run => operations.get(run.id)?.mode !== 'dry-run');
     const op = latest && operations.get(latest.id);
     const active = latest && latest.status !== 'completed';
-    const elapsed = +now - Date.parse(clock.scheduledAt);
-    if (unique) {
-        const execution = unique.findLast(run => (run.event === 'schedule' && Date.parse(time(run)) >= Date.parse(clock.scheduledAt))
+    const scheduledAt = Date.parse(clock.scheduledAt);
+    const elapsed = +now - scheduledAt;
+    if (runs) {
+        // GitHub records scheduled trigger delivery in created_at, which stays fixed across reruns.
+        const executions = unique.map(run => ({ run, observedAt: run.event === 'schedule' ? creationTime(run) : time(run) }))
+            .sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+        const execution = executions.find(({ run, observedAt }) => (run.event === 'schedule' && Date.parse(observedAt) >= scheduledAt)
             || (run.event === 'workflow_dispatch' && run.conclusion === 'success'
                 && operations.get(run.id)?.mode === 'refresh' && operations.get(run.id)?.window.asOf >= clock.asOf && repo?.asOf >= clock.asOf));
         if (execution) {
-            const delay = Date.parse(time(execution)) - Date.parse(clock.scheduledAt);
+            const { run, observedAt } = execution;
+            const delay = Date.parse(observedAt) - scheduledAt;
             set('schedule', delay > c.scheduleDelayMs ? 'DEGRADED' : 'HEALTHY',
-                `${execution.event === 'schedule' ? 'Scheduled' : 'Successful manual'} execution observed at ${time(execution)}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, time(execution), runUrl(execution), true);
-        } else if (unique.length >= (reads.runs.limit ?? 30) && Date.parse(time(unique.at(-1))) > Date.parse(clock.scheduledAt)) {
+                `${run.event === 'schedule' ? 'Scheduled trigger delivered' : 'Successful manual refresh started'} at ${observedAt}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, observedAt, runUrl(run), true);
+        } else if (runs.length >= (reads.runs.limit ?? 30) && runs.every(run => Date.parse(creationTime(run)) > scheduledAt)) {
             set('schedule', 'UNKNOWN', 'Run-list horizon does not cover the expected schedule.');
         } else {
             set('schedule', elapsed < c.scheduleGraceMs ? 'HEALTHY' : elapsed < c.scheduleCriticalMs ? 'DEGRADED' : 'CRITICAL',
-                elapsed < c.scheduleGraceMs ? `Within ${c.scheduleGraceMs / HOUR}h scheduling grace.` : 'No scheduled execution or successful covering manual refresh.', clock.scheduledAt);
+                elapsed < c.scheduleGraceMs ? `Within ${c.scheduleGraceMs / HOUR}h scheduling grace.` : 'No scheduled trigger delivery or successful covering manual refresh.', clock.scheduledAt);
         }
         components.schedule.executionObserved = Boolean(execution);
     }
@@ -452,7 +468,7 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
         }
     }
     // Four runs per batch preserve the ten sequential batches in the read budget.
-    const snapshotRuns = runs.ok ? runs.value.slice(0, SNAPSHOT_RUN_LIMIT) : [];
+    const snapshotRuns = runs.ok ? latestAttempts(runs.value.slice(0, SNAPSHOT_RUN_LIMIT)) : [];
     for (let offset = 0; offset < snapshotRuns.length; offset += 4) {
         await Promise.all(snapshotRuns.slice(offset, offset + 4).map(async run => {
             const [jobs, artifacts] = await Promise.all([
