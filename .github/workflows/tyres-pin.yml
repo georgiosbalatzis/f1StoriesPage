@@ -75,16 +75,25 @@ jobs:
           SHA: ${{ steps.bump.outputs.sha }}
         run: |
           set -euo pipefail
-          for wf in quality.yml aggregate-dry-run.yml; do gh workflow run "$wf" --ref "$BRANCH"; done
+          declare -A runs=()
           for wf in quality.yml aggregate-dry-run.yml; do
-            run=""
-            for _ in $(seq 1 30); do
-              sleep 10
-              run=$(gh run list --workflow "$wf" --branch "$BRANCH" --event workflow_dispatch --commit "$SHA" \
-                --limit 1 --json databaseId -q '.[0].databaseId // empty')
-              [[ -n "$run" ]] && break
-            done
+            out=$(gh workflow run "$wf" --ref "$BRANCH")
+            echo "$out"
+            runs["$wf"]=$(grep -oE '/actions/runs/[0-9]+' <<<"$out" | head -n1 | awk -F/ '{print $NF}' || true)
+          done
+          for wf in quality.yml aggregate-dry-run.yml; do
+            run="${runs[$wf]:-}"
+            if [[ -z "$run" ]]; then
+              for _ in $(seq 1 60); do
+                sleep 10
+                run=$(gh run list --workflow "$wf" --branch "$BRANCH" --event workflow_dispatch --commit "$SHA" \
+                  --limit 1 --json databaseId -q '.[0].databaseId // empty')
+                [[ -n "$run" ]] && break
+              done
+            fi
             [[ -n "$run" ]] || { echo "$wf run for $SHA not found"; exit 1; }
+            actual_sha=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run" --jq .head_sha)
+            [[ "$actual_sha" == "$SHA" ]] || { echo "$wf run $run built $actual_sha, expected $SHA"; exit 1; }
             gh run watch "$run" --interval 30 --exit-status > /dev/null
           done
           gh pr merge "$BRANCH" --merge --delete-branch --match-head-commit "$SHA"

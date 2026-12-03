@@ -397,7 +397,7 @@ test("source lock matches reviewed origin, application paths and pinned revision
     main: ["/", undefined],
     telemetry: ["/telemetry/", "0f6a2170db99688bdeefcf4c34c1f55b65db4786"],
     ghostcar: ["/ghostcar/", "8f5e12c4e9ee2579f4080a4b63750fdf0b2179ea"],
-    tyres: ["/tyres/", "57bad0cd202e9a0f486ea2fd7da16d3d819257ee"],
+    tyres: ["/tyres/", "8b5c5b86e3e775b64eb5ef0a99bd7d78cd045607"],
   };
   for (const [name, [path, sha]] of Object.entries(expected)) {
     const app = lock.applications.find((item) => item.application === name);
