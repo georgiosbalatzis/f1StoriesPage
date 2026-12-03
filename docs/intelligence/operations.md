@@ -48,9 +48,15 @@ for `CRITICAL`; `UNKNOWN` and `DEGRADED` exit 0. Workflow infrastructure failure
 
 ### Clocks, schedules and thresholds
 
-Snapshot generation uses `cron: '0 3 * * *'`, `timezone: Europe/Athens`. Health uses `0 11 * * *` and `0 17 * * *`,
-also `Europe/Athens`, plus manual `workflow_dispatch` with `dry-run: true` by default. Both health jobs run only on
-`refs/heads/main`. Schedules are best effort, not a 03:00 delivery promise.
+Snapshot generation has a 03:00 primary and backups at 04:17, 06:37 and 08:23, all in `Europe/Athens`. The
+off-hour backups give GitHub more chances to deliver a run before the first health check. Health checks run at
+11:00 and 17:00 Athens, plus manual `workflow_dispatch` with `dry-run: true` by default. Both health jobs run
+only on `refs/heads/main`. GitHub delivers all schedules on a best-effort basis.
+
+A run from any of the four scheduled triggers can satisfy the schedule check. A backup for an
+already published reporting day succeeds at `plan_skipped` before Google authentication or any BigQuery work.
+The producer uses `queue: max` to serialize runs through publication and keep pending runs when new ones
+arrive. A cancelled execution still counts as a failure.
 
 The schedule clock uses the most recent due Athens instant: 03:00 normally, the first valid instant after the spring
 DST gap (04:00), and the first 03:00 occurrence on the autumn overlap. Its expected `asOf` is that instant's

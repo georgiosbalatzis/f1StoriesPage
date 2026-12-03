@@ -52,8 +52,9 @@ async function rejection(promise) {
     assert.fail('expected a rejection');
 }
 
-test('the refresh is scheduled once a day at 03:00 Europe/Athens, plus manual runs, and nothing else', () => {
-    assert.deepEqual([...workflow.matchAll(/- cron: '([^']+)'\n\s+timezone: ([^\n]+)/g)].map(m => [m[1], m[2]]), [['0 3 * * *', 'Europe/Athens']]);
+test('the workflow has the 03:00 Athens primary, three backups and manual runs', () => {
+    const schedules = [...workflow.matchAll(/- cron: '([^']+)'\n\s+timezone: ([^\n]+)/g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(schedules, ['0 3', '17 4', '37 6', '23 8'].map(cron => [`${cron} * * *`, 'Europe/Athens']));
     const triggers = workflow.split('\non:\n')[1].split('\n\n')[0];
     assert.deepEqual([...triggers.matchAll(/^ {2}([a-z_]+):/gm)].map(m => m[1]), ['schedule', 'workflow_dispatch']);
     // The local time holds across both DST changes: 00:00 UTC in summer, 01:00 UTC in winter.
@@ -563,9 +564,12 @@ test('workflow- and job-level env use only contexts GitHub allows there', () => 
     }
 });
 
+test('the workflow serializes runs without replacing pending ones', () => {
+    assert.match(workflow, /^concurrency:\n  group: intelligence-snapshot\n(?:  #[^\n]*\n)*  queue: max\n\n/m);
+});
+
 test('the workflow keeps credentials, writes and deploys in separate least-privilege jobs', () => {
     assert.match(workflow, /^permissions: \{\}$/m);
-    assert.match(workflow, /^concurrency:\n {2}group: intelligence-snapshot\n {2}cancel-in-progress: false$/m);
     const refreshJob = job('refresh'), publishJob = job('publish'), deployJob = job('deploy');
     const permissions = text => text.match(/\n {4}permissions:\n((?: {6}[a-z-]+: [a-z]+\n)+)/)[1].trim().split('\n').map(line => line.trim());
     assert.deepEqual(permissions(refreshJob), ['contents: read', 'id-token: write']);
@@ -579,6 +583,7 @@ test('the workflow keeps credentials, writes and deploys in separate least-privi
     const authIndex = steps.findIndex(step => step.includes('google-github-actions/auth@'));
     assert.ok(authIndex > steps.findIndex(step => step.includes('snapshot.mjs plan')));
     assert.match(steps[authIndex], /if: \$\{\{ steps\.plan\.outputs\.due == 'true' \}\}/);
+    assert.match(steps.find(step => step.includes('snapshot.mjs refresh')), /if: \$\{\{ steps\.plan\.outputs\.due == 'true' \}\}/);
     assert.match(steps[authIndex], /token_format: access_token\n[\s\S]*create_credentials_file: false\n\s+export_environment_variables: false/);
     assert.doesNotMatch(workflow, /credentials_json|GOOGLE_APPLICATION_CREDENTIALS|secrets\.GITHUB_TOKEN|secrets\.[A-Z_]*PAT/);
     assert.doesNotMatch(refreshJob, /npm (?:ci|install)|uses: \.\/\.github\/actions\/setup/);

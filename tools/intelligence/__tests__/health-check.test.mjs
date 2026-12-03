@@ -217,16 +217,21 @@ test('recent historical Discovery cannot close an overdue incident without curre
     }
 });
 
-test('duplicate as_of skip reuses only matching published telemetry; no query work is inferred from the no-op', () => {
+test('a successful backup for a published day keeps refresh and repeated healthy and reuses matching query telemetry', () => {
     const value = evidence();
-    value.runs.value.unshift(run(4, { run_started_at: '2026-11-20T06:55:00Z' }));
-    const skipped = operationalSummary({ mode: 'refresh', now: new Date(GENERATED) });
-    skipped.window = windowFor(AS_OF);
+    const backupTime = '2026-11-20T06:55:00Z';
+    value.runs.value.unshift(run(4, { created_at: backupTime, run_started_at: backupTime }));
+    const skipped = operationalSummary({ mode: 'refresh', now: new Date(backupTime) });
     skipped.stage = 'plan_skipped';
     skipped.outcome = 'skipped';
     value.operations[4] = ok(skipped);
     value.jobs[4] = ok([{ name: 'Commit the encrypted snapshot', conclusion: 'skipped' }]);
-    assert.equal(assess(value).overall, 'HEALTHY');
+    const report = assess(value);
+    assert.equal(report.overall, 'HEALTHY');
+    for (const id of ['refresh-failed', 'repeated-failures']) {
+        assert.equal(incident(report, id).status, 'HEALTHY');
+        assert.equal(incident(report, id).url, url(4));
+    }
     delete value.operations[2];
     assert.equal(state(assess(value), 'bigquery'), 'UNKNOWN');
     assert.equal(state(assess(value), 'costGuard'), 'UNKNOWN');
@@ -704,6 +709,19 @@ test('run attempts are deduplicated; two distinct consecutive failed executions 
     assert.equal(state(assess(value), 'repeated'), 'HEALTHY');
     value.runs.value = value.runs.value.slice(0, 2);
     assert.equal(state(assess(value), 'repeated'), 'UNKNOWN', 'one execution retried is not two failed days');
+});
+
+test('cancellation after refresh begins still counts toward refresh and consecutive failure incidents', () => {
+    const value = evidence();
+    value.runs.value[0].conclusion = 'cancelled';
+    value.runs.value[1].conclusion = 'failure';
+    Object.assign(value.operations[2].value, { stage: 'query', outcome: 'pending' });
+    const report = assess(value);
+    assert.equal(incident(report, 'refresh-failed').status, 'CRITICAL');
+    assert.match(report.components.refresh.detail, /cancelled; stage query/);
+    assert.equal(incident(report, 'repeated-failures').status, 'CRITICAL');
+    delete value.operations[2];
+    assert.equal(incident(assess(value), 'refresh-failed').status, 'CRITICAL');
 });
 
 test('unknown latest execution cannot resolve a previous consecutive-failure incident', () => {

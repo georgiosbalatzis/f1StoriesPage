@@ -12,7 +12,7 @@ or API is involved: GitHub Pages serves one encrypted file, and the browser decr
 ## How it works
 
 ```
-03:00 Europe/Athens (best effort)            .github/workflows/intelligence-snapshot.yml
+03:00 primary, 04:17 / 06:37 / 08:23 backups (Europe/Athens)    .github/workflows/intelligence-snapshot.yml
   refresh  (contents: read, id-token: write; environment intelligence-snapshots; main only)
     plan      no network: mode, ENABLED, already published today?, configuration present and well-formed?
     auth      GitHub OIDC → Workload Identity Federation → short-lived token for one service account (no key file)
@@ -58,18 +58,20 @@ The envelope check accepts only the window this rule gives for its `as_of_day`.
 
 ## Schedule, reruns and DST
 
-- `cron: '0 3 * * *'` with `timezone: Europe/Athens`, plus `workflow_dispatch`. GitHub runs schedules on a best-effort
-  basis: late (hours, in this repository's history) or occasionally not at all.
-- One refresh per `as_of_day`: `plan` skips when the published snapshot already has today's `as_of_day`, before any
-  credential is minted. A late, repeated or manual run is a no-op.
+- The 03:00 primary and 04:17, 06:37 and 08:23 backups use `timezone: Europe/Athens`. GitHub delivers each
+  on a best-effort basis. The backups give it more chances to deliver a run before the 11:00 health check.
+  Manual `workflow_dispatch` is also available.
+- For an already published `as_of_day`, a scheduled or manual refresh returns `due=false` in `plan` and
+  succeeds with stage `plan_skipped` before Google authentication, BigQuery dry-runs or queries.
 - BigQuery job ids are fixed per day, model and SQL (`f1s_snapshot_<as_of>_<model>_<sha256>`). A rerun after a
   failure later in the workflow finds the existing job (HTTP 409) and reads its results instead of billing a second
   query. A failed job is never resubmitted under that id.
-- DST: 03:00 Athens does not exist on the spring-forward Sunday (no run, or a run GitHub shifts; the next day catches
-  up) and occurs twice on the fall-back Sunday (the second run is the same `as_of_day`, so it does nothing). A run that
-  starts after midnight Los Angeles (10:00/11:00 Athens) simply refreshes the next `as_of_day`, still 2 days behind.
-- `concurrency: intelligence-snapshot` (no cancel) serializes runs. The publish job shares `content-publishing` with
-  the blog and data publishers, and `commit-and-push` rebases if main moved.
+- The spring DST gap can affect the 03:00 Athens trigger. The backup times exist on both DST transition days.
+  All four triggers are scheduled before midnight Los Angeles. A late run that starts after midnight Los Angeles
+  uses the new `as_of_day`, with the same two-day maturity lag.
+- The `intelligence-snapshot` concurrency group uses `queue: max` to serialize runs through publication and
+  keep pending runs when new ones arrive. The publish job shares `content-publishing` with blog and data
+  publishers, and `commit-and-push` rebases if main moved.
 - No failed or empty refresh can replace the published file: the envelope exists only after every check passed, publish
   runs only on success, and `install` accepts only a structurally valid envelope for a newer `as_of_day`.
 
@@ -91,7 +93,7 @@ below apply only to this workflow's BigQuery queries.
 | `maximumBytesBilled = 419430400` (400 MiB) on every query, enforced by BigQuery | `bigQuery().run()` |
 | Combined daily ceiling 1600 MiB: the sum of estimates, checked before running; billed bytes, checked after each query | `DAILY_MAX_BYTES` |
 | No billable retries: one insert per query, no retry loop; reruns reuse the same job id | `bigQuery().run()` |
-| One successful refresh per `as_of_day`; one schedule per day | `plan()`, workflow |
+| One successful refresh per `as_of_day`, with multiple scheduled chances to run | `plan()`, workflow |
 | No browser query: the page has `connect-src 'self'` and fetches one static file | CSP, tests |
 
 **Why 400 MiB.** On-demand pricing bills at least 10 MiB per referenced table. The editorial and audience models scan
@@ -230,7 +232,7 @@ Do these in order. Nothing in this PR performs them.
    per model, processed bytes, tables listed and tables counted, the conservative billed estimate, and then the preflight
    verdict. It covers every mature day since 2026-10-19, up to 28. A missing daily table is listed and fails the run.
 8. **Enable** after reviewing the dry-run: a PR that sets `ENABLED = true` in `snapshot.mjs` and updates the test that
-   pins it. Then wait for 03:00 Athens or dispatch with mode `refresh`.
+   pins it. Then wait for the next Athens schedule or dispatch with mode `refresh`.
 9. **Verify** the first refresh: a `chore(intelligence)` commit touching only `dashboard/data/snapshot.json`, a
    Deploy Pages run dispatched by it, then `https://f1-stories.gr/dashboard/` → key → report with the expected
    coverage end date.
