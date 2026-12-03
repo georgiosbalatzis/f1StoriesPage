@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../../../blog-module/blog/article-script.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog/article-script.js'), 'utf8');
 const setup = source.slice(source.indexOf('    function setupRaceReport()'), source.indexOf('    function loadScriptOnce'));
 
 test('reading progress batches geometry before writes and follows scroll and resize without caching stale positions', () => {

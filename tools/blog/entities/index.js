@@ -1,7 +1,7 @@
 // Editorial validation is shared by standalone reports and the approval-gated static hub build.
 const fs = require('node:fs');
 const path = require('node:path');
-const { getPostTaxonomy, isDay } = require('../../../blog-module/taxonomy');
+const { getPostTaxonomy, isDay } = require('../../../site/blog-module/taxonomy');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const TYPES = ['driver', 'team', 'circuit', 'grand-prix'];
@@ -113,7 +113,7 @@ function validateAssociations(registry, manifest, articles, readSource = rel => 
         const evidence = item.evidence;
         check(evidence && text(evidence.path) && Number.isInteger(evidence.line) && evidence.line > 0
             && text(evidence.quote) && text(evidence.note), `${key}: source evidence path/line/quote/note required`);
-        check(new RegExp(`^blog-module/blog-entries/${item.articleId}/(?:source\\.txt|article\\.html)$`).test(evidence.path), `${key}: evidence must belong to this article`);
+        check(new RegExp(`^content/articles/${item.articleId}/(?:source\\.txt|article\\.html)$`).test(evidence.path), `${key}: evidence must belong to this article`);
         const source = readSource(evidence.path).replace(/\r\n?/g, '\n').split('\n');
         check(source[evidence.line - 1]?.includes(evidence.quote), `${key}: evidence quote no longer matches source line`);
         if (evidence.path.endsWith('/source.txt')) {
@@ -194,7 +194,7 @@ function loadFoundation() {
     return {
         registry: JSON.parse(fs.readFileSync(path.join(__dirname, 'registry.json'), 'utf8')),
         manifest: JSON.parse(fs.readFileSync(path.join(__dirname, 'associations.json'), 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
     };
 }
 

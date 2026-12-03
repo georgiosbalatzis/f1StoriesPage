@@ -8,7 +8,7 @@ import { repoSourcePath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const BLOG_ENTRIES_DIR = path.join(REPO_ROOT, 'blog-module', 'blog-entries');
+const BLOG_ENTRIES_DIR = path.join(REPO_ROOT, 'content', 'articles');
 const metadataCache = new Map();
 
 const SPONSOR_ALTS = {

@@ -14,7 +14,7 @@ const buildRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 export async function buildAuthorPreview(root, outRel) {
     const require = createRequire(path.join(root, 'package.json'));
     const { CONFIG } = require(path.join(root, 'tools/blog/shared.js'));
-    const template = fs.readFileSync(path.join(root, 'blog-module/blog/template.html'), 'utf8');
+    const template = fs.readFileSync(repoSourcePath(root, 'blog-module/blog/template.html'), 'utf8');
     const styles = [...template.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => {
         const href = match[1];
         if (!/[?&]v=/.test(href)) return href;
@@ -30,7 +30,7 @@ export async function buildAuthorPreview(root, outRel) {
     const media = {};
     const fields = ['type', 'focus', 'alt', 'caption', 'captionLang', 'credit', 'synthetic'];
     for (const [key, record] of Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'config/editorial/media-metadata.json'), 'utf8')).images)) {
-        const file = path.join(root, 'blog-module/blog-entries', key + '.webp');
+        const file = repoSourcePath(root, `blog-module/blog-entries/${key}.webp`);
         if (!fs.existsSync(file)) continue;
         const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
         const value = Object.fromEntries(fields.filter(field => record[field] !== undefined).map(field => [field, record[field]]));

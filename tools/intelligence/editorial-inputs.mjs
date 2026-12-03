@@ -1,7 +1,7 @@
 // I-07A: offline input contract. This module reads public repository metadata only.
 import { buildMapping, readInputs } from './editorial-model.mjs';
 import retired from '../blog/retired.js';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import { MATURITY_DAYS, DISCOVERY_MAX_AGE_DAYS, windowFor } from './snapshot.mjs';
 
 export const EDITORIAL_INPUT_VERSION = 1;

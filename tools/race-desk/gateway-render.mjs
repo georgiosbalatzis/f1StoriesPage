@@ -1,4 +1,4 @@
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import dates from '../blog/article-dates.js';
 import { GATEWAY_SECTIONS, PERSPECTIVE_HEADINGS, gatewayTargetId, toolNote } from './hub-presentation.mjs';
 

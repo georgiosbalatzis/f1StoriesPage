@@ -1,7 +1,7 @@
 // The static author pages (authors/<slug>/): one standalone, indexable page per taxonomy.js AUTHORS record, built from
 // the /authors/ directory shell (authors-page.js), with the writer's published stories.
 const { fs, path, CONFIG, escapeHtmlAttribute } = require('./shared');
-const { AUTHORS, findAuthor, authorPath, greekUpper, formatDate, athensDay } = require('../../blog-module/taxonomy');
+const { AUTHORS, findAuthor, authorPath, greekUpper, formatDate, athensDay } = require('../../site/blog-module/taxonomy');
 const { SITE } = require('./discovery');
 const { isPublishedArticle, jsonLd } = require('./entities/hubs');
 const { renderAuthorProfile, AUTHORS_HTML_PATH } = require('./authors-page');

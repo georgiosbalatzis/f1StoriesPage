@@ -18,11 +18,11 @@ const MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'as
 const GENERATED_EXACT = new Set([
     'site/404.html',
     'site/feed.xml',
-    'blog-module/blog/index.html',
-    'blog-module/search-destinations.json',
+    'site/blog-module/blog/index.html',
+    'site/blog-module/search-destinations.json',
     'site/scripts/author/research-catalog.json',
     'site/scripts/author/research-content/manifest.json',
-    'blog-module/blog/template.html',
+    'site/blog-module/blog/template.html',
     'site/f1telemetry/index.html',
     'site/generate.html',
     'site/ghostcar/index.html',
@@ -66,8 +66,8 @@ function loadManifestFiles() {
 export function isGeneratedPath(relPath) {
     if (GENERATED_EXACT.has(relPath)) return true;
     if (/^(?:site\/)?scripts\/author\/research-content\/\d{4}-(?:0[1-9]|1[0-2])\.json$/.test(relPath)) return true;
-    if (/^blog-module\/blog-entries\/[^/]+\/article\.html$/i.test(relPath)) return true;
-    if (/^blog-module\/blog\/(?:section|archive|entities|collections|briefing)\/(?:[^/]+\/)*index\.html$/.test(relPath)) return true;
+    if (/^(?:content\/articles|blog-module\/blog-entries)\/[^/]+\/article\.html$/i.test(relPath)) return true;
+    if (/^(?:site\/)?blog-module\/blog\/(?:section|archive|entities|collections|briefing)\/(?:[^/]+\/)*index\.html$/.test(relPath)) return true;
     return /\.min\.(?:css|js)$/i.test(relPath);
 }
 
@@ -96,7 +96,7 @@ function main() {
     if (fs.existsSync(manifestFile)) {
         const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
         const hash = data => createHash('sha256').update(data).digest('hex');
-        if (manifest.version !== 1 || !Array.isArray(manifest.shards) || manifest.metadataSha256 !== hash(fs.readFileSync(path.join(REPO_ROOT, 'blog-module/blog-index-data.json')))) throw new Error('Invalid or stale research manifest');
+        if (manifest.version !== 1 || !Array.isArray(manifest.shards) || manifest.metadataSha256 !== hash(fs.readFileSync(repoSourcePath(REPO_ROOT, 'blog-module/blog-index-data.json')))) throw new Error('Invalid or stale research manifest');
         const names = new Set();
         for (const shard of manifest.shards) {
             if (!/^\d{4}-(?:0[1-9]|1[0-2])\.json$/.test(shard.file) || names.has(shard.file)) throw new Error('Invalid research shard name');

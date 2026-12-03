@@ -95,7 +95,7 @@ jobs:
             exit 1
           fi
 
-          invalid_files="$(printf '%s' "$file_pages" | jq -r 'add[] | .filename | select(startswith("blog-module/blog-entries/") | not)')"
+          invalid_files="$(printf '%s' "$file_pages" | jq -r 'add[] | .filename | select(startswith("content/articles/") | not)')"
           if [ -n "$invalid_files" ]; then
             echo "PR #$pr_number contains files outside blog entries:"
             printf '%s\n' "$invalid_files"

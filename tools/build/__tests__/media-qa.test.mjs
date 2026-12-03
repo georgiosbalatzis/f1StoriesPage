@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { preservedPublicMedia } from '../public-media-integrity.mjs';
+import { repoSourcePath } from '../asset-sources.mjs';
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 const script=path.join(repo,'tools/qa/media-qa.mjs');
 test('media QA fails for absent prerequisites, a false width, and a missing asset', async t => {
@@ -15,7 +16,7 @@ test('media QA fails for absent prerequisites, a false width, and a missing asse
     const run=()=>spawnSync(process.execPath,[script,`--root=${root}`],{encoding:'utf8',timeout:10000});
     assert.match(run().stderr,/needs complete built output.*npm run build:public/);
     function write(rel,body) {const f=path.join(root,rel);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,body);}
-    for(const rel of Object.keys(preservedPublicMedia))write(rel,fs.readFileSync(path.join(repo,rel)));
+    for(const rel of Object.keys(preservedPublicMedia))write(rel,fs.readFileSync(repoSourcePath(repo,rel)));
     write('index.html','');
     write('blog-module/blog/index.html','');
     write('blog-module/blog-index-data.json',JSON.stringify({v:2,p:[['fixture']]}));

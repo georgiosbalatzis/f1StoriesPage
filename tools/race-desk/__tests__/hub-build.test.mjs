@@ -16,7 +16,7 @@ const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value))
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-hubs-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['data/race-desk/editorial.v1.json', 'blog-module/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`blog-module/blog-entries/${id}/source.txt`, `blog-module/blog-entries/${id}/article.html`]), 'data/race-desk/results.v1.json', 'data/race-desk/timeline.v1.json', 'data/race-desk/pace.v1.json', 'data/race-desk/publication-rights.v1.json', 'data/race-desk/captures', ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), registryPath, 'data/race-desk/hub-evidence.v1.json', lockPath, 'site/partials']) {
+  for (const rel of ['data/race-desk/editorial.v1.json', 'content/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`content/articles/${id}/source.txt`, `content/articles/${id}/article.html`]), 'data/race-desk/results.v1.json', 'data/race-desk/timeline.v1.json', 'data/race-desk/pace.v1.json', 'data/race-desk/publication-rights.v1.json', 'data/race-desk/captures', ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), registryPath, 'data/race-desk/hub-evidence.v1.json', lockPath, 'site/partials']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.cpSync(path.join(sourceRoot, rel), path.join(root, rel), { recursive: true });
   }
@@ -184,8 +184,8 @@ test('invalid editorial selection leaves existing pages and home unchanged', asy
   for (const failure of ['drift', 'missing', 'future']) {
     const root = fixture(t), result = await writeRaceDeskHubs(root, 2026, { today: '2026-11-02' });
     const before = result.map(item => page(root, item)), home = fs.readFileSync(path.join(root, 'site/index.html'));
-    if (failure === 'drift') fs.appendFileSync(path.join(root, 'blog-module/blog-entries/20261012W/source.txt'), 'x');
-    if (failure === 'missing') fs.unlinkSync(path.join(root, 'blog-module/blog-entries/20261012W/article.html'));
+    if (failure === 'drift') fs.appendFileSync(path.join(root, 'content/articles/20261012W/source.txt'), 'x');
+    if (failure === 'missing') fs.unlinkSync(path.join(root, 'content/articles/20261012W/article.html'));
     await assert.rejects(writeRaceDeskHubs(root, 2026, { today: failure === 'future' ? '2026-10-30' : '2026-11-02' }));
     assert.deepEqual(result.map(item => page(root, item)), before);
     assert.deepEqual(fs.readFileSync(path.join(root, 'site/index.html')), home);

@@ -26,25 +26,25 @@ test('push routing detects mixed changes, deletions and renames without overlook
     const output = path.join(root, 'output');
     const cases = [
         { files: [{ filename: 'site/styles.css' }], blog: false, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'blog-module/blog-entries/entry/source.txt' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
-        { files: [{ filename: 'blog-module/blog-entries/20260329G/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'blog-module/blog-entries/20261012W/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'site/styles.css' }, { filename: 'blog-module/blog/template.html' }], blog: true, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'blog-module/blog-entries/deleted/article.html', status: 'removed' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
-        { files: [{ filename: 'archive/source.txt', previous_filename: 'blog-module/blog-entries/moved/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'content/articles/entry/source.txt' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
+        { files: [{ filename: 'content/articles/20260329G/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'content/articles/20261012W/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'site/styles.css' }, { filename: 'site/blog-module/blog/template.html' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'content/articles/deleted/article.html', status: 'removed' }], blog: true, mode: 'ARTICLE_FAST_PATH' },
+        { files: [{ filename: 'archive/source.txt', previous_filename: 'content/articles/moved/source.txt' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'tools/blog/blog-processor.js' }], blog: true, mode: 'FULL_RELEASE' },
         // The generator itself decides article order and markup, so changing it must regenerate; its tests need not.
         { files: [{ filename: 'tools/blog/index.js' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'tools/blog/publish-order.js' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: 'tools/blog/__tests__/publish-order.test.js' }], blog: false, mode: 'FULL_RELEASE' },
         // The category vocabulary shapes every card, filter and article masthead.
-        { files: [{ filename: 'blog-module/taxonomy.js' }], blog: true, mode: 'FULL_RELEASE' },
-        { files: [{ filename: 'blog-module/taxonomy.min.js' }], blog: false, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'site/blog-module/taxonomy.js' }], blog: true, mode: 'FULL_RELEASE' },
+        { files: [{ filename: 'site/blog-module/taxonomy.min.js' }], blog: false, mode: 'FULL_RELEASE' },
         // Editing the hand-picked Journal front must regenerate the archive page it feeds.
         { files: [{ filename: 'config/editorial/editorial-selection.json' }], blog: true, mode: 'FULL_RELEASE' },
         { files: [{ filename: '.github/workflows/publish-blog.yml' }], blog: true, mode: 'FULL_RELEASE' },
         { files: Array.from({ length: 300 }, (_, i) => ({ filename: `docs/${i}.md` })), blog: true, mode: 'FULL_RELEASE' },
-        { files: Array.from({ length: 300 }, (_, i) => ({ filename: `blog-module/blog-entries/entry/${i}.webp` })), blog: true, mode: 'FULL_RELEASE' },
+        { files: Array.from({ length: 300 }, (_, i) => ({ filename: `content/articles/entry/${i}.webp` })), blog: true, mode: 'FULL_RELEASE' },
         { files: [], apiFailure: true, blog: true, mode: 'FULL_RELEASE' },
         { files: [], before: '0'.repeat(40), blog: true, mode: 'FULL_RELEASE' }
     ];

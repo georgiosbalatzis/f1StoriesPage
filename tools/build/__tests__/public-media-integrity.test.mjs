@@ -5,7 +5,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from '../public-media-integrity.mjs';
-import T from '../../../blog-module/taxonomy.js';
+import { repoSourcePath } from '../asset-sources.mjs';
+import T from '../../../site/blog-module/taxonomy.js';
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 
 test('published destinations retain their pinned original bytes, and fail on deletion or substitution', t => {
@@ -14,7 +15,7 @@ test('published destinations retain their pinned original bytes, and fail on del
     for(const rel of Object.keys(preservedPublicMedia)) {
         const dest=path.join(root,rel);
         fs.mkdirSync(path.dirname(dest),{recursive:true});
-        fs.copyFileSync(path.join(repo,rel),dest);
+        fs.copyFileSync(repoSourcePath(repo,rel),dest);
     }
     assertPreservedPublicMedia(root);
     assert.equal(Object.keys(preservedPublicMedia).length,20);

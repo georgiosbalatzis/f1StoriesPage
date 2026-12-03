@@ -2,10 +2,10 @@
 // related cards, bylines, share or previous/next links. New articles should link 2–3 earlier stories, approved topic
 // hubs or sections where it helps the reader; that is advice, never a quota. What blocks a new article is a body link
 // to an F1 Stories page that does not exist or is not published. Older stories are reported, never changed or failed.
-const { fs, path } = require('./shared');
+const { fs, path, CONFIG } = require('./shared');
 const { articleBodyHtml } = require('./reading-time');
 const { isPublishedArticle } = require('./entities/hubs');
-const { athensDay } = require('../../blog-module/taxonomy');
+const { athensDay } = require('../../site/blog-module/taxonomy');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SITE_HOSTS = new Set(['f1-stories.gr', 'www.f1-stories.gr']);
@@ -33,10 +33,26 @@ function internalPath(href, pageUrl) {
     return pathname.replace(/\/index\.html$/, '/');
 }
 
+function articleHtmlPath(id, root) {
+    const contentFile = path.join(root, 'content/articles', id, 'article.html');
+    if (fs.existsSync(contentFile)) return contentFile;
+    return path.join(root, 'blog-module/blog-entries', id, 'article.html');
+}
+
 function pageExists(sitePath, root) {
     const rel = sitePath.slice(1);
     const target = !rel || rel.endsWith('/') ? `${rel}index.html` : rel;
-    for (const base of sitePath.startsWith('/blog-module/') ? [root] : [path.join(root, 'site'), root]) {
+    if (sitePath.startsWith('/blog-module/blog-entries/')) {
+        const entrySuffix = target.slice('blog-module/blog-entries/'.length);
+        for (const candidate of [
+            path.resolve(root, 'content/articles', entrySuffix),
+            path.resolve(root, target)
+        ]) {
+            if (candidate.startsWith(root + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return true;
+        }
+        return false;
+    }
+    for (const base of [path.join(root, 'site'), root]) {
         const file = path.resolve(base, target);
         if (file.startsWith(base + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return true;
     }
@@ -86,7 +102,7 @@ function analyzeArticles(posts, { today = athensDay(), root = ROOT, isPublic } =
     const published = new Map(visible.map(post => [post.id, post]));
     const roots = deployedRoots(root);
     return visible.map(post => {
-        const file = path.join(root, 'blog-module/blog-entries', post.id, 'article.html');
+        const file = articleHtmlPath(post.id, root);
         return analyzeBody(post, fs.existsSync(file) ? articleBodyHtml(fs.readFileSync(file, 'utf8')) : '', published, root, roots);
     });
 }
@@ -221,7 +237,8 @@ function renderReport(reports, opportunities = []) {
 }
 
 if (require.main === module) {
-    const { posts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-data.json'), 'utf8'));
+    const dataPath = fs.existsSync(CONFIG.OUTPUT_JSON) ? CONFIG.OUTPUT_JSON : CONFIG.SOURCE_CACHE_JSON;
+    const { posts } = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
     const { loadFoundation } = require('./entities/index');
     const { selectHubs, hubPath } = require('./entities/hubs');
     const { registry, manifest, articles } = loadFoundation();

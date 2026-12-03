@@ -13,7 +13,7 @@ const generatorPath = fileURLToPath(new URL('../../blog/generate-image-variants.
 async function fixture(t, { source = false, html = '' } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-variant-demand-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-    const blogDir = path.join(root, 'blog-module', 'blog-entries');
+    const blogDir = path.join(root, 'content', 'articles');
     const entry = path.join(blogDir, 'story');
     fs.mkdirSync(entry, { recursive: true });
     const webp = await sharp({ create: { width: 1000, height: 600, channels: 3, background: '#357' } }).webp().toBuffer();
@@ -21,7 +21,7 @@ async function fixture(t, { source = false, html = '' } = {}) {
     fs.writeFileSync(path.join(entry, 'article.html'), html);
     if (source) fs.writeFileSync(path.join(entry, 'source.txt'), 'article source');
     const post = { id: 'story', image: '/blog-module/blog-entries/story/1.webp', backgroundImage: '/blog-module/blog-entries/story/2.webp' };
-    const cache = posts => fs.writeFileSync(path.join(root, 'blog-module', 'blog-source-cache.json'), JSON.stringify({ posts }));
+    const cache = posts => fs.writeFileSync(path.join(root, 'content', 'blog-source-cache.json'), JSON.stringify({ posts }));
     const older = () => cache([...Array.from({ length: 4 }, (_, i) => ({ id: `newer-${i}` })), post]);
     older();
     const tasks = async options => (await generator.collectImageVariantTasks({ blogDir, cardsOnly: true, ...options })).tasks;
@@ -71,7 +71,8 @@ test('the CLI generates demanded variants once and leaves unused files absent on
     fs.mkdirSync(toolsBlogDir, { recursive: true });
     fs.copyFileSync(generatorPath, path.join(toolsBlogDir, 'generate-image-variants.js'));
     fs.copyFileSync(path.join(path.dirname(generatorPath), 'shared.js'), path.join(toolsBlogDir, 'shared.js'));
-    fs.symlinkSync(path.join(repoRoot, 'blog-module', 'taxonomy.js'), path.join(f.root, 'blog-module', 'taxonomy.js'));
+    fs.mkdirSync(path.join(f.root, 'site', 'blog-module'), { recursive: true });
+    fs.symlinkSync(path.join(repoRoot, 'site', 'blog-module', 'taxonomy.js'), path.join(f.root, 'site', 'blog-module', 'taxonomy.js'));
     fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(f.root, 'node_modules'));
     const originals = ['1.webp', '2.webp', '3.webp'].map(name => fs.readFileSync(path.join(f.entry, name)));
     const run = () => execFileSync(process.execPath, [path.join(toolsBlogDir, 'generate-image-variants.js'), '--run', '--cards-only'], { encoding: 'utf8' });

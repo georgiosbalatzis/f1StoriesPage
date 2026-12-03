@@ -20,7 +20,7 @@ const FORCE   = process.argv.includes('--force');
 const CARDS_ONLY = process.argv.includes('--cards-only');
 // Only re-encode existing full AVIFs wider than FULL_MAX_WIDTH; create nothing new.
 const CAP_ONLY = process.argv.includes('--cap-only');
-const BLOG_DIR = path.join(__dirname, '..', '..', 'blog-module', 'blog-entries');
+const BLOG_DIR = path.join(__dirname, '..', '..', 'content', 'articles');
 const SM_MAX_WIDTH = 800;
 const FULL_MAX_WIDTH = 1600;
 const CARD_MAX_WIDTH = 400;

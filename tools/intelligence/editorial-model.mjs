@@ -128,7 +128,10 @@ export function aliasSql(aliases) {
 
 export function readInputs(root = REPO_ROOT) {
     const read = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-    return { index: read('blog-module/blog-index-data.json'), retired: read('config/editorial/retired-articles.json').retired };
+    const indexPath = fs.existsSync(path.join(root, 'site/blog-module/blog-index-data.json'))
+        ? 'site/blog-module/blog-index-data.json'
+        : 'blog-module/blog-index-data.json';
+    return { index: read(indexPath), retired: read('config/editorial/retired-articles.json').retired };
 }
 
 export function buildMapping({ index, retired }) {

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const context = vm.createContext({ window: {}, URL, Date, console });
-for (const file of ['blog-module/taxonomy.js', 'site/scripts/author/article-index.js', 'site/scripts/author/research-assistant.js']) {
+for (const file of ['site/blog-module/taxonomy.js', 'site/scripts/author/article-index.js', 'site/scripts/author/research-assistant.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
     if (file.includes('taxonomy')) context.window.F1S_TAXONOMY = context.F1S_TAXONOMY;
 }
@@ -19,7 +19,7 @@ const note = overrides => ({ text: 'Δοκιμαστικό εύρημα', type: 
     sourceTitle: '', url: '', sourceDate: '', event: '', market: '', units: '', period: '', calculation: '', limitations: '', ...overrides });
 
 test('research reuses compact v2 decoding and actual taxonomy/date/author metadata', () => {
-    const posts = api.decodeIndex(read('blog-module/blog-index-data.json'));
+    const posts = api.decodeIndex(read('site/blog-module/blog-index-data.json'));
     assert.ok(posts.length > 400);
     const cast = posts.find(post => post.id === '20261010J');
     assert.equal(cast.category, 'Betting'); assert.equal(cast.date, '2026-10-10'); assert.equal(cast.author, 'Giannis Poulikidis');
@@ -76,7 +76,7 @@ test('only published stories on the permanent article route are candidates; Gree
     assert.deepEqual(api.eligible([forged, foreign, { ...posts[0], date: 'soon' }, { ...posts[0], url: '/blog-module/blog-entries/OTHER/article.html' }], '2026-10-26'), []);
 });
 test('the real published index holds no retired, future or missing destinations', () => {
-    const posts = api.decodeIndex(read('blog-module/blog-index-data.json'));
+    const posts = api.decodeIndex(read('site/blog-module/blog-index-data.json'));
     const today = context.F1S_TAXONOMY.athensDay();
     const live = api.eligible(posts, today);
     assert.equal(live.length, posts.filter(post => post.date <= today).length);
@@ -86,7 +86,7 @@ test('the real published index holds no retired, future or missing destinations'
         assert.equal(live.some(post => post.id === id), false, id);
         assert.equal(api.search(live, id).length, 0, id);
     }
-    for (const post of live) assert.ok(fs.existsSync(path.join(root, 'blog-module/blog-entries', post.id, 'article.html')), post.id);
+    for (const post of live) assert.ok(fs.existsSync(path.join(root, 'content/articles', post.id, 'article.html')), post.id);
 });
 test('Markdown links use the author-supplied phrase and the exact canonical path, never the old headline', () => {
     const post = api.eligible(api.decodeIndex({ v: 2, a: ['A'], c: ['News'], t: [], p: [['20261001Λ', 'Παλιός τίτλος', 0, '2026-10-01', 400, 188, '', '1 min', [0], []]] }), '2026-10-26')[0];
@@ -96,7 +96,7 @@ test('Markdown links use the author-supplied phrase and the exact canonical path
     assert.throws(() => api.markdownLink('φράση', { ...post, url: 'javascript:alert(1)' }), /έγκυρη διεύθυνση/);
 });
 test('PR 8 decisions: accepted targets are found by natural searches; rejected pairs are only text matches', () => {
-    const live = api.eligible(api.decodeIndex(read('blog-module/blog-index-data.json')), '2026-10-26');
+    const live = api.eligible(api.decodeIndex(read('site/blog-module/blog-index-data.json')), '2026-10-26');
     const rank = (query, id) => api.search(live, query).findIndex(hit => hit.post.id === id) + 1;
     // Hungary pole, the Norris Hungary win, McLaren's Baku package, the Brno Sprint, the earlier GridCast, Spa 1995.
     for (const [query, id] of [['Hungary pole', '20260725W'], ['νίκη Norris', '20260727G'], ['McLaren Baku upgrade', '20260928G'],
@@ -212,7 +212,7 @@ test('full text ranks the 25 reviewed archive passages within the first eight', 
         const shard = api.validateContentShard(read('site/scripts/author/research-content/' + descriptor.file), descriptor);
         for (const article of shard.articles) content.set(article.id, article);
     }
-    const posts = api.eligible(api.decodeIndex(read('blog-module/blog-index-data.json')), '2026-10-29');
+    const posts = api.eligible(api.decodeIndex(read('site/blog-module/blog-index-data.json')), '2026-10-29');
     const cases = [
         [
                 "minisectors ακορντεόν",

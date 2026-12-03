@@ -26,14 +26,14 @@ These files are edited by maintainers or author tooling and should be reviewed a
 - root page shells such as `index.html` and `404.html`
 - source CSS and JavaScript such as `home.css`, `theme-overrides.css`, `scripts/*.js`, `styles/*.css`, and `standings/**/*.js`
 - blog build modules in `tools/blog/`
-- article template and runtime files in `blog-module/blog/`
+- article template and runtime files in `site/blog-module/blog/`
 - author-tool source in `generate.html`, `housekeeping.html`, `scripts/author/`, and `styles/author/`
 - public artifact and quality scripts in `tools/build/`, `scripts/perf/`, and `tools/qa/`
 - policy docs in `docs/`
 
 ### Article Content
 
-Article folders live under `blog-module/blog-entries/<entry-id>/`.
+Article folders live under `content/articles/<entry-id>/`.
 
 Tracked article content can include:
 
@@ -49,10 +49,10 @@ Raw JPG, JPEG, PNG, and GIF article originals are not default source assets. The
 These files are generated but intentionally committed:
 
 - stamped HTML references in maintained shell pages
-- `blog-module/blog-entries/*/article.html`
-- `blog-module/blog-index-data.json`
-- `blog-module/blog-source-cache.json`
-- `blog-module/home-latest.json`
+- `content/articles/*/article.html`
+- `site/blog-module/blog-index-data.json`
+- `content/blog-source-cache.json`
+- `site/blog-module/home-latest.json`
 - `standings/standings-cache.json`
 - `standings/rounds/*.json`
 - `standings/dirty-air-cache.json` and its published split `standings/dirty-air/*.json`
@@ -61,7 +61,7 @@ These files are generated but intentionally committed:
 
 Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
 
-The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
+The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `site/blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
 ### Local Or Ignored Files
 
@@ -71,7 +71,7 @@ These files should not be reviewed as source and should not reach production:
 - `dist/`
 - `*.min.css`, `*.min.js`, `tools/build/asset-manifest.json`, `styles/vendor/bootstrap.slim.css`, `images/icons/sprite.svg` (rebuilt by `npm run build:assets` on every build, including CI)
 - `perf/visual-qa/`, `audit/`
-- `blog-module/blog-entries/*/extracted/`
+- `content/articles/*/extracted/`
 - minified source maps
 - local task notes such as `nextsteps.txt`, `laststeps.txt`, `appdev.txt`, and `context.md`
 - imported DOCX working files unless a future policy explicitly changes that

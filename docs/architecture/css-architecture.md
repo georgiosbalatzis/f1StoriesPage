@@ -9,13 +9,13 @@ The site is split by runtime surface. Each rule has one owner: put a selector in
 - `styles/editorial.css`: the editorial shell for every `body.editorial-page`: paper/ink/signal tokens and both themes, the **category ink map**, the **author accent map**, typography, container, footer (colophon), consent bar, motion rules, the legacy aliases still read by article and standings CSS, and the **masthead skin** (colour, type, borders, spacing and sizes of `.blog-nav*`, both themes). Every shell that loads the nav carries `editorial-page`, so this is the intended home of the masthead's look; until the residual skin listed under `styles/shared-nav.css` is migrated, the look is decided by `editorial.css` **and** that residue, so check both before changing a masthead property.
 - `styles/home-fonts.css`: self-hosted Barlow Condensed and IBM Plex Sans.
 - `home.css`: homepage cover, journal, podcast/data links, team, sponsors and contact.
-- `blog-module/blog/archive-editorial.css`: the Journal (`/blog-module/blog/`): masthead, front page, recent list, long reads, archive tools and ledger. It depends on no legacy stylesheet and no Bootstrap.
-- `blog-module/blog/article-styles.css`: article structural layout (legacy layer, shrinking).
-- `blog-module/blog/article-editorial.css`: article cover, long-form typography, figures, embeds, related stories and the closing author card.
+- `site/blog-module/blog/archive-editorial.css`: the Journal (`/blog-module/blog/`): masthead, front page, recent list, long reads, archive tools and ledger. It depends on no legacy stylesheet and no Bootstrap.
+- `site/blog-module/blog/article-styles.css`: article structural layout (legacy layer, shrinking).
+- `site/blog-module/blog/article-editorial.css`: article cover, long-form typography, figures, embeds, related stories and the closing author card.
 - `standings/standings.css`, `standings/standings-polish.css`, `standings/standings-editorial.css`: standings shell, interaction polish, editorial skin.
 - `styles/authors.css`: `/authors/`.
 - `styles/legal.css`: privacy and terms.
-- `blog-module/blog-styles.css`: **author tools only** (`generate.html`, `housekeeping.html` article preview: CSV tables, YouTube embeds, figures). No reader-facing page loads it; it ships in `dist/` only alongside the author tools (`AUTHOR_TOOL_FILES` in `tools/build/public-artifact.mjs`).
+- `site/blog-module/blog-styles.css`: **author tools only** (`generate.html`, `housekeeping.html` article preview: CSV tables, YouTube embeds, figures). No reader-facing page loads it; it ships in `dist/` only alongside the author tools (`AUTHOR_TOOL_FILES` in `tools/build/public-artifact.mjs`).
 - `theme-overrides.css`, `styles/fonts.css`, `styles/critical-common.css`: author tools only.
 - `styles/vendor/bootstrap.slim.css`: a generated subset. The Journal and `/authors/` do not load it. Article pages still use its grid (`.row`, `.col-*`, `.mb-4`), home's scripts `.col-md-6`, `.col-lg-4`, `.text-center` and `.alert-danger`, and the legal pages `.mt-5`/`.py-5`. Remove those uses before dropping it from a route.
 
@@ -27,7 +27,7 @@ focus, geometry and product exceptions. `config/design-tokens.json` is a snapsho
 checked against CSS and the specification by `npm run check:tokens` (included
 in `quality:static`).
 
-**Category inks** (`styles/editorial.css`). `blog-module/taxonomy.js` names each public category's kind (`categoryKind`: news, analysis, technical, history, opinion, betting, drivers, teams, season). Markup carries it as `data-kind` (Journal) or `data-article-kind` (article container and sticky mini-bar). The map sets two custom properties on those elements:
+**Category inks** (`styles/editorial.css`). `site/blog-module/taxonomy.js` names each public category's kind (`categoryKind`: news, analysis, technical, history, opinion, betting, drivers, teams, season). Markup carries it as `data-kind` (Journal) or `data-article-kind` (article container and sticky mini-bar). The map sets two custom properties on those elements:
 
 - `--kind`: the mark (rules, dots, underlines)
 - `--kind-text`: the readable label colour (≥4.5:1 on paper and charcoal)

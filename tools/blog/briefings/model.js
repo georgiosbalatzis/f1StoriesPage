@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { isPublishedArticle, articleUrl } = require('../entities/hubs');
 const { pageIsIndexable } = require('../html-attributes');
 const { loadRetired } = require('../retired');
@@ -17,7 +17,7 @@ const own = (value, key) => Object.hasOwn(value, key);
 function loadBriefingInputs() {
     return {
         manifest: JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
     };
 }
 

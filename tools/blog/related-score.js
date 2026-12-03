@@ -1,5 +1,5 @@
 // NEXT UP ranking: which three stories follow an article. Pure build-time logic; related.js renders the choice.
-const { getPostTaxonomy, isDay, athensDay } = require('../../blog-module/taxonomy');
+const { getPostTaxonomy, isDay, athensDay } = require('../../site/blog-module/taxonomy');
 const { isReleased } = require('./entities/hubs');
 
 // Labels that say nothing about the subject: generic F1 words, and plain section words ("driver", "historical"),

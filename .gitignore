@@ -9,7 +9,8 @@
 /laststeps.txt
 /nextsteps.txt
 
-# Generated build output — images are served directly from blog-entries/
+# Generated build output — images are served directly from content/articles/
+site/blog-module/blog/images/
 blog-module/blog/images/
 dist/
 .build/assets/
@@ -24,18 +25,25 @@ node_modules/
 npm-debug.log*
 
 # Temp extraction folder (cleaned up by processor, but just in case)
+content/articles/*/extracted/
+content/articles/**/*.bak
 blog-module/blog-entries/*/extracted/
 blog-module/blog-entries/**/*.bak
 
 # Local/generated authoring data
+.build/blog-data.json
+content/blog-data.json
 blog-module/blog-data.json
 
 # Legacy rollback artifacts, kept local only
+site/blog-module/blog-processor.legacy.js
 blog-module/blog-processor.legacy.js
 site/standings/standings.legacy.js
 standings/standings.legacy.js
 
 # Source documents — not needed on the web server
+content/articles/**/*.docx
+content/articles/**/*.odt
 blog-module/blog-entries/**/*.docx
 blog-module/blog-entries/**/*.odt
 

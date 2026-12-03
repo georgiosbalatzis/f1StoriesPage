@@ -18,8 +18,8 @@ function repo(t) {
         return result.stdout.trim();
     };
     git(['init', '-q', '-b', 'main']);
-    const add = (id, at, file = 'source.txt') => {
-        const target = path.join(root, 'blog-module/blog-entries', id, file);
+    const add = (id, at, file = 'source.txt', entriesDir = 'content/articles') => {
+        const target = path.join(root, entriesDir, id, file);
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, `${id} ${at}\n`);
         git(['add', '-A']);
@@ -69,6 +69,23 @@ test('a merge counts at the time it landed on main, not when its branch commits 
     const publishTimes = loadPublishTimes(r.root);
     assert.equal(publishTimes.get('20261007G'), unix('2026-10-07T14:00:00+03:00'));
     assert.deepEqual([post('20261007W'), post('20261007G')].sort((a, b) => comparePosts(a, b, { publishTimes })).map(p => p.id), ['20261007G', '20261007W']);
+});
+
+test('git mv from blog-module/blog-entries to content/articles preserves original same-day timestamps', t => {
+    const r = repo(t);
+    r.add('20261007W', '2026-10-07T03:19:52+03:00', 'source.txt', 'blog-module/blog-entries');
+    r.add('20261007G', '2026-10-07T12:26:59+03:00', 'source.txt', 'blog-module/blog-entries');
+    fs.mkdirSync(path.join(r.root, 'content'), { recursive: true });
+    r.git(['mv', 'blog-module/blog-entries', 'content/articles']);
+    r.git(['commit', '-q', '-m', 'move articles to content/articles'], '2026-12-03T11:00:00+02:00');
+    r.add('20261007J', '2026-12-04T09:00:00+02:00', 'source.txt', 'content/articles');
+
+    const publishTimes = loadPublishTimes(r.root);
+    assert.equal(publishTimes.get('20261007W'), unix('2026-10-07T03:19:52+03:00'));
+    assert.equal(publishTimes.get('20261007G'), unix('2026-10-07T12:26:59+03:00'));
+    assert.equal(publishTimes.get('20261007J'), unix('2026-12-04T09:00:00+02:00'));
+    const sorted = [post('20261007W'), post('20261007G')].sort((a, b) => comparePosts(a, b, { publishTimes }));
+    assert.deepEqual(sorted.map(p => p.id), ['20261007G', '20261007W']);
 });
 
 test('without trustworthy history the previous order and then the folder name decide, as before', t => {

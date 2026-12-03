@@ -167,7 +167,7 @@ test('manual notes render HTML as text, reject unsafe URLs and cannot mark unver
 
 test('untrusted index records remain text and unsafe article IDs fail closed', async t => {
     const { page } = await pageFor(t); await open(page);
-    const data = JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-index-data.json')));
+    const data = JSON.parse(fs.readFileSync(path.join(root, 'site/blog-module/blog-index-data.json')));
     data.p = [data.p[0]]; data.p[0][1] = 'Malicious <img src=x onerror="window.researchInjected=1"><script>alert(1)</script>';
     await page.route('**/blog-index-data.json', route => route.fulfill({ json: data }));
     await page.locator('#research-question').fill('Malicious'); await page.getByRole('button', { name: 'Εύρεση αναφορών', exact: true }).click();
@@ -558,7 +558,7 @@ test('late full-text responses cannot restore a stale search', async t => {
 
 test('retry refreshes metadata after a manifest arrives from a newer deployment', async t => {
     const { page, requests } = await pageFor(t); await open(page);
-    const index = fs.readFileSync(path.join(root, 'blog-module/blog-index-data.json'), 'utf8');
+    const index = fs.readFileSync(path.join(root, 'site/blog-module/blog-index-data.json'), 'utf8');
     await page.route('**/blog-index-data.json', route => route.fulfill({ status: 200, contentType: 'application/json', body: index + ' ' }));
     await page.locator('#research-question').fill('minisectors ακορντεόν');
     await page.locator('#research-question').press('Enter');

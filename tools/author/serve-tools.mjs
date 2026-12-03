@@ -34,6 +34,7 @@ const BLOCKED_ROOTS = new Set([
     '.github',
     '.idea',
     'config',
+    'content',
     'dist',
     'docs',
     'experiments',
@@ -115,6 +116,7 @@ function serveFile(req, res) {
 
     const generatedRoot = path.join(REPO_ROOT, '.build', 'assets');
     const siteRoot = path.join(REPO_ROOT, 'site');
+    const articlesRoot = path.join(REPO_ROOT, 'content', 'articles');
     const generatedPath = path.resolve(generatedRoot, relPath);
     const sitePath = path.resolve(siteRoot, relPath);
     const repoPath = path.resolve(REPO_ROOT, relPath);
@@ -123,11 +125,17 @@ function serveFile(req, res) {
         return;
     }
 
-    const absPath = [
+    const candidates = [
         [generatedRoot, generatedPath],
-        [siteRoot, sitePath],
-        [REPO_ROOT, repoPath]
-    ].find(([base, candidate]) =>
+        [siteRoot, sitePath]
+    ];
+    if (relPath === 'blog-module/blog-entries' || relPath.startsWith('blog-module/blog-entries/')) {
+        const suffix = relPath.slice('blog-module/blog-entries/'.length);
+        candidates.push([articlesRoot, path.resolve(articlesRoot, suffix)]);
+    }
+    candidates.push([REPO_ROOT, repoPath]);
+
+    const absPath = candidates.find(([base, candidate]) =>
         candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
     )?.[1];
 

@@ -110,8 +110,11 @@ test('generated feed URLs match existing article canonicals and pages advertise 
     assert.ok(feedItems.length > 0 && feedItems.length <= FEED_LIMIT);
     assert.equal(new Set(feedItems.map(item => item.guid['#text'])).size, feedItems.length);
     const discovery = `<link rel="alternate" type="application/rss+xml" title="F1 Stories" href="${FEED_URL}">`;
-    for (const file of ['site/index.html', 'blog-module/blog/index.html', ...feedItems.map(item => new URL(item.link).pathname.slice(1))]) {
-        const html = fs.readFileSync(path.join(root, file), 'utf8');
+    const toRepoFile = rel => rel.startsWith('blog-module/blog-entries/')
+        ? `content/articles/${rel.slice('blog-module/blog-entries/'.length)}`
+        : rel;
+    for (const file of ['site/index.html', 'site/blog-module/blog/index.html', ...feedItems.map(item => new URL(item.link).pathname.slice(1))]) {
+        const html = fs.readFileSync(path.join(root, toRepoFile(file)), 'utf8');
         const head = html.slice(0, html.indexOf('</head>'));
         assert.equal(head.split(discovery).length - 1, 1, `${file}: feed discovery`);
         const item = feedItems.find(entry => new URL(entry.link).pathname.slice(1) === file);

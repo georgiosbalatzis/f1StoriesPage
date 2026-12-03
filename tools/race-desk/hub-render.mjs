@@ -3,7 +3,7 @@ import { renderGatewaySection, applyGatewayTargets } from './gateway-render.mjs'
 import { renderResultsSection } from './results-render.mjs';
 import { renderTimelineSection } from './timeline-render.mjs';
 import { renderPaceSection } from './pace-render.mjs';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import dates from '../blog/article-dates.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);

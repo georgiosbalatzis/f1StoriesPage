@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { XMLParser } = require('fast-xml-parser');
-const { formatDate } = require('../../../blog-module/taxonomy');
+const { formatDate } = require('../../../site/blog-module/taxonomy');
 const { loadFoundation } = require('../entities');
 const { TYPES, PAGE_SIZE, selectHubs, renderHub, buildHubPages, writeHubPages, composeHubPage, articleUrl, articleIsPublic, hubSitemap, publicHubFiles } = require('../entities/hubs');
 const { renderSitemap } = require('../sitemap');
@@ -21,7 +21,7 @@ function fixture(type = 'driver', count = 3) {
     const articles = Array.from({ length: count }, (_, i) => ({ id: `fixture${String(i).padStart(3, '0')}`, title: `Πρωτότυπος τίτλος ${i}`, date: `2026-10-${i % 2 ? '02' : '01'}`,
         author: 'Georgios Balatzis', categories: ['Analysis'], tags: [], image: '/images/brand/f1s-og-default.jpg', excerpt: 'Πρωτότυπο απόσπασμα.' }));
     const associations = articles.map(article => ({ entityId: entity.id, articleId: article.id, role: 'primary', discipline: 'f1', substantive: true, review: review(), tags: [], flags: [],
-        evidence: { path: `blog-module/blog-entries/${article.id}/source.txt`, line: 3, quote: 'Reviewed subject.', note: 'Human reviewed F1 subject context.' } }));
+        evidence: { path: `content/articles/${article.id}/source.txt`, line: 3, quote: 'Reviewed subject.', note: 'Human reviewed F1 subject context.' } }));
     return { registry: { version: 1, entities: [entity] }, manifest: { version: 1, baseline: 'synthetic-only', associations }, articles, entity };
 }
 const build = (f, opts = {}) => buildHubPages(f.registry, f.manifest, f.articles, { ...options, ...opts });
@@ -194,7 +194,7 @@ test('sitemap only includes approved pages; lastmod reflects content/approval, n
     assert.doesNotMatch(renderSitemap([], build(f).pages, { today }), /\/entities\//);
 });
 test('stale cleanup removes only owned route files and preserves unrelated files/directories/symlinks', t => {
-    const dir = temp(t), shell = fs.readFileSync(path.join(ROOT, 'blog-module/blog/index.html'), 'utf8');
+    const dir = temp(t), shell = fs.readFileSync(path.join(ROOT, 'site/blog-module/blog/index.html'), 'utf8');
     write(dir, 'index.html', shell);
     const obsolete = write(dir, 'entities/drivers/old/page/2/index.html', 'obsolete');
     const unrelated = ['entities/readme/index.html', 'entities/drivers/notes.txt', 'entities/drivers/old/keep.txt', 'entities/drivers/old/extra/index.html', 'section/keep/index.html'];
@@ -236,7 +236,7 @@ test('Norris local preview remains noindex and local after public approval', () 
     const page = renderHub(norris, { deps, origin: 'http://127.0.0.1:4174', preview: true })[0];
     assert.match(page.head, /noindex, nofollow/); assert.match(page.head, /rel="canonical" href="http:\/\/127\.0\.0\.1:4174/);
     assert.doesNotMatch(page.head, /https:\/\/f1-stories\.gr\/blog-module\/blog\/entities/);
-    const shell = fs.readFileSync(path.join(ROOT, 'blog-module/blog/index.html'), 'utf8');
+    const shell = fs.readFileSync(path.join(ROOT, 'site/blog-module/blog/index.html'), 'utf8');
     const html = composeHubPage(shell, page);
     // The preview's noindex replaces the shell's public image-preview policy; it never sits beside it.
     assert.deepEqual([...html.matchAll(/<meta name="robots" content="([^"]*)">/g)].map(match => match[1]), ['noindex, nofollow']);
@@ -278,7 +278,7 @@ test('approved Norris publication generates only four original articles and roll
         assert.ok(page.main.includes(formatDate(post.date)));
         assert.ok(page.main.includes(articleUrl(post)));
     }
-    const dir = temp(t), shell = fs.readFileSync(path.join(ROOT, 'blog-module/blog/index.html'), 'utf8');
+    const dir = temp(t), shell = fs.readFileSync(path.join(ROOT, 'site/blog-module/blog/index.html'), 'utf8');
     writeHubPages(dir, pages, shell);
     const generated = path.join(dir, page.file), html = fs.readFileSync(generated, 'utf8');
     writeHubPages(dir, buildHubPages(f.registry, f.manifest, f.articles, opts).pages, shell);
@@ -349,7 +349,7 @@ function stampingFixture(t) {
 
 test('all four entity routes use the real stamper without validating transient article evidence', t => {
     const { dir, stamp } = stampingFixture(t);
-    const shell = fs.readFileSync(path.join(ROOT, 'blog-module/blog/index.html'), 'utf8');
+    const shell = fs.readFileSync(path.join(ROOT, 'site/blog-module/blog/index.html'), 'utf8');
     const pages = Object.keys(TYPES).flatMap(type => build(fixture(type)).pages);
     for (const page of pages) write(dir, `blog-module/blog/${page.file}`, composeHubPage(shell, page));
     const run = () => {

@@ -24,7 +24,7 @@ const sharp = require('sharp');
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const IMAGE_TOOLS = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
-const ORIGINAL_RE = /^blog-module\/blog-entries\/[^/]+\/\d+\.webp$/;
+const ORIGINAL_RE = /^content\/articles\/[^/]+\/\d+\.webp$/;
 
 export function loadImagePolicy() {
     const context = { window: {} };
@@ -34,7 +34,7 @@ export function loadImagePolicy() {
 }
 
 function trackedOriginals() {
-    return execFileSync('git', ['ls-files', '-z', '--', 'blog-module/blog-entries'], { cwd: REPO_ROOT, encoding: 'utf8' })
+    return execFileSync('git', ['ls-files', '-z', '--', 'content/articles'], { cwd: REPO_ROOT, encoding: 'utf8' })
         .split('\0')
         .filter(relPath => ORIGINAL_RE.test(relPath));
 }

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { loadFoundation } = require('../entities');
 const { buildHubPages } = require('../entities/hubs');
 const { buildSearchDestinations, writeSearchDestinations } = require('../search-destinations');
-const { validateIndex, matches, destination } = require('../../../blog-module/search-destinations');
+const { validateIndex, matches, destination } = require('../../../site/blog-module/search-destinations');
 const tools = require('../search-tools.json');
 const options = { today: '2026-10-22', deps: { storyImage: () => '', renderStoryImage: () => '' } };
 const build = f => buildHubPages(f.registry, f.manifest, f.articles, options);

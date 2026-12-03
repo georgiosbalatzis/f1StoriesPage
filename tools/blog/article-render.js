@@ -1,7 +1,7 @@
 const { fs, path, CONFIG, utils, escapeHtmlAttribute, getImageDimensions, getImageDimensionsForPublicPath } = require('./shared');
 const { truthfulSrcset } = require('./image-sizes');
 const { mediaFor, slotOf, creditLineHtml, applyBodyMedia } = require('./media-meta');
-const { getPostTaxonomy, categoryLabel, categoryKind, sectionPath, authorLabel, findAuthor, authorPath, authorThumb, formatReadingTime } = require('../../blog-module/taxonomy');
+const { getPostTaxonomy, categoryLabel, categoryKind, sectionPath, authorLabel, findAuthor, authorPath, authorThumb, formatReadingTime } = require('../../site/blog-module/taxonomy');
 const { readingTimeFromWords, wordsInHtml } = require('./reading-time');
 const { transformBody, renderRunningOrder, coverVariant, COVER_SIZES } = require('./race-report');
 const { extractMetadata } = require('./metadata');

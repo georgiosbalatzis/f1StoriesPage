@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { articleUrl } = require('../entities/hubs');
 const { loadBriefingInputs, isoWeekPeriod, validateManifest, contentDigest, isDirectPublic, selectBriefings, publicBriefingFiles, GENERATED } = require('../briefings/model');
 

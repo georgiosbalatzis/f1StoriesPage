@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { validateRegistry } from './core/index.mjs';
 import { hubPath } from './hub-model.mjs';
 import { PUBLIC_RACE_IDS } from './hub-publication.mjs';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const shape = (value, required, optional = []) => object(value)

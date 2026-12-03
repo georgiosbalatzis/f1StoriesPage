@@ -5,7 +5,7 @@
   "ignoredPrefixes": [
     ".build/",
     "archive/",
-    "blog-module/blog-entries/",
+    "content/articles/",
     "dist/",
     "node_modules/"
   ],

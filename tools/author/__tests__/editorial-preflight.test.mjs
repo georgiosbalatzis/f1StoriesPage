@@ -16,7 +16,7 @@ test('30 labeled published passages have exact advisory sets', () => {
     let emitted = 0, matched = 0, falsePositives = 0, misses = 0, negativeAffected = 0;
     assert.equal(cases.length, 30);
     for (const item of cases) {
-        const html = fs.readFileSync(path.join(root, `blog-module/blog-entries/${item.article}/article.html`), 'utf8');
+        const html = fs.readFileSync(path.join(root, `content/articles/${item.article}/article.html`), 'utf8');
         const body = html.split('\n')[item.line - 1].replace(/<[^>]*>/g, '').trim();
         assert.ok(body, item.label);
         const numeric = !['insufficient', 'ambiguous'].includes(item.fault) && !(item.article === '20261024J');

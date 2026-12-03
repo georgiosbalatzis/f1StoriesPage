@@ -26,7 +26,7 @@ const models = createPublicationModels(registry, lock, evidence, { currentYear: 
 const resultsContexts = readResultsContexts(repo, registry);
 const races = new Map(registry.races.map(race => [race.raceId, race]));
 const storyIds = { '2026-singapore-gp': ['20261012W', '20261008J'], '2026-mexican-gp': ['20261031J'] };
-const posts = new Map(JSON.parse(fs.readFileSync(path.join(repo, 'blog-module/blog-source-cache.json'))).posts.map(post => [post.id, post]));
+const posts = new Map(JSON.parse(fs.readFileSync(path.join(repo, 'content/blog-source-cache.json'))).posts.map(post => [post.id, post]));
 const editorial = JSON.parse(fs.readFileSync(path.join(repo, 'data/race-desk/editorial.v1.json')));
 const privateEvidence = ['source.txt', 'editorial.v1.json', ...editorial.associations.flatMap(({ evidence }) => [evidence.sha256, evidence.reviewedRevision])];
 const timelineInventory = JSON.parse(fs.readFileSync(path.join(repo, 'data/race-desk/timeline.v1.json')));

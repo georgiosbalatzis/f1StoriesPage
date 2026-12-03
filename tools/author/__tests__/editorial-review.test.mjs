@@ -18,7 +18,7 @@ test('review branches preserve folder spelling and reject invalid refs', () => {
 test('review text contains only controlled text and public article fields', () => {
     const pr = api.reviewPullRequest('20261029Τ', 'Τίτλος\n[δημόσιος]', false);
     assert.equal(pr.title, 'editorial(review): 20261029Τ — Τίτλος \\[δημόσιος\\]');
-    assert.equal(pr.body, 'Συντακτικός έλεγχος για `blog-module/blog-entries/20261029Τ`.\n\nΕνέργεια: νέα δημοσίευση.\nΖητείται ανθρώπινος έλεγχος του δημόσιου diff.\nΟι επιτυχείς τεχνικοί έλεγχοι δεν αποτελούν συντακτική έγκριση.\nMerge από αρμόδιο άνθρωπο μετά την έγκριση του τελικού commit.');
+    assert.equal(pr.body, 'Συντακτικός έλεγχος για `content/articles/20261029Τ`.\n\nΕνέργεια: νέα δημοσίευση.\nΖητείται ανθρώπινος έλεγχος του δημόσιου diff.\nΟι επιτυχείς τεχνικοί έλεγχοι δεν αποτελούν συντακτική έγκριση.\nMerge από αρμόδιο άνθρωπο μετά την έγκριση του τελικού commit.');
     assert.match(api.reviewPullRequest('20261029Τ', 'Τίτλος', true).body, /επεξεργασία υπάρχοντος άρθρου/);
     assert.ok(!JSON.stringify(pr).includes('SYNTHETIC_PRIVATE_CANARY'));
 });

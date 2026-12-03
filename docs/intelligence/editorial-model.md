@@ -10,7 +10,7 @@ was closed without merging. Results and outstanding items: [bigquery-validation.
 ## Architecture
 
 ```text
-blog-module/blog-index-data.json   (compact v2, existing; docs/architecture/data-contracts.md)
+site/blog-module/blog-index-data.json   (compact v2, existing; docs/architecture/data-contracts.md)
 config/editorial/retired-articles.json  (existing)
         │  tools/intelligence/editorial-model.mjs   (reads only; never queries)
         ├─ metadata → { articles, aliases, summary }    JSON on stdout

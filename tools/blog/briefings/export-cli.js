@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const model = require('./model');
 const { briefingDocument, exportHtml, exportText } = require('./export');
 const ROOT = fs.realpathSync(path.resolve(__dirname, '../../..'));

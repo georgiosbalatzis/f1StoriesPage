@@ -15,7 +15,7 @@ const embedGuard = require('./embed-hardening-guard');
 
 const TEST_ROOT = __dirname;
 const REPO_ROOT = path.resolve(TEST_ROOT, '..', '..', '..');
-const BLOG_ENTRIES_DIR = path.join(REPO_ROOT, 'blog-module', 'blog-entries');
+const BLOG_ENTRIES_DIR = path.join(REPO_ROOT, 'content', 'articles');
 const GOLDEN_EXPECTED_DIR = path.join(TEST_ROOT, 'golden-expected');
 const CSV_FIXTURE_PATH = path.join(TEST_ROOT, 'fixtures', 'csv', 'team-sample.csv');
 const CLASSIFICATION_CACHE_PATH = path.join(TEST_ROOT, 'fixtures', 'classification-cache.json');
@@ -59,7 +59,7 @@ function writeGoldenSnapshot(name, content) {
 }
 
 function listTrackedEntryFiles(slug) {
-    const relRoot = `blog-module/blog-entries/${slug}`;
+    const relRoot = `content/articles/${slug}`;
     const output = execFileSync('git', ['ls-files', '-z', '--', relRoot], {
         cwd: REPO_ROOT
     });

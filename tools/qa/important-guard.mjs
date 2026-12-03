@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASELINE = path.join(ROOT, 'config', 'budgets', 'important-budget.json');
-const roots = ['site/styles', 'blog-module', 'site/standings', 'site/privacy'];
+const roots = ['site/styles', 'site/blog-module', 'site/standings', 'site/privacy'];
 const files = [];
 function walk(dir) {
     if (!fs.existsSync(dir)) return;

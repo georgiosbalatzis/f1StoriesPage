@@ -9,9 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import feed from '../blog/feed.js';
-import search from '../../blog-module/search-destinations.js';
+import search from '../../site/blog-module/search-destinations.js';
 import { validateRegistry } from '../race-desk/core/index.mjs';
 import { createRaceDeskProjection } from '../race-desk/projection.mjs';
 import { readTimelineContexts } from '../race-desk/timeline-files.mjs';
@@ -32,7 +32,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const FILE_LIMITS = {
     'blog-module/blog-index-data.json': 160 * 1024,
     'blog-module/search-destinations.json': 4 * 1024,
-    'blog-module/blog-source-cache.json': 1024 * 1024,
+    'content/blog-source-cache.json': 1024 * 1024,
     'blog-module/home-latest.json': 16 * 1024,
     [ASSET_MANIFEST_REL]: 256 * 1024,
     'sitemap.xml': 256 * 1024,
@@ -339,7 +339,7 @@ function validateHomeLatest() {
 }
 
 function validateBlogSourceCache() {
-    const relPath = 'blog-module/blog-source-cache.json';
+    const relPath = 'content/blog-source-cache.json';
     const data = requireObject(readJson(relPath), relPath);
     validateDateTimeString(`${relPath}.lastUpdated`, requireString(data, 'lastUpdated', relPath, { maxLength: 40 }));
     const posts = requireArray(data.posts, `${relPath}.posts`, { maxLength: 1000 });
@@ -624,7 +624,7 @@ function validateFeed() {
         assertCondition(Number.isFinite(date) && date <= previousDate && date <= Date.now(), label, 'invalid, future or unordered publication date');
         previousDate = date;
     });
-    const posts = JSON.parse(fs.readFileSync(relAbs('blog-module/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(relAbs('content/blog-source-cache.json'), 'utf8')).posts;
     assertCondition(xml === feed.renderFeed(posts), relPath, 'must match the authoritative publishing metadata');
 }
 

@@ -8,7 +8,7 @@ const path = require('path');
 const { utils } = require('./shared');
 const { articleBodyHtml } = require('./reading-time');
 const { isReleased, isPublishedArticle } = require('./entities/hubs');
-const { athensDay } = require('../../blog-module/taxonomy');
+const { athensDay } = require('../../site/blog-module/taxonomy');
 
 const ROOT = path.resolve(__dirname, '../..');
 const DESCRIPTION_MAX = 155;
@@ -177,8 +177,16 @@ function articleDescription(metadata, bodyHtml) {
     return excerpt ? { excerpt, editorialExcerpt: true } : { excerpt: fallbackDescription(bodyHtml, metadata.title) };
 }
 
+function entryDir(id, root) {
+    const contentDir = path.join(root, 'content/articles', id);
+    if (fs.existsSync(contentDir)) return contentDir;
+    const legacyDir = path.join(root, 'blog-module/blog-entries', id);
+    if (fs.existsSync(legacyDir)) return legacyDir;
+    return fs.existsSync(path.join(root, 'content/articles')) ? contentDir : legacyDir;
+}
+
 function servedBody(post, root) {
-    const file = path.join(root, 'blog-module/blog-entries', post.id, 'article.html');
+    const file = path.join(entryDir(post.id, root), 'article.html');
     return fs.existsSync(file) ? articleBodyHtml(fs.readFileSync(file, 'utf8')) : post.content || '';
 }
 
@@ -195,7 +203,7 @@ function loadExemptIds(file = EXEMPT_PATH) {
 }
 
 function hasSourceDocument(post, root) {
-    const dir = path.join(root, 'blog-module/blog-entries', post.id);
+    const dir = entryDir(post.id, root);
     return fs.existsSync(dir) && Boolean(utils.findSourceDocument(fs.readdirSync(dir)));
 }
 
@@ -229,7 +237,9 @@ function describeArticles(posts, { today = athensDay(), root = ROOT, isPublic } 
             /&(?:#\d|#x[\da-f]|[a-z][a-z\d]*;)/i.test(post.excerpt || '') && 'entity text',
             graphemes(post.excerpt || '').length > DESCRIPTION_MAX && `over ${DESCRIPTION_MAX} characters`
         ].filter(Boolean);
-        const source = hasSourceDocument(post, root) ? `blog-module/blog-entries/${post.id}/source.txt` : '';
+        const source = hasSourceDocument(post, root)
+            ? path.relative(root, path.join(entryDir(post.id, root), 'source.txt')).split(path.sep).join('/')
+            : '';
         return { id: post.id, date: post.date, title: post.title, editorial: Boolean(post.editorialExcerpt), source, warnings, excerpt: post.excerpt };
     }).sort((a, b) => (b.warnings.length > 0) - (a.warnings.length > 0) || Boolean(b.source) - Boolean(a.source)
         || b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
@@ -252,7 +262,7 @@ function renderDescriptionReport(rows) {
 }
 
 if (require.main === module) {
-    const { posts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'blog-module/blog-source-cache.json'), 'utf8'));
+    const { posts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8'));
     process.stdout.write(renderDescriptionReport(describeArticles(posts)));
 }
 

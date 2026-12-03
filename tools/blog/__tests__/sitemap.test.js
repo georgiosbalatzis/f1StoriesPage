@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
-const { isDay } = require('../../../blog-module/taxonomy');
+const { isDay } = require('../../../site/blog-module/taxonomy');
 const { formatSitemapDate, legalLastmod, renderSitemap } = require('../sitemap');
 
 const origin = 'https://f1-stories.gr';
@@ -125,8 +125,9 @@ test('generated sitemap XML has unique canonical URLs, existing targets and vali
         assert.equal(url.origin, origin);
         assert.equal(url.search + url.hash, '');
         const decoded = decodeURIComponent(url.pathname);
-        const base = decoded.startsWith('/blog-module/') ? root : path.join(root, 'site');
-        const file = path.join(base, decoded, url.pathname.endsWith('/') ? 'index.html' : '');
+        const file = decoded.startsWith('/blog-module/blog-entries/')
+            ? path.join(root, 'content/articles', decoded.slice('/blog-module/blog-entries/'.length))
+            : path.join(root, 'site', decoded, url.pathname.endsWith('/') ? 'index.html' : '');
         const html = fs.readFileSync(file, 'utf8');
         const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/);
         assert.ok(canonical, file);

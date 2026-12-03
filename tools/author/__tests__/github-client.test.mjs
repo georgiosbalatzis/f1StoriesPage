@@ -75,7 +75,7 @@ async function testCreatePullRequestFromTree() {
         'token',
         'blog',
         'Test Entry!',
-        [{ path: 'blog-module/blog-entries/20260623G/source.txt', mode: '100644', type: 'blob', sha: 'blob-sha' }],
+        [{ path: 'content/articles/20260623G/source.txt', mode: '100644', type: 'blob', sha: 'blob-sha' }],
         'publish(blog): Test Entry',
         'Publish blog: 20260623G',
         'Body',

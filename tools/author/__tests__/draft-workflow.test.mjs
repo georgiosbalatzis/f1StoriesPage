@@ -20,15 +20,20 @@ before(async () => {
         const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
         const generatedRoot = path.join(root, '.build/assets');
         const siteRoot = path.join(root, 'site');
+        const articlesRoot = path.join(root, 'content/articles');
         const generated = path.resolve(generatedRoot, rel);
         const siteFile = path.resolve(siteRoot, rel);
         const siteUnmin = siteFile.replace(/\.min\.(js|css)$/, '.$1');
+        const articleFile = rel.startsWith('blog-module/blog-entries/')
+            ? path.resolve(articlesRoot, rel.slice('blog-module/blog-entries/'.length))
+            : null;
         const repoFile = path.resolve(root, rel);
         let file = repoFile;
         if (rel === 'scripts/author/article-preview.min.js') file = path.join(scratch, 'preview.js');
         else if (!rel.startsWith('scripts/author/') && generated.startsWith(generatedRoot + '/') && fs.existsSync(generated)) file = generated;
         else if (siteFile.startsWith(siteRoot + '/') && !rel.startsWith('scripts/author/') && fs.existsSync(siteFile)) file = siteFile;
         else if (siteUnmin.startsWith(siteRoot + '/') && fs.existsSync(siteUnmin)) file = siteUnmin;
+        else if (articleFile && articleFile.startsWith(articlesRoot + '/') && fs.existsSync(articleFile)) file = articleFile;
         else if (!fs.existsSync(file)) file = file.replace(/\.min\.(js|css)$/, '.$1');
         if ((!file.startsWith(root + '/') && !file.startsWith(scratch + '/')) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }[path.extname(file)] || 'application/octet-stream';
@@ -134,9 +139,9 @@ test('save/reopen/edit/delete restores every editor image and never makes GitHub
     await setText(page, 'Πρόχειρο με εικόνες', '# Ενότητα\n\n[img-instert-tag]\n\n[img-instert-tag]\n\nΤέλος.');
     await page.locator('label').filter({ has: page.locator('[name="gen-author"][value="Giannis Poulikidis"]') }).click();
     await page.locator('label').filter({ has: page.locator('[name="gen-category"][value="Analysis"]') }).click();
-    await page.locator('#gen-hero-input').setInputFiles(path.join(root, 'blog-module/blog-entries/20261010J/1.webp'));
-    await page.locator('#gen-header-input').setInputFiles(path.join(root, 'blog-module/blog-entries/20261020W/1.webp'));
-    await page.locator('#gen-content-input').setInputFiles(['3', '4'].map(slot => path.join(root, `blog-module/blog-entries/20261020W/${slot}.webp`)));
+    await page.locator('#gen-hero-input').setInputFiles(path.join(root, 'content/articles/20261010J/1.webp'));
+    await page.locator('#gen-header-input').setInputFiles(path.join(root, 'content/articles/20261020W/1.webp'));
+    await page.locator('#gen-content-input').setInputFiles(['3', '4'].map(slot => path.join(root, `content/articles/20261020W/${slot}.webp`)));
     await page.waitForFunction(() => document.querySelectorAll('#gen-content-images-list li').length === 2 && document.querySelector('#gen-content-images-list img'));
     await step(page, 4); await page.locator('#gen-save-draft').click(); await saved(page);
     const id = await page.evaluate(async () => (await window.F1S_LOCAL_DRAFTS.list())[0].id);
@@ -148,7 +153,7 @@ test('save/reopen/edit/delete restores every editor image and never makes GitHub
     assert.equal(await page.locator('[name="gen-author"]:checked').inputValue(), 'Giannis Poulikidis');
     assert.equal(await page.locator('[name="gen-category"]:checked').inputValue(), 'Analysis');
     assert.equal(await page.locator('#gen-content-images-list img').count(), 2);
-    assert.equal(await page.locator('#gen-hero-input').evaluate(input => input.files[0].size), fs.statSync(path.join(root, 'blog-module/blog-entries/20261010J/1.webp')).size);
+    assert.equal(await page.locator('#gen-hero-input').evaluate(input => input.files[0].size), fs.statSync(path.join(root, 'content/articles/20261010J/1.webp')).size);
     await setText(page, 'Διορθωμένο', 'Συνέχεια με ακριβείς τόνους.');
     await page.locator('#gen-save-draft').click(); await saved(page);
     assert.deepEqual(await page.evaluate(async () => (await window.F1S_LOCAL_DRAFTS.list()).map(value => value.id)), [id]);
@@ -189,7 +194,7 @@ test('switching drafts releases old image URLs and ignores a late image decode',
         window.__revokedImageURLs = [];
         URL.revokeObjectURL = url => { window.__revokedImageURLs.push(url); revoke(url); };
     });
-    await page.locator('#gen-hero-input').setInputFiles(path.join(root, 'blog-module/blog-entries/20261010J/1.webp'));
+    await page.locator('#gen-hero-input').setInputFiles(path.join(root, 'content/articles/20261010J/1.webp'));
     await page.waitForFunction(() => window.__pendingImageLoads.length === 1);
     await page.locator('#gen-new-draft').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Συνέχεια χωρίς αποθήκευση', exact: true }).click();
@@ -596,7 +601,7 @@ test('preview uses Race Report at real 1440/390 viewports, live values, shared t
 });
 
 test('published News, Analysis, Technical, History and Betting articles match preview geometry and editorial content', async t => {
-    const posts = JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'), 'utf8')).posts;
     const ids = ['20261005G', '20261008J', '20261015G', '20261021W', '20261010J'];
     const evidence = process.env.F1S_AUTHOR_QA_DIR;
     if (evidence) fs.mkdirSync(evidence, { recursive: true });
@@ -604,7 +609,7 @@ test('published News, Analysis, Technical, History and Betting articles match pr
     for (const id of ids) {
         const post = posts.find(post => post.id === id);
         const page = await pageFor(t);
-        const dir = path.join(root, 'blog-module/blog-entries', id);
+        const dir = path.join(root, 'content/articles', id);
         const source = fs.readFileSync(path.join(dir, 'source.txt'), 'utf8');
         const draftId = await page.evaluate(async ({ source, post, origin }) => {
             const parsed = window.F1S_AUTHOR_ARTICLE_SOURCE.parseSourceText(source, { id: post.id });
@@ -773,7 +778,7 @@ test('CSV cards, desktop view switching and compact tables retain their behavior
         + createResponsiveTableFromCSV('Οδηγός,Χρόνος\nΆλφα,1:20', 'qa-compact.csv');
     const published = await page.context().newPage();
     await published.route('**/blog-entries/20250405G/article.html', route => {
-        const html = fs.readFileSync(path.join(root, 'blog-module/blog-entries/20250405G/article.html'), 'utf8');
+        const html = fs.readFileSync(path.join(root, 'content/articles/20250405G/article.html'), 'utf8');
         return route.fulfill({ contentType: 'text/html', body: html.replace(/(<div class="rr-body article-content"[^>]*>)/, '$1' + fixtures) });
     });
     await published.goto(origin + '/blog-module/blog-entries/20250405G/article.html');

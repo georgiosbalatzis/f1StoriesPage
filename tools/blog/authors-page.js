@@ -2,7 +2,7 @@
 // so a writer's name, portrait, desk, specialty, bio, column and featured stories
 // are never retyped in HTML. Numbering follows the list order.
 const { fs, path, CONFIG, escapeHtmlAttribute } = require('./shared');
-const { AUTHORS, findAuthor, authorPath, greekUpper, formatDate } = require('../../blog-module/taxonomy');
+const { AUTHORS, findAuthor, authorPath, greekUpper, formatDate } = require('../../site/blog-module/taxonomy');
 
 const AUTHORS_HTML_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'authors', 'index.html');
 const HOME_HTML_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');

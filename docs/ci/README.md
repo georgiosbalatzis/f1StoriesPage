@@ -25,7 +25,7 @@ release media/domain, runtime audit, keyless dashboard envelope validation (stal
 Deploy Pages: [gate] → build (or caller's ready artifact) → deploy (only job with pages: write / id-token)
 ```
 
-`*` = full route only; PRs that change nothing outside `blog-module/blog-entries/**` skip it
+`*` = full route only; PRs that change nothing outside `content/articles/**` skip it
 (`tools/build/classify-quality.mjs`, fail-closed: dispatch, missing history, empty or mixed diffs run everything).
 
 ## Classification

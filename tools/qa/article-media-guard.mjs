@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const BUDGET_PATH = path.join(REPO_ROOT, 'config', 'budgets', 'article-media-budget.json');
-const ARTICLE_ROOT = 'blog-module/blog-entries';
+const ARTICLE_ROOT = 'content/articles';
 const DEFAULT_THRESHOLD_PERCENT = 15; // ≈1.5–2 months of publishing (200–450 files, 20–30 MB a month in 2026)
 const DEFAULT_LIMITS = {
     singleRawImageBytes: 3.25 * 1024 * 1024,

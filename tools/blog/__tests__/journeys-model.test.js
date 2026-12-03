@@ -101,7 +101,7 @@ test('published overlap is rejected, draft overlap allowed and ordering determin
 
 test('real manifest is structurally valid and published journeys are eligible today', () => {
     const f = loadJourneyInputs(); validateManifest(f.manifest, { articles: f.articles });
-    const selected = selectJourneys(f.manifest, f.articles, { today: require('../../../blog-module/taxonomy').athensDay() });
+    const selected = selectJourneys(f.manifest, f.articles, { today: require('../../../site/blog-module/taxonomy').athensDay() });
     for (const item of selected) {
         if (item.journey.status !== 'published' || item.journey.review.status !== 'approved') assert.equal(item.eligible, false);
     }

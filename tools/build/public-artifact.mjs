@@ -12,18 +12,19 @@ import hubs from '../blog/entities/hubs.js';
 import collections from '../blog/collections/model.js';
 import briefings from '../blog/briefings/model.js';
 import retired from '../blog/retired.js';
-import taxonomy from '../../blog-module/taxonomy.js';
+import taxonomy from '../../site/blog-module/taxonomy.js';
 import { cspProfileForPath, injectSecurityMeta, securityHeadersText } from './security-policy.mjs';
 import { inlineHeadStylesheets } from './inline-head-css.mjs';
 import { optimizePublicArticleImage } from './public-article-images.mjs';
 import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from './public-media-integrity.mjs';
 import { buildSocialCards } from './social-cards.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
-import { GENERATED_ASSETS_DIR, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
+import { CONTENT_ARTICLES_DIR, GENERATED_ASSETS_DIR, PUBLIC_BLOG_ENTRIES_DIR, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
+const CONTENT_ARTICLES_ROOT = path.join(REPO_ROOT, CONTENT_ARTICLES_DIR);
 const DIST_ROOT = path.join(REPO_ROOT, 'dist');
 const PUBLIC_LOGO_IMAGE = 'images/brand/f1s-logo-600.png';
 const PUBLIC_IMAGE_MAX_BYTES = Number(process.env.PUBLIC_IMAGE_MAX_BYTES || 300 * 1024);
@@ -119,14 +120,14 @@ const SMALL_ORIGINALS = await collectSmallOriginals();
 // is then the same picture at the same width) is named through the lighter copy only. Its own URL was published
 // before and stays published: originals whose mobile copy is as wide as they are.
 async function collectSmallOriginals() {
-    const root = path.join(REPO_ROOT, 'blog-module/blog-entries');
+    const root = CONTENT_ARTICLES_ROOT;
     const found = new Set();
     await Promise.all(fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry =>
         fs.readdirSync(path.join(root, entry.name)).map(name => /^(\d+)-mobile\.(webp|avif)$/.exec(name)).filter(Boolean).map(async ([, base, ext]) => {
             const dir = path.join(root, entry.name);
             if (!fs.existsSync(path.join(dir, `${base}.${ext}`))) return;
             const [original, mobile] = await Promise.all([`${base}.${ext}`, `${base}-mobile.${ext}`].map(name => sharp(path.join(dir, name)).metadata()));
-            if (original.width <= mobile.width) found.add(`blog-module/blog-entries/${entry.name}/${base}.${ext}`);
+            if (original.width <= mobile.width) found.add(`${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/${base}.${ext}`);
         })));
     return found;
 }
@@ -141,7 +142,7 @@ function ensureDir(dir) {
 
 function walk(absDir, visitor, baseDir = REPO_ROOT) {
     for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === SITE_DIR)) continue;
+        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === SITE_DIR || entry.name === 'content')) continue;
         const abs = path.join(absDir, entry.name);
         if (entry.isDirectory()) {
             walk(abs, visitor, baseDir);
@@ -280,12 +281,12 @@ function collectBlogEntryPublicRefs() {
         }
     });
 
-    const entriesRoot = path.join(REPO_ROOT, 'blog-module/blog-entries');
+    const entriesRoot = CONTENT_ARTICLES_ROOT;
     if (fs.existsSync(entriesRoot)) {
         for (const entry of fs.readdirSync(entriesRoot, { withFileTypes: true })) {
             if (!entry.isDirectory()) continue;
-            const relPath = `blog-module/blog-entries/${entry.name}/article.html`;
-            const abs = path.join(REPO_ROOT, relPath);
+            const relPath = `${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/article.html`;
+            const abs = repoSourcePath(REPO_ROOT, relPath);
             if (!fs.existsSync(abs)) continue;
             collectHtmlRefs(refs, fs.readFileSync(abs, 'utf8'), relPath);
         }
@@ -302,11 +303,11 @@ function collectPublicImageRefs() {
         ...STANDINGS_ROOT_FILES
     ]);
 
-    const entriesRoot = path.join(REPO_ROOT, 'blog-module/blog-entries');
+    const entriesRoot = CONTENT_ARTICLES_ROOT;
     if (fs.existsSync(entriesRoot)) {
         for (const entry of fs.readdirSync(entriesRoot, { withFileTypes: true })) {
             if (!entry.isDirectory()) continue;
-            sourceFiles.add(`blog-module/blog-entries/${entry.name}/article.html`);
+            sourceFiles.add(`${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/article.html`);
         }
     }
 
@@ -332,7 +333,7 @@ function collectPublicImageRefs() {
 // Posts whose card can be the archive or home lead (srcset includes 1600w).
 const LEAD_CARD_REFS = (() => {
     try {
-        const posts = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'blog-module/home-latest.json'), 'utf8'));
+        const posts = JSON.parse(fs.readFileSync(repoSourcePath(REPO_ROOT, 'blog-module/home-latest.json'), 'utf8'));
         return new Set(posts.map(post => String(post.thumbnail || '').replace(/^\//, '')).filter(ref => /-card\.webp$/.test(ref)));
     } catch (_) {
         return new Set();
@@ -355,7 +356,7 @@ function shouldCopyBlogEntry(relPath) {
     const sibling = /^(.+?)(-mobile)?\.webp$/.exec(name);
     if (sibling && !/-card$/.test(sibling[1])) {
         const cardRel = path.posix.join(path.posix.dirname(relPath), `${sibling[1]}-card.webp`);
-        const cardShips = fs.existsSync(path.join(REPO_ROOT, cardRel)) && shouldCopyBlogEntry(cardRel);
+        const cardShips = fs.existsSync(repoSourcePath(REPO_ROOT, cardRel)) && shouldCopyBlogEntry(cardRel);
         if (cardShips && (sibling[2] || LEAD_CARD_REFS.has(cardRel))) return true;
     }
     if (SMALL_ORIGINALS.has(relPath) && shouldCopyBlogEntry(relPath.replace(/\.(webp|avif)$/, '-mobile.$1'))) return true;
@@ -366,7 +367,7 @@ function shouldCopyBlogEntry(relPath) {
     // originals even when a card variant exists.
     if (name === '1.webp') {
         return BLOG_ENTRY_PUBLIC_REFS.has(relPath)
-            || !fs.existsSync(path.join(path.dirname(path.join(REPO_ROOT, relPath)), '1-card.webp'));
+            || !fs.existsSync(path.join(path.dirname(repoSourcePath(REPO_ROOT, relPath)), '1-card.webp'));
     }
     if (name === '1-card.webp') return true;
     return isOptimizedImage(relPath) && BLOG_ENTRY_PUBLIC_REFS.has(relPath);
@@ -488,6 +489,11 @@ async function main() {
             addCopied(relPath);
         }, SITE_ROOT);
     }
+    if (fs.existsSync(CONTENT_ARTICLES_ROOT)) {
+        walk(CONTENT_ARTICLES_ROOT, function (_, relPath) {
+            addCopied(`${PUBLIC_BLOG_ENTRIES_DIR}/${relPath}`);
+        }, CONTENT_ARTICLES_ROOT);
+    }
     const generatedRoot = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
     if (fs.existsSync(generatedRoot)) {
         walk(generatedRoot, function (_, relPath) {
@@ -523,7 +529,7 @@ async function main() {
     // A retired duplicate keeps its URL as a hand-over page to the surviving article (tools/blog/retired.js).
     const retiredPages = retired.loadRetired().map(entry => {
         const relPath = retired.articlePath(entry.id);
-        if (fs.existsSync(path.join(REPO_ROOT, path.dirname(relPath)))) throw new Error(`${path.dirname(relPath)}: a retired article must not have a folder`);
+        if (fs.existsSync(repoSourcePath(REPO_ROOT, path.dirname(relPath)))) throw new Error(`${path.dirname(relPath)}: a retired article must not have a folder`);
         ensureDir(path.dirname(path.join(DIST_ROOT, relPath)));
         fs.writeFileSync(path.join(DIST_ROOT, relPath), injectSecurityMeta(retired.stubHtml(entry), relPath), 'utf8');
         return relPath;

@@ -60,7 +60,7 @@
     "links:report": "node tools/blog/body-links.js",
     "descriptions:report": "node tools/blog/description.js",
 
-    "test:blog": "node --test tools/blog/__tests__/*.test.js blog-module/widgets/betcast/widget.test.cjs && node tools/blog/__tests__/run-golden.js",
+    "test:blog": "node --test tools/blog/__tests__/*.test.js site/blog-module/widgets/betcast/widget.test.cjs && node tools/blog/__tests__/run-golden.js",
     "test:taxonomy": "node --test tools/blog/__tests__/taxonomy*.test.js",
     "test:entities": "node --test tools/blog/__tests__/entities*.test.js",
     "test:journeys": "node --test tools/blog/__tests__/journeys*.test.js tools/build/__tests__/journeys*.test.mjs",

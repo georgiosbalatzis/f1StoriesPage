@@ -27,7 +27,7 @@ import { unifiedSearchQA } from './unified-search-qa.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const { Launcher } = require('chrome-launcher');
-const T = require('../../blog-module/taxonomy.js');
+const T = require('../../site/blog-module/taxonomy.js');
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));

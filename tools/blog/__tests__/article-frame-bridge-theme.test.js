@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../blog-module/blog/article-script');
+const { setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../site/blog-module/blog/article-script');
 
 // Real documents always have documentElement; `theme` mirrors the host's data-theme attribute
 // (the main site stores dark as "no attribute", light as data-theme="light").

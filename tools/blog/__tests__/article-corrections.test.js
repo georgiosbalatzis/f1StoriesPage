@@ -47,7 +47,7 @@ test('source controls correction rendering on fresh and cached paths and preserv
 
 test('source parser preserves correction JSON exactly through a source round trip', () => {
     const context = { console }; context.window = context;
-    for (const name of ['blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
+    for (const name of ['site/blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
     }
     const json = JSON.stringify([sample], null, 0).replace(':', ': ');
@@ -59,7 +59,7 @@ test('source parser preserves correction JSON exactly through a source round tri
 
 test('both source parsers reject repeated correction fields before any record can be discarded', () => {
     const context = { console }; context.window = context;
-    for (const name of ['blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
+    for (const name of ['site/blog-module/taxonomy.js', 'site/scripts/author/article-corrections.js', 'site/scripts/author/article-source.js']) {
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
     }
     for (const first of ['', '[]', JSON.stringify([{ ...sample, decision: 'pending' }]), corrections.serialize([sample])]) {

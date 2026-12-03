@@ -63,7 +63,7 @@
         function escapeMarkdown(value) { return String(value).replace(/([\\`*_{}\[\]()#+.!|>~\-])/g, '\\$1'); }
         var safeTitle = escapeMarkdown(String(title).replace(/[\r\n]+/g, ' '));
         return { title: 'editorial(review): ' + escapeMarkdown(folder) + ' — ' + safeTitle,
-            body: 'Συντακτικός έλεγχος για `blog-module/blog-entries/' + folder + '`.\n\n' +
+            body: 'Συντακτικός έλεγχος για `content/articles/' + folder + '`.\n\n' +
                 'Ενέργεια: ' + (replaceExisting ? 'επεξεργασία υπάρχοντος άρθρου' : 'νέα δημοσίευση') + '.\n' +
                 'Ζητείται ανθρώπινος έλεγχος του δημόσιου diff.\n' +
                 'Οι επιτυχείς τεχνικοί έλεγχοι δεν αποτελούν συντακτική έγκριση.\n' +

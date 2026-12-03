@@ -77,7 +77,7 @@ export function selectEditorialAssociations({ manifest, registry, articles, evid
       || (Object.hasOwn(evidence, 'note') && !nonempty(evidence.note))) {
       fail('invalid-evidence');
     } else {
-      const expected = `blog-module/blog-entries/${articleId}/${evidence.basis === 'source-bytes' ? 'source.txt' : 'article.html'}`;
+      const expected = `content/articles/${articleId}/${evidence.basis === 'source-bytes' ? 'source.txt' : 'article.html'}`;
       if (evidence.path !== expected) fail('invalid-evidence-path', evidence.path);
       else {
         const content = lookup(evidenceByPath, expected);

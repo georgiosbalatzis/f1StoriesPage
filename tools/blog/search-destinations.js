@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { hubPath } = require('./entities/hubs');
-const { normalize, validateIndex } = require('../../blog-module/search-destinations');
+const { normalize, validateIndex } = require('../../site/blog-module/search-destinations');
 const tools = require('./search-tools.json');
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
@@ -22,7 +22,7 @@ function buildSearchDestinations({ hubs, pages }, manifest = tools) {
     return validateIndex({ v: 1, records });
 }
 
-function writeSearchDestinations(result, output = path.join(__dirname, '../../blog-module/search-destinations.json')) {
+function writeSearchDestinations(result, output = path.join(__dirname, '../../site/blog-module/search-destinations.json')) {
     const json = JSON.stringify(buildSearchDestinations(result)) + '\n';
     if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== json) fs.writeFileSync(output, json);
 }

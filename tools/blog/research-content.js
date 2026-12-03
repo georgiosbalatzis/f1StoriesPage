@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
-const { isDay, athensDay } = require('../../blog-module/taxonomy');
+const { isDay, athensDay } = require('../../site/blog-module/taxonomy');
 
 const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
 const RAW = new Set(['script', 'style', 'textarea']);
@@ -111,7 +111,9 @@ function buildResearchContent(root, indexBytes, today = athensDay()) {
     if (new Set(rows.map(row => row[0])).size !== rows.length) throw new Error('Duplicate article ID');
     let searchable = 0;
     for (const row of rows) {
-        const id = row[0], file = path.join(root, 'blog-module', 'blog-entries', id, 'article.html');
+        const id = row[0];
+        const contentFile = path.join(root, 'content', 'articles', id, 'article.html');
+        const file = fs.existsSync(contentFile) ? contentFile : path.join(root, 'blog-module', 'blog-entries', id, 'article.html');
         const result = fs.existsSync(file) ? extract(fs.readFileSync(file, 'utf8')) : { error: 'missing-article', headings: [], passages: [] };
         const prose = result.passages.some(p => p.kind !== 'heading' && p.text.length >= 40 && /\p{L}/u.test(p.text));
         if (prose) searchable++; else excluded.push({ id, reason: result.error || (result.passages.length ? 'no-prose-passage-at-least-40-characters' : 'no-prose') });

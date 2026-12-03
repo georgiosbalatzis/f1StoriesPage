@@ -14,7 +14,7 @@ const UPDATE = process.argv.includes('--update');
 const EXCLUDED_PREFIXES = [
     '.build/',
     'archive/',
-    'blog-module/blog-entries/',
+    'content/articles/',
     'dist/',
     'node_modules/'
 ];

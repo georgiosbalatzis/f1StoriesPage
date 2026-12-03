@@ -1,6 +1,6 @@
 const { createHash } = require('crypto');
 const { fs, path, CONFIG, escapeHtmlAttribute } = require('./shared');
-const { seriesFor, supportedViews } = require('../../blog-module/widgets/betcast/widget-entry.cjs');
+const { seriesFor, supportedViews } = require('../../site/blog-module/widgets/betcast/widget-entry.cjs');
 
 const BETCAST_RENDERER_VERSION = 1;
 const SAFE_SNAPSHOT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;

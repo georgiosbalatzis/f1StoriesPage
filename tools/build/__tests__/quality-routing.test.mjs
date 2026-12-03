@@ -31,7 +31,7 @@ function fixture(t) {
     };
     git('init', '-q');
     write('README.md');
-    write('blog-module/blog-entries/entry/source.txt');
+    write('content/articles/entry/source.txt');
     const base = commit();
     const output = path.join(root, 'output');
     const classify = (env = {}, cwd = repo, existingMerge = false) => {
@@ -55,8 +55,8 @@ function fixture(t) {
 
 test('article-only PRs use content checks on scheduled, author and ordinary branches', t => {
     const f = fixture(t);
-    f.write('blog-module/blog-entries/new/source.txt', 'new article\n');
-    f.write('blog-module/blog-entries/new/hero.webp', Buffer.from([0, 1, 255]));
+    f.write('content/articles/new/source.txt', 'new article\n');
+    f.write('content/articles/new/hero.webp', Buffer.from([0, 1, 255]));
     f.commit();
     for (const branch of ['author/blog/new', 'author/import/new', 'author/delete/new',
         'author/edit/new', 'editorial/new']) {
@@ -66,11 +66,11 @@ test('article-only PRs use content checks on scheduled, author and ordinary bran
 
 test('mixed changes and integration-pinned articles require full checks even on author branches', t => {
     const f = fixture(t);
-    for (const file of ['package.json', 'package-lock.json', 'scripts/author/generate-page.js',
-        'blog-module/blog/template.html', '.github/workflows/quality.yml', 'README.md',
-        'blog-module/blog-entries/20260329G/source.txt', 'blog-module/blog-entries/20261012W/source.txt']) {
+    for (const file of ['package.json', 'package-lock.json', 'site/scripts/author/generate-page.js',
+        'site/blog-module/blog/template.html', '.github/workflows/quality.yml', 'README.md',
+        'content/articles/20260329G/source.txt', 'content/articles/20261012W/source.txt']) {
         f.git('reset', '--hard', f.base);
-        f.write('blog-module/blog-entries/entry/source.txt', 'edited article\n');
+        f.write('content/articles/entry/source.txt', 'edited article\n');
         f.write(file, 'changed code or configuration\n');
         f.commit();
         for (const branch of ['author/blog/edit']) {
@@ -81,31 +81,31 @@ test('mixed changes and integration-pinned articles require full checks even on 
 
 test('article deletions and renames within entries use content checks', t => {
     const f = fixture(t);
-    f.git('mv', 'blog-module/blog-entries/entry/source.txt', 'blog-module/blog-entries/entry/renamed.txt');
+    f.git('mv', 'content/articles/entry/source.txt', 'content/articles/entry/renamed.txt');
     f.commit();
     assert.equal(f.classify(), 'content_only=true\nmode=ARTICLE_FAST_PATH');
-    fs.unlinkSync(path.join(f.repo, 'blog-module/blog-entries/entry/renamed.txt'));
+    fs.unlinkSync(path.join(f.repo, 'content/articles/entry/renamed.txt'));
     f.commit();
     assert.equal(f.classify(), 'content_only=true\nmode=ARTICLE_FAST_PATH');
 });
 
 test('renames crossing the content boundary require full checks in both directions', t => {
     const f = fixture(t);
-    f.git('mv', 'README.md', 'blog-module/blog-entries/entry/imported.txt');
+    f.git('mv', 'README.md', 'content/articles/entry/imported.txt');
     f.commit();
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
     f.git('reset', '--hard', f.base);
-    f.git('mv', 'blog-module/blog-entries/entry/source.txt', 'exported.txt');
+    f.git('mv', 'content/articles/entry/source.txt', 'exported.txt');
     f.commit();
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
 });
 
 test('classification preserves unusual filenames instead of splitting them into fake paths', t => {
     const f = fixture(t);
-    f.write('blog-module/blog-entries/entry/space tab\tline\nbreak.txt');
+    f.write('content/articles/entry/space tab\tline\nbreak.txt');
     f.commit();
     assert.equal(f.classify(), 'content_only=true\nmode=ARTICLE_FAST_PATH');
-    f.write('scripts/not-content\nblog-module/blog-entries/fake.txt');
+    f.write('scripts/not-content\ncontent/articles/fake.txt');
     f.commit();
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
 });
@@ -113,7 +113,7 @@ test('classification preserves unusual filenames instead of splitting them into 
 test('new code on main does not turn an unchanged article-only PR into a mixed PR', t => {
     const f = fixture(t);
     f.git('checkout', '-b', 'article');
-    f.write('blog-module/blog-entries/entry/source.txt', 'edited article\n');
+    f.write('content/articles/entry/source.txt', 'edited article\n');
     const head = f.commit();
     f.git('checkout', '-b', 'new-main', f.base);
     f.write('scripts/new-runtime.js', 'new runtime\n');
@@ -125,7 +125,7 @@ test('new code on main does not turn an unchanged article-only PR into a mixed P
 
 test('large diffs cannot hide a code change behind a changed-file limit', t => {
     const f = fixture(t);
-    for (let i = 0; i < 3010; i++) f.write(`blog-module/blog-entries/import/${i}.txt`);
+    for (let i = 0; i < 3010; i++) f.write(`content/articles/import/${i}.txt`);
     f.write('scripts/zzz-runtime.js');
     f.commit();
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
@@ -135,7 +135,7 @@ test('manual runs, empty diffs and unavailable comparisons fall back to full che
     const f = fixture(t);
     f.git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-m', 'empty PR');
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
-    f.write('blog-module/blog-entries/entry/source.txt', 'edited article\n');
+    f.write('content/articles/entry/source.txt', 'edited article\n');
     f.commit();
     for (const env of [
         { GITHUB_EVENT_NAME: 'workflow_dispatch' },
@@ -149,7 +149,7 @@ test('manual runs, empty diffs and unavailable comparisons fall back to full che
 
 test('depth-two checkout classifies content while missing parents fall back to full checks', t => {
     const f = fixture(t);
-    f.write('blog-module/blog-entries/entry/source.txt', 'edited article\n');
+    f.write('content/articles/entry/source.txt', 'edited article\n');
     const head = f.commit();
     const merge = f.git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid',
         'commit-tree', `${head}^{tree}`, '-p', f.base, '-p', head, '-m', 'tested merge');

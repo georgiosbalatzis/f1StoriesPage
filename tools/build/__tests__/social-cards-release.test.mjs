@@ -7,6 +7,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import shared from '../../blog/shared.js';
 import * as socialCards from '../social-cards.mjs';
+import { repoSourcePath } from '../asset-sources.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const dist = path.join(root, 'dist');
@@ -29,7 +30,7 @@ function loadBuiltPosts() {
     if (fs.existsSync(indexPath)) {
         return JSON.parse(fs.readFileSync(indexPath, 'utf8')).p.map(([id, title]) => ({ id, title }));
     }
-    return JSON.parse(fs.readFileSync(path.join(root, 'blog-module/blog-source-cache.json'), 'utf8')).posts;
+    return JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'), 'utf8')).posts;
 }
 
 // socialMetadata writes the NFC-normalised, whitespace-collapsed title, attribute-escaped.
@@ -91,7 +92,7 @@ test('Pages artifact ships a current cinematic card for every eligible article',
         if (record.fallback) assert.ok(reasons.has(record.fallback), `${record.page}: unknown fallback`);
         const html = fs.readFileSync(path.join(dist, record.page), 'utf8');
         assert.ok(/<body\b/i.test(html), `${record.page}: missing body`);
-        const sourcePath = path.join(root, record.page);
+        const sourcePath = repoSourcePath(root, record.page);
         if (fs.existsSync(sourcePath)) {
             const source = normalizeLogo(fs.readFileSync(sourcePath, 'utf8'));
             assert.deepEqual(jsonLd(html), jsonLd(source), `${record.page}: JSON-LD changed`);

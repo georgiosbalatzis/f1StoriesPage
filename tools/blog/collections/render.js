@@ -1,4 +1,4 @@
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 const { escapeHtmlAttribute: esc } = require('../shared');
 const { SITE, route, headHtml, rowHtml, collectionsAsideHtml } = require('../discovery');
 const { articleUrl, jsonLd } = require('../entities/hubs');

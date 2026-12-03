@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { repoSourcePath } from './asset-sources.mjs';
 
 // Published destinations removed from current references still belong to readers.
 export const preservedPublicMedia = JSON.parse(fs.readFileSync(new URL('./preserved-public-media.json', import.meta.url), 'utf8'));
 export function assertPreservedPublicMedia(root) {
     for (const [rel, expected] of Object.entries(preservedPublicMedia)) {
-        const file = path.join(root, rel);
+        const file = repoSourcePath(root, rel);
         if (!fs.existsSync(file)) throw new Error(`Preserved public media missing: ${rel}. Run npm run build:public; retain the authoritative original.`);
         const actual = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
         if (actual !== expected) throw new Error(`Preserved public media bytes changed: ${rel}. Restore the published original; use a new URL for derivatives.`);

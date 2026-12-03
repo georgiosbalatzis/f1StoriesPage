@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const T = require('../../../blog-module/taxonomy');
+const T = require('../../../site/blog-module/taxonomy');
 
 test('isDay accepts only real calendar days', () => {
     assert.equal(T.isDay('2026-10-12'), true);
