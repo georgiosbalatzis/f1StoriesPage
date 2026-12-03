@@ -277,36 +277,80 @@ test('an earlier successful manual refresh covers the schedule before a late sch
     assert.equal(report.components.schedule.url, url(2));
 });
 
+test('a successful manual rerun covers the schedule at the successful attempt’s start time', () => {
+    const value = evidence();
+    const firstTime = '2026-11-20T02:17:00Z';
+    const rerunTime = '2026-11-20T14:00:00Z';
+    const observedAt = '2026-11-20T14:10:00.000Z';
+    const first = run(2, { event: 'workflow_dispatch', created_at: firstTime, run_started_at: firstTime, conclusion: 'failure' });
+    const rerun = { ...first, run_attempt: 2, run_started_at: rerunTime, conclusion: 'success' };
+    value.runs.value = [rerun, first];
+    value.operations[2] = ok(operation({ observedAt }));
+    value.repoSnapshot = ok(envelope(AS_OF, observedAt));
+
+    const report = assess(value, '2026-11-20T15:00:00Z');
+    assert.equal(state(report, 'schedule'), 'DEGRADED');
+    assert.equal(report.components.schedule.observedAt, rerunTime);
+    assert.equal(report.components.schedule.executionObserved, true);
+    assert.equal(state(report, 'refresh'), 'HEALTHY');
+});
+
 test('a late rerun preserves on-time backup coverage and reports the latest refresh failure', () => {
     const value = evidence();
     const createdAt = '2026-11-20T02:16:00Z';
     const backupTime = '2026-11-20T02:17:00Z';
-    const rerunTime = '2026-11-20T14:00:00Z';
+    const rerunTime = '2026-11-20T14:30:00Z';
     const backup = run(2, { created_at: createdAt, run_started_at: backupTime });
     const rerun = { ...backup, run_attempt: 2, run_started_at: rerunTime, conclusion: 'failure' };
 
     // The GitHub list can contain only the latest attempt for this run ID.
-    for (const [runs, expectedTime] of [[[rerun, backup], backupTime], [[rerun], createdAt]]) {
+    for (const runs of [[rerun, backup], [rerun]]) {
         value.runs.value = runs;
-        const report = assess(JSON.parse(JSON.stringify(value)), '2026-11-20T15:00:00Z');
+        const report = assess(value, '2026-11-20T15:00:00Z');
         assert.equal(state(report, 'schedule'), 'HEALTHY');
-        assert.equal(report.components.schedule.observedAt, expectedTime);
+        assert.equal(report.components.schedule.observedAt, createdAt);
         assert.equal(report.components.schedule.executionObserved, true);
         assert.equal(state(report, 'refresh'), 'CRITICAL');
         assert.equal(report.components.refresh.observedAt, rerunTime);
     }
 });
 
-test('a delayed but successful schedule degrades only schedule beyond the 12h allowance', () => {
+test('a queued rerun preserves schedule delivery and is the latest refresh attempt', () => {
+    const value = evidence();
+    const createdAt = '2026-11-20T02:16:00Z';
+    const backup = run(2, { created_at: createdAt, run_started_at: '2026-11-20T02:17:00Z' });
+    const queued = { ...backup, run_attempt: 2, run_started_at: null, status: 'queued', conclusion: null };
+    value.runs.value = [queued, backup];
+    delete value.operations[2];
+
+    const report = assess(value, '2026-11-20T15:00:00Z');
+    assert.equal(state(report, 'schedule'), 'HEALTHY');
+    assert.equal(report.components.schedule.observedAt, createdAt);
+    assert.equal(report.components.schedule.executionObserved, true);
+    assert.equal(state(report, 'refresh'), 'DEGRADED');
+    assert.match(report.components.refresh.detail, /still in progress/);
+});
+
+test('scheduled delivery falls back to start time when creation time is invalid', () => {
+    const value = evidence();
+    value.runs.value[0].created_at = 'invalid';
+    const report = assess(value);
+    assert.equal(state(report, 'schedule'), 'HEALTHY');
+    assert.equal(report.components.schedule.observedAt, GENERATED);
+    assert.equal(report.components.schedule.executionObserved, true);
+});
+
+test('a delayed trigger delivery degrades only schedule beyond the 12h allowance', () => {
     const value = evidence();
     const later = '2026-11-20T15:00:00Z';
-    // 9.5 h late, like the 9 h 32 min start that opened issue #548: inside the 12 h allowance, so still healthy.
-    value.runs.value[0].run_started_at = '2026-11-20T10:30:00Z';
+    // Delivery 9.5 h late is inside the 12 h allowance even when execution starts later.
+    value.runs.value[0].run_started_at = '2026-11-20T14:00:00Z';
+    value.runs.value[0].created_at = '2026-11-20T10:30:00Z';
     assert.equal(state(assess(value, later), 'schedule'), 'HEALTHY');
     // Exactly 12 h is tolerated; strictly beyond 12 h degrades schedule only.
-    value.runs.value[0].run_started_at = '2026-11-20T13:00:00Z';
+    value.runs.value[0].created_at = '2026-11-20T13:00:00Z';
     assert.equal(state(assess(value, later), 'schedule'), 'HEALTHY');
-    value.runs.value[0].run_started_at = '2026-11-20T13:30:00Z';
+    value.runs.value[0].created_at = '2026-11-20T13:30:00Z';
     assert.equal(state(assess(value, later), 'schedule'), 'DEGRADED');
     assert.equal(state(assess(value, later), 'publication'), 'HEALTHY');
     assert.equal(state(assess(), 'schedule'), 'HEALTHY');
@@ -354,11 +398,21 @@ test('a duplicate still counts toward a full run-list page', () => {
     const now = '2026-11-20T15:00:00Z';
     value.runs.limit = 40;
     value.runs.value = Array.from({ length: 39 }, (_, i) => run(i + 10, { event: 'workflow_dispatch' }));
-    value.runs.value.push({ ...value.runs.value[0] });
+    value.runs.value.push({ ...value.runs.value[0], run_attempt: 2 });
     assert.equal(state(assess(value, now), 'schedule'), 'UNKNOWN');
 
     value.runs.value.pop();
     assert.equal(state(assess(value, now), 'schedule'), 'CRITICAL');
+});
+
+test('a rerun of an old scheduled run extends the full run-list horizon to its creation time', () => {
+    const value = evidence();
+    value.runs.limit = 40;
+    value.runs.value = Array.from({ length: 39 }, (_, i) => run(i + 10, { event: 'workflow_dispatch' }));
+    value.runs.value.push(run(1, { run_attempt: 2, created_at: '2026-11-19T02:17:00Z', run_started_at: '2026-11-20T14:00:00Z' }));
+    const report = assess(value, '2026-11-20T15:00:00Z');
+    assert.equal(state(report, 'schedule'), 'CRITICAL');
+    assert.equal(report.components.schedule.executionObserved, false);
 });
 
 test('truncated run history and missing API evidence never imply a missing or healthy execution', () => {
@@ -1000,14 +1054,16 @@ test('credential-free public GET, default-branch contents, attempt-specific arti
             assert.ok(request.endsWith('?ref=main'));
             return Response.json({ encoding: 'base64', content: Buffer.from(text).toString('base64') });
         }
-        if (request.includes('/workflows/intelligence-snapshot.yml/')) return Response.json({ workflow_runs: evidence().runs.value });
+        if (request.includes('/workflows/intelligence-snapshot.yml/')) {
+            return Response.json({ workflow_runs: [...evidence().runs.value, run(2, { run_attempt: 2, run_started_at: '2026-11-20T08:00:00Z' })] });
+        }
         if (request.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: evidence().pagesRuns.value });
         if (/\/workflows\/(publish-blog|auto-merge-dependencies|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
         if (request.includes('/runs/3/') && request.includes('/jobs?')) return Response.json({ jobs: [{ name: 'Deploy Pages artifact', conclusion: 'success' }] });
         if (request.includes('/jobs?')) return Response.json({ jobs: [{ name: 'Commit the encrypted snapshot', conclusion: 'success' }] });
         if (request.includes('/runs/') && request.includes('/artifacts?')) {
             const id = Number(request.match(/\/runs\/(\d+)/)[1]);
-            return Response.json({ artifacts: [{ id: id + 100, name: `intelligence-operation-${id}-1` }] });
+            return Response.json({ artifacts: [{ id: id + 100, name: `intelligence-operation-${id}-${id === 2 ? 2 : 1}` }] });
         }
         if (request.endsWith('/zip')) {
             const id = Number(request.match(/\/artifacts\/(\d+)/)[1]) - 100;
@@ -1018,6 +1074,8 @@ test('credential-free public GET, default-branch contents, attempt-specific arti
     const value = await collectEvidence({ repo: 'example/repo', token: 'mock-token', fetch });
     assert.equal(assess(value).overall, 'HEALTHY');
     assert.ok(requests.some(request => request.url.includes('/attempts/1/jobs?')));
+    assert.deepEqual(requests.filter(request => request.url.includes('/runs/2/attempts/')).map(request => request.url.split('/runs/2/')[1]),
+        ['attempts/2/jobs?per_page=100']);
     assert.equal(requests.filter(request => request.url === PUBLIC_SNAPSHOT).length, 1);
     assert.ok(requests.every(request => !request.url.includes('/logs')));
 });
