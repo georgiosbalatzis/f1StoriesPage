@@ -2,8 +2,8 @@ name: Intelligence Health
 
 on:
   schedule:
-    # 8h and 14h after 03:00 Athens: tolerate the observed ~5.5h GitHub scheduling delay.
-    # Missing runs warn after 8h and become critical after 12h; DST uses the same local-time syntax as the producer.
+    # The health clock is anchored to the 03:00 Athens primary. Backups at 04:17, 06:37 and 08:23 can cover it.
+    # Missing runs warn after 8h and become critical after 12h; both workflows use the same local-time syntax.
     - cron: '0 11 * * *'
       timezone: Europe/Athens
     - cron: '0 17 * * *'

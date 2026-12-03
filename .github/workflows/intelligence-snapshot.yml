@@ -1,6 +1,6 @@
 name: Intelligence Snapshot
 
-# I-06B/I-06C (docs/intelligence/dashboard-snapshots.md): once a day, run seven bounded existing BigQuery models (weekly,
+# I-06B/I-06C (docs/intelligence/dashboard-snapshots.md): once per reporting day, run seven bounded BigQuery models (weekly,
 # the two discovery models replace the two RUM models, which are carried from the day before) over the
 # latest mature days (up to 28, none before the 2026-10-19 export start), encrypt the aggregates, commit only the
 # encrypted envelope, then dispatch Deploy Pages.
@@ -9,9 +9,15 @@ name: Intelligence Snapshot
 
 on:
   schedule:
-    # Best effort: GitHub may start it late or not at all. The as_of day is computed when the job runs, so a
-    # late, repeated or DST-shifted run never reads an immature table and never refreshes one day twice.
+    # 03:00 is the primary. Off-hour backups cover late or dropped delivery before the 11:00 health check.
+    # Plan checks the current LA reporting day and skips an already published day before Google authentication.
     - cron: '0 3 * * *'
+      timezone: Europe/Athens
+    - cron: '17 4 * * *'
+      timezone: Europe/Athens
+    - cron: '37 6 * * *'
+      timezone: Europe/Athens
+    - cron: '23 8 * * *'
       timezone: Europe/Athens
   workflow_dispatch:
     inputs:
@@ -29,7 +35,8 @@ permissions: {}
 
 concurrency:
   group: intelligence-snapshot
-  cancel-in-progress: false
+  # Serialize through publication and keep pending runs when newer triggers arrive.
+  queue: max
 
 jobs:
   refresh:
