@@ -1,6 +1,38 @@
 {
   "posts": [
     {
+      "id": "20261203W",
+      "title": "Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM",
+      "author": "Themis Charvalis",
+      "date": "2026-12-03",
+      "dateISO": "2026-12-03",
+      "displayDate": "3 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261203W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261203W/2.webp",
+      "excerpt": "Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261203W/article.html",
+      "category": "News",
+      "categories": [
+        "News"
+      ],
+      "tags": [
+        "Ayhancan Güven",
+        "DTM",
+        "WEC",
+        "Porsche"
+      ],
+      "wordCount": 897,
+      "readingTime": "5 min",
+      "imageWidth": 1064,
+      "imageHeight": 826,
+      "backgroundImageWidth": 939,
+      "backgroundImageHeight": 458,
+      "inputDigest": "a227f500429f0ed4e367373e5f61346e2a781ffeb425e9e5aa19158f6596eba6"
+    },
+    {
       "id": "20261201W",
       "title": "Toyota: Το ακριβότερο όνειρο που χάθηκε.",
       "author": "Themis Charvalis",
@@ -12673,5 +12705,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-01T08:30:22.459Z"
+  "lastUpdated": "2026-12-03T08:45:07.802Z"
 }

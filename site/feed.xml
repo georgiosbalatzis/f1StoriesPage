@@ -6,7 +6,16 @@
     <description>Άρθρα Formula 1, αναλύσεις και ιστορίες από το F1 Stories.</description>
     <language>el</language>
     <atom:link href="https://f1-stories.gr/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Mon, 30 Nov 2026 22:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 22:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM</title>
+      <link>https://f1-stories.gr/blog-module/blog-entries/20261203W/article.html</link>
+      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261203W/article.html</guid>
+      <pubDate>Wed, 02 Dec 2026 22:00:00 GMT</pubDate>
+      <description>Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM</description>
+      <category>Ειδήσεις</category>
+      <dc:creator>Θέμης Χαρβάλης</dc:creator>
+    </item>
     <item>
       <title>Toyota: Το ακριβότερο όνειρο που χάθηκε.</title>
       <link>https://f1-stories.gr/blog-module/blog-entries/20261201W/article.html</link>
@@ -267,15 +276,6 @@
       <description>Από την καθυστερημένη καταξίωση στην παγκόσμια κορυφή, ο Marcus Grönholm έγραψε τη δική του ιστορία με δύο τίτλους και 30 νίκες στο WRC.</description>
       <category>Ιστορία</category>
       <dc:creator>Θέμης Χαρβάλης</dc:creator>
-    </item>
-    <item>
-      <title>Η Ferrari στα άκρα και ο Lewis πρωταγωνιστής!</title>
-      <link>https://f1-stories.gr/blog-module/blog-entries/20261111J/article.html</link>
-      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261111J/article.html</guid>
-      <pubDate>Tue, 10 Nov 2026 22:00:00 GMT</pubDate>
-      <description>Η Ferrari προσπαθεί και ο Lewis... Θα καταφέρει η Ferrari να βγει από την κατηφόρα;</description>
-      <category>Ειδήσεις</category>
-      <dc:creator>Γιάννης Πουλικίδης</dc:creator>
     </item>
   </channel>
 </rss>
