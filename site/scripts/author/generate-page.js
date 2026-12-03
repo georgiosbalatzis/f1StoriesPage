@@ -527,35 +527,19 @@
     }
 
     function renderAdvisories(issues) {
-        var list = byId('gen-preflight-advisories'), notebook = window.F1S_RESEARCH_NOTEBOOK;
-        var workspace = notebook && notebook.snapshot(), claims = workspace && workspace.claims || [];
-        var labels = { 'claim-incomplete': 'Λείπει το κείμενο', 'claim-anchor': 'Η σύνδεση με το κείμενο χρειάζεται έλεγχο',
-            'numeric-invalid': 'Ελλιπή ή μη έγκυρα αριθμητικά στοιχεία', 'scope-missing': 'Ελλιπές πλαίσιο',
-            'unsupported-number': 'Αριθμητικός ισχυρισμός χωρίς επαρκή έλεγχο', 'evidence-unresolved': 'Εκκρεμεί τεκμηρίωση',
-            'evidence-disputed': 'Αμφισβητούμενα τεκμήρια', 'review-stale': 'Ο έλεγχος χρειάζεται ανανέωση' };
+        var wrap = byId('gen-advisories-wrap'), list = byId('gen-preflight-advisories');
+        var advisories = issues.filter(function (issue) { return !issue.block; });
         list.replaceChildren();
-        issues.filter(function (issue) { return !issue.block; }).forEach(function (issue) {
-            var row = el('li', 'gb-review-row is-warn'); row.appendChild(el('span', 'gb-review-text', issue.text));
-            var jump = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Βήμα ' + (issue.step + 1)); jump.type = 'button';
-            jump.addEventListener('click', function () { goToStep(issue.step); }); row.appendChild(jump); list.appendChild(row);
-        });
-        if (!claims.length) list.appendChild(el('li', 'gb-review-text', 'Δεν έχουν καταγραφεί ισχυρισμοί· δεν έγινε έλεγχος τεκμηρίων.'));
-        if (!window.F1S_RESEARCH) return;
-        window.F1S_RESEARCH.claimIssues(workspace, contentArea.value).forEach(function (issue) {
-            var claim = claims.find(function (item) { return item.id === issue.claimId; });
+        advisories.forEach(function (issue) {
             var row = el('li', 'gb-review-row is-warn');
-            row.appendChild(el('span', 'gb-review-text', issue.code + ' · ' + labels[issue.code] + ' · ' + (claim.text || 'Χωρίς κείμενο')));
-            var locate = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Εντοπισμός'); locate.type = 'button';
-            locate.addEventListener('click', function () {
-                var found = window.F1S_RESEARCH.locateClaimAnchor(contentArea.value, claim.anchor);
-                if (found.status === 'found' && claim.anchor.quote === claim.text
-                    && contentArea.value.slice(Math.max(0, found.start - claim.anchor.prefix.length), found.start) === claim.anchor.prefix
-                    && contentArea.value.slice(found.end, found.end + claim.anchor.suffix.length) === claim.anchor.suffix) {
-                    goToStep(1, false); contentArea.focus(); contentArea.setSelectionRange(found.start, found.end);
-                } else { goToStep(1, false); notebook.openClaim(issue.claimId); }
-            });
-            row.appendChild(locate); list.appendChild(row);
+            row.appendChild(el('span', 'gb-review-text', issue.text));
+            var jump = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Βήμα ' + (issue.step + 1));
+            jump.type = 'button';
+            jump.addEventListener('click', function () { goToStep(issue.step); });
+            row.appendChild(jump);
+            list.appendChild(row);
         });
+        if (wrap) wrap.hidden = !advisories.length;
     }
 
     function renderSummary() {
@@ -721,8 +705,8 @@
             return;
         }
 
-        var dirty = titleInput.value.trim() || contentArea.value.trim() || contentImageFiles.length || heroObjectUrl || headerObjectUrl || (window.F1S_RESEARCH_NOTEBOOK && window.F1S_RESEARCH_NOTEBOOK.snapshot());
-        if (dirty && !(await showConfirm('Θα αντικατασταθούν τα τρέχοντα πεδία, οι εικόνες και η έρευνα από το ZIP. Συνέχεια;'))) {
+        var dirty = titleInput.value.trim() || contentArea.value.trim() || contentImageFiles.length || heroObjectUrl || headerObjectUrl;
+        if (dirty && !(await showConfirm('Θα αντικατασταθούν τα τρέχοντα πεδία και οι εικόνες από το ZIP. Συνέχεια;'))) {
             return;
         }
 
@@ -772,7 +756,6 @@
             if (startingEpoch !== editorEpoch) return;
             previousReview = editorialReview.checked;
             resetForm();
-            if (window.F1S_RESEARCH_NOTEBOOK) window.F1S_RESEARCH_NOTEBOOK.clear();
             drafts.detach();
             titleInput.value = meta.title || '';
             tagInput.value = meta.tags.join(', ');
@@ -1384,7 +1367,6 @@
             await loadPreviewRenderer();
             if (revision !== previewRevision) return;
             var state = captureDraft();
-            delete state.research;
             delete state.needsEditorialReview;
             var result = await window.F1S_ARTICLE_PREVIEW.render(state);
             if (revision !== previewRevision) { result.dispose(); return; }
@@ -1412,15 +1394,11 @@
             images: contentImageFiles.map(function (item) { return image(item.file, item); }),
             editor: { step: currentStep, device: previewFrame.classList.contains('is-phone') ? 'phone' : 'desktop',
                 selectionStart: contentArea.selectionStart, selectionEnd: contentArea.selectionEnd } };
-        var research = window.F1S_RESEARCH_NOTEBOOK && window.F1S_RESEARCH_NOTEBOOK.snapshot();
-        if (research) state.research = research;
         if (editorialReview.checked) state.needsEditorialReview = true;
         return state;
     }
 
     async function restoreDraft(value) {
-        if (value.research && !window.F1S_RESEARCH_NOTEBOOK) throw new Error('Το σημειωματάριο δεν είναι διαθέσιμο. Δοκίμασε ξανά.');
-        var research = window.F1S_RESEARCH && window.F1S_RESEARCH.validateWorkspace(value.research == null ? null : value.research);
         var epoch = ++editorEpoch;
         var staged = [];
         try {
@@ -1439,7 +1417,6 @@
             resetForm();
             editorialReview.checked = value.needsEditorialReview === true;
             setPublishReady();
-            if (window.F1S_RESEARCH_NOTEBOOK) window.F1S_RESEARCH_NOTEBOOK.hydrate(research || null);
             titleInput.value = value.title;
             tagInput.value = value.tags;
             setChecked('gen-author', value.author);
@@ -1475,28 +1452,9 @@
 
     paintTokenState(); paintHero(); paintHeader(); renderContentImagesList(); goToStep(0, false);
     var drafts = window.F1S_DRAFT_MANAGER.attach({ capture: captureDraft, restore: restoreDraft,
-        reset: function () { resetForm(); if (window.F1S_RESEARCH_NOTEBOOK) window.F1S_RESEARCH_NOTEBOOK.clear(); goToStep(0); }, locked: function () { return publishing; } });
-    byId('research-notebook').addEventListener('click', function (event) {
-        var button = event.target.closest('[data-claim-action]'), notebook = window.F1S_RESEARCH_NOTEBOOK;
-        if (!button || !notebook) return;
-        var action = button.dataset.claimAction, id = button.dataset.claimId;
-        if (action === 'locate') {
-            var anchor = notebook.openClaim(id), found = window.F1S_RESEARCH.locateClaimAnchor(contentArea.value, anchor);
-            if (found.status === 'found') { goToStep(1, false); contentArea.focus(); contentArea.setSelectionRange(found.start, found.end); }
-            else byId('research-status').textContent = found.status === 'ambiguous' ? 'Η θέση είναι αμφίσημη. Σύνδεσε ξανά τον ισχυρισμό.' : 'Η θέση δεν βρέθηκε. Σύνδεσε ξανά τον ισχυρισμό.';
-            return;
-        }
-        var start = contentArea.selectionStart, end = contentArea.selectionEnd, quote = contentArea.value.slice(start, end);
-        if (!quote.trim() || quote.length > 4000) { byId('research-status').textContent = 'Επίλεξε μη κενό κείμενο έως 4.000 χαρακτήρες στο άρθρο.'; return; }
-        var selection = { quote: quote, prefix: contentArea.value.slice(Math.max(0, start - 64), start), suffix: contentArea.value.slice(end, end + 64), start: start, end: end };
-        if (action === 'capture') notebook.addClaim(selection);
-        else if (action === 'recapture') notebook.setClaimAnchor(id, selection);
-    });
+        reset: function () { resetForm(); goToStep(0); }, locked: function () { return publishing; } });
 
     editorialReview.addEventListener('change', function () { setPublishReady(); drafts.changed(); refresh(); });
-    document.addEventListener('DOMContentLoaded', function () {
-        if (window.F1S_RESEARCH_NOTEBOOK) window.F1S_RESEARCH_NOTEBOOK.onChange(drafts.changed);
-    });
     window.addEventListener('beforeunload', function (event) {
         if (!closing && (publishing || drafts.dirty())) { event.preventDefault(); event.returnValue = ''; }
     });

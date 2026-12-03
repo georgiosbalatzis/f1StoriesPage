@@ -33,7 +33,6 @@ const { buildPages, writeDiscoveryPages } = require('./discovery');
 const { loadFoundation } = require('./entities');
 const { writeSearchDestinations } = require('./search-destinations');
 const { buildHubPages, writeHubPages, hubPath } = require('./entities/hubs');
-const { buildResearchContent } = require('./research-content');
 
 const { loadPublishTimes, comparePosts } = require('./publish-order');
 
@@ -1225,7 +1224,6 @@ async function processBlogEntries(options = {}) {
     const { writeRaceDeskHubs } = await import('../build/race-desk-hubs.mjs');
     const raceDeskPages = await writeRaceDeskHubs(REPO_ROOT, undefined, { posts: blogPosts, today });
     generateSitemap(blogPosts, [...(edition ? edition.pages.filter(page => page.file !== 'index.html') : []), ...entities.pages, ...collections.pages, ...briefings.pages, ...raceDeskPages], authorPages);
-    buildResearchContent(REPO_ROOT, fs.readFileSync(indexPath));
 
     // Standings caches are refreshed only by `npm run build:standings-data`.
     console.log('Blog processing complete');

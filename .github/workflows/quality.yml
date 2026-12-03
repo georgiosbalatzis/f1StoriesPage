@@ -83,7 +83,7 @@ jobs:
         run: npm run test:consent && npm run test:rum:browser
 
       - name: Run article-dependent author tests
-        run: node --test tools/author/__tests__/{archive-review,draft-workflow,editorial-preflight,research-assistant}.test.mjs
+        run: node --test tools/author/__tests__/{draft-workflow,research-assistant}.test.mjs
 
       - name: Run author module tests
         if: ${{ steps.changes.outputs.content_only != 'true' }}
@@ -91,7 +91,7 @@ jobs:
           tests=()
           for file in tools/author/__tests__/*.test.mjs; do
             case "$file" in
-              */archive-review.test.mjs|*/draft-workflow.test.mjs|*/editorial-preflight.test.mjs|*/research-assistant.test.mjs) ;;
+              */draft-workflow.test.mjs|*/research-assistant.test.mjs) ;;
               *) tests+=("$file") ;;
             esac
           done

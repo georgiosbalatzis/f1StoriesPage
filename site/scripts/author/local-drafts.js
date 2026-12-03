@@ -19,16 +19,6 @@
                 : 'Δεν ήταν δυνατή η πρόσβαση στα τοπικά πρόχειρα. Δοκίμασε ξανά χωρίς να καθαρίσεις τα δεδομένα του ιστοτόπου.', error);
     }
 
-    function research(value) {
-        if (value === undefined || value === null) return null;
-        try {
-            if (!global.F1S_RESEARCH || !global.F1S_RESEARCH.validateWorkspace) throw new Error();
-            return global.F1S_RESEARCH.validateWorkspace(value);
-        } catch (_) {
-            throw failure('corrupt', 'Μη αναγνώσιμη έρευνα (RESEARCH_INVALID). Διατήρησε τα δεδομένα του browser και κράτησε ιδιωτικό αντίγραφο για ανάκτηση. Εξήγαγε πρώτα κάθε αναγνώσιμο σημειωματάριο.');
-        }
-    }
-
     // Explicit fields keep credentials and unrelated editor/session objects out of IndexedDB.
     function record(input, previous) {
         if (input.needsEditorialReview !== undefined && typeof input.needsEditorialReview !== 'boolean') {
@@ -49,7 +39,7 @@
             version: 1, id: previous ? previous.id : global.crypto.randomUUID(),
             createdAt: previous ? previous.createdAt : now, updatedAt: now,
             title: String(input.title || ''), author: String(input.author || ''), category: String(input.category || ''),
-            tags: String(input.tags || ''), text: String(input.text || ''), metadata: metadata, research: research(input.research),
+            tags: String(input.tags || ''), text: String(input.text || ''), metadata: metadata,
             hero: image(input.hero), banner: image(input.banner), images: (input.images || []).map(image),
             // The ordered array is the marker map: slot 3 corresponds to the first marker, etc.
             editor: { step: Math.max(0, Math.min(4, Number(input.editor && input.editor.step) || 0)),
@@ -109,7 +99,6 @@
         return transaction('readwrite', function (store, done, fail) {
             function put(previous) {
                 if (id && !previous) { store.transaction.abort(); return; }
-                if (previous) research(previous.research);
                 var value = record(input, previous);
                 store.put(value);
                 done(value);

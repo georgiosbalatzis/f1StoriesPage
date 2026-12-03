@@ -30,7 +30,6 @@ import {
     resolveAssetPath
 } from './asset-sources.mjs';
 import { buildAuthorPreview } from './author-preview.mjs';
-import { buildResearchCatalog } from './author-research.mjs';
 import { ensureRaceDeskLinks } from './race-desk-links.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -276,7 +275,6 @@ export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROO
 
 async function buildOnce() {
     ensureRaceDeskLinks(REPO_ROOT);
-    buildResearchCatalog(REPO_ROOT);
     const manifest = {};
     const rows = [];
     const expectedOutputs = new Set();
