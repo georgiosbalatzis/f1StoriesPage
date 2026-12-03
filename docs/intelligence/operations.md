@@ -53,10 +53,15 @@ off-hour backups give GitHub more chances to deliver a run before the first heal
 11:00 and 17:00 Athens, plus manual `workflow_dispatch` with `dry-run: true` by default. Both health jobs run
 only on `refs/heads/main`. GitHub delivers all schedules on a best-effort basis.
 
-A run from any of the four scheduled triggers can satisfy the schedule check. A backup for an
-already published reporting day succeeds at `plan_skipped` before Google authentication or any BigQuery work.
+The schedule check uses the earliest qualifying execution from any of the four scheduled triggers or a
+successful manual refresh that covers the expected reporting day. A backup for an already published
+reporting day succeeds at `plan_skipped` before Google authentication or any BigQuery work.
 The producer uses `queue: max` to serialize runs through publication and keep pending runs when new ones
 arrive. A cancelled execution still counts as a failure.
+
+For timezone-aware schedules, GitHub moves a trigger in the spring DST gap to the first valid local time.
+The 03:00 Athens trigger shifts to 04:00, and the later backups still cover that day.
+[GitHub Actions schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
 
 The schedule clock uses the most recent due Athens instant: 03:00 normally, the first valid instant after the spring
 DST gap (04:00), and the first 03:00 occurrence on the autumn overlap. Its expected `asOf` is that instant's
@@ -67,7 +72,7 @@ The mature end is `asOf − 2 days`; the primary window is at most 28 days, acqu
 
 | Check | Implemented boundary |
 | --- | --- |
-| Execution observed late | Delay strictly greater than 12 h after expected schedule → `DEGRADED`; a delay of 12 h is tolerated. The allowance equals the missing-run critical boundary: GitHub has started the 03:00 Athens schedule up to 9.5 h late (#548, up from 6.4 h in #435), and a run arriving and succeeding within 12 h needs no owner action. |
+| Execution observed late | Earliest qualifying execution more than 12 h after the expected schedule → `DEGRADED`. The 12 h allowance matches the missing-run critical boundary. GitHub started the 03:00 Athens primary 14–21 h late for the 2026-12-01 and 2026-12-02 schedules. [Issue #564](https://github.com/georgiosbalatzis/f1StoriesPage/issues/564) |
 | No scheduled or covering manual execution | Under 8 h → `HEALTHY` grace; at 8 h → `DEGRADED`; at 12 h → `CRITICAL`. A new day's grace carries an existing missing-run incident unchanged; only an observed execution can establish recovery. |
 | Refresh still active | `UNKNOWN` through 12 h after expected schedule; strictly beyond 12 h → `DEGRADED`. |
 | Completed refresh not in repository | `DEGRADED`; strictly more than 1 h after recorded refresh evidence → `CRITICAL`. A recorded upload/publish failure is immediately critical. |
@@ -78,9 +83,10 @@ The mature end is `asOf − 2 days`; the primary window is at most 28 days, acqu
 | Discovery carry | Rotation due at 7 days, supported carry through 13 days. Known age greater than 13 → `CRITICAL`, including historical evidence. Absent current models otherwise → `UNKNOWN`, even with recent historical dates; this cannot close `discovery-overdue`. Current carry ages 1, 7 and 13 do not cause daily watchdog warnings. |
 | RUM carry | Ages 0 or 1 day at publication are accepted; negative, missing or greater than 1 day → `DEGRADED` when Discovery age evidence is available and within bounds. One-day carry on Discovery days is intentional. |
 
-The collector reads up to 30 snapshot runs on `main` and up to 30 runs each for `deploy-pages.yml`, `publish-blog.yml`,
+The collector reads up to 40 snapshot runs on `main` and up to 30 runs each for `deploy-pages.yml`, `publish-blog.yml`,
 `auto-merge-dependencies.yml` and the nested article caller `auto-publish-author-pr.yml`, also on `main`. It fetches
-operational artifacts/jobs for the first 10 snapshot runs and jobs for the first 5 runs of each Pages/caller workflow.
+operational artifacts and jobs for the snapshot runs in batches of four, and jobs for the first 5 runs of each
+Pages/caller workflow.
 These are read-only Actions API requests using the existing `actions: read`; no new permission or Deployments API is
 needed. Caller runs with no actual deploy or a skipped deploy are excluded. Deployment job start times determine
 supersession when available, since callers can start earlier. Missing workflow-list evidence leaves Pages unknown.

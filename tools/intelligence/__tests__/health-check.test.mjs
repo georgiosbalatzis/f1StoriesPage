@@ -219,7 +219,12 @@ test('recent historical Discovery cannot close an overdue incident without curre
 
 test('a successful backup for a published day keeps refresh and repeated healthy and reuses matching query telemetry', () => {
     const value = evidence();
-    const backupTime = '2026-11-20T06:55:00Z';
+    const firstBackupTime = '2026-11-20T02:17:00Z';
+    const publishedAt = '2026-11-20T02:25:00.000Z';
+    value.runs.value[0] = run(2, { created_at: firstBackupTime, run_started_at: firstBackupTime });
+    value.operations[2] = ok(operation({ observedAt: publishedAt }));
+    value.repoSnapshot = value.publicSnapshot = ok(envelope(AS_OF, publishedAt));
+    const backupTime = '2026-11-20T06:23:00Z';
     value.runs.value.unshift(run(4, { created_at: backupTime, run_started_at: backupTime }));
     const skipped = operationalSummary({ mode: 'refresh', now: new Date(backupTime) });
     skipped.stage = 'plan_skipped';
@@ -228,6 +233,7 @@ test('a successful backup for a published day keeps refresh and repeated healthy
     value.jobs[4] = ok([{ name: 'Commit the encrypted snapshot', conclusion: 'skipped' }]);
     const report = assess(value);
     assert.equal(report.overall, 'HEALTHY');
+    assert.equal(report.components.schedule.url, url(2));
     for (const id of ['refresh-failed', 'repeated-failures']) {
         assert.equal(incident(report, id).status, 'HEALTHY');
         assert.equal(incident(report, id).url, url(4));
@@ -235,6 +241,40 @@ test('a successful backup for a published day keeps refresh and repeated healthy
     delete value.operations[2];
     assert.equal(state(assess(value), 'bigquery'), 'UNKNOWN');
     assert.equal(state(assess(value), 'costGuard'), 'UNKNOWN');
+});
+
+test('the 04:17 Athens backup covers the schedule when the primary plan-skips at 16:00', () => {
+    const value = evidence();
+    const backupTime = '2026-11-20T02:17:00Z';
+    const primaryTime = '2026-11-20T14:00:00Z';
+    // The backup starts at 04:17 Athens. Its job publishes after LA midnight.
+    const publishedAt = '2026-11-20T08:15:00.000Z';
+    const asOf = propertyDay(new Date(publishedAt));
+    const deployedAt = '2026-11-20T08:25:00Z';
+    value.runs.value = [
+        run(4, { created_at: primaryTime, run_started_at: primaryTime }),
+        run(2, { created_at: backupTime, run_started_at: backupTime })
+    ];
+    value.operations[2] = ok(operation({ asOf, observedAt: publishedAt }));
+    value.operations[4] = ok({ ...operationalSummary({ mode: 'refresh', now: new Date(primaryTime) }), stage: 'plan_skipped', outcome: 'skipped' });
+    value.jobs[4] = ok([{ name: 'Commit the encrypted snapshot', conclusion: 'skipped' }]);
+    value.repoSnapshot = value.publicSnapshot = ok(envelope(asOf, publishedAt));
+    value.pagesRuns.value = [run(3, { event: 'workflow_dispatch', created_at: deployedAt, run_started_at: deployedAt })];
+
+    const report = assess(value, '2026-11-20T15:00:00Z');
+    assert.equal(state(report, 'schedule'), 'HEALTHY');
+    assert.equal(report.components.schedule.observedAt, backupTime);
+    assert.deepEqual(planIncidents([], report), []);
+});
+
+test('an earlier successful manual refresh covers the schedule before a late scheduled run', () => {
+    const value = evidence();
+    value.runs.value[0].event = 'workflow_dispatch';
+    const late = '2026-11-20T14:00:00Z';
+    value.runs.value.unshift(run(4, { created_at: late, run_started_at: late }));
+    const report = assess(value, '2026-11-20T15:00:00Z');
+    assert.equal(state(report, 'schedule'), 'HEALTHY');
+    assert.equal(report.components.schedule.url, url(2));
 });
 
 test('a delayed but successful schedule degrades only schedule beyond the 12h allowance', () => {
@@ -291,8 +331,11 @@ for (const event of ['schedule', 'workflow_dispatch']) {
 
 test('truncated run history and missing API evidence never imply a missing or healthy execution', () => {
     const value = evidence();
-    value.runs.value = Array.from({ length: 30 }, (_, i) => run(i + 10, { event: 'workflow_dispatch' }));
-    assert.equal(state(assess(value), 'schedule'), 'UNKNOWN');
+    for (const limit of [undefined, 40]) {
+        value.runs.limit = limit;
+        value.runs.value = Array.from({ length: limit ?? 30 }, (_, i) => run(i + 10, { event: 'workflow_dispatch' }));
+        assert.equal(state(assess(value), 'schedule'), 'UNKNOWN');
+    }
     value.runs = { ok: false };
     assert.equal(state(assess(value), 'schedule'), 'UNKNOWN');
     assert.ok(assess(value).unknownComponents.includes('schedule'));
@@ -945,6 +988,43 @@ test('credential-free public GET, default-branch contents, attempt-specific arti
     assert.ok(requests.some(request => request.url.includes('/attempts/1/jobs?')));
     assert.equal(requests.filter(request => request.url === PUBLIC_SNAPSHOT).length, 1);
     assert.ok(requests.every(request => !request.url.includes('/logs')));
+});
+
+test('the collector retains Discovery evidence behind three skips and eight failures', async () => {
+    const publishedAt = '2026-11-20T01:10:00.000Z';
+    const snapshot = envelope(AS_OF, publishedAt);
+    const skips = ['02:17', '04:37', '06:23'].map(time => `2026-11-20T${time}:00Z`);
+    const failures = ['21', '22'].flatMap(day => ['01:00', '02:17', '04:37', '06:23'].map(time => `2026-11-${day}T${time}:00Z`));
+    const workflowRuns = [...skips, ...failures].map((time, index) => run(index + 3, {
+        created_at: time, run_started_at: time, conclusion: index < skips.length ? 'success' : 'failure'
+    })).reverse();
+    workflowRuns.push(run(2, { created_at: '2026-11-20T01:00:00Z', run_started_at: '2026-11-20T01:00:00Z' }));
+    const fetch = async request => {
+        if (request === PUBLIC_SNAPSHOT) return new Response(snapshot);
+        if (request.endsWith('/repos/example/repo')) return Response.json({ default_branch: 'main' });
+        if (request.includes('/contents/')) return Response.json({ encoding: 'base64', content: Buffer.from(snapshot).toString('base64') });
+        if (request.includes('/workflows/intelligence-snapshot.yml/')) {
+            assert.ok(request.endsWith('?branch=main&per_page=40'));
+            return Response.json({ workflow_runs: workflowRuns });
+        }
+        if (request.includes('/workflows/')) return Response.json({ workflow_runs: [] });
+        if (request.includes('/jobs?')) return Response.json({ jobs: [] });
+        if (request.includes('/artifacts?')) {
+            const id = Number(request.match(/\/runs\/(\d+)/)[1]);
+            return Response.json({ artifacts: [{ id, name: `intelligence-operation-${id}-1` }] });
+        }
+        const id = Number(request.match(/\/artifacts\/(\d+)\/zip$/)[1]);
+        const time = workflowRuns.find(run => run.id === id).run_started_at;
+        const summary = id === 2 ? operation({ observedAt: publishedAt })
+            : { ...operationalSummary({ mode: 'refresh', now: new Date(time) }),
+                ...(id < 6 ? { stage: 'plan_skipped', outcome: 'skipped' } : { stage: 'authentication', outcome: 'failure' }) };
+        return new Response(zipOperation(summary));
+    };
+    const value = await collectEvidence({ repo: 'example/repo', token: 'mock-token', fetch });
+    const report = assess(value, '2026-11-22T15:00:00Z');
+    assert.equal(state(report, 'discovery'), 'HEALTHY');
+    assert.equal(report.components.discovery.url, url(2));
+    assert.equal(state(report, 'refresh'), 'CRITICAL');
 });
 
 for (const [workflow, prefix] of [

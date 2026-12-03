@@ -13,9 +13,9 @@ import {
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
+const SNAPSHOT_RUN_LIMIT = 40; // About ten days at four scheduled runs per day.
 export const CONFIG = Object.freeze({
-    // Late-run allowance equals the missing-run critical boundary: observed GitHub starts have reached 9.5 h
-    // (issue #548, up from 6.4 h in #435), and a run that arrives and succeeds within 12 h needs no owner action.
+    // The late-run allowance equals the missing-run critical boundary.
     scheduleDelayMs: 12 * HOUR, scheduleGraceMs: 8 * HOUR, scheduleCriticalMs: 12 * HOUR,
     publicationGraceMs: HOUR, pagesGraceMs: HOUR, pagesCriticalMs: 3 * HOUR,
     futureToleranceMs: 5 * 60000, staleMs: STALE_MS,
@@ -176,15 +176,14 @@ export function assessHealth(evidence, { now, config = {} }) {
     const active = latest && latest.status !== 'completed';
     const elapsed = +now - Date.parse(clock.scheduledAt);
     if (unique) {
-        const scheduled = unique.find(run => run.event === 'schedule' && Date.parse(time(run)) >= Date.parse(clock.scheduledAt));
-        const manual = unique.find(run => run.event === 'workflow_dispatch' && run.conclusion === 'success'
-            && operations.get(run.id)?.mode === 'refresh' && operations.get(run.id)?.window.asOf >= clock.asOf && repo?.asOf >= clock.asOf);
-        const execution = scheduled || manual;
+        const execution = unique.findLast(run => (run.event === 'schedule' && Date.parse(time(run)) >= Date.parse(clock.scheduledAt))
+            || (run.event === 'workflow_dispatch' && run.conclusion === 'success'
+                && operations.get(run.id)?.mode === 'refresh' && operations.get(run.id)?.window.asOf >= clock.asOf && repo?.asOf >= clock.asOf));
         if (execution) {
             const delay = Date.parse(time(execution)) - Date.parse(clock.scheduledAt);
             set('schedule', delay > c.scheduleDelayMs ? 'DEGRADED' : 'HEALTHY',
-                `${scheduled ? 'Scheduled' : 'Successful manual'} execution observed at ${time(execution)}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, time(execution), runUrl(execution), true);
-        } else if (unique.length >= 30 && Date.parse(time(unique.at(-1))) > Date.parse(clock.scheduledAt)) {
+                `${execution.event === 'schedule' ? 'Scheduled' : 'Successful manual'} execution observed at ${time(execution)}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, time(execution), runUrl(execution), true);
+        } else if (unique.length >= (reads.runs.limit ?? 30) && Date.parse(time(unique.at(-1))) > Date.parse(clock.scheduledAt)) {
             set('schedule', 'UNKNOWN', 'Run-list horizon does not cover the expected schedule.');
         } else {
             set('schedule', elapsed < c.scheduleGraceMs ? 'HEALTHY' : elapsed < c.scheduleCriticalMs ? 'DEGRADED' : 'CRITICAL',
@@ -430,7 +429,7 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
     const read = reader({ token, fetch, config });
     const pagesWorkflows = ['deploy-pages.yml', 'publish-blog.yml', 'auto-merge-dependencies.yml', 'auto-publish-author-pr.yml'];
     const [repository, runsRead, pagesReads, publicRead] = await Promise.all([
-        read(base), read(`${base}/actions/workflows/intelligence-snapshot.yml/runs?branch=main&per_page=30`),
+        read(base), read(`${base}/actions/workflows/intelligence-snapshot.yml/runs?branch=main&per_page=${SNAPSHOT_RUN_LIMIT}`),
         Promise.all(pagesWorkflows.map(workflow => read(`${base}/actions/workflows/${workflow}/runs?branch=main&per_page=30`))),
         read(PUBLIC_SNAPSHOT, { publicRead: true })
     ]);
@@ -441,7 +440,8 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
             && ['completed', 'in_progress', 'queued', 'requested', 'waiting', 'pending'].includes(run.status))) return { ok: false };
         return { ok: true, value: result.value[key].map(key === 'workflow_runs' ? cleanRun : cleanJob) };
     };
-    const runs = list(runsRead, 'workflow_runs');
+    // Older saved evidence used a 30-run list and has no limit field.
+    const runs = { ...list(runsRead, 'workflow_runs'), limit: SNAPSHOT_RUN_LIMIT };
     const pagesLists = pagesReads.map(result => list(result, 'workflow_runs'));
     const evidence = { runs, pagesRuns: { ok: false }, operations: {}, jobs: {}, pagesJobs: {}, repoSnapshot: { ok: false },
         publicSnapshot: publicRead.ok ? { ok: true, value: publicRead.value } : { ok: false }, issuesEnabled: repository.ok ? repository.value?.has_issues === true : null };
@@ -451,21 +451,23 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
             evidence.repoSnapshot = { ok: true, value: Buffer.from(contents.value.content, 'base64').toString('utf8') };
         }
     }
-    // Bound the history: absent/expired artifacts remain UNKNOWN rather than guessed from free-text logs.
-    for (const run of (runs.ok ? runs.value : []).slice(0, 10)) {
-        if (!Number.isSafeInteger(run.id)) continue;
-        const [jobs, artifacts] = await Promise.all([
-            read(`${base}/actions/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`),
-            read(`${base}/actions/runs/${run.id}/artifacts?per_page=100`)
-        ]);
-        evidence.jobs[run.id] = list(jobs, 'jobs');
-        evidence.operations[run.id] = { ok: false };
-        const artifact = artifacts.ok && Array.isArray(artifacts.value?.artifacts)
-            && artifacts.value.artifacts.find(item => item?.name === `intelligence-operation-${run.id}-${run.run_attempt || 1}` && !item.expired);
-        if (artifact && Number.isSafeInteger(artifact.id)) {
-            const zip = await read(`${base}/actions/artifacts/${artifact.id}/zip`, { binary: true });
-            try { if (zip.ok) evidence.operations[run.id] = { ok: true, value: operationFromZip(zip.value) }; } catch { /* UNKNOWN */ }
-        }
+    // Four runs per batch preserve the ten sequential batches in the read budget.
+    const snapshotRuns = runs.ok ? runs.value.slice(0, SNAPSHOT_RUN_LIMIT) : [];
+    for (let offset = 0; offset < snapshotRuns.length; offset += 4) {
+        await Promise.all(snapshotRuns.slice(offset, offset + 4).map(async run => {
+            const [jobs, artifacts] = await Promise.all([
+                read(`${base}/actions/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`),
+                read(`${base}/actions/runs/${run.id}/artifacts?per_page=100`)
+            ]);
+            evidence.jobs[run.id] = list(jobs, 'jobs');
+            evidence.operations[run.id] = { ok: false };
+            const artifact = artifacts.ok && Array.isArray(artifacts.value?.artifacts)
+                && artifacts.value.artifacts.find(item => item?.name === `intelligence-operation-${run.id}-${run.run_attempt || 1}` && !item.expired);
+            if (artifact && Number.isSafeInteger(artifact.id)) {
+                const zip = await read(`${base}/actions/artifacts/${artifact.id}/zip`, { binary: true });
+                try { if (zip.ok) evidence.operations[run.id] = { ok: true, value: operationFromZip(zip.value) }; } catch { /* UNKNOWN */ }
+            }
+        }));
     }
     for (const run of pagesLists.flatMap(result => result.ok ? result.value.slice(0, 5) : [])) {
         if (Number.isSafeInteger(run.id)) evidence.pagesJobs[run.id] = list(await read(`${base}/actions/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`), 'jobs');

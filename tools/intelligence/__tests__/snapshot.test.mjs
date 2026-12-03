@@ -63,7 +63,7 @@ test('the workflow has the 03:00 Athens primary, three backups and manual runs',
     for (const instant of ['2026-03-28T01:00:00Z', '2026-03-30T00:00:00Z', '2026-10-24T00:00:00Z', '2026-10-26T01:00:00Z']) {
         assert.equal(athens(instant), '03:00', instant);
     }
-    // Spring forward: 03:00 never happens on 29 March, so that day may get no run; the next run catches up.
+    // Spring forward: GitHub shifts the skipped 03:00 trigger to 04:00, with later backups still scheduled.
     assert.deepEqual(['2026-03-29T00:59:00Z', '2026-03-29T01:00:00Z'].map(athens), ['02:59', '04:00']);
     // Fall back: 03:00 happens twice on 25 October. Both instants are the same as_of day, so a second run is a no-op.
     assert.deepEqual(['2026-10-25T00:00:00Z', '2026-10-25T01:00:00Z'].map(athens), ['03:00', '03:00']);
