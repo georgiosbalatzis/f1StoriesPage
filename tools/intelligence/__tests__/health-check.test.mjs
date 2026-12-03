@@ -277,6 +277,26 @@ test('an earlier successful manual refresh covers the schedule before a late sch
     assert.equal(report.components.schedule.url, url(2));
 });
 
+test('a late rerun preserves on-time backup coverage and reports the latest refresh failure', () => {
+    const value = evidence();
+    const createdAt = '2026-11-20T02:16:00Z';
+    const backupTime = '2026-11-20T02:17:00Z';
+    const rerunTime = '2026-11-20T14:00:00Z';
+    const backup = run(2, { created_at: createdAt, run_started_at: backupTime });
+    const rerun = { ...backup, run_attempt: 2, run_started_at: rerunTime, conclusion: 'failure' };
+
+    // The GitHub list can contain only the latest attempt for this run ID.
+    for (const [runs, expectedTime] of [[[rerun, backup], backupTime], [[rerun], createdAt]]) {
+        value.runs.value = runs;
+        const report = assess(JSON.parse(JSON.stringify(value)), '2026-11-20T15:00:00Z');
+        assert.equal(state(report, 'schedule'), 'HEALTHY');
+        assert.equal(report.components.schedule.observedAt, expectedTime);
+        assert.equal(report.components.schedule.executionObserved, true);
+        assert.equal(state(report, 'refresh'), 'CRITICAL');
+        assert.equal(report.components.refresh.observedAt, rerunTime);
+    }
+});
+
 test('a delayed but successful schedule degrades only schedule beyond the 12h allowance', () => {
     const value = evidence();
     const later = '2026-11-20T15:00:00Z';
@@ -328,6 +348,18 @@ for (const event of ['schedule', 'workflow_dispatch']) {
         assert.match(closed.body, /First detected: 2026-11-20T15:00:00.000Z/);
     });
 }
+
+test('a duplicate still counts toward a full run-list page', () => {
+    const value = evidence();
+    const now = '2026-11-20T15:00:00Z';
+    value.runs.limit = 40;
+    value.runs.value = Array.from({ length: 39 }, (_, i) => run(i + 10, { event: 'workflow_dispatch' }));
+    value.runs.value.push({ ...value.runs.value[0] });
+    assert.equal(state(assess(value, now), 'schedule'), 'UNKNOWN');
+
+    value.runs.value.pop();
+    assert.equal(state(assess(value, now), 'schedule'), 'CRITICAL');
+});
 
 test('truncated run history and missing API evidence never imply a missing or healthy execution', () => {
     const value = evidence();

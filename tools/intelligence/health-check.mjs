@@ -174,16 +174,26 @@ export function assessHealth(evidence, { now, config = {} }) {
     const latest = unique?.find(run => operations.get(run.id)?.mode !== 'dry-run');
     const op = latest && operations.get(latest.id);
     const active = latest && latest.status !== 'completed';
-    const elapsed = +now - Date.parse(clock.scheduledAt);
-    if (unique) {
-        const execution = unique.findLast(run => (run.event === 'schedule' && Date.parse(time(run)) >= Date.parse(clock.scheduledAt))
+    const scheduledAt = Date.parse(clock.scheduledAt);
+    const elapsed = +now - scheduledAt;
+    if (runs) {
+        // Runs are newest first, so the last row for an ID has its earliest observed attempt.
+        const earliestAttempts = new Map(runs.map(run => [run.id, run]));
+        const executions = unique.map(run => {
+            const first = earliestAttempts.get(run.id);
+            // A rerun resets run_started_at. The original delivery can still be dated by created_at.
+            const observedAt = first.run_attempt > 1 && instant(first.created_at) ? first.created_at : time(first);
+            return { run, observedAt };
+        }).sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
+        const execution = executions.findLast(({ run, observedAt }) => (run.event === 'schedule' && Date.parse(observedAt) >= scheduledAt)
             || (run.event === 'workflow_dispatch' && run.conclusion === 'success'
                 && operations.get(run.id)?.mode === 'refresh' && operations.get(run.id)?.window.asOf >= clock.asOf && repo?.asOf >= clock.asOf));
         if (execution) {
-            const delay = Date.parse(time(execution)) - Date.parse(clock.scheduledAt);
+            const { run, observedAt } = execution;
+            const delay = Date.parse(observedAt) - scheduledAt;
             set('schedule', delay > c.scheduleDelayMs ? 'DEGRADED' : 'HEALTHY',
-                `${execution.event === 'schedule' ? 'Scheduled' : 'Successful manual'} execution observed at ${time(execution)}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, time(execution), runUrl(execution), true);
-        } else if (unique.length >= (reads.runs.limit ?? 30) && Date.parse(time(unique.at(-1))) > Date.parse(clock.scheduledAt)) {
+                `${run.event === 'schedule' ? 'Scheduled' : 'Successful manual'} execution observed at ${observedAt}${delay > c.scheduleDelayMs ? `; delayed beyond ${c.scheduleDelayMs / HOUR}h allowance` : ''}.`, observedAt, runUrl(run), true);
+        } else if (runs.length >= (reads.runs.limit ?? 30) && Date.parse(time(runs.at(-1))) > scheduledAt) {
             set('schedule', 'UNKNOWN', 'Run-list horizon does not cover the expected schedule.');
         } else {
             set('schedule', elapsed < c.scheduleGraceMs ? 'HEALTHY' : elapsed < c.scheduleCriticalMs ? 'DEGRADED' : 'CRITICAL',
