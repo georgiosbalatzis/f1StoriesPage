@@ -1,6 +1,37 @@
 {
   "posts": [
     {
+      "id": "20261204-2G",
+      "title": "GridCast #280 - Τίτλοι (επί)τέλους",
+      "author": "Georgios Balatzis",
+      "date": "2026-12-04",
+      "dateISO": "2026-12-04",
+      "displayDate": "4 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261204-2G/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261204-2G/1.webp",
+      "excerpt": "Κουραστηκαμε αλλα φτασαμε στην τελικη γραμμη!",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261204-2G/article.html",
+      "category": "Betting",
+      "categories": [
+        "Betting"
+      ],
+      "tags": [
+        "GridCast",
+        "2026",
+        "Abu Dhabi"
+      ],
+      "wordCount": 799,
+      "readingTime": "4 min",
+      "imageWidth": 1598,
+      "imageHeight": 1063,
+      "backgroundImageWidth": 1598,
+      "backgroundImageHeight": 1063,
+      "inputDigest": "66f064cc9d58aa0fd87ee0dcd6e3c9ef59b29fb8f2af6dc7472a4926ba076781"
+    },
+    {
       "id": "20261204W",
       "title": "Μια σχέση που ξεπέρασε τα όρια της Formula 1",
       "author": "Themis Charvalis",
@@ -12765,5 +12796,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-04T11:26:33.680Z"
+  "lastUpdated": "2026-12-04T13:58:31.060Z"
 }
