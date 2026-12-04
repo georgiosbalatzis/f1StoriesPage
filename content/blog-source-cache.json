@@ -1,6 +1,35 @@
 {
   "posts": [
     {
+      "id": "20261204G",
+      "title": "McLaren MP4-25: F-Duct",
+      "author": "Georgios Balatzis",
+      "date": "2026-12-04",
+      "dateISO": "2026-12-04",
+      "displayDate": "4 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261204G/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261204G/1.webp",
+      "excerpt": "McLaren MP4-25: Η αεροτομή που έπρεπε να χάσει την πρόσφυσή της",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261204G/article.html",
+      "category": "Technical",
+      "categories": [
+        "Technical"
+      ],
+      "tags": [
+        "McLaren"
+      ],
+      "wordCount": 2838,
+      "readingTime": "15 min",
+      "imageWidth": 1600,
+      "imageHeight": 959,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 959,
+      "inputDigest": "14159510ed52122d7c7dafbe1660fb85c99f06db565d35f1e792473b2ac91461"
+    },
+    {
       "id": "20261203W",
       "title": "Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM",
       "author": "Themis Charvalis",
@@ -12705,5 +12734,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-03T08:45:07.802Z"
+  "lastUpdated": "2026-12-04T06:44:10.462Z"
 }
