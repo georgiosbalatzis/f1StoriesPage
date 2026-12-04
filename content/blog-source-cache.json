@@ -1,6 +1,37 @@
 {
   "posts": [
     {
+      "id": "20261204W",
+      "title": "Μια σχέση που ξεπέρασε τα όρια της Formula 1",
+      "author": "Themis Charvalis",
+      "date": "2026-12-04",
+      "dateISO": "2026-12-04",
+      "displayDate": "4 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261204W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261204W/2.webp",
+      "excerpt": "Η ξεχωριστή σχέση του Μαξ Φερστάπεν με τον Τζιανπιέρο Λαμπιάσε, μια συνεργασία γεμάτη εμπιστοσύνη, ένταση, φιλία και τέσσερα παγκόσμια πρωταθλήματα.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261204W/article.html",
+      "category": "Opinion",
+      "categories": [
+        "Opinion"
+      ],
+      "tags": [
+        "Gianpierro Lambiasse",
+        "Max Verstappen",
+        "Red bull"
+      ],
+      "wordCount": 535,
+      "readingTime": "3 min",
+      "imageWidth": 882,
+      "imageHeight": 823,
+      "backgroundImageWidth": 872,
+      "backgroundImageHeight": 644,
+      "inputDigest": "5ef83e97892f76bcd725b0662ff8e30c92c6c725b9b4aade6f3178f3293a37ca"
+    },
+    {
       "id": "20261204G",
       "title": "McLaren MP4-25: F-Duct",
       "author": "Georgios Balatzis",
@@ -12734,5 +12765,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-04T06:44:10.462Z"
+  "lastUpdated": "2026-12-04T11:26:33.680Z"
 }
