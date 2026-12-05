@@ -1,6 +1,35 @@
 {
   "posts": [
     {
+      "id": "20261205G",
+      "title": "BetCast: Last Dance ... Abu Dhabi",
+      "author": "Georgios Balatzis",
+      "date": "2026-12-05",
+      "dateISO": "2026-12-05",
+      "displayDate": "5 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261205G/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261205G/1.webp",
+      "excerpt": "Τελευταίος αγώνας για το 2026 και εδώ είναι οι επιλογές μας",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261205G/article.html",
+      "category": "News",
+      "categories": [
+        "News"
+      ],
+      "tags": [
+        "F1"
+      ],
+      "wordCount": 227,
+      "readingTime": "2 min",
+      "imageWidth": 1600,
+      "imageHeight": 900,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 900,
+      "inputDigest": "18bb1c31f419c715e23dbc66bf6c3a63479429f5db978d18d33de92dd40c379c"
+    },
+    {
       "id": "20261204-2G",
       "title": "GridCast #280 - Τίτλοι (επί)τέλους",
       "author": "Georgios Balatzis",
@@ -12796,5 +12825,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-04T13:58:31.060Z"
+  "lastUpdated": "2026-12-05T08:39:32.329Z"
 }
