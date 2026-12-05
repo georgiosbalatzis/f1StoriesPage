@@ -46,7 +46,7 @@
     "scripts/perf/error-beacon.js": 2969,
     "scripts/perf/web-vitals-beacon.js": 4558,
     "blog-module/blog-index.js": 28984,
-    "blog-module/blog-index-data.json": 144479,
+    "blog-module/blog-index-data.json": 158932,
     "blog-module/blog/article-embeds.js": 22065,
     "blog-module/blog/article-script.js": 31877,
     "blog-module/blog-fixes.js": 5043,
