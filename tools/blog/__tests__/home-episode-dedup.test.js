@@ -23,7 +23,7 @@ function journalOf(posts, selection = {}) {
             + '<!-- f1s:home-cover-frames:begin --><!-- f1s:home-cover-frames:end -->'
             + '<section id="tech"><!-- f1s:home-tech:begin --><!-- f1s:home-tech:end --></section>');
         const sorted = newestFirst(posts);
-        injectHomeJournal(sorted, sorted, selection);
+        injectHomeJournal(sorted, sorted, selection, htmlPath);
         // The Journal and the cover frames: everything the home-tech spread does not render.
         return fs.readFileSync(htmlPath, 'utf8').replace(/<section id="tech">[\s\S]*?<\/section>/, '');
     } finally {

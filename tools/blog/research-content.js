@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
+const { resolvePublicPath } = require('../build/asset-sources.mjs');
 const { isDay, athensDay } = require('../../site/blog-module/taxonomy');
 
 const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
@@ -112,8 +113,7 @@ function buildResearchContent(root, indexBytes, today = athensDay()) {
     let searchable = 0;
     for (const row of rows) {
         const id = row[0];
-        const contentFile = path.join(root, 'content', 'articles', id, 'article.html');
-        const file = fs.existsSync(contentFile) ? contentFile : path.join(root, 'blog-module', 'blog-entries', id, 'article.html');
+        const file = resolvePublicPath(root, `blog-module/blog-entries/${id}/article.html`);
         const result = fs.existsSync(file) ? extract(fs.readFileSync(file, 'utf8')) : { error: 'missing-article', headings: [], passages: [] };
         const prose = result.passages.some(p => p.kind !== 'heading' && p.text.length >= 40 && /\p{L}/u.test(p.text));
         if (prose) searchable++; else excluded.push({ id, reason: result.error || (result.passages.length ? 'no-prose-passage-at-least-40-characters' : 'no-prose') });

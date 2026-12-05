@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { repoSourcePath } from './asset-sources.mjs';
+import { resolvePublicPath } from './asset-sources.mjs';
 
 // Validate the entire explicit scope before the stamper writes any shell or article.
 // A missing, empty or unknown ID must never fall back to migrating every article.
@@ -17,7 +17,7 @@ export function resolveArticleScope(argv, root) {
     return ids.map(id => {
         if (!/^[\p{L}\p{N}_-]+$/u.test(id)) throw new Error(`Invalid article ID: ${id || '(empty)'}`);
         const relative = `blog-module/blog-entries/${id}/article.html`;
-        const absolute = repoSourcePath(root, relative);
+        const absolute = resolvePublicPath(root, relative);
         if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
             throw new Error(`Article does not exist: ${id}`);
         }

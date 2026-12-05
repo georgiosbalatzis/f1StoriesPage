@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveArticleScope } from '../article-scope.mjs';
+import { generatedAssetPath, renderedPath, resolvePublicPath } from '../asset-sources.mjs';
 
 test('an explicit scope cannot silently broaden to the article archive', t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-article-scope-'));
@@ -23,4 +24,24 @@ test('an explicit scope cannot silently broaden to the article archive', t => {
         ['--article-ids=../../index'], ['--article-ids=missing'],
         ['--article-ids', '--dry'], ['--article-ids=20260913G', '--article-ids=20260912W']
     ]) assert.throws(() => resolveArticleScope(argv, root), undefined, argv.join(' '));
+});
+
+test('the same public article path resolves in asset, rendered, content and site order', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-overlay-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const rel = 'blog-module/blog-entries/20260913G/article.html';
+    const sources = [
+        generatedAssetPath(root, rel),
+        renderedPath(root, rel),
+        path.join(root, 'content/articles/20260913G/article.html'),
+        path.join(root, 'site', rel)
+    ];
+    for (const file of sources) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, file);
+    }
+    for (const file of sources) {
+        assert.equal(resolvePublicPath(root, rel), file);
+        fs.unlinkSync(file);
+    }
 });

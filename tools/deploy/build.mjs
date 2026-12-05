@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assemble, prepareMain } from './assemble.mjs';
-import { assertReleasable, buildMode, checkLock, checkScript, checkSource, nodeEnvironment, restoreChildCache, saveChildCache, seedImageCache, treeDigest } from './release.mjs';
+import { assertReleasable, buildMode, checkLock, checkScript, checkSource, copyArticleVariantCache, nodeEnvironment, restoreChildCache, saveChildCache, seedImageCache, treeDigest } from './release.mjs';
+import { BLOG_SOURCE_CACHE_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } from '../build/asset-sources.mjs';
+import { changedPaths, retiredOutputState } from '../build/derived-source-paths.mjs';
 
 const mainRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -129,15 +131,31 @@ try {
                 command('npm', ['run', app.data.refresh], snapshot, false, node.env);
                 metadata.data.refresh.digest = treeDigest(snapshot, app.data.paths);
             }
-            if (app.application === 'main') seedImageCache(path.join(mainRoot, '.build/public-images'), path.join(snapshot, '.build/public-images'));
-            command('npm', ['run', app.build], snapshot, false, node.env);
-            if (app.application === 'main') {
-                // The publisher's release gates verify this build's image and social-card reports in the
-                // repository's .build/public-images; the snapshot holding them is deleted after assembly.
+            const isMain = app.application === 'main';
+            const variantCache = path.join(snapshot, '.build/article-variants');
+            const reusableVariantCache = path.join(mainRoot, '.build/article-variants');
+            if (isMain) {
+                seedImageCache(path.join(mainRoot, '.build/public-images'), path.join(snapshot, '.build/public-images'));
+                if (!local) copyArticleVariantCache(reusableVariantCache, variantCache);
+            }
+            const buildEnv = isMain ? { ...node.env, F1S_PUBLISH_HISTORY_ROOT: source } : node.env;
+            const retiredBefore = isMain ? retiredOutputState(snapshot) : null;
+            command('npm', ['run', app.build], snapshot, false, buildEnv);
+            if (isMain) {
+                const writes = changedPaths(retiredBefore, retiredOutputState(snapshot));
+                if (writes.length) throw new Error(`main: build changed retired outputs: ${writes.join(', ')}`);
+                // Release checks use the reports and editorial metadata from this exact build.
                 const images = path.join(snapshot, '.build/public-images');
                 if (!fs.existsSync(images)) throw new Error('main: build produced no .build/public-images reports');
                 fs.rmSync(path.join(mainRoot, '.build/public-images'), { recursive: true, force: true });
                 fs.cpSync(images, path.join(mainRoot, '.build/public-images'), { recursive: true });
+                fs.copyFileSync(path.join(snapshot, BLOG_SOURCE_CACHE_REL), path.join(mainRoot, BLOG_SOURCE_CACHE_REL));
+                const renderedArticles = renderedPath(snapshot, PUBLIC_BLOG_ENTRIES_DIR);
+                fs.cpSync(renderedArticles, renderedPath(mainRoot, PUBLIC_BLOG_ENTRIES_DIR), {
+                    recursive: true,
+                    filter: file => path.basename(file) === 'article.html' || fs.statSync(file).isDirectory()
+                });
+                if (!local) copyArticleVariantCache(variantCache, reusableVariantCache);
             }
         }
         metadata.directory = path.join(snapshot, app.output);

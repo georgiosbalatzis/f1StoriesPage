@@ -4,8 +4,8 @@
 const { fs, path, CONFIG, escapeHtmlAttribute } = require('./shared');
 const { AUTHORS, findAuthor, authorPath, greekUpper, formatDate } = require('../../site/blog-module/taxonomy');
 
-const AUTHORS_HTML_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'authors', 'index.html');
-const HOME_HTML_PATH = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');
+const AUTHORS_HTML_PATH = path.join(CONFIG.RENDERED_ROOT, 'authors', 'index.html');
+const HOME_HTML_PATH = path.join(CONFIG.RENDERED_ROOT, 'index.html');
 const BEGIN = '<!-- f1s:authors-directory:begin -->';
 const END = '<!-- f1s:authors-directory:end -->';
 const TEAM_BEGIN = '<!-- f1s:home-team:begin -->';

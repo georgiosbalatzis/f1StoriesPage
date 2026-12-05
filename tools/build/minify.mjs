@@ -27,7 +27,8 @@ import {
     generatedAssetPath,
     isSiteSourcePath,
     repoSourcePath,
-    resolveAssetPath
+    resolveAssetPath,
+    RACE_DESK_LINKS_REL
 } from './asset-sources.mjs';
 import { buildAuthorPreview } from './author-preview.mjs';
 import { ensureRaceDeskLinks } from './race-desk-links.mjs';
@@ -59,16 +60,14 @@ function standingsEntryPoints(standingsBase = SITE_ROOT) {
 }
 
 function cleanStandingsGeneratedOutputs() {
-    for (const base of [ASSETS_OUT_DIR, SITE_ROOT, REPO_ROOT]) {
-        for (const dir of ['core', 'tabs']) {
-            const absDir = path.join(base, 'standings', dir);
-            if (!fs.existsSync(absDir)) continue;
-            for (const name of fs.readdirSync(absDir)) {
-                if (/\.min\.js(?:\.map)?$/i.test(name)) fs.rmSync(path.join(absDir, name), { force: true });
-            }
+    for (const dir of ['core', 'tabs']) {
+        const absDir = path.join(ASSETS_OUT_DIR, 'standings', dir);
+        if (!fs.existsSync(absDir)) continue;
+        for (const name of fs.readdirSync(absDir)) {
+            if (/\.min\.js(?:\.map)?$/i.test(name)) fs.rmSync(path.join(absDir, name), { force: true });
         }
-        fs.rmSync(path.join(base, 'standings', 'chunks'), { recursive: true, force: true });
     }
+    fs.rmSync(path.join(ASSETS_OUT_DIR, 'standings', 'chunks'), { recursive: true, force: true });
 }
 
 async function buildStandingsGraph() {
@@ -76,6 +75,19 @@ async function buildStandingsGraph() {
     fs.mkdirSync(ASSETS_OUT_DIR, { recursive: true });
     const standingsBase = fs.existsSync(path.join(SITE_ROOT, 'standings')) ? SITE_ROOT : REPO_ROOT;
     const result = await esbuildBuild({
+        plugins: [{
+            name: 'race-desk-links',
+            setup(build) {
+                build.onResolve({ filter: /^\.\/core\/race-desk-links\.generated\.js$/ }, () => ({
+                    // Keep the logical source path stable for source maps and chunk hashes.
+                    path: path.join(standingsBase, RACE_DESK_LINKS_REL)
+                }));
+                build.onLoad({ filter: /[\/]race-desk-links\.generated\.js$/ }, () => ({
+                    contents: fs.readFileSync(resolveAssetPath(REPO_ROOT, RACE_DESK_LINKS_REL), 'utf8'),
+                    loader: 'js'
+                }));
+            }
+        }],
         absWorkingDir: standingsBase,
         entryPoints: Object.values(standingsEntryPoints(standingsBase)),
         outdir: standingsBase,
@@ -181,14 +193,14 @@ async function minifyCss(rel) {
     return { outRel, sourceBytes: source.length, bytes: code.length };
 }
 
-async function minifyJs(rel) {
+async function minifyJs(rel, manifest) {
     const abs = repoSourcePath(REPO_ROOT, rel);
     const source = fs.readFileSync(abs, 'utf8');
     if (rel === 'scripts/author/article-preview.js') {
         const outRel = minPathFor(rel);
         const outAbs = generatedAssetPath(REPO_ROOT, outRel);
         fs.mkdirSync(path.dirname(outAbs), { recursive: true });
-        await buildAuthorPreview(REPO_ROOT, path.relative(REPO_ROOT, outAbs));
+        await buildAuthorPreview(REPO_ROOT, path.relative(REPO_ROOT, outAbs), manifest);
         return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
     }
     const inlineSourceMap = rel !== 'scripts/perf/error-beacon.js';
@@ -302,7 +314,7 @@ async function buildOnce() {
             console.warn(`skip (missing): ${rel}`);
             continue;
         }
-        const { outRel, sourceBytes, bytes } = await minifyJs(rel);
+        const { outRel, sourceBytes, bytes } = await minifyJs(rel, manifest);
         recordExpected(outRel);
         const hash = sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, outRel)));
         manifest[rel] = { min: outRel, hash, bytes, sourceBytes };
@@ -317,22 +329,7 @@ async function buildOnce() {
         rows.push(row);
     }
 
-    const pruned = [
-        ...pruneStaleMinifiedOutputs(expectedOutputs),
-        // Also clear any legacy .min.* files left in source folders from earlier builds.
-        ...pruneStaleMinifiedOutputs(new Set(), { baseDir: REPO_ROOT })
-    ];
-    for (const rel of pruned) console.log(`pruned stale: ${rel}`);
-    // Clear legacy root manifest/sprite/bootstrap leftovers if present.
-    for (const legacy of [
-        'tools/build/asset-manifest.json',
-        'styles/vendor/bootstrap.slim.css',
-        'images/icons/sprite.svg',
-        'site/styles/vendor/bootstrap.slim.css',
-        'site/images/icons/sprite.svg'
-    ]) {
-        fs.rmSync(path.join(REPO_ROOT, legacy), { force: true });
-    }
+    for (const rel of pruneStaleMinifiedOutputs(expectedOutputs)) console.log(`pruned stale: ${rel}`);
 
     const existingManifest = readExistingManifest();
     const filesUnchanged = existingManifest?.updatedAt

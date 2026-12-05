@@ -21,6 +21,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { BLOG_INDEX_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath, resolvePublicPath } from '../build/asset-sources.mjs';
 import { assertPreservedPublicMedia } from '../build/public-media-integrity.mjs';
 
 const require = createRequire(import.meta.url);
@@ -29,15 +30,16 @@ const sharp = require('sharp');
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const ROOT = path.resolve(REPO_ROOT, args.get('root') || 'dist');
-const SITE_ROOT = ROOT === REPO_ROOT ? path.join(ROOT, 'site') : ROOT;
-const ENTRIES = ROOT === REPO_ROOT ? path.join(ROOT, 'content/articles') : path.join(ROOT, 'blog-module/blog-entries');
+const SITE_ROOT = ROOT === REPO_ROOT ? renderedPath(ROOT, '') : ROOT;
+const ENTRIES = path.join(SITE_ROOT, PUBLIC_BLOG_ENTRIES_DIR);
+const publicFile = rel => ROOT === REPO_ROOT ? resolvePublicPath(ROOT, rel) : path.join(ROOT, rel);
 const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config/editorial/media-metadata.json'), 'utf8'));
 
 try {
-    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [SITE_ROOT, 'blog-module/blog/index.html'], [SITE_ROOT, 'blog-module/blog-index-data.json'], [ENTRIES, '']]) {
+    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [SITE_ROOT, 'blog-module/blog/index.html'], [SITE_ROOT, BLOG_INDEX_REL], [ENTRIES, '']]) {
         if (!fs.existsSync(rel ? path.join(base, rel) : base)) throw new Error(`missing ${rel || path.relative(ROOT, base)}`);
     }
-    const index = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, 'blog-module/blog-index-data.json'), 'utf8'));
+    const index = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, BLOG_INDEX_REL), 'utf8'));
     const posts = index.p || index.posts;
     if (!Array.isArray(posts) || !posts.length) throw new Error('empty article index');
     for (const post of posts) {
@@ -88,19 +90,15 @@ const attr = (tag, name) => {
 const localFile = (page, url) => {
     if (!url || /^(?:https?:|data:|\/\/)/i.test(url)) return null;
     const clean = decodeURIComponent(url.split(/[?#]/)[0]);
-    if (!clean.startsWith('/')) return path.join(path.dirname(page), clean);
-    if (ROOT === REPO_ROOT && clean.startsWith('/blog-module/blog-entries/')) {
-        return path.join(ENTRIES, clean.slice('/blog-module/blog-entries/'.length));
-    }
-    const rootCandidate = path.join(ROOT, clean);
-    if (fs.existsSync(rootCandidate)) return rootCandidate;
-    return path.join(SITE_ROOT, clean);
+    const pageRel = path.relative(SITE_ROOT, page).split(path.sep).join('/');
+    const asset = clean.startsWith('/') ? clean.slice(1) : path.posix.join(path.posix.dirname(pageRel), clean);
+    return publicFile(asset);
 };
 const candidates = value => String(value || '').split(',').map(part => part.trim()).filter(Boolean)
     .map(part => { const [url, descriptor = ''] = part.split(/\s+/); return { url, descriptor }; });
 
 const stats = { pages: 0, images: 0, candidates: 0, falseDescriptors: 0, pagesWithFalseDescriptors: new Set(), missing: 0, ratioOff: 0 };
-const rel = file => path.relative(ROOT, file);
+const rel = file => path.relative(SITE_ROOT, file);
 
 for (const page of pages) {
     const html = fs.readFileSync(page, 'utf8');
@@ -179,7 +177,7 @@ for (const page of pages) {
     check('synthetic', `${id}: AI disclosure only where the register confirms it`, disclosed === synthetic);
     if (coverMeta?.synthetic === 'confirmed') {
         check('synthetic', `${id}: approved visible cover disclosure`, cover[0].includes('Εικονογράφηση δημιουργημένη με AI'));
-        const avif = path.join(ENTRIES, id, `${coverSlot}.avif`);
+        const avif = publicFile(`${PUBLIC_BLOG_ENTRIES_DIR}/${id}/${coverSlot}.avif`);
         const metadata = fs.existsSync(avif) ? await sharp(avif).metadata() : null;
         check('provenance', `${id}: published AVIF retains its verified AI marker`, metadata?.xmp?.toString().includes('trainedAlgorithmicMedia') && metadata.xmp.toString().includes('Made with Google AI'));
     }

@@ -64,14 +64,14 @@ test('the newest three published records retain their categories, metadata and o
     assert.deepEqual(selected.map(post => post.url), selected.map(post => `/blog-module/blog-entries/${post.id}/article.html`));
 });
 
-test('the selector preserves main-line same-day ordering and existing-order fallback', () => {
+test('the selector preserves main-line same-day ordering and the folder fallback', () => {
     const posts = ['A', 'Z', 'M', 'B'].map((id, i) => article(id, `GridCast #${i + 1}: GP`));
-    for (const options of [
-        { publishTimes: new Map([['A', 400], ['M', 300], ['Z', 200], ['B', 100]]) },
-        { existingOrderById: new Map([['A', 0], ['M', 1], ['Z', 2], ['B', 3]]) }
+    for (const [options, expected] of [
+        [{ publishTimes: new Map([['A', 400], ['M', 300], ['Z', 200], ['B', 100]]) }, ['A', 'M', 'Z']],
+        [{}, ['Z', 'M', 'B']]
     ]) {
         const ordered = [...posts].sort((a, b) => comparePosts(a, b, options));
-        assert.deepEqual(selectCastArticles(ordered).map(post => post.id), ['A', 'M', 'Z']);
+        assert.deepEqual(selectCastArticles(ordered).map(post => post.id), expected);
         assert.equal(renderOnAir(ordered), renderOnAir(ordered));
     }
 });

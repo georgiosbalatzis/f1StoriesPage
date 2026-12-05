@@ -5,6 +5,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BLOG_SOURCE_CACHE_REL, GENERATED_RENDERED_DIR, PUBLIC_BLOG_ENTRIES_DIR } from '../../build/asset-sources.mjs';
 import { writeRaceDeskHubs, prepareHubModels } from '../../build/race-desk-hubs.mjs';
 import { readHubRegistry, readHubEvidence } from '../hub-files.mjs';
 import { readGatewaySelection } from '../gateway-files.mjs';
@@ -22,7 +23,9 @@ const put = (root, file, value) => {
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-publication-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', 'content/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`content/articles/${id}/source.txt`, `content/articles/${id}/article.html`]), ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), 'config/ecosystem-sources.json', 'site/partials']) {
+  for (const rel of ['data/race-desk', 'data/audience/race-gateways.v1.json', BLOG_SOURCE_CACHE_REL, ...['20261012W', '20261008J', '20261031J'].flatMap(id => [
+    `content/articles/${id}/source.txt`, `${GENERATED_RENDERED_DIR}/${PUBLIC_BLOG_ENTRIES_DIR}/${id}/article.html`
+  ]), ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), 'config/ecosystem-sources.json', 'site/partials']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.cpSync(path.join(source, rel), path.join(root, rel), { recursive: true });
   }
@@ -35,7 +38,7 @@ function approval(raceId) {
   return item;
 }
 const save = (root, gateways) => put(root, 'data/audience/race-gateways.v1.json', JSON.stringify({ version: 1, gateways }));
-const snapshot = (root, pages) => new Map(['index.html', ...pages.map(page => page.file)].map(file => [file, read(root, path.join('site', file))]));
+const snapshot = (root, pages) => new Map(['index.html', ...pages.map(page => page.file)].map(file => [file, read(root, path.join(GENERATED_RENDERED_DIR, file))]));
 
 test('gateway publication is atomic, reversible, deterministic and validated', async t => {
   const root = fixture(t), pages = await writeRaceDeskHubs(root, 2026, { today: day });
@@ -64,11 +67,11 @@ test('gateway publication is atomic, reversible, deterministic and validated', a
   assert.deepEqual(snapshot(root, pages), baseline);
   save(root, [one]);
   await writeRaceDeskHubs(root, 2026, { today: day });
-  put(root, 'site/sitemap.xml', `<urlset>${models.map(model => `<url><loc>${lock.origin}${model.path}</loc></url>`).join('')}</urlset>`);
+  put(root, path.join(GENERATED_RENDERED_DIR, 'sitemap.xml'), `<urlset>${models.map(model => `<url><loc>${lock.origin}${model.path}</loc></url>`).join('')}</urlset>`);
   const maps = key => new Map(models.map(model => [model.raceId, model[key]]));
-  const validate = () => validateHubOutput(path.join(root, 'site'), registry, lock, 2026, readHubEvidence(root), maps('stories'), maps('timeline'), maps('pace'), views);
+  const validate = () => validateHubOutput(path.join(root, GENERATED_RENDERED_DIR), registry, lock, 2026, readHubEvidence(root), maps('stories'), maps('timeline'), maps('pace'), views, root);
   assert.deepEqual(validate(), []);
-  const html = read(root, path.join('site', file)), section = renderGatewaySection(view);
+  const html = read(root, path.join(GENERATED_RENDERED_DIR, file)), section = renderGatewaySection(view);
   const tool = view.perspectives.flatMap(p => p.links).find(link => link.type === 'tool');
   const encodedUrl = tool.url.replaceAll('&', '&amp;');
   const toolStart = html.indexOf('aria-labelledby="tools-title"');
@@ -76,7 +79,7 @@ test('gateway publication is atomic, reversible, deterministic and validated', a
   const missingTool = html.slice(0, toolStart) + html.slice(toolStart, toolEnd).replace(`href="${encodedUrl}"`, 'href="/missing"') + html.slice(toolEnd);
   assert.ok(missingTool.includes(`href="${encodedUrl}"`));
   for (const mutated of [missingTool, html.replace(section, ''), html.replace(section, section + section), html.replace(section, '').replace('</section>', `</section>${section}`), html.replace(section, '').replace('</header>', `</header>${section}`),html.replace('Συνθετικός οδηγός', 'Αλλαγή'), html.replace('<main', '<main id="gateway-target-extra"'), html.replace(section, `<!--${section}-->`), html.replace('</body>', `${one.review.contentSha256}</body>`), html.replace('</body>', '"contentSha256":</body>'), html.replace('</body>', '&quot;review&quot;:</body>'), html.replace('</body>', '"review" : {}</body>'), html.replace('</body>', '&quot;perspectives&quot; : []</body>'), html.replace('</body>', '&amp;quot;contentSha256&amp;quot;:</body>')]) {
-    put(root, path.join('site', file), mutated);
+    put(root, path.join(GENERATED_RENDERED_DIR, file), mutated);
     assert.ok(validate().length);
   }
 });

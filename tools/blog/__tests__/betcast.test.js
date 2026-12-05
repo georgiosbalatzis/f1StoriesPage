@@ -3,7 +3,7 @@ const os = require('os');
 const path = require('path');
 const assert = require('node:assert/strict');
 const { test, beforeEach, afterEach } = require('node:test');
-const { CONFIG, utils } = require('../shared');
+const { CONFIG } = require('../shared');
 const { extractEmbedPlaceholders } = require('../embeds');
 const { buildEmbedHtml, resolveEmbedPlaceholders } = require('../embed-render');
 const { convertTxtToHtml } = require('../parse-txt');
@@ -161,24 +161,6 @@ test('snapshot hash and renderer version invalidate only changed snapshot blocks
     const changed = snapshot({ rows: [row({ company: 'Different bookmaker' })] });
     writeSnapshot(changed);
     assert.equal(hasCurrentSnapshotMarkers(html), false);
-});
-
-test('incremental article checks rebuild on snapshot edits while skipping unchanged snapshots', () => {
-    const entryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-betcast-entry-'));
-    try {
-        const sourcePath = path.join(entryDir, 'source.txt');
-        const articlePath = path.join(entryDir, 'article.html');
-        fs.writeFileSync(sourcePath, 'BETCAST:week16-fixture\n');
-        fs.writeFileSync(articlePath, `<img class="article-header-img" srcset="/hero-sm.webp 800w">\n${renderBetcastArticleBlock('week16-fixture')}`);
-        const future = new Date(Date.now() + 10_000);
-        fs.utimesSync(articlePath, future, future);
-        assert.equal(utils.shouldSkip(entryDir, false), true);
-
-        writeSnapshot(snapshot({ rows: [row({ company: 'Changed' })] }));
-        assert.equal(utils.shouldSkip(entryDir, false), false);
-    } finally {
-        fs.rmSync(entryDir, { recursive: true, force: true });
-    }
 });
 
 test('BETCAST shortcodes resolve through the existing placeholder path, including repeated blocks', () => {

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // editorial-model.mjs — article metadata mapping and SQL rendering for the I-03 editorial, I-04 audience and I-05
 // performance models.
-// It reads the committed compact index and retired-article map and prints JSON or SQL. It never runs a query.
+// It reads the generated compact index and the authored retired-article map and prints JSON or SQL. It never runs a query.
 //
 //   node tools/intelligence/editorial-model.mjs metadata
 //   node tools/intelligence/editorial-model.mjs render 10-article-pageviews --project=<id> --property=<numeric id>
 import fs from 'node:fs';
+import { BLOG_INDEX_REL, resolvePublicPath } from '../build/asset-sources.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -128,10 +129,8 @@ export function aliasSql(aliases) {
 
 export function readInputs(root = REPO_ROOT) {
     const read = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-    const indexPath = fs.existsSync(path.join(root, 'site/blog-module/blog-index-data.json'))
-        ? 'site/blog-module/blog-index-data.json'
-        : 'blog-module/blog-index-data.json';
-    return { index: read(indexPath), retired: read('config/editorial/retired-articles.json').retired };
+    const index = JSON.parse(fs.readFileSync(resolvePublicPath(root, BLOG_INDEX_REL), 'utf8'));
+    return { index, retired: read('config/editorial/retired-articles.json').retired };
 }
 
 export function buildMapping({ index, retired }) {

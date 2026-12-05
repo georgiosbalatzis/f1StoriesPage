@@ -199,7 +199,7 @@ function cliFixture(t) {
     write(root, 'data/race-desk/editorial.v1.json', '{ "schemaVersion": 1, "associations": [] }');
     write(root, 'content/blog-source-cache.json', '{ "posts": [] }');
     for (const round of [2, 3, 14, 15, 16, 17]) write(root, `site/standings/rounds/2026-${round}.json`, fs.readFileSync(new URL(`../../../site/standings/rounds/2026-${round}.json`, import.meta.url)));
-    for (const file of ['race-desk-hubs.mjs', 'include.mjs', 'newsletter-gate.mjs']) write(root, `tools/build/${file}`, fs.readFileSync(new URL(`../${file}`, import.meta.url)));
+    for (const file of ['asset-sources.mjs', 'race-desk-hubs.mjs', 'include.mjs', 'newsletter-gate.mjs']) write(root, `tools/build/${file}`, fs.readFileSync(new URL(`../${file}`, import.meta.url)));
     write(root, 'data/audience/race-gateways.v1.json', '{"version":1,"gateways":[]}');
     // The committed disabled newsletter config: the validator rejects anything else.
     write(root, 'data/audience/newsletter.v1.json', fs.readFileSync(new URL('../../../data/audience/newsletter.v1.json', import.meta.url)));

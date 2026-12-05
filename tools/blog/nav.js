@@ -41,7 +41,7 @@ function articleNavigationMatches(postHtml, prevPost, nextPost) {
 
 function injectPrevNextLinks(blogPosts) {
     blogPosts.forEach((post, index) => {
-        const postHtmlPath = path.join(CONFIG.BLOG_DIR, post.id, 'article.html');
+        const postHtmlPath = path.join(CONFIG.RENDERED_ENTRIES_DIR, post.id, 'article.html');
         if (!fs.existsSync(postHtmlPath)) return;
 
         const originalHtml = fs.readFileSync(postHtmlPath, 'utf8');

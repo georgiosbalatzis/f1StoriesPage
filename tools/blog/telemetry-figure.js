@@ -1,3 +1,4 @@
+const { CONFIG } = require('./shared');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -176,9 +177,12 @@ function escapeHtml(value) {
 function renderTelemetryFigure(basename, entryPath) {
     const { bundle, filePath } = resolveBundle(entryPath, basename);
     const digest = crypto.createHash('sha256').update(stable(bundle)).digest('hex').slice(0, 20);
-    const directory = path.join(entryPath, 'embeds');
+    const outputPath = path.dirname(entryPath) === CONFIG.BLOG_DIR
+        ? path.join(CONFIG.RENDERED_ENTRIES_DIR, path.basename(entryPath))
+        : entryPath;
+    const directory = path.join(outputPath, 'embeds');
     fs.mkdirSync(directory, { recursive: true });
-    if (fs.lstatSync(directory).isSymbolicLink() || !fs.realpathSync(directory).startsWith(`${fs.realpathSync(entryPath)}${path.sep}`)) fail(filePath, 'asset directory must remain inside the article folder');
+    if (fs.lstatSync(directory).isSymbolicLink() || !fs.realpathSync(directory).startsWith(`${fs.realpathSync(outputPath)}${path.sep}`)) fail(filePath, 'asset directory must remain inside the article folder');
     const entryName = path.basename(entryPath);
     const assetBase = `/blog-module/blog-entries/${encodeURIComponent(entryName)}/embeds/`;
     const variantPaths = {};

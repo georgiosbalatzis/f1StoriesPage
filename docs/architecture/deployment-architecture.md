@@ -15,7 +15,7 @@ All four repositories are public, default branch `main`.
 
 | Repository | Live publisher | Live URL | Custom domain |
 | --- | --- | --- | --- |
-| f1StoriesPage | Actions (`deploy-pages.yml`, reusable by maintenance) | https://f1-stories.gr/ | f1-stories.gr |
+| f1StoriesPage | Actions (`deploy-pages.yml`, reusable by publishing workflows) | https://f1-stories.gr/ | f1-stories.gr |
 | f1-telemetry-dashboard | branch `gh-pages:/` | https://georgiosbalatzis.github.io/f1-telemetry-dashboard/ | none |
 | ghostcar | branch `gh-pages:/` | https://georgiosbalatzis.github.io/ghostcar/ | none |
 | BetCastVisualisation | branch `gh-pages:/` | https://georgiosbalatzis.github.io/BetCastVisualisation/ | none |
@@ -86,11 +86,22 @@ HEAD SHAs fully represent uncommitted code. Production rejects dirty/mismatched
 sources. No secrets go into metadata. Public read-only git checkout needs no PAT.
 Build code runs without Pages-write/OIDC privileges; deployment is a separate job.
 
-First cutover: a separate manual `workflow_dispatch` dry-run workflow has no deploy
-job. Production remains disabled in the source lock until reviewed migration
-revisions are committed, pinned, and explicitly activated. Existing
-Main deployment must reuse the same assembler once aggregation is activated;
-maintenance must not subsequently overwrite the aggregate with Main-only output.
+Site Maintenance routes pushes to `main` and calls Deploy Pages. Publish Article
+and Merge Dependency Updates call Deploy Pages directly after their workflow-token
+merges. Scheduled standings maintenance commits changed provider snapshots before
+calling Pages. The Intelligence refresh builds a local blog index before querying
+and packaging its separate encrypted data snapshot.
+
+The Pages build checks out current `main` with full history for same-day article
+ordering. The main-site build renders to `.build/rendered/`, compiles assets to
+`.build/assets/`, and assembles `dist/` by looking up compiled assets first,
+then rendered files, then article inputs or `site/`.
+The aggregate build passes the same publication history into the isolated Main
+build, then combines its artifact with the pinned child outputs. CI caches
+rendered article image variants for matching inputs. Each build can generate the
+variants from source on a cache miss. The Ecosystem acceptance workflow exercises
+the same assembler without deploy permissions.
+
 Cross-repo triggering is separate: later consider a narrowly scoped GitHub App,
 or scheduled read-only freshness reports; neither is required for this migration.
 No long-lived PAT is introduced.

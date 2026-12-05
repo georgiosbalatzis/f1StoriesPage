@@ -144,16 +144,12 @@ test('reason text with replacement tokens stays literal; digest CLI accepts the 
     assert.match(digest, /^[a-f0-9]{64}$/);
 });
 
-test('drift recognizes generated collections and preview rejects invalid members', async () => {
-    const { isGeneratedPath } = await import('../../build/generated-drift-guard.mjs');
+test('stamping recognizes collection pages and preview rejects invalid members', async () => {
     const { isCollectionDiscoveryPage } = await import('../../build/stamp-html.mjs');
     assert.equal(isCollectionDiscoveryPage(prefix + 'index.html'), true);
     assert.equal(isCollectionDiscoveryPage(prefix + 'sample/index.html'), true);
     assert.equal(isCollectionDiscoveryPage(prefix + 'sample/page/2/index.html'), false);
     assert.equal(isCollectionDiscoveryPage(prefix + 'Invalid/index.html'), false);
     const { previewCandidates } = require('../collections/preview');
-    assert.equal(isGeneratedPath(prefix + 'index.html'), true);
-    assert.equal(isGeneratedPath(prefix + 'sample/index.html'), true);
-    assert.equal(isGeneratedPath(prefix + 'sample/notes.txt'), false);
     assert.throws(() => previewCandidates([{ collection: { slug: 'sample', status: 'draft' }, eligible: false, reasons: [{ code: 'member', detail: 'missing' }] }]), /member: missing/);
 });

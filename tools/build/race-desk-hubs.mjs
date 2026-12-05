@@ -11,6 +11,7 @@ import { readPaceContexts } from '../race-desk/pace-files.mjs';
 import { readGatewaySelection } from '../race-desk/gateway-files.mjs';
 import { renderHub } from '../race-desk/hub-render.mjs';
 import { expandPageIncludes } from './include.mjs';
+import { renderedPath, resolvePublicPath } from './asset-sources.mjs';
 
 function safeDestination(root, relativePath) {
   let current = root;
@@ -54,16 +55,18 @@ export async function writeRaceDeskHubs(root, currentYear, { posts, today = taxo
     if (error.code !== 'ENOENT') throw error;
   }
   const siteRoot = siteExists ? siteCandidate : root;
-  const homePath = safeDestination(siteRoot, 'index.html');
-  const home = fs.readFileSync(homePath, 'utf8');
+  safeDestination(siteRoot, 'index.html');
+  const output = renderedPath(root, '');
+  const homePath = safeDestination(root, path.relative(root, renderedPath(root, 'index.html')));
+  const home = fs.readFileSync(resolvePublicPath(root, 'index.html'), 'utf8');
   const marker = /<!-- f1s:gp-discovery:begin -->[\s\S]*?<!-- f1s:gp-discovery:end -->/;
   if (!marker.test(home)) throw new Error('Missing homepage GP discovery marker');
   if ((home.match(/<!-- f1s:gp-discovery:begin -->/g) || []).length !== 1 || (home.match(/<!-- f1s:gp-discovery:end -->/g) || []).length !== 1) throw new Error('Duplicate homepage GP discovery marker');
   const prepared = [];
   for (const model of models) {
     const file = model.path.slice(1) + 'index.html';
-    const destination = safeDestination(siteRoot, file);
-    const relFromRoot = path.relative(root, destination).split(path.sep).join('/');
+    const destination = safeDestination(root, path.relative(root, path.join(output, file)));
+    const relFromRoot = path.relative(root, path.join(siteRoot, file)).split(path.sep).join('/');
     const html = await expandPageIncludes(renderHub({ ...model, gateway: gateways.get(model.raceId) }, { origin: lock.origin }), { root, relativePath: relFromRoot });
     prepared.push({ destination, html, page: { file, path: model.path, changefreq: 'monthly', priority: '0.5' } });
   }
@@ -75,7 +78,10 @@ export async function writeRaceDeskHubs(root, currentYear, { posts, today = taxo
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     if (!fs.existsSync(destination) || fs.readFileSync(destination, 'utf8') !== html) fs.writeFileSync(destination, html);
   }
-  if (updated !== home) fs.writeFileSync(homePath, updated);
+  if (!fs.existsSync(homePath) || updated !== home) {
+    fs.mkdirSync(path.dirname(homePath), { recursive: true });
+    fs.writeFileSync(homePath, updated);
+  }
   return prepared.map(item => item.page);
 }
 

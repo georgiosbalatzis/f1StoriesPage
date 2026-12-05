@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { renderedPath } from '../../build/asset-sources.mjs';
 import { renderHub } from '../hub-render.mjs';
 import { renderGatewaySection, applyGatewayTargets } from '../gateway-render.mjs';
 import { GATEWAY_SECTIONS } from '../hub-presentation.mjs';
@@ -45,7 +47,8 @@ test('gateway changes only the inserted section and referenced section attribute
 });
 
 test('section labels agree with a rendered hub', () => {
-  const html = readFileSync(new URL('../../../site/race-desk/gp/2026-singapore-gp/index.html', import.meta.url), 'utf8');
+  const root = fileURLToPath(new URL('../../..', import.meta.url));
+  const html = readFileSync(renderedPath(root, 'race-desk/gp/2026-singapore-gp/index.html'), 'utf8');
   for (const { headingId, label } of Object.values(GATEWAY_SECTIONS)) {
     const heading = html.match(new RegExp(`<h2 id="${headingId}">([^<]+)</h2>`));
     assert.ok(heading, headingId);

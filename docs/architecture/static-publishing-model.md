@@ -6,8 +6,8 @@ This is the maintainer guide for the F1 Stories repository. It documents how sou
 
 The repository is a static-first publishing system.
 
-- Source and tooling live in the repository root.
-- Some generated files are committed because GitHub Pages, local preview, and review workflows need deterministic browser assets and article output.
+- Git holds authored site and article inputs, build tooling, and reviewed data snapshots.
+- The build renders HTML, XML and public data into `.build/rendered/` and compiles browser assets into `.build/assets/`.
 - Production is not served from the repository root. It is served from `dist/`, produced by `npm run build:public`.
 - `dist/` is generated, validated, ignored by git, and uploaded as the GitHub Pages artifact.
 - Author tools are editorial surfaces that create content changes and pull requests. `generate.html` and `housekeeping.html` are included in the production artifact.
@@ -37,29 +37,20 @@ Article folders live under `content/articles/<entry-id>/`.
 
 Tracked article content can include:
 
-- exported text source used by the blog processor
-- generated `article.html`
+- exported `.txt` or `.docx` source used by the blog processor
+- the archived `article.html` for the 202 source-less legacy articles
 - optimized article media, primarily AVIF/WebP
 - small data files used by a specific article, such as CSV input for tables
 
 Raw JPG, JPEG, PNG, and GIF article originals are not default source assets. The current policy is zero tracked raw article images unless a review explicitly updates the media baseline. See `docs/publishing/article-media-policy.md`.
 
-### Generated And Committed Files
+### Build Outputs And Data Snapshots
 
-These files are generated but intentionally committed:
+Authored shells retain their include and content markers. The build expands and stamps them under `.build/rendered/`. It also renders article HTML, image variants for new articles, discovery and author pages, Race Desk hubs, blog indexes, sitemap and feed there. Each blog build recreates the rendered article tree from current sources and raw worker outputs keyed by their build inputs. `.build/blog-source-cache.json` supplies the resulting editorial metadata to downstream tools.
 
-- stamped HTML references in maintained shell pages
-- `content/articles/*/article.html`
-- `site/blog-module/blog-index-data.json`
-- `content/blog-source-cache.json`
-- `site/blog-module/home-latest.json`
-- `standings/standings-cache.json`
-- `standings/rounds/*.json`
-- `standings/dirty-air-cache.json` and its published split `standings/dirty-air/*.json`
-- `standings/debrief-cache.json`
-- `sitemap.xml`
+`data/blog-legacy-posts.json` is the authored, frozen archive metadata for the source-less articles. It supplies their metadata and preserves the reviewed order for articles imported at the same time. Edit it only for an intentional archive metadata correction or a reviewed change to the set of source-less articles. Their tracked HTML supplies the article bodies.
 
-Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
+Standings caches and round snapshots under `site/standings/` are committed inputs refreshed from the standings providers. The encrypted Intelligence snapshot is a separate data input. Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
 
 The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `site/blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
@@ -68,8 +59,8 @@ The editorial shell is shared by the home, blog archive, standings, and article 
 These files should not be reviewed as source and should not reach production:
 
 - `node_modules/`
-- `dist/`
-- `*.min.css`, `*.min.js`, `tools/build/asset-manifest.json`, `styles/vendor/bootstrap.slim.css`, `images/icons/sprite.svg` (rebuilt by `npm run build:assets` on every build, including CI)
+- `dist/`, the assembled artifact
+- `.build/`, including compiled assets, rendered routes, and local caches
 - `perf/visual-qa/`, `audit/`
 - `content/articles/*/extracted/`
 - minified source maps
@@ -97,8 +88,7 @@ The local author flow is:
 4. Publish from the tool. The tool creates an `author/...` branch and opens a pull request through the GitHub API.
 5. `Site Quality` builds and validates the pull request with read-only permissions.
 6. After the quality run succeeds, `Publish Article` verifies that the PR is a trusted author-tool change and merges it to `main`.
-7. The same publish run rebuilds generated blog artifacts and commits them back with `[skip ci]` when needed.
-8. `Publish Article` calls the reusable Pages deployment as its final job, which builds and deploys the validated `dist/` artifact.
+7. `Publish Article` calls the reusable Pages deployment as its final job. Pages checks out current `main` with full history, builds the blog and deploys the validated `dist/` artifact.
 
 The expected Actions history for one author-tool publish is therefore two top-level runs: `Site Quality` and `Publish Article`. The Pages build and deployment are jobs inside `Publish Article`, not a second downstream workflow run. Non-author pull requests keep the normal manual review and merge flow.
 
@@ -145,7 +135,7 @@ homeImage: graphic
 
 The spread then starts the image after the "TECHNICAL" mast on desktop and drops the photograph shade, colour filter and hover zoom. At every width, the graphic keeps its proportions and the caption sits below it. Below 992px, the layout stacks and the data panel also starts below the graphic, so printed artwork stays visible. Leave it out for photographs, which keep the crossing. It describes the image only; it does not choose the story.
 
-After changing an existing article's flag, `npm run build:public` rebuilds that article: the incremental build compares the content of its inputs with the `inputDigest` in `blog-source-cache.json`, not file times (README section 6.1).
+After changing an existing article's flag, `npm run build:public` rebuilds that article. The incremental build checks the input digest stored as `digest` in `.build/article-builds/<id>/post.json`.
 
 For manual local article work:
 
@@ -186,31 +176,33 @@ That command runs:
 
 1. `npm run pages:guard`
 2. `npm run newsletter:check`
-3. `npm run build:html`, `npm run build:blog`, `npm run build:assets` (the blog build does not fetch data, so `dist/` is built from committed state)
+3. `npm run build:nav-snapshot`, `npm run build:blog`, `npm run build:assets` (the blog build expands shared HTML and builds from local inputs)
 4. `npm run build:data-contracts`
 5. `node tools/build/public-artifact.mjs`
 6. `node tools/build/validate-public-artifact.mjs`
 
 `public-artifact.mjs` assembles `dist/` from allowlisted public files and referenced article/media assets. `validate-public-artifact.mjs` rejects private files, source files, stale references, missing required files, broken metadata URLs, bad sitemap links, missing security policy output, and representative route failures.
 
+The public artifact assembler and `npm run preview` use the same per-file lookup order: `.build/assets/`, `.build/rendered/`, `content/articles/` for article routes, then `site/`. Preview builds and checks assets before starting the local server.
+
 ## Deploy Flow
 
 Production deploys use GitHub Actions.
 
 - `.github/workflows/quality.yml` runs on pull requests and manual dispatch. It builds and validates, but it does not deploy.
-- `.github/workflows/auto-publish-author-pr.yml` owns the trusted author PR merge, generated blog artifacts, and the article deployment call.
-- `.github/workflows/publish-blog.yml` owns main-push routing and scheduled/manual maintenance for blog artifacts and standings data. A successful blog job calls deployment even without generated changes; standings maintenance requires a changed commit.
+- `.github/workflows/auto-publish-author-pr.yml` owns the trusted author PR merge and calls the reusable Pages deployment directly.
+- `.github/workflows/publish-blog.yml` routes main pushes to Pages and runs scheduled or manual standings maintenance. Standings maintenance deploys after committing a changed snapshot.
 - `.github/workflows/deploy-pages.yml` is the reusable deployment called by publishing workflows, with manual and scheduled entry points. It builds `dist/`, runs the deploy gate, uploads the Pages artifact, and deploys through `actions/deploy-pages`.
 - Repository Pages settings must use **GitHub Actions** as the publishing source. Branch/root (`legacy`) publishing is not part of this model.
 
 The author-article deploy sequence is:
 
 1. `Site Quality` validates the author pull request.
-2. `Publish Article` verifies and merges the PR, rebuilds generated artifacts, and pushes a follow-up `[skip ci]` commit.
-3. Its reusable deployment job runs `npm run build:public` and the quality/runtime gates.
+2. `Publish Article` verifies and merges the PR, then calls `Deploy Pages` in the same run because the workflow token merge does not trigger a push workflow.
+3. The Pages build runs `npm run build:public` and the quality/runtime gates.
 4. Only `dist/` is uploaded with `actions/upload-pages-artifact` and deployed.
 
-For ordinary source pushes, `Site Maintenance` calls `Deploy Pages` once. Successful blog maintenance calls deployment even without generated changes; standings maintenance calls it when it commits a change. Workflow-authored `[skip ci]` commits do not depend on another push-triggered workflow.
+For ordinary source pushes, `Site Maintenance` calls `Deploy Pages` once. Dependabot auto-merges also call Pages in the same run. Pages reuses cached article image variants for matching build inputs. If the cache is empty, the build generates the variants as part of the release.
 
 Never treat a root-level preview as proof that production will include the same files. Production includes what `dist/` includes.
 
@@ -224,7 +216,7 @@ Use the smallest command that covers the change while iterating, then use the fu
 | `npm run build` | Shared HTML, blog output, minified assets, stamped refs. |
 | `npm run build:public` | Full public artifact assembly and artifact validation. |
 | `npm run build:data-contracts` | Generated JSON/cache schema and version expectations. |
-| `npm run build:check` | Generated drift against tracked outputs. |
+| `npm run build:check` | Read-only source verification against HEAD or a pre-build local snapshot. |
 | `npm run quality:static` | Static source rules and raw HTML rendering sink policy. |
 | `npm run audit:runtime` | Runtime dependency and browser-surface audit checks. |
 | `npm run test:blog` | Blog golden output and article-rendering regression coverage. |
@@ -245,12 +237,14 @@ npm ci
 npm run verify
 ```
 
+For local changes, run `npm run build:check -- --snapshot /tmp/f1s-source.json` before building and `npm run build:check -- --compare /tmp/f1s-source.json` afterward. Use `npm run build:check` after building in a clean checkout.
+
 ## Review Rules
 
 - Review source files for intent.
-- Review generated files for expected drift.
-- Do not manually edit minified files, stamped hashes, generated blog indexes, or cache outputs unless repairing a generated artifact with a follow-up build immediately after.
-- Do not commit `dist/` or `perf/visual-qa/`.
+- Review the built artifact or golden output for expected public changes.
+- Regenerate minified files, stamped hashes, generated blog indexes and caches from their inputs.
+- Keep `.build/`, `dist/` and `perf/visual-qa/` out of Git.
 - Do not add raw article images without updating the article media baseline and explaining the exception.
 - Do not bypass `build:public` for deploy validation.
 - When a generated data format changes, update `tools/build/validate-data-contracts.mjs` and `docs/architecture/data-contracts.md` in the same change.
@@ -274,7 +268,9 @@ Reason: The editorial flow benefits from pull requests, review history, generate
 
 Consequence: Author tools must stay understandable, token handling must remain local/session scoped, and publishing must produce normal git changes.
 
-### DR-003: Generated Article Output Is Committed
+### DR-003: Generated Article Output Is Committed (Superseded)
+
+Superseded by DR-007 on 2026-12-04.
 
 Decision: Article `article.html` files and blog index payloads stay committed.
 
@@ -305,6 +301,16 @@ Decision: Public pages use HTML, CSS, and vanilla JavaScript instead of a framew
 Reason: The site benefits from low payload size, direct static hosting, simple debugging, and predictable page output.
 
 Consequence: Shared behavior must be kept modular through local helper files and build scripts rather than through a client-side app framework.
+
+### DR-007: Read-Only Publication Builds
+
+Accepted 2026-12-04. The build reads authored source and renders HTML, XML and
+public data under `.build/rendered/`. Local compiled articles are cached in
+`.build/article-builds/`. Pages can reuse `.build/article-variants/` objects by
+image content and encoder settings, and publishes the validated `dist/` artifact.
+
+The source guards enforce this boundary. CI checks the source tree against HEAD,
+and the static source guard rejects tracked derived pages and payloads.
 
 ## Related Docs
 

@@ -14,6 +14,7 @@ const path = require('path');
 const os   = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const sharp = require('sharp');
+const { projectVariant } = require('./article-variant-cache');
 
 const DRY_RUN = !process.argv.includes('--run');
 const FORCE   = process.argv.includes('--force');
@@ -33,14 +34,9 @@ if (!isMainThread) {
     (async () => {
         const { tasks } = workerData;
         const results = [];
-        for (const { src, dest, format, maxWidth, box, quality, keepXmp } of tasks) {
+        for (const { src, dest, ...options } of tasks) {
             try {
-                let p = sharp(src);
-                if (maxWidth) p = p.resize(maxWidth, null, { withoutEnlargement: true });
-                if (box) p = p.resize(box.width, box.height, { fit: 'outside', withoutEnlargement: true });
-                // A replaced derivative keeps the provenance record the old file carried (e.g. IPTC "trainedAlgorithmicMedia").
-                if (keepXmp) p = p.withXmp(keepXmp);
-                await p[format]({ quality }).toFile(dest);
+                await projectVariant(src, dest, { ...options, force: FORCE });
                 results.push({ dest, ok: true });
             } catch (e) {
                 results.push({ dest, ok: false, err: e.message });
@@ -52,29 +48,33 @@ if (!isMainThread) {
 }
 
 // ─── Main thread ──────────────────────────────────────────────────────────────
-const { utils } = require('./shared');
+const { CONFIG, articleAssetPath, utils } = require('./shared');
 
 // Existing derivatives are skipped, except a full AVIF that was never capped (written by an older tool at the
 // source's full size, up to 4,789px): it is regenerated at FULL_MAX_WIDTH. Returns the task fields, or null to skip.
 // An AVIF wider than its own WebP source holds pixels the source no longer has (it was encoded from an earlier
 // master): it is kept, never downscaled from the smaller file, and reported for the editors.
-async function staleOrMissing(v, force) {
-    if (!fs.existsSync(v.dest)) return {};
+async function staleOrMissing(v, { capOnly, force, refreshChangedSource }) {
     const fullAvif = v.format === 'avif' && v.maxWidth === FULL_MAX_WIDTH;
-    if (!force && !fullAvif) return null;
-    const meta = await sharp(v.dest).metadata().catch(() => ({}));
-    if (!force && !(meta.width > FULL_MAX_WIDTH)) return null;
-    if (!force && meta.width > ((await sharp(v.src).metadata()).width || 0)) {
+    if (capOnly && !fullAvif) return null;
+    if (!fs.existsSync(v.current)) return capOnly ? null : {};
+    if (v.current !== v.dest && !force && !capOnly) return null;
+    const newerSource = !capOnly && refreshChangedSource && fs.statSync(v.src).mtimeMs > fs.statSync(v.current).mtimeMs;
+    if (!force && !fullAvif && !newerSource) return null;
+    const meta = await sharp(v.current).metadata().catch(() => ({}));
+    if (capOnly && !(meta.width > FULL_MAX_WIDTH)) return null;
+    if (!force && !newerSource && !(meta.width > FULL_MAX_WIDTH)) return null;
+    if (!force && fullAvif && meta.width > ((await sharp(v.src).metadata()).width || 0)) {
         console.warn(`  keeping ${path.relative(BLOG_DIR, v.dest)}: ${meta.width}px, wider than its source ${path.basename(v.src)} (the only high-resolution copy)`);
         return null;
     }
     return meta.xmp ? { keepXmp: meta.xmp.toString('utf8') } : {};
 }
 
-async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_ONLY, force = FORCE } = {}) {
+async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_ONLY, capOnly = CAP_ONLY, force = FORCE } = {}) {
     // The builder writes this cache before generating variants. Use its current
     // image selections, rather than the previous build's homepage/index files.
-    const cachePath = path.join(path.dirname(blogDir), 'blog-source-cache.json');
+    const cachePath = blogDir === BLOG_DIR ? CONFIG.SOURCE_CACHE_JSON : path.join(path.dirname(blogDir), 'blog-source-cache.json');
     const posts = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, 'utf8')).posts : [];
     const postsById = new Map(posts.map(post => [post.id, post]));
     const homepageIds = new Set(posts.slice(0, 4).map(post => post.id));
@@ -88,8 +88,18 @@ async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_
     const allTasks = [];
 
     for (const folder of entries) {
+        if (cardsOnly && blogDir === BLOG_DIR && !postsById.has(folder)) continue;
         const entryPath = path.join(blogDir, folder);
         const files = fs.readdirSync(entryPath);
+        const outputPath = blogDir === BLOG_DIR ? path.join(CONFIG.RENDERED_ENTRIES_DIR, folder) : entryPath;
+        if (outputPath !== entryPath && fs.existsSync(outputPath)) {
+            for (const name of fs.readdirSync(outputPath)) if (!files.includes(name)) files.push(name);
+        }
+        const addVariant = async (src, variant) => {
+            const current = articleAssetPath(entryPath, path.basename(variant.dest));
+            const task = await staleOrMissing({ src, ...variant, current }, { capOnly, force, refreshChangedSource: !cardsOnly && outputPath !== entryPath });
+            if (task) allTasks.push({ src, ...variant, ...task });
+        };
 
         // Find numbered content images: 3.webp, 4.webp, ... (not 1/2 = hero/bg)
         const contentWebps = files.filter(f => /^\d+\.webp$/i.test(f) && parseInt(f) >= 3);
@@ -97,38 +107,37 @@ async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_
         for (const webpFile of contentWebps) {
             if (cardsOnly) continue;
             const num  = path.parse(webpFile).name;        // "3"
-            const src  = path.join(entryPath, webpFile);
+            const src  = articleAssetPath(entryPath, webpFile);
             const sourceWidth = (await sharp(src).metadata()).width || 0;
 
             const variants = [
                 // Full-size AVIF
-                { dest: path.join(entryPath, `${num}.avif`), format: 'avif', quality: 60, maxWidth: FULL_MAX_WIDTH }
+                { dest: path.join(outputPath, `${num}.avif`), format: 'avif', quality: 60, maxWidth: FULL_MAX_WIDTH }
             ];
             if (sourceWidth > SM_MAX_WIDTH) {
                 variants.push(
-                    { dest: path.join(entryPath, `${num}-sm.webp`), format: 'webp', quality: 80, maxWidth: SM_MAX_WIDTH },
-                    { dest: path.join(entryPath, `${num}-sm.avif`), format: 'avif', quality: 60, maxWidth: SM_MAX_WIDTH }
+                    { dest: path.join(outputPath, `${num}-sm.webp`), format: 'webp', quality: 80, maxWidth: SM_MAX_WIDTH },
+                    { dest: path.join(outputPath, `${num}-sm.avif`), format: 'avif', quality: 60, maxWidth: SM_MAX_WIDTH }
                 );
             }
 
             for (const v of variants) {
-                const task = await staleOrMissing({ src, ...v }, force);   // null: already done
-                if (task) allTasks.push({ src, ...v, ...task });
+                await addVariant(src, v);
             }
         }
 
         // Gallery thumbnails, for every image a built gallery shows (also with --cards-only,
         // which the blog build uses).
-        const articlePath = path.join(entryPath, 'article.html');
+        const articlePath = utils.findSourceDocument(files)
+            ? path.join(outputPath, 'article.html')
+            : articleAssetPath(entryPath, 'article.html');
         const html = fs.existsSync(articlePath) ? fs.readFileSync(articlePath, 'utf8') : '';
         if (html) {
             const nums = new Set([...html.matchAll(/class="gallery-thumb[^"]*"[^>]*>\s*<img src="(\d+)(?:-sm|-thumb)?\.webp"/g)].map(m => m[1]));
             for (const num of nums) {
-                const src = path.join(entryPath, `${num}.webp`);
-                const dest = path.join(entryPath, `${num}-thumb.webp`);
-                if (fs.existsSync(src) && (force || !fs.existsSync(dest))) {
-                    allTasks.push({ src, dest, format: 'webp', quality: 80, box: THUMB_BOX });
-                }
+                const src = articleAssetPath(entryPath, `${num}.webp`);
+                const dest = path.join(outputPath, `${num}-thumb.webp`);
+                if (fs.existsSync(src)) await addVariant(src, { dest, format: 'webp', quality: 80, box: THUMB_BOX });
             }
         }
 
@@ -158,17 +167,17 @@ async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_
         const heroWebps = files.filter(f => /^[12]\.webp$/i.test(f));
         for (const webpFile of heroWebps) {
             const num = path.parse(webpFile).name;
-            const src = path.join(entryPath, webpFile);
+            const src = articleAssetPath(entryPath, webpFile);
+            if (capOnly) needed.add(`${num}.avif`);
             const variants = [
-                { dest: path.join(entryPath, `${num}.avif`), format: 'avif', quality: 60, maxWidth: FULL_MAX_WIDTH },
-                { dest: path.join(entryPath, `${num}-mobile.webp`), format: 'webp', quality: 60, maxWidth: MOBILE_HERO_MAX_WIDTH },
-                { dest: path.join(entryPath, `${num}-mobile.avif`), format: 'avif', quality: 60, maxWidth: MOBILE_HERO_MAX_WIDTH },
-                { dest: path.join(entryPath, `${num}-card.webp`), format: 'webp', quality: 60, maxWidth: CARD_MAX_WIDTH }
+                { dest: path.join(outputPath, `${num}.avif`), format: 'avif', quality: 60, maxWidth: FULL_MAX_WIDTH },
+                { dest: path.join(outputPath, `${num}-mobile.webp`), format: 'webp', quality: 60, maxWidth: MOBILE_HERO_MAX_WIDTH },
+                { dest: path.join(outputPath, `${num}-mobile.avif`), format: 'avif', quality: 60, maxWidth: MOBILE_HERO_MAX_WIDTH },
+                { dest: path.join(outputPath, `${num}-card.webp`), format: 'webp', quality: 60, maxWidth: CARD_MAX_WIDTH }
             ];
             for (const v of variants) {
                 if (!needed.has(path.basename(v.dest))) continue;
-                const task = await staleOrMissing({ src, ...v }, force);
-                if (task) allTasks.push({ src, ...v, ...task });
+                await addVariant(src, v);
             }
         }
     }
@@ -179,7 +188,7 @@ async function collectImageVariantTasks({ blogDir = BLOG_DIR, cardsOnly = CARDS_
 async function main() {
     const collected = await collectImageVariantTasks();
     const entryCount = collected.entryCount;
-    const allTasks = CAP_ONLY ? collected.tasks.filter(task => fs.existsSync(task.dest)) : collected.tasks;
+    const allTasks = collected.tasks;
     if (DRY_RUN) {
         console.log(`[dry-run] Would generate ${allTasks.length} image variants across ${entryCount} entries.`);
         console.log('Run with --run to execute, --run --force to regenerate all.');
@@ -216,10 +225,11 @@ async function main() {
             process.stdout.write(`\r  ${done + errors}/${allTasks.length} (${elapsed}s)   `);
             resolve();
         });
-        worker.on('error', (e) => { console.error(e); resolve(); });
+        worker.on('error', (e) => { errors += tasks.length; console.error(e); resolve(); });
     })));
 
     console.log(`\nDone. ${done} generated, ${errors} errors in ${((Date.now() - start) / 1000).toFixed(1)}s`);
+    if (errors) process.exitCode = 1;
 }
 
 if (require.main === module) {

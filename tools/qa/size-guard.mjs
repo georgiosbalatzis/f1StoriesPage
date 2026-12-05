@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { resolvePublicPath } from '../build/asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -146,13 +147,7 @@ function parseArgs(argv) {
     return args;
 }
 
-function resolveAsset(relPath) {
-    const generated = path.join(REPO_ROOT, '.build', 'assets', relPath);
-    if (fs.existsSync(generated)) return generated;
-    const siteAsset = path.join(REPO_ROOT, 'site', relPath);
-    if (fs.existsSync(siteAsset)) return siteAsset;
-    return path.join(REPO_ROOT, relPath);
-}
+const resolveAsset = relPath => resolvePublicPath(REPO_ROOT, relPath);
 
 function fileSize(relPath) {
     const abs = resolveAsset(relPath);

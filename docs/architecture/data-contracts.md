@@ -5,15 +5,17 @@
 Current checked contracts:
 
 - `data/race-desk/registry.v1.json`: hand-reviewed race identity and source bindings; see [Race Desk context](../race-desk/context.md). Missing optional mappings are reported, not build failures.
-- `site/blog-module/blog-index-data.json`: compact blog index `v: 2`.
-- `content/blog-source-cache.json`: source cache used by author/build tooling.
-- `site/blog-module/home-latest.json`: homepage latest-articles payload, at most 4 posts: `[0]` is the cover story, `[1..3]` fill the journal. Optional `deck` (≤240 chars) and `lede` (≤320 chars) are whole sentences from the article's opening paragraph, used by the cover instead of the truncated `excerpt`.
+- `.build/rendered/blog-module/blog-index-data.json`: compact blog index `v: 2`.
+- `.build/blog-source-cache.json`: local incremental metadata cache for article builds and tooling.
+- `.build/rendered/blog-module/home-latest.json`: homepage latest-articles payload, at most 4 posts: `[0]` is the cover story, `[1..3]` fill the journal. Optional `deck` (≤240 chars) and `lede` (≤320 chars) are whole sentences from the article's opening paragraph, used by the cover instead of the truncated `excerpt`.
 - `standings/standings-cache.json`: Jolpica standings snapshot.
 - `standings/rounds/<season>-<round>.json`: immutable per-round standings snapshot (same shape as the cache plus `raceName`); `season`/`round` in both standings payloads must match the file name.
 - `standings/dirty-air-cache.json`: dirty-air cache `version: 1` (build input, not published).
 - `standings/dirty-air/index.json` + `standings/dirty-air/<session_key>.json`: the published split of the dirty-air cache: session metadata, then one file per session loaded on selection.
 - `standings/debrief-cache.json`: Friday debrief cache `version: 2`.
-- `tools/build/asset-manifest.json` and `sitemap.xml`.
+- `.build/assets/asset-manifest.json` and `.build/rendered/sitemap.xml`.
+
+`data/blog-legacy-posts.json` is the authored archive metadata input for the 202 source-less articles. It records their editorial metadata and reviewed order for tied publication times. Keep it frozen except for a reviewed metadata correction or an intentional change to the source-less archive. The build combines it with source-backed article metadata to produce the index and cache.
 
 When a versioned generated format changes, update the validator and record the migration here:
 

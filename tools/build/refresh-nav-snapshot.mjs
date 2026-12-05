@@ -1,12 +1,14 @@
-import { rename, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import { reader } from '../intelligence/health-check.mjs';
 import { briefingContentDigests, validatePublicText } from './validate-public-artifact.mjs';
 
 const FEED_URL = 'https://anchor.fm/s/101588098/podcast/rss';
-const OUTPUT = new URL('../../data/nav-snapshot.json', import.meta.url);
+import { renderedPath } from './asset-sources.mjs';
+
+const OUTPUT = renderedPath(fileURLToPath(new URL('../..', import.meta.url)), 'data/nav-snapshot.json');
 const UNSAFE_RACE_TEXT = /[^\p{L}\p{Nd} '’-]/u;
 
 function raceStarts(schedule, year) {
@@ -103,7 +105,8 @@ async function refresh() {
         return result.value;
     }
     const snapshot = await createSnapshot(fetchText);
-    const temp = new URL(`${OUTPUT.href}.${process.pid}.tmp`);
+    await mkdir(dirname(OUTPUT), { recursive: true });
+    const temp = `${OUTPUT}.${process.pid}.tmp`;
     try {
         await writeFile(temp, JSON.stringify(snapshot) + '\n');
         await rename(temp, OUTPUT);

@@ -5,6 +5,9 @@ const {
     fs,
     path,
     CONFIG,
+    articleAssetPath,
+    publicPathToFsPath,
+    withArticleFiles,
     utils,
     escapeHtmlAttribute,
     getCardThumbnailPath,
@@ -16,12 +19,13 @@ const { generateSitemap } = require('./sitemap');
 const { generateFeed } = require('./feed');
 const { htmlToPlainText, extractMetadata } = require('./metadata');
 const { injectRelatedArticles, approvedSubjects } = require('./related');
-const { inputDigest, isInputDigest } = require('./input-digest');
+const { articleBuildCache } = require('./article-build-cache');
 const { injectPrevNextLinks } = require('./nav');
 const { renderArticleHtml, refreshArticleTaxonomy, withTopicLinks } = require('./article-render');
 const { readingTimeFromWords, readingTimeFromPage, articleBodyHtml } = require('./reading-time');
 const { injectAuthorsDirectory, injectHomeTeam } = require('./authors-page');
 const { writeAuthorPages } = require('./author-pages');
+const { LEGACY_ARTICLE_ARCHIVE, articleInputKind } = require('./article-inputs');
 const { checkBodyLinks } = require('./body-links');
 const { clampDescription, normalizeText, syncDescriptions, checkExcerpts } = require('./description');
 const { selectCastArticles, isCastArticle, injectHomePanels, findTeamKey, latestDebriefRound, renderTelemetry, homeByline } = require('./home-panels');
@@ -35,6 +39,8 @@ const { writeSearchDestinations } = require('./search-destinations');
 const { buildHubPages, writeHubPages, hubPath } = require('./entities/hubs');
 
 const { loadPublishTimes, comparePosts } = require('./publish-order');
+const { BLOG_INDEX_REL, renderedPath, resolvePublicPath } = require('../build/asset-sources.mjs');
+const { expandLegacyArticle, expandShells } = require('../build/include.mjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const EDITORIAL_SELECTION_PATH = path.join(__dirname, '..', '..', 'config', 'editorial', 'editorial-selection.json');
@@ -72,7 +78,7 @@ function sameJsonExceptKey(left, right, key) {
 function runWorker(entryPath) {
     return new Promise((resolve, reject) => {
         const worker = new Worker(path.join(__dirname, 'worker.js'), {
-            workerData: { entryPath }
+            workerData: { entryPath, outputPath: path.join(CONFIG.RENDERED_ENTRIES_DIR, path.basename(entryPath)) }
         });
         worker.on('message', resolve);
         worker.on('error', reject);
@@ -221,14 +227,14 @@ function buildHubLinks({ hubs, pages }) {
 
 // Each approved topic hub on the cover of its approved stories (ordered by route); every other page loses any earlier
 // topic link, so the set always matches the published hubs.
-function injectTopicLinks(blogPosts, hubLinks) {
+function injectTopicLinks(blogPosts, hubLinks, entriesDir = CONFIG.RENDERED_ENTRIES_DIR) {
     const byArticle = new Map();
     hubLinks.slice().sort((a, b) => a.href < b.href ? -1 : a.href > b.href ? 1 : 0).forEach(link => (link.articleIds || []).forEach(id => {
         if (!byArticle.has(id)) byArticle.set(id, []);
         if (!byArticle.get(id).some(other => other.href === link.href)) byArticle.get(id).push(link);
     }));
     for (const post of blogPosts) {
-        const file = path.join(CONFIG.BLOG_DIR, post.id, 'article.html');
+        const file = path.join(entriesDir, post.id, 'article.html');
         if (!fs.existsSync(file)) continue;
         const html = fs.readFileSync(file, 'utf8');
         const updated = withTopicLinks(html, byArticle.get(post.id));
@@ -274,7 +280,7 @@ function primaryCategory(post) {
 function storyImage(post) {
     const image = post.thumbnail || post.image || '';
     if (!image || !image.startsWith('/blog-module/blog-entries/')) return image;
-    return fs.existsSync(path.join(CONFIG.BLOG_DIR, post.id, path.posix.basename(image))) ? image : '';
+    return fs.existsSync(publicPathToFsPath(image)) ? image : '';
 }
 
 function storyReadingTime(post) {
@@ -342,7 +348,7 @@ function selectPaddock(pool = []) {
 // validate-public-artifact.mjs fails the build if one is not). `source` is the blog post: its image is the original.
 function coverFrameSources(post, source = {}) {
     const dir = path.join(CONFIG.BLOG_DIR, post.id);
-    const has = name => fs.existsSync(path.join(dir, name));
+    const has = name => fs.existsSync(articleAssetPath(dir, name));
     const url = name => `/blog-module/blog-entries/${post.id}/${name}`;
     const width = parseInt(source.imageWidth, 10) || 0;
     const height = parseInt(source.imageHeight, 10) || 0;
@@ -519,8 +525,7 @@ function selectHomeStories(posts, selection = {}) {
     return { cover, tech, journal, warnings };
 }
 
-function injectHomeJournal(indexPosts, blogPosts, selection = {}) {
-    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');
+function injectHomeJournal(indexPosts, blogPosts, selection = {}, indexHtmlPath = renderedPath(REPO_ROOT, 'index.html')) {
     if (!fs.existsSync(indexHtmlPath)) return false;
     const html = fs.readFileSync(indexHtmlPath, 'utf8');
     if (!html.includes('<!-- f1s:home-journal:begin -->')) {
@@ -607,7 +612,7 @@ function getHomepageHeroVariant(image, extension) {
     const imageName = parts.pop();
     const variantName = `${path.parse(imageName).name}.${extension}`;
     const entryPath = path.join(CONFIG.BLOG_DIR, entryId);
-    if (!fs.existsSync(path.join(entryPath, variantName))) return '';
+    if (!fs.existsSync(articleAssetPath(entryPath, variantName))) return '';
     return `${marker}${entryId}/${variantName}`;
 }
 
@@ -668,8 +673,7 @@ function updateHomepageHeroPeriod(html, presentation) {
 const HOME_COVER_MIN_WIDTH = 1200;
 const HOME_COVER_RENDER_WIDTH = 1100;
 
-function injectHomepageHero(hero) {
-    const indexHtmlPath = path.join(CONFIG.BLOG_DIR, '..', '..', 'site', 'index.html');
+function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index.html')) {
     if (!fs.existsSync(indexHtmlPath) || !hero) {
         console.warn(`⚠️  Homepage HTML not found, static lead render skipped: ${indexHtmlPath}`);
         return false;
@@ -703,7 +707,7 @@ function injectHomepageHero(hero) {
         ? truthfulSrcset(heroDir, names, name => `/blog-module/blog-entries/${storyId}/${name}`).split(', ').filter(Boolean) : []);
     const widths = {
         webp: heroSet([`${base}-card.webp`, `${base}-mobile.webp`, `${base}.webp`]),
-        avif: avif.endsWith(`/${base}.avif`) && fs.existsSync(path.join(heroDir, `${base}-mobile.avif`)) ? heroSet([`${base}-mobile.avif`, `${base}.avif`]) : []
+        avif: avif.endsWith(`/${base}.avif`) && fs.existsSync(articleAssetPath(heroDir, `${base}-mobile.avif`)) ? heroSet([`${base}-mobile.avif`, `${base}.avif`]) : []
     };
     // Widest first: validate-public-artifact reads the first candidate as the story image.
     const avifSet = widths.avif.length > 1 ? [...widths.avif].reverse().join(', ') : '';
@@ -814,7 +818,7 @@ function heroCopy(post) {
     let html = typeof post.content === 'string' ? post.content : '';
     if (!html) {
         try {
-            html = articleBodyHtml(fs.readFileSync(path.join(CONFIG.BLOG_DIR, post.id, 'article.html'), 'utf8'))
+            html = articleBodyHtml(fs.readFileSync(resolvePublicPath(REPO_ROOT, `blog-module/blog-entries/${post.id}/article.html`), 'utf8'))
                 .replace(/<header class="rr-data__head">[\s\S]*?<\/header>/g, '');
         } catch (_) { html = ''; }
     }
@@ -863,278 +867,100 @@ async function buildHomeLatest(blogPosts) {
     }));
 }
 
-function loadExistingPosts() {
-    loadExistingPosts.hasFullContent = false;
-    const cachePath = fs.existsSync(CONFIG.SOURCE_CACHE_JSON)
-        ? CONFIG.SOURCE_CACHE_JSON
-        : CONFIG.OUTPUT_JSON;
-
-    if (!cachePath || !fs.existsSync(cachePath)) return [];
-
-    try {
-        const existing = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-        const posts = existing.posts || [];
-        loadExistingPosts.hasFullContent =
-            cachePath === CONFIG.OUTPUT_JSON && posts.some(post => typeof post.content === 'string' && post.content.trim());
-        return posts;
-    } catch (_) {
-        console.warn(`⚠️  Could not read cached blog metadata from ${path.basename(cachePath)}, continuing without cached post metadata`);
-        return [];
-    }
-}
-
-// Posts carried over without their body (cache hits, source-less legacy pages) keep whatever reading time an older
-// build stored. Measure the page that is actually served so the card, the index and the article badge agree.
-function syncCachedReadingTimes(posts) {
-    posts.forEach(post => {
-        if (!post || !post.id || (typeof post.content === 'string' && post.content.trim())) return;
-        const articlePath = path.join(CONFIG.BLOG_DIR, post.id, 'article.html');
-        if (!fs.existsSync(articlePath)) return;
-        const measured = readingTimeFromPage(fs.readFileSync(articlePath, 'utf8'));
-        if (measured) post.readingTime = measured;
-    });
-}
-
-async function renderCachedArticlePages(cachedPosts) {
-    let rendered = 0;
-    for (const post of cachedPosts) {
-        if (!post || !post.id) continue;
+async function renderArticlePages(posts, legacyIds) {
+    for (const post of posts) {
         const entryPath = path.join(CONFIG.BLOG_DIR, post.id);
-        if (!fs.existsSync(entryPath)) continue;
-        if (typeof post.content === 'string' && post.content.trim()) {
-            await renderArticleHtml(post, entryPath, post.id);
+        if (!legacyIds.has(post.id)) {
+            await withArticleFiles(() => renderArticleHtml(post, entryPath, post.id));
+            continue;
+        }
+        const html = await expandLegacyArticle(fs.readFileSync(path.join(entryPath, 'article.html'), 'utf8'), REPO_ROOT, post.id);
+        const content = articleBodyHtml(html);
+        if (content.trim()) {
+            await withArticleFiles(() => renderArticleHtml({ ...post, content }, entryPath, post.id));
         } else {
-            // Source-less articles keep their published body and media: the page around it is
-            // rendered from the current template (race-report.js transforms are idempotent).
-            const articlePath = path.join(entryPath, 'article.html');
-            if (!fs.existsSync(articlePath)) continue;
-            const html = fs.readFileSync(articlePath, 'utf8');
-            const content = articleBodyHtml(html);
-            if (content.trim()) {
-                await renderArticleHtml({ ...post, content }, entryPath, post.id);
-                rendered++;
-                continue;
-            }
-            // A page without an article body: only owned taxonomy slots are migrated.
-            const updated = refreshArticleTaxonomy(html, post);
-            if (updated === html) continue;
-            fs.writeFileSync(articlePath, updated);
+            const output = path.join(CONFIG.RENDERED_ENTRIES_DIR, post.id);
+            utils.ensureDirectory(output);
+            fs.writeFileSync(path.join(output, 'article.html'), refreshArticleTaxonomy(html, post));
         }
-        rendered++;
-    }
-    if (rendered > 0) {
-        console.log(`♻️  Rendered ${rendered} cached article page${rendered === 1 ? '' : 's'} from cached blog metadata`);
     }
 }
 
-function classifyEntry(entryPath, options = {}) {
-    const folderName = path.basename(entryPath);
-    const entryFiles = options.entryFiles || fs.readdirSync(entryPath);
-    const cachedPostsById = options.cachedPostsById || new Map();
-    const forceRebuild = Boolean(options.forceRebuild);
-    const docFile = utils.findSourceDocument(entryFiles);
-    const hasGalleryImages = utils.hasGalleryImages(entryPath, entryFiles);
-
-    if (docFile) {
-        return {
-            folderName,
-            kind: 'source-backed',
-            action: utils.shouldSkip(entryPath, forceRebuild, cachedPostsById.get(folderName)) ? 'skip' : 'build',
-            hasSourceDocument: true,
-            hasGalleryImages,
-            cached: cachedPostsById.has(folderName)
-        };
+function classifyEntries(entryFolders, legacy) {
+    const buildable = [];
+    const ignored = [];
+    const legacyIds = new Set();
+    for (const entryPath of entryFolders) {
+        const entryFiles = fs.readdirSync(entryPath, { withFileTypes: true })
+            .filter(entry => entry.isFile()).map(entry => entry.name);
+        const id = path.basename(entryPath);
+        const kind = articleInputKind(id, entryFiles, legacy);
+        if (kind === 'legacy') legacyIds.add(id);
+        else if (kind) buildable.push(entryPath);
+        else ignored.push(id);
     }
-
-    if (hasGalleryImages && !cachedPostsById.has(folderName)) {
-        return {
-            folderName,
-            kind: 'image-only-gallery',
-            action: utils.shouldSkip(entryPath, forceRebuild) ? 'skip' : 'build',
-            hasSourceDocument: false,
-            hasGalleryImages: true,
-            cached: false
-        };
-    }
-
-    if (cachedPostsById.has(folderName)) {
-        return {
-            folderName,
-            kind: 'cached-only',
-            action: 'reuse-cached',
-            hasSourceDocument: false,
-            hasGalleryImages,
-            cached: true
-        };
-    }
-
-    return {
-        folderName,
-        kind: 'ignored',
-        action: 'ignore',
-        hasSourceDocument: false,
-        hasGalleryImages,
-        cached: false
-    };
-}
-
-// Source-backed posts keep the digest of the inputs they were built from (input-digest.js), taken after the worker
-// ran; the next build compares it instead of file times. A record without one gets it here, once.
-function recordInputDigests(posts, classifications, builtIds) {
-    posts.forEach(post => {
-        if (classifications.get(post.id)?.kind !== 'source-backed') return;
-        if (builtIds.has(post.id) || !isInputDigest(post.inputDigest)) {
-            post.inputDigest = inputDigest(path.join(CONFIG.BLOG_DIR, post.id));
-        }
-    });
+    return { buildable, ignored, legacyIds };
 }
 
 async function processBlogEntries(options = {}) {
     const resolvedOptions = Object.assign(parseBuildOptions(), options);
     const { forceRebuild, maxWorkers } = resolvedOptions;
 
-    if (!fs.existsSync(CONFIG.BLOG_DIR)) {
-        console.error(`Blog entries directory not found: ${CONFIG.BLOG_DIR}`);
-        return;
-    }
-
-    let entryFolders;
-    try {
-        entryFolders = fs.readdirSync(CONFIG.BLOG_DIR)
-            .filter(folder => {
-                try {
-                    return fs.statSync(path.join(CONFIG.BLOG_DIR, folder)).isDirectory();
-                } catch (_) {
-                    return false;
-                }
-            })
-            .map(folder => path.join(CONFIG.BLOG_DIR, folder));
-    } catch (error) {
-        console.error('Error reading blog directories:', error);
-        entryFolders = [];
-    }
-
+    const entryFolders = fs.readdirSync(CONFIG.BLOG_DIR, { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => path.join(CONFIG.BLOG_DIR, entry.name));
     console.log(`Found ${entryFolders.length} potential blog entry folders`);
 
-    const existingPosts = loadExistingPosts();
-    const cachedPostsById = new Map(existingPosts.map(post => [post.id, post]));
-    const existingOrderById = new Map(existingPosts.map((post, index) => [post.id, index]));
+    await expandShells(REPO_ROOT);
+    const indexPath = renderedPath(REPO_ROOT, BLOG_INDEX_REL);
+    const legacy = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, LEGACY_ARTICLE_ARCHIVE), 'utf8'));
+    const { buildable, ignored, legacyIds } = classifyEntries(entryFolders, legacy);
+    if (ignored.length) console.log(`Ignoring ${ignored.length} folders without article inputs.`);
 
+    // Rebuild this projection from current sources and raw worker outputs, including on a cache hit.
+    fs.rmSync(CONFIG.RENDERED_ENTRIES_DIR, { recursive: true, force: true });
+    const cache = articleBuildCache(REPO_ROOT);
+    const digests = new Map();
     const toBuild = [];
-    const skipped = [];
-    const reusedCached = [];
-    const ignored = [];
-    const classifications = new Map();
-    entryFolders.forEach(entryPath => {
-        const entryFiles = fs.readdirSync(entryPath);
-        const classification = classifyEntry(entryPath, {
-            entryFiles,
-            cachedPostsById,
-            forceRebuild
-        });
-        classifications.set(classification.folderName, classification);
-
-        if (classification.action === 'build') {
-            toBuild.push(entryPath);
-            return;
-        }
-
-        if (classification.action === 'skip') {
-            skipped.push(classification.folderName);
-            return;
-        }
-
-        if (classification.action === 'reuse-cached') {
-            reusedCached.push(classification.folderName);
-            return;
-        }
-
-        ignored.push(classification.folderName);
-    });
-
-    if (skipped.length > 0) {
-        console.log(`⏭️  Skipping ${skipped.length} up-to-date entries${forceRebuild ? '' : ' (use --force to rebuild all)'}:`);
-        skipped.forEach(folder => console.log(`   ⏭️  ${folder}`));
+    const cachedPosts = [];
+    for (const entry of buildable) {
+        const id = path.basename(entry);
+        const digest = cache.digest(entry);
+        digests.set(id, digest);
+        const cached = forceRebuild ? null : cache.restore(id, digest);
+        if (cached) cachedPosts.push(cached);
+        else toBuild.push(entry);
     }
-    if (reusedCached.length > 0) {
-        console.log(
-            `ℹ️  Reusing cached metadata for ${reusedCached.length} entr${reusedCached.length === 1 ? 'y' : 'ies'} ` +
-            `without a source document in the repo.`
-        );
-    }
-    if (ignored.length > 0) {
-        console.log(`ℹ️  Ignoring ${ignored.length} non-buildable folder${ignored.length === 1 ? '' : 's'} without cached metadata.`);
-    }
-
-    if (toBuild.length === 0) console.log('Nothing to build — all entries are up to date.');
-
-    console.log(`\n🔨 Building ${toBuild.length} entries with ${Math.min(maxWorkers, toBuild.length || 1)} workers...\n`);
-
     const concurrency = Math.min(maxWorkers, toBuild.length || 1);
-    const freshBuild = toBuild.length > 0 ? await runWorkerPool(toBuild, concurrency) : { results: [], failures: [] };
-    const freshPosts = freshBuild.results;
-    const buildFailures = freshBuild.failures.slice();
-
-    let cachedPosts = [];
-    const cachedFolderNames = new Set(skipped.concat(reusedCached));
-    if (cachedFolderNames.size > 0 && existingPosts.length > 0) {
-        cachedPosts = existingPosts.filter(post => cachedFolderNames.has(post.id));
-        console.log(`📦 Loaded ${cachedPosts.length} cached entries from blog metadata`);
+    console.log(`\n🔨 Building ${toBuild.length} entries with ${concurrency} workers...\n`);
+    const { results: freshPosts, failures } = await runWorkerPool(toBuild, concurrency);
+    if (failures.length) {
+        const first = failures[0];
+        throw new Error(`Blog build failed for ${failures.length} entries. First failure: ${path.basename(first.entryPath)}: ${first.error}`);
     }
+    for (const post of freshPosts) cache.save(post, digests.get(post.id));
+    cache.prune(new Set(digests.keys()));
 
-    let rebuiltSkippedPosts = [];
-    const cachedIds = new Set(cachedPosts.map(post => post.id));
-    const missingSkippedPaths = entryFolders.filter(entryPath => {
-        const folderName = path.basename(entryPath);
-        if (!skipped.includes(folderName) || cachedIds.has(folderName)) return false;
-        const classification = classifications.get(folderName);
-        return classification && (classification.kind === 'source-backed' || classification.kind === 'image-only-gallery');
-    });
-
-    if (missingSkippedPaths.length > 0) {
-        console.log(`♻️  Rebuilding ${missingSkippedPaths.length} skipped entries because cached metadata was missing...`);
-        const rebuiltSkippedBuild = await runWorkerPool(
-            missingSkippedPaths,
-            Math.min(maxWorkers, missingSkippedPaths.length)
-        );
-        rebuiltSkippedPosts = rebuiltSkippedBuild.results;
-        buildFailures.push(...rebuiltSkippedBuild.failures);
+    const blogPosts = [...freshPosts, ...cachedPosts];
+    for (const id of legacyIds) {
+        const { sameDayPosition, ...metadata } = legacy[id];
+        const html = fs.readFileSync(path.join(CONFIG.BLOG_DIR, id, 'article.html'), 'utf8');
+        blogPosts.push({ id, ...metadata, readingTime: readingTimeFromPage(html) || metadata.readingTime });
     }
-
-    const freshIds = new Set(freshPosts.concat(rebuiltSkippedPosts).map(post => post.id));
-    const blogPosts = [
-        ...freshPosts,
-        ...rebuiltSkippedPosts,
-        ...cachedPosts.filter(post => !freshIds.has(post.id))
-    ];
-    recordInputDigests(blogPosts, classifications, freshIds);
-
+    if (!blogPosts.length) throw new Error('No blog posts were successfully processed');
     fixMissingAuthors(blogPosts);
-    syncCachedReadingTimes(blogPosts);
     syncDescriptions(blogPosts);
     checkExcerpts(blogPosts);
     blogPosts.forEach(post => {
         Object.assign(post, getPostTaxonomy(post));
         delete post.tag;
     });
-    console.log(`\n✅ Total: ${blogPosts.length} posts (${freshPosts.length} built, ${rebuiltSkippedPosts.length} rebuilt from skipped, ${cachedPosts.length} cached)`);
+    console.log(`\n✅ Total: ${blogPosts.length} posts (${freshPosts.length} built, ${cachedPosts.length} cached, ${legacyIds.size} archived)`);
 
-    if (blogPosts.length === 0) {
-        console.error('No blog posts were successfully processed!');
-        return;
-    }
-
-    if (buildFailures.length > 0) {
-        const firstFailure = buildFailures[0];
-        throw new Error(
-            `Blog build failed for ${buildFailures.length} entr${buildFailures.length === 1 ? 'y' : 'ies'}. ` +
-            `First failure: ${path.basename(firstFailure.entryPath)}: ${firstFailure.error}`
-        );
-    }
-
-    // Same-day articles are ordered by when they reached main (see publish-order.js), not by author letter.
-    const publishTimes = loadPublishTimes(REPO_ROOT);
-    blogPosts.sort((a, b) => comparePosts(a, b, { publishTimes, existingOrderById }));
+    const publishTimes = loadPublishTimes(process.env.F1S_PUBLISH_HISTORY_ROOT || REPO_ROOT);
+    const legacyOrderById = new Map(blogPosts.map(post => post.id).filter(id => Number.isInteger(legacy[id]?.sameDayPosition))
+        .map(id => [id, legacy[id].sameDayPosition]));
+    blogPosts.sort((a, b) => comparePosts(a, b, { publishTimes, legacyOrderById }));
 
     const lastUpdated = new Date().toISOString();
     const blogData = {
@@ -1165,9 +991,8 @@ async function processBlogEntries(options = {}) {
     // their thumbnail paths, while the generator's existence checks keep this
     // incremental for an unchanged archive.
     generateMissingImageVariants();
-    await primeImageDimensions();
+    await withArticleFiles(() => primeImageDimensions());
     const indexPosts = await buildIndexPosts(blogPosts);
-    const indexPath = path.join(path.dirname(CONFIG.OUTPUT_HTML_DIR), 'blog-index-data.json');
     const compactIndexData = buildCompactIndexData(indexPosts);
     fs.writeFileSync(indexPath, JSON.stringify(compactIndexData, null, 0));
     console.log(`Blog index data saved to ${indexPath} (${jsonKb(compactIndexData)} KB)`);
@@ -1204,7 +1029,7 @@ async function processBlogEntries(options = {}) {
     writeSearchDestinations(entities);
     console.log(`Entity hubs rendered: ${entities.pages.length} approved public pages`);
     generateFeed(blogPosts);
-    await renderCachedArticlePages(freshPosts.concat(cachedPosts));
+    await renderArticlePages(blogPosts, legacyIds);
     await injectRelatedArticles(blogPosts, { today, subjects: approvedSubjects(entities.hubs) });
     injectTopicLinks(blogPosts, hubLinks);
     injectPrevNextLinks(blogPosts);
@@ -1212,18 +1037,18 @@ async function processBlogEntries(options = {}) {
     const journeyModel = require('./journeys/model');
     const journeys = journeyModel.selectJourneys(journeyModel.loadJourneyInputs().manifest, blogPosts, { today });
     const { injectJourneys } = require('./journeys/pages');
-    const journeyArticles = injectJourneys(CONFIG.BLOG_DIR, journeys);
+    const journeyArticles = injectJourneys(CONFIG.RENDERED_ENTRIES_DIR, journeys);
     console.log(`Reading journeys rendered: ${journeyArticles.length} article pages`);
     const briefings = buildBriefingPages(blogPosts, briefingOptions);
     if (JSON.stringify(briefings.links) !== JSON.stringify(briefingLinks)) throw new Error('briefings: eligibility changed after the article pages were rendered; rebuild');
     writeBriefingPages(CONFIG.OUTPUT_HTML_DIR, briefings.pages);
 
     // After the article pages: an author page lists a story only once its page is public.
-    checkBodyLinks(blogPosts, { today });
     const authorPages = writeAuthorPages(blogPosts, { today });
     const { writeRaceDeskHubs } = await import('../build/race-desk-hubs.mjs');
     const raceDeskPages = await writeRaceDeskHubs(REPO_ROOT, undefined, { posts: blogPosts, today });
     generateSitemap(blogPosts, [...(edition ? edition.pages.filter(page => page.file !== 'index.html') : []), ...entities.pages, ...collections.pages, ...briefings.pages, ...raceDeskPages], authorPages);
+    checkBodyLinks(blogPosts, { today });
 
     // Standings caches are refreshed only by `npm run build:standings-data`.
     console.log('Blog processing complete');
@@ -1258,9 +1083,6 @@ module.exports = {
     injectHomeJournal,
     injectHomepageHero,
     buildHomeLatest,
-    loadExistingPosts,
-    renderCachedArticlePages,
-    classifyEntry,
-    recordInputDigests,
+    classifyEntries,
     processBlogEntries
 };

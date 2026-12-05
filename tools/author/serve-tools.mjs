@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BLOG_INDEX_REL, renderedPath } from '../build/asset-sources.mjs';
+import { previewArticleRedirect, resolvePreviewPath } from '../build/preview-paths.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -36,6 +38,7 @@ const BLOCKED_ROOTS = new Set([
     'config',
     'content',
     'dist',
+    'data',
     'docs',
     'experiments',
     'site',
@@ -59,7 +62,7 @@ function isAllowedNodeModule(relPath) {
 
 function isBlocked(relPath) {
     if (!relPath) return false;
-    if (isAllowedNodeModule(relPath)) return false;
+    if (isAllowedNodeModule(relPath) || relPath === 'data/nav-snapshot.json') return false;
     const first = relPath.split('/')[0];
     return BLOCKED_ROOTS.has(first) || first === 'node_modules';
 }
@@ -114,32 +117,18 @@ function serveFile(req, res) {
         return;
     }
 
-    const generatedRoot = path.join(REPO_ROOT, '.build', 'assets');
-    const siteRoot = path.join(REPO_ROOT, 'site');
-    const articlesRoot = path.join(REPO_ROOT, 'content', 'articles');
-    const generatedPath = path.resolve(generatedRoot, relPath);
-    const sitePath = path.resolve(siteRoot, relPath);
-    const repoPath = path.resolve(REPO_ROOT, relPath);
-    if (!repoPath.startsWith(REPO_ROOT + path.sep)) {
+    const absPath = resolvePreviewPath(REPO_ROOT, relPath);
+    if (!absPath) {
+        const redirect = previewArticleRedirect(REPO_ROOT, relPath);
+        if (redirect) res.writeHead(302, { Location: redirect }).end();
+        else sendText(res, 404, 'Not found');
+        return;
+    }
+    if (!absPath.startsWith(REPO_ROOT + path.sep)) {
         sendText(res, 403, 'Forbidden');
         return;
     }
-
-    const candidates = [
-        [generatedRoot, generatedPath],
-        [siteRoot, sitePath]
-    ];
-    if (relPath === 'blog-module/blog-entries' || relPath.startsWith('blog-module/blog-entries/')) {
-        const suffix = relPath.slice('blog-module/blog-entries/'.length);
-        candidates.push([articlesRoot, path.resolve(articlesRoot, suffix)]);
-    }
-    candidates.push([REPO_ROOT, repoPath]);
-
-    const absPath = candidates.find(([base, candidate]) =>
-        candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
-    )?.[1];
-
-    if (!absPath) {
+    if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) {
         sendText(res, 404, 'Not found');
         return;
     }
@@ -162,6 +151,9 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+    if (!fs.existsSync(renderedPath(REPO_ROOT, BLOG_INDEX_REL))) {
+        console.warn('Rendered blog index missing. Run npm run build to prepare the author tools.');
+    }
     const baseUrl = `http://${HOST}:${PORT}`;
     console.log(`Author tools running at ${baseUrl}/`);
     console.log(`Generate:      ${baseUrl}/generate.html`);

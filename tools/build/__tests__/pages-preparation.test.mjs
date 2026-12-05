@@ -11,7 +11,7 @@ const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [
 
 test('latest main always deploys: one queued Pages group, fresh main builds, no prebuilt hand-off', () => {
     // cancel-in-progress let a run that arrived late with an older prebuilt artifact cancel a newer build (2026-11-02).
-    assert.match(pages, /\nconcurrency:\n  group: pages\n  cancel-in-progress: false\n/);
+    assert.match(pages, /\nconcurrency:\n  group: pages\n  cancel-in-progress: false\n  queue: max\n/);
     assert.doesNotMatch(pages, /^    concurrency:/m);
     assert.match(job(pages, 'build'), /- name: Checkout main\n.*\n        with:\n          ref: main\n/);
     // Every Pages artifact is built inside Deploy Pages, from main as it is when the build starts.
@@ -19,23 +19,22 @@ test('latest main always deploys: one queued Pages group, fresh main builds, no 
         assert.doesNotMatch(text, /artifact_ready|dependency_hash/);
     }
     assert.doesNotMatch(maintenance, /uses: \.\/\.github\/actions\/build-pages/);
-    assert.doesNotMatch(job(maintenance, 'publish_blog'), /pages: (read|write)|id-token:/);
     assert.match(job(pages, 'build'), /uses: \.\/\.github\/actions\/build-pages/);
     assert.doesNotMatch(preparation, /actions\/checkout|actions\/setup-node|inputs\./);
 });
 
-test('article generation runs straight from a plain checkout, with unchanged triggers and privileges', () => {
-    const publisher = job(maintenance, 'publish_blog');
-    // Skip decisions compare content digests (tools/blog/input-digest.js), so no step restores file times.
-    assert.equal(/mtime|touch -m|utimes/i.test(maintenance), false, 'no step restores file times');
-    const steps = publisher.split('\n    steps:\n')[1];
-    assert.match(steps, /^      - name: Checkout main\n.*\n        with:\n          ref: main\n          fetch-depth: 0\n          filter: blob:none\n          persist-credentials: false\n\n      - uses: \.\/\.github\/actions\/setup\n        with:\n          main-only: 'true'\n/);
-    assert.match(steps, /- name: Run blog processor\n        run: node tools\/blog\/blog-processor\.js\n/);
-    assert.match(maintenance, /\non:\n  schedule:\n[\s\S]*\n  push:\n    branches: \[main\]\n  workflow_call:\n[\s\S]*\n  workflow_dispatch:\n/);
+test('Pages builds with full history and only the standings publisher can write in maintenance', () => {
+    assert.match(job(pages, 'build'), /fetch-depth: 0\n\s+filter: blob:none\n\s+persist-credentials: false/);
+    assert.match(pages, /^  workflow_call:$/m);
+    assert.doesNotMatch(pages, /contents: write/);
+    assert.match(maintenance, /^  schedule:$/m);
+    assert.match(maintenance, /^  workflow_dispatch:$/m);
     assert.match(maintenance, /\npermissions: \{\}\n/);
-    assert.match(publisher, /^    needs: changes\n    permissions:\n      contents: write\n    if: >-\n/m);
-    assert.match(publisher, /\n    concurrency:\n      group: content-publishing\n      queue: max\n/);
-    assert.equal((maintenance.match(/contents: write/g) || []).length, 2, 'publish_blog and publish_data only');
+    assert.doesNotMatch(maintenance, /publish_blog|chore\(blog\)|blog-processor\.js/);
+    assert.match(job(maintenance, 'publish_data'), /contents: write/);
+    assert.equal((maintenance.match(/contents: write/g) || []).length, 1);
+    const commit = read('.github/actions/commit-and-push/action.yml');
+    assert.doesNotMatch(commit, /git add -A|default: ['"]-A['"]/);
 });
 
 test('scheduled runs build only when enabled; failed, cancelled or skipped builds cannot deploy', () => {
@@ -59,7 +58,13 @@ test('both preparation modes retain validation and upload only validated dist', 
     assert.match(preparation, /- name: Reuse optimized article images\n\s+uses: actions\/cache@/);
     assert.ok(preparation.indexOf('name: Reuse optimized article images') < preparation.indexOf('name: Build pinned aggregate artifact'));
     assert.match(preparation, /run: npm run build:public/);
+    assert.match(preparation, /run: npm run build:check/);
     assert.match(preparation, /run: npm run quality:static/);
+    const cache = preparation.split('name: Reuse encoded article variants')[1].split('    - name: ')[0];
+    assert.match(cache, /uses: actions\/cache@/);
+    assert.match(cache, /\.build\/article-variants\/\*\.avif/);
+    assert.match(cache, /\.build\/article-variants\/\*\.webp/);
+    assert.doesNotMatch(preparation, /\.build\/rendered\/|Set restored variant times/);
     assert.match(preparation, /run: npm run audit:runtime/);
     assert.match(preparation, /npm run test:integration -- --deploy --site dist/);
     assert.match(preparation, /- name: Verify dashboard snapshot envelope\n\s+shell: bash\n\s+run: node tools\/intelligence\/snapshot\.mjs verify dist\/dashboard\/data\/snapshot\.json/);

@@ -1314,7 +1314,7 @@ function validateRetiredPage(errors, html, relPath, entry, sitemapUrls, indexedA
     if (indexedArticleUrls.has(own) || sitemapUrls.has(own)) errors.push(`${relPath}: a retired article must not be listed in the index or sitemap`);
 }
 
-export function briefingContentDigests(manifest = briefings.loadBriefingInputs().manifest) {
+export function briefingContentDigests(manifest = JSON.parse(fs.readFileSync(briefings.MANIFEST_FILE, 'utf8'))) {
     return manifest.editions.map(item => item.review && item.review.contentSha256).filter(Boolean);
 }
 

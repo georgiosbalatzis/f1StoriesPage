@@ -586,7 +586,11 @@ test('the workflow keeps credentials, writes and deploys in separate least-privi
     assert.match(steps.find(step => step.includes('snapshot.mjs refresh')), /if: \$\{\{ steps\.plan\.outputs\.due == 'true' \}\}/);
     assert.match(steps[authIndex], /token_format: access_token\n[\s\S]*create_credentials_file: false\n\s+export_environment_variables: false/);
     assert.doesNotMatch(workflow, /credentials_json|GOOGLE_APPLICATION_CREDENTIALS|secrets\.GITHUB_TOKEN|secrets\.[A-Z_]*PAT/);
-    assert.doesNotMatch(refreshJob, /npm (?:ci|install)|uses: \.\/\.github\/actions\/setup/);
+    assert.match(refreshJob, /fetch-depth: 0\n\s+filter: blob:none\n\s+persist-credentials: false/);
+    const buildIndex = steps.findIndex(step => step.includes('npm run build:blog:index'));
+    assert.ok(buildIndex >= 0 && buildIndex < authIndex, 'build the local index before exposing credentials');
+    assert.match(steps[buildIndex], /if: \$\{\{ steps\.plan\.outputs\.due == 'true' \}\}/);
+    assert.match(steps[buildIndex], /npm ci --no-audit --no-fund\n\s+npm run build:blog:index/);
     // Only the envelope and the allowlisted operational metadata are uploaded; no plaintext analytics.
     assert.deepEqual([...workflow.matchAll(/\n\s+path: ([^\n]+)/g)].map(m => m[1]), ['${{ runner.temp }}/snapshot.json', '${{ runner.temp }}/intelligence-operation.json', '${{ runner.temp }}/snapshot']);
 

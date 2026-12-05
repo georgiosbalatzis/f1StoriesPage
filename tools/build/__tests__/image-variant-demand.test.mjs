@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
+import { BLOG_SOURCE_CACHE_REL, renderedPath } from '../asset-sources.mjs';
 import generator from '../../blog/generate-image-variants.js';
 
 const generatorPath = fileURLToPath(new URL('../../blog/generate-image-variants.js', import.meta.url));
@@ -64,24 +65,76 @@ test('homepage promotion uses fresh metadata and generates the newly selected AV
     assert.ok(!(await f.names()).includes('2.avif'));
 });
 
-test('the CLI generates demanded variants once and leaves unused files absent on repeat runs', async t => {
-    const f = await fixture(t, { source: true });
+function installGenerator(f) {
     const repoRoot = path.resolve(path.dirname(generatorPath), '..', '..');
     const toolsBlogDir = path.join(f.root, 'tools', 'blog');
     fs.mkdirSync(toolsBlogDir, { recursive: true });
-    fs.copyFileSync(generatorPath, path.join(toolsBlogDir, 'generate-image-variants.js'));
-    fs.copyFileSync(path.join(path.dirname(generatorPath), 'shared.js'), path.join(toolsBlogDir, 'shared.js'));
+    const build = path.join(f.root, 'tools/build');
+    fs.mkdirSync(build, { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'tools/build/asset-sources.mjs'), path.join(build, 'asset-sources.mjs'));
+    for (const file of ['generate-image-variants.js', 'shared.js', 'article-inputs.js', 'article-variant-cache.js']) {
+        fs.copyFileSync(path.join(path.dirname(generatorPath), file), path.join(toolsBlogDir, file));
+    }
     fs.mkdirSync(path.join(f.root, 'site', 'blog-module'), { recursive: true });
     fs.symlinkSync(path.join(repoRoot, 'site', 'blog-module', 'taxonomy.js'), path.join(f.root, 'site', 'blog-module', 'taxonomy.js'));
     fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(f.root, 'node_modules'));
+    fs.mkdirSync(path.join(f.root, '.build'), { recursive: true });
+    fs.copyFileSync(path.join(f.root, 'content/blog-source-cache.json'), path.join(f.root, BLOG_SOURCE_CACHE_REL));
+    return (...args) => execFileSync(process.execPath, [path.join(toolsBlogDir, 'generate-image-variants.js'), '--run', ...args], { encoding: 'utf8' });
+}
+
+test('the CLI generates demanded variants once and leaves unused files absent on repeat runs', async t => {
+    const f = await fixture(t, { source: true });
+    const generate = installGenerator(f);
+    const run = () => generate('--cards-only');
     const originals = ['1.webp', '2.webp', '3.webp'].map(name => fs.readFileSync(path.join(f.entry, name)));
-    const run = () => execFileSync(process.execPath, [path.join(toolsBlogDir, 'generate-image-variants.js'), '--run', '--cards-only'], { encoding: 'utf8' });
+    const rendered = renderedPath(f.root, 'blog-module/blog-entries/story');
     run();
-    assert.deepEqual(await f.names(), []);
     for (const name of ['1-card.webp', '1-mobile.webp', '2.avif', '2-mobile.avif', '2-mobile.webp']) {
-        assert.ok((await sharp(path.join(f.entry, name)).metadata()).width <= (name.includes('-card') ? 400 : 1600));
+        assert.ok(!fs.existsSync(path.join(f.entry, name)), `${name} stays out of the sources`);
+        assert.ok((await sharp(path.join(rendered, name)).metadata()).width <= (name.includes('-card') ? 400 : 1600));
     }
     assert.match(run(), /All variants already exist/);
-    for (const name of ['1.avif', '1-mobile.avif', '2-card.webp']) assert.ok(!fs.existsSync(path.join(f.entry, name)));
+    for (const name of ['1.avif', '1-mobile.avif', '2-card.webp']) assert.ok(!fs.existsSync(path.join(rendered, name)));
+    const objectDir = path.join(f.root, '.build/article-variants');
+    const objects = () => fs.readdirSync(objectDir).sort().map(name => [name, fs.statSync(path.join(objectDir, name)).ino]);
+    const initialObjects = objects();
+    assert.equal(initialObjects.length, 4, 'identical mobile inputs share their encoded object');
+    const variants = () => fs.readdirSync(rendered).sort().map(name => [name, fs.readFileSync(path.join(rendered, name))]);
+    const initialVariants = variants();
+    fs.rmSync(rendered, { recursive: true });
+    run();
+    assert.deepEqual(variants(), initialVariants, 'a clean projection reuses the encoded bytes');
+    assert.deepEqual(objects(), initialObjects);
     ['1.webp', '2.webp', '3.webp'].forEach((name, i) => assert.deepEqual(fs.readFileSync(path.join(f.entry, name)), originals[i]));
+});
+
+test('cap and force project tracked variants while preserving inputs and XMP', async t => {
+    const f = await fixture(t);
+    const run = installGenerator(f);
+    const rendered = renderedPath(f.root, 'blog-module/blog-entries/story');
+    const image = width => sharp({ create: { width, height: 80, channels: 3, background: '#357' } });
+    const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>';
+    await image(2300).webp().toFile(path.join(f.entry, '3.webp'));
+    for (const name of ['3.avif', '3-sm.avif', '1.avif']) {
+        await image(2000).withXmp(xmp).avif().toFile(path.join(f.entry, name));
+    }
+    const source = path.join(f.entry, '3.avif');
+    const original = fs.readFileSync(source);
+    const projected = path.join(rendered, '3.avif');
+    run('--cap-only');
+    assert.deepEqual(fs.readdirSync(rendered), ['3.avif']);
+    let meta = await sharp(projected).metadata();
+    assert.equal(meta.width, 1600);
+    assert.equal(meta.xmp.toString('utf8'), xmp);
+    fs.rmSync(rendered, { recursive: true });
+
+    await image(1200).withXmp(xmp).avif().toFile(path.join(f.entry, '4.avif'));
+    await image(1400).webp().toFile(path.join(f.entry, '4.webp'));
+    run('--force');
+    meta = await sharp(path.join(rendered, '4.avif')).metadata();
+    assert.equal(meta.width, 1400);
+    assert.equal(meta.xmp.toString('utf8'), xmp);
+    assert.deepEqual(fs.readFileSync(source), original);
+    assert.equal((await sharp(path.join(f.entry, '4.avif')).metadata()).width, 1200);
 });

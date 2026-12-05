@@ -5,27 +5,31 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { sha256Short } from './stamp-html.mjs';
-import { repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
+import { generatedAssetPath, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
 
 const buildRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 // Bundle the existing production renderer/parser against a browser-only filesystem.
 // No production renderer, template or article CSS is changed for preview support.
-export async function buildAuthorPreview(root, outRel) {
+export async function buildAuthorPreview(root, outRel, manifest = {}) {
     const require = createRequire(path.join(root, 'package.json'));
     const { CONFIG } = require(path.join(root, 'tools/blog/shared.js'));
-    const template = fs.readFileSync(repoSourcePath(root, 'blog-module/blog/template.html'), 'utf8');
+    const template = fs.readFileSync(resolveAssetPath(root, 'blog-module/blog/template.html'), 'utf8');
     const styles = [...template.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => {
         const href = match[1];
-        if (!/[?&]v=/.test(href)) return href;
         const rel = new URL(href, 'https://preview.invalid').pathname.replace(/^\/+/, '');
+        const compiled = manifest[rel];
+        if (compiled) return `/${compiled.min}?v=${compiled.hash}`;
+        if (!/[?&]v=/.test(href)) return href;
         const file = resolveAssetPath(root, rel);
         if (!fs.existsSync(file)) throw new Error(`Preview stylesheet missing: ${file}`);
         return href.replace(/([?&]v=)[^&#]*/, `$1${sha256Short(path.relative(buildRoot, file))}`);
     });
     const presentation = template.slice(template.indexOf('<main id="main"'), template.indexOf('\n    <section class="rr-partners"')) + '\n</main>';
     const tableIcon = fs.readFileSync(path.join(root, 'node_modules/@fortawesome/fontawesome-free/svgs/solid/table-cells-large.svg'), 'utf8');
-    const symbols = [...template.matchAll(/<symbol\b[\s\S]*?<\/symbol>/g)].map(match => match[0]).join('')
+    const spritePath = generatedAssetPath(root, 'images/icons/sprite.svg');
+    const sprite = fs.existsSync(spritePath) ? fs.readFileSync(spritePath, 'utf8') : template;
+    const symbols = [...sprite.matchAll(/<symbol\b[\s\S]*?<\/symbol>/g)].map(match => match[0]).join('')
         + `<symbol id="fa-th-large" viewBox="${tableIcon.match(/viewBox="([^"]+)"/)[1]}">${tableIcon.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '')}</symbol>`;
     const media = {};
     const fields = ['type', 'focus', 'alt', 'caption', 'captionLang', 'credit', 'synthetic'];

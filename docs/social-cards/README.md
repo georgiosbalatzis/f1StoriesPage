@@ -1,6 +1,6 @@
 # Social cards
 
-The public artifact builds a 1200 × 630 JPEG for every copied article whose ID is in `content/blog-source-cache.json`. The homepage has a separate, stable card. Article cards use the cinematic-v2 layout: the published OG image fills the frame, with a white headline, author byline and red accent. The Header-dark wordmark appears on the dark scrim; the domain is at the upper right. The card omits the category.
+The public artifact builds a 1200 × 630 JPEG for every copied article whose ID is in `.build/blog-source-cache.json`. The homepage has a separate, stable card. Article cards use the cinematic-v2 layout: the published OG image fills the frame, with a white headline, author byline and red accent. The Header-dark wordmark appears on the dark scrim; the domain is at the upper right. The card omits the category.
 
 ## Image and layout policy
 
@@ -18,7 +18,7 @@ The validated cache is `.build/public-images/social-cards/`. Its renderer identi
 
 `report.json` contains article counters `eligible`, `cards`, `cacheHits`, `truncated`, `overBudget`, `metadataFailures`, `missingFiles` and `legacyTemplate`, plus `fallbacks` entries with page and reason and `failures` entries with page and error. Records include the page, output digest and URL, template, renderer key and cache status. The homepage is reported separately from article counters. A missing title, rendering or encoding failure, exhausted JPEG budget or metadata replacement failure is fatal after the report is written.
 
-Release validation independently derives eligible articles from the built artifact and source cache. It requires exactly one current card per eligible page, matching OG and Twitter metadata, a valid digest-named JPEG within budget, no failures, and no obsolete template or missing output. It also checks the homepage separately and preserves JSON-LD and article bodies.
+Release validation takes the expected articles from the current public index. It requires a page and exactly one current card for every indexed article, matching OG and Twitter metadata, a valid digest-named JPEG within budget, and no failures or obsolete templates. It compares article JSON-LD with the rendered pages and checks the homepage separately.
 
 ## QA and performance
 

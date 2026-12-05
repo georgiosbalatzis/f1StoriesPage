@@ -6,6 +6,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { articleDates } = require('../article-dates');
 const { renderArticleHtml } = require('../article-render');
+const { CONFIG } = require('../shared');
 
 const dates = input => articleDates({ id: 'x', ...input });
 
@@ -137,7 +138,7 @@ test('unsafe title and description characters stay inert in JSON-LD and attribut
 });
 
 test('new head tags share existing lines, so entity evidence line numbers stay valid', async () => {
-    const template = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'site', 'blog-module', 'blog', 'template.html'), 'utf8');
+    const template = fs.readFileSync(CONFIG.TEMPLATE_PATH, 'utf8');
     const html = await render({}, frontMatter({ category: 'News', publishedAtISO: '2026-01-15T09:40:00+02:00', updatedDateISO: '2026-01-16' }));
     const lines = text => text.slice(0, text.indexOf('</head>')).split('\n').length;
     assert.equal(lines(html), lines(template));
