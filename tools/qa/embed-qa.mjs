@@ -23,6 +23,7 @@ import { guardContext } from './qa-network.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { resolvePublicPath } from '../build/asset-sources.mjs';
 import process from 'node:process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -83,21 +84,16 @@ const MIME = new Map([['.html', 'text/html; charset=utf-8'], ['.js', 'text/javas
     ['.json', 'application/json; charset=utf-8'], ['.webp', 'image/webp'], ['.avif', 'image/avif'], ['.png', 'image/png'],
     ['.jpg', 'image/jpeg'], ['.svg', 'image/svg+xml; charset=utf-8'], ['.woff2', 'font/woff2'], ['.map', 'application/json']]);
 
-function startServer(root) {
+export function startServer(root = REPO_ROOT, repoRoot = REPO_ROOT) {
     const server = http.createServer((req, res) => {
         const parsed = new URL(req.url || '/', 'http://127.0.0.1');
         let pathname = decodeURIComponent(parsed.pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
         const resolvedRoot = path.resolve(root);
-        const generatedRoot = path.join(resolvedRoot, '.build', 'assets');
-        const siteRoot = path.join(resolvedRoot, 'site');
-        const candidates = resolvedRoot === REPO_ROOT
-            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [resolvedRoot, path.resolve(resolvedRoot, `.${pathname}`)]]
-            : [[resolvedRoot, path.resolve(resolvedRoot, `.${pathname}`)]];
-        const abs = candidates.find(([base, candidate]) =>
-            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
-        )?.[1];
-        if (!abs) {
+        const requestPath = path.resolve(resolvedRoot, `.${pathname}`);
+        const relative = path.relative(resolvedRoot, requestPath);
+        const abs = resolvedRoot === repoRoot ? resolvePublicPath(repoRoot, relative) : requestPath;
+        if (!requestPath.startsWith(resolvedRoot + path.sep) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
             res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
             res.end('not found');
             return;

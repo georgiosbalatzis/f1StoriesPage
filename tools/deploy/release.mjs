@@ -26,6 +26,17 @@ export function seedImageCache(source, destination) {
         filter: file => path.basename(file) !== 'report.json' && !fs.lstatSync(file).isSymbolicLink(),
     });
 }
+
+export function copyArticleVariantCache(source, destination) {
+    if (!fs.existsSync(source)) return;
+    fs.cpSync(source, destination, {
+        recursive: true,
+        filter: file => {
+            const stat = fs.lstatSync(file);
+            return (file === source && stat.isDirectory()) || (stat.isFile() && /^[a-f0-9]{64}\.(?:avif|webp)$/.test(path.basename(file)));
+        },
+    });
+}
 // application, repository, canonical path, output directory: the reviewed ownership map.
 export const EXPECTED = [
     ['main', 'georgiosbalatzis/f1StoriesPage', '/', 'dist'],

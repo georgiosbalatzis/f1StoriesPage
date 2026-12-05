@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { BLOG_INDEX_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } = require('../../build/asset-sources.mjs');
 const T = require('../../../site/blog-module/taxonomy');
 const { buildModel, buildPages, composePage, writeDiscoveryPages, route, sectionPageCount, monthGroups, leadHtml, SITE, headHtml } = require('../discovery');
 
@@ -93,7 +94,7 @@ test('topic navigation escapes dynamic labels and attributes', () => {
 
 // The real archive, from the committed compact index (the same data the browser loads).
 function realPosts() {
-    const data = JSON.parse(fs.readFileSync(path.join(REPO, 'site', 'blog-module', 'blog-index-data.json'), 'utf8'));
+    const data = JSON.parse(fs.readFileSync(renderedPath(REPO, BLOG_INDEX_REL), 'utf8'));
     return data.p.map(row => ({
         id: row[0], title: row[1], author: data.a[row[2]], date: row[3], excerpt: row[6], readingTime: row[7],
         categories: row[8].map(index => data.c[index]), thumbnail: `/blog-module/blog-entries/${row[0]}/1-card.webp`
@@ -458,7 +459,7 @@ test('every published article keeps its URL and its own canonical', () => {
     const { pages } = build(posts);
     const all = pages.map(page => page.main).join('\n');
     for (const item of posts) {
-        const file = path.join(REPO, 'content', 'articles', item.id, 'article.html');
+        const file = renderedPath(REPO, `${PUBLIC_BLOG_ENTRIES_DIR}/${item.id}/article.html`);
         assert.ok(fs.existsSync(file), `${item.id} still has its page`);
         const html = fs.readFileSync(file, 'utf8');
         const canonical = (/<link rel="canonical" href="([^"]+)">/.exec(html) || [])[1];

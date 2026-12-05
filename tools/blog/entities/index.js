@@ -1,4 +1,5 @@
 // Editorial validation is shared by standalone reports and the approval-gated static hub build.
+const { resolveBlogSourceCache } = require('../../build/asset-sources.mjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { getPostTaxonomy, isDay } = require('../../../site/blog-module/taxonomy');
@@ -194,7 +195,7 @@ function loadFoundation() {
     return {
         registry: JSON.parse(fs.readFileSync(path.join(__dirname, 'registry.json'), 'utf8')),
         manifest: JSON.parse(fs.readFileSync(path.join(__dirname, 'associations.json'), 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(resolveBlogSourceCache(ROOT), 'utf8')).posts
     };
 }
 

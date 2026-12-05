@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveBlogSourceCache } from '../build/asset-sources.mjs';
 import hubs from '../blog/entities/hubs.js';
 import taxonomy from '../../site/blog-module/taxonomy.js';
 import { selectEditorialAssociations } from './editorial.mjs';
@@ -7,7 +8,7 @@ import { selectEditorialAssociations } from './editorial.mjs';
 export function readEditorialSelection(root, registry, { posts, today = taxonomy.athensDay(), publicRoot = root } = {}) {
   const read = file => fs.readFileSync(path.join(root, file));
   const manifest = JSON.parse(read('data/race-desk/editorial.v1.json'));
-  const articles = posts ?? JSON.parse(read('content/blog-source-cache.json')).posts;
+  const articles = posts ?? JSON.parse(fs.readFileSync(resolveBlogSourceCache(root))).posts;
   const evidenceByPath = {};
   for (const row of Array.isArray(manifest?.associations) ? manifest.associations : []) {
     const file = row?.evidence?.path;

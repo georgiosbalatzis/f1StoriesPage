@@ -223,18 +223,18 @@ test('an empty eligible Technical pool clears the previous spread, and a later b
         fs.mkdirSync(path.join(tempDir, 'site'), { recursive: true });
         fs.writeFileSync(homepage, '<!-- f1s:home-journal:begin -->old Journal<!-- f1s:home-journal:end -->\n<section id="tech" class="home-tech" aria-labelledby="tech-heading"><!-- f1s:home-tech:begin -->stale feature<!-- f1s:home-tech:end --></section>');
         const none = posts.filter(item => item.categories[0] !== 'Technical');
-        assert.equal(injectHomeJournal(none, none), true);
+        assert.equal(injectHomeJournal(none, none, {}, homepage), true);
         const empty = fs.readFileSync(homepage, 'utf8');
         assert.doesNotMatch(empty, /stale feature/);
         assert.match(empty, /<section id="tech" hidden /);
-        assert.equal(injectHomeJournal(none, none), false);
+        assert.equal(injectHomeJournal(none, none, {}, homepage), false);
         const eligible = [posts[0], techStory, ...none.slice(1)];
-        assert.equal(injectHomeJournal(eligible, eligible), true);
+        assert.equal(injectHomeJournal(eligible, eligible, {}, homepage), true);
         const restored = fs.readFileSync(homepage, 'utf8');
         assert.match(restored, /<section id="tech" class=/);
         assert.match(restored, /id="tech-heading"/);
         assert.match(restored, /20261006F\/article.html/);
-        assert.equal(injectHomeJournal(eligible, eligible), false);
+        assert.equal(injectHomeJournal(eligible, eligible, {}, homepage), false);
     } finally {
         CONFIG.BLOG_DIR = originalBlogDir;
         fs.rmSync(tempDir, { recursive: true, force: true });

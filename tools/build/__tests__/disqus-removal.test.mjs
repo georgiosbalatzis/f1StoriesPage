@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { removeRetiredComments } from '../remove-retired-comments.mjs';
 import { CONTENT_SECURITY_POLICY, securityHeadersText } from '../security-policy.mjs';
-import { JS_INPUTS } from '../asset-sources.mjs';
+import { BLOG_INDEX_REL, JS_INPUTS, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } from '../asset-sources.mjs';
 import { stamperWorkspace } from './stamper-workspace.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -73,7 +73,11 @@ test('the real stamper cleans source-less historical HTML without a comments man
     fs.mkdirSync(dir, { recursive: true });
     const article = path.join(dir, 'article.html');
     fs.writeFileSync(article, `<!doctype html>\n<html><head><meta charset="utf-8"><title>Historical headline</title></head><body>\n<p>Original historical editorial text.</p>\n${sponsors}${retired}${next}<script defer src="/blog-module/blog/article-script.min.js"></script>\n</body></html>\n`);
-    const stamp = () => { run(); return fs.readFileSync(article, 'utf8'); };
+    const stamp = () => {
+        run();
+        assert.match(fs.readFileSync(article, 'utf8'), /disqus_thread/, 'tracked-style fixture stays intact');
+        return fs.readFileSync(renderedPath(root, 'blog-module/blog-entries/historical/article.html'), 'utf8');
+    };
     const first = stamp();
     assert.doesNotMatch(first, forbidden);
     assert.ok(first.includes(sponsors + next), 'no empty wrapper or divider between sponsors and NEXT UP');
@@ -89,20 +93,16 @@ test('all maintained articles and the production artifact exclude retired UI, as
     for (const rel of ['site/blog-module/blog/template.html', 'site/blog-module/blog/article-styles.css', 'site/blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
         assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), forbidden, rel);
     }
-    const entries = path.join(ROOT, 'content/articles');
-    const ids = fs.readdirSync(entries).filter(id => fs.existsSync(path.join(entries, id, 'article.html')));
-    assert.ok(ids.length > 0);
-    for (const id of ids) {
-        const rel = `content/articles/${id}/article.html`;
-        const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-        assert.doesNotMatch(html, forbidden, rel);
-        assert.match(html, /<section class="rr-partners"[\s\S]*?<\/section>\s*<section class="rr-next"/, rel);
-    }
     const dist = path.join(ROOT, 'dist');
-    if (!fs.existsSync(dist)) return;
-    for (const id of ids) {
-        const distRel = `blog-module/blog-entries/${id}/article.html`;
-        assert.ok(fs.existsSync(path.join(dist, distRel)), distRel);
+    const index = JSON.parse(fs.readFileSync(path.join(dist, BLOG_INDEX_REL), 'utf8'));
+    assert.ok(index.p.length > 0);
+    for (const [id] of index.p) {
+        const rel = `${PUBLIC_BLOG_ENTRIES_DIR}/${id}/article.html`;
+        for (const file of [renderedPath(ROOT, rel), path.join(dist, rel)]) {
+            const html = fs.readFileSync(file, 'utf8');
+            assert.doesNotMatch(html, forbidden, file);
+            assert.match(html, /<section class="rr-partners"[\s\S]*?<\/section>\s*<section class="rr-next"/, file);
+        }
     }
     for (const rel of fs.readdirSync(dist, { recursive: true })) {
         assert.doesNotMatch(rel, /article-comments|disqus/i);

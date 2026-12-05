@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { renderedPath } = require('../../build/asset-sources.mjs');
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const { isDay } = require('../../../site/blog-module/taxonomy');
 const { formatSitemapDate, legalLastmod, renderSitemap } = require('../sitemap');
@@ -118,23 +119,22 @@ test('legal dates come only from explicit source metadata and react to recorded 
 
 test('generated sitemap XML has unique canonical URLs, existing targets and valid dates', () => {
     const root = path.resolve(__dirname, '../../..');
-    const urls = entries(fs.readFileSync(path.join(root, 'site/sitemap.xml'), 'utf8'));
+    const xml = fs.readFileSync(renderedPath(root, 'sitemap.xml'), 'utf8');
+    const urls = entries(xml);
     assert.equal(new Set(urls.map(entry => entry.loc)).size, urls.length);
     for (const entry of urls) {
         const url = new URL(entry.loc);
         assert.equal(url.origin, origin);
         assert.equal(url.search + url.hash, '');
         const decoded = decodeURIComponent(url.pathname);
-        const file = decoded.startsWith('/blog-module/blog-entries/')
-            ? path.join(root, 'content/articles', decoded.slice('/blog-module/blog-entries/'.length))
-            : path.join(root, 'site', decoded, url.pathname.endsWith('/') ? 'index.html' : '');
+        const file = renderedPath(root, path.posix.join(decoded, url.pathname.endsWith('/') ? 'index.html' : ''));
         const html = fs.readFileSync(file, 'utf8');
         const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/);
         assert.ok(canonical, file);
         assert.equal(canonical[1], entry.loc, file);
         if (entry.lastmod) assert.ok(isDay(entry.lastmod), entry.loc);
     }
-    const result = dates(fs.readFileSync(path.join(root, 'site/sitemap.xml'), 'utf8'));
+    const result = dates(xml);
     for (const file of ['privacy.html', 'terms.html']) {
         assert.equal(result[`/privacy/${file}`], legalLastmod(path.join(root, 'site/privacy', file)));
     }

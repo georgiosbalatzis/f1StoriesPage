@@ -8,20 +8,31 @@ runs:
       id: assembly
       shell: bash
       run: |
-        node -e '
-          const fs = require("node:fs");
-          const c = require("./config/ecosystem-sources.json");
-          const mode = process.env.F1S_PUBLISH_MODE === "ARTICLE_FAST_PATH" ? "ARTICLE_FAST_PATH" : "FULL_RELEASE";
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, "enabled=" + c.enabled + "\nmode=" + mode + "\n");
-        '
+        mode=FULL_RELEASE
+        if [[ "$F1S_PUBLISH_MODE" == ARTICLE_FAST_PATH ]]; then
+          mode=ARTICLE_FAST_PATH
+        fi
+        echo "enabled=$(jq -r '.enabled == true' config/ecosystem-sources.json)" >> "$GITHUB_OUTPUT"
+        echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
     - name: Reuse optimized article images
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .build/public-images
-        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'content/articles/**/*.webp', 'content/articles/**/*.avif', 'content/blog-source-cache.json', 'site/blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'tools/blog/media-meta.js', 'tools/build/social-cards.mjs', 'tools/build/assets/*', 'config/design-tokens.json', 'site/images/brand/f1s-header-dark@2x.webp') }}
+        key: public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-${{ hashFiles('package-lock.json', 'content/articles/**/*.webp', 'content/articles/**/*.avif', 'content/articles/**/*.txt', 'content/articles/**/*.docx', 'content/articles/**/article.html', 'data/blog-legacy-posts.json', 'site/blog-module/taxonomy.js', 'config/editorial/media-metadata.json', 'tools/blog/media-meta.js', 'tools/build/social-cards.mjs', 'tools/build/assets/*', 'config/design-tokens.json', 'site/images/brand/f1s-header-dark@2x.webp') }}
         restore-keys: |
           public-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/public-article-images.mjs') }}-
+
+    # Each object is looked up by the current image bytes and encoder recipe.
+    - name: Reuse encoded article variants
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .build/article-variants/*.avif
+          .build/article-variants/*.webp
+        key: article-variants-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'tools/blog/article-variant-cache.js') }}-${{ github.run_id }}
+        restore-keys: |
+          article-variants-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'tools/blog/article-variant-cache.js') }}-
 
     - name: Reuse verified child application artifacts
       if: steps.assembly.outputs.enabled == 'true'
@@ -51,6 +62,10 @@ runs:
       shell: bash
       run: node tools/deploy/verify-public.mjs --site dist | tee .build/priority6/reports/public-integrity.json
 
+    - name: Check that the build left sources unchanged
+      shell: bash
+      run: npm run build:check
+
     - name: Run static source guard
       shell: bash
       run: npm run quality:static
@@ -61,7 +76,7 @@ runs:
 
     - name: Verify release media and primary domain
       shell: bash
-      run: node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs
+      run: node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs tools/build/__tests__/disqus-removal.test.mjs
 
     - name: Audit runtime dependencies
       shell: bash

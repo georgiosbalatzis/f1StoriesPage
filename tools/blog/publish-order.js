@@ -41,17 +41,18 @@ function loadPublishTimes(repoRoot, entriesDirs = ENTRIES_DIRS) {
     return times;
 }
 
-// Newest first: day, then the time it reached main, then the order of the previous build, then the folder name.
-function comparePosts(a, b, { publishTimes = new Map(), existingOrderById = new Map() } = {}) {
+// Newest first: day, publication time (unknown last), archived position, then descending folder ID.
+function comparePosts(a, b, { publishTimes = new Map(), legacyOrderById = new Map() } = {}) {
     const dateDiff = new Date(b.date) - new Date(a.date);
     if (dateDiff !== 0) return dateDiff;
-    const timeA = publishTimes.get(a.id);
-    const timeB = publishTimes.get(b.id);
-    if (timeA !== undefined && timeB !== undefined && timeA !== timeB) return timeB - timeA;
-    if (existingOrderById.has(a.id) && existingOrderById.has(b.id)) {
-        return existingOrderById.get(a.id) - existingOrderById.get(b.id);
-    }
-    return String(b.id).localeCompare(String(a.id));
+    const timeA = publishTimes.get(a.id) ?? -Infinity;
+    const timeB = publishTimes.get(b.id) ?? -Infinity;
+    if (timeA !== timeB) return timeB - timeA;
+    // The original archive arrived in one import. Its reviewed same-day order is the only finer-grained record.
+    const positionA = legacyOrderById.get(a.id) ?? Infinity;
+    const positionB = legacyOrderById.get(b.id) ?? Infinity;
+    if (positionA !== positionB) return positionA - positionB;
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 }
 
 module.exports = { loadPublishTimes, comparePosts };

@@ -3,7 +3,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { processBlogEntry } = require('../worker');
-const { classifyEntry } = require('../index');
+const { classifyEntries } = require('../index');
 const { CONFIG } = require('../shared');
 const { primeImageDimensions } = require('../image-sizes');
 const { convertTxtToHtml } = require('../parse-txt');
@@ -76,7 +76,7 @@ function listTrackedEntryFiles(slug) {
 }
 
 function copyTrackedEntry(slug, entriesDir) {
-    const trackedFiles = listTrackedEntryFiles(slug);
+    const trackedFiles = listTrackedEntryFiles(slug).filter(({ entryRelPath }) => entryRelPath !== 'article.html');
     if (!trackedFiles.length) {
         throw new Error(`Golden fixture ${slug} has no tracked files.`);
     }
@@ -96,6 +96,7 @@ async function withGoldenWorkspace(callback) {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-golden-'));
     const entriesDir = path.join(tempRoot, 'blog-entries');
     const originalBlogDir = CONFIG.BLOG_DIR;
+    const originalRenderedEntries = CONFIG.RENDERED_ENTRIES_DIR;
 
     try {
         fs.mkdirSync(entriesDir, { recursive: true });
@@ -103,9 +104,11 @@ async function withGoldenWorkspace(callback) {
             copyTrackedEntry(slug, entriesDir);
         });
         CONFIG.BLOG_DIR = entriesDir;
+        CONFIG.RENDERED_ENTRIES_DIR = entriesDir;
         return await callback(entriesDir);
     } finally {
         CONFIG.BLOG_DIR = originalBlogDir;
+        CONFIG.RENDERED_ENTRIES_DIR = originalRenderedEntries;
         fs.rmSync(tempRoot, { recursive: true, force: true });
     }
 }
@@ -131,35 +134,12 @@ async function buildGoldenPostGraph(entriesDir) {
 }
 
 function verifyClassificationGuards() {
-    const blogData = JSON.parse(fs.readFileSync(CLASSIFICATION_CACHE_PATH, 'utf8'));
-    const cachedPostsById = new Map((blogData.posts || []).map(post => [post.id, post]));
-    const cases = [
-        { slug: '20260324W', entryFiles: [], expectedKind: 'cached-only', expectedAction: 'reuse-cached' },
-        { slug: '20260319W', entryFiles: [], expectedKind: 'cached-only', expectedAction: 'reuse-cached' },
-        { slug: '20260415', entryFiles: ['source.txt'], expectedKind: 'source-backed' },
-        { slug: '20260415G', entryFiles: [], expectedKind: 'ignored', expectedAction: 'ignore' }
-    ];
-
-    const failures = [];
-
-    cases.forEach(testCase => {
-        const classification = classifyEntry(entryPath(testCase.slug), {
-            cachedPostsById,
-            entryFiles: testCase.entryFiles,
-            forceRebuild: true
-        });
-        if (classification.kind !== testCase.expectedKind) {
-            failures.push(
-                `${testCase.slug}: expected kind ${testCase.expectedKind}, got ${classification.kind}`
-            );
-        }
-        if (testCase.expectedAction && classification.action !== testCase.expectedAction) {
-            failures.push(
-                `${testCase.slug}: expected action ${testCase.expectedAction}, got ${classification.action}`
-            );
-        }
-    });
-
+    const archived = JSON.parse(fs.readFileSync(CLASSIFICATION_CACHE_PATH, 'utf8')).posts.map(({ id }) => id);
+    const source = '20260415';
+    const legacy = Object.fromEntries(archived.map(id => [id, {}]));
+    const { legacyIds, buildable } = classifyEntries([...archived, source].map(entryPath), legacy);
+    const failures = archived.filter(id => !legacyIds.has(id)).map(id => `${id}: expected an archived entry`);
+    if (!buildable.includes(entryPath(source))) failures.push(`${source}: expected a source-backed entry`);
     return failures;
 }
 

@@ -147,17 +147,18 @@ test('manual runs, empty diffs and unavailable comparisons fall back to full che
     assert.equal(f.classify({}, f.repo, true), 'content_only=false\nmode=FULL_RELEASE');
 });
 
-test('depth-two checkout classifies content while missing parents fall back to full checks', t => {
+test('full history classifies content while missing parents fall back to full checks', t => {
     const f = fixture(t);
     f.write('content/articles/entry/source.txt', 'edited article\n');
     const head = f.commit();
     const merge = f.git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid',
         'commit-tree', `${head}^{tree}`, '-p', f.base, '-p', head, '-m', 'tested merge');
     f.git('update-ref', 'refs/heads/ci', merge);
-    for (const depth of [2, 1]) {
+    for (const depth of [0, 1]) {
         const clone = path.join(f.root, `depth-${depth}`);
-        f.git('clone', '--quiet', '--branch', 'ci', '--depth', String(depth), pathToFileURL(f.repo).href, clone);
-        assert.equal(f.classify({ PR_HEAD_SHA: head }, clone, true), `content_only=${depth === 2}\nmode=${depth === 2 ? 'ARTICLE_FAST_PATH' : 'FULL_RELEASE'}`);
+        const depthArgs = depth ? ['--depth', String(depth)] : [];
+        f.git('clone', '--quiet', '--branch', 'ci', ...depthArgs, pathToFileURL(f.repo).href, clone);
+        assert.equal(f.classify({ PR_HEAD_SHA: head }, clone, true), `content_only=${depth === 0}\nmode=${depth === 0 ? 'ARTICLE_FAST_PATH' : 'FULL_RELEASE'}`);
     }
 });
 
@@ -203,7 +204,7 @@ test('Quality gates reports one conclusion that requires every suite job', () =>
 test('every suite job builds before testing; only full checks run packaging gates and browsers', () => {
     assert.doesNotMatch(workflow, /github.head_ref|startsWith\(|I-06D/);
     for (const id of ['modules', 'artifact', 'browser']) {
-        assert.match(step(id, 'Checkout'), /fetch-depth: 2/);
+        assert.match(step(id, 'Checkout'), /fetch-depth: 0/);
         assert.match(step(id, 'Checkout'), /filter: blob:none/);
         assert.match(step(id, 'Classify changed files'), /run: node tools\/build\/classify-quality.mjs/);
         // Each suite sees the built tree (bundles, indexes, stamped HTML, dist/) it saw in the single job.
@@ -221,7 +222,7 @@ test('every suite job builds before testing; only full checks run packaging gate
         modules: ['Build public artifact', 'Run standings module tests', 'Run countdown schedule tests',
             'Run security policy tests', 'Run aggregate deployment gate tests', 'Run tablet CLS guard tests',
             'Run article-dependent author tests', 'Run publishing regression tests'],
-        artifact: ['Build public artifact', 'Run static source guard', 'Verify asset size budgets', 'Verify generated editorial media',
+        artifact: ['Build public artifact', 'Check that the build left sources unchanged', 'Run static source guard', 'Verify asset size budgets', 'Verify generated editorial media',
             'Run blog module tests', 'Verify next-race countdown'],
     };
     const full = {
@@ -244,6 +245,9 @@ test('every suite job builds before testing; only full checks run packaging gate
         }
     }
     assert.match(step('modules', 'Run publishing regression tests'), /quality-routing.test.mjs/);
+    assert.match(step('artifact', 'Check that the build left sources unchanged'), /npm run build:check/);
+    assert.match(step('artifact', 'Verify generated editorial media'), /--root=dist/);
+    assert.match(step('artifact', 'Verify next-race countdown'), /--root=dist/);
 });
 
 test('author steps cover each test once, with article-dependent checks always enabled', () => {
@@ -271,6 +275,11 @@ test('PRs restore the same image cache key deployment saves, and never save one'
     const cacheKeys = text => [...text.matchAll(/\n\s+path: \.build\/public-images\n\s+key: (.*)\n\s+restore-keys: \|\n\s+(.*)\n/g)].map(m => [m[1], m[2]]);
     assert.equal(cacheKeys(restore).length, 1);
     assert.deepEqual(cacheKeys(publisher), cacheKeys(restore));
+    const [[key]] = cacheKeys(restore);
+    assert.match(key, /'content\/articles\/\*\*\/\*\.txt'/);
+    assert.match(key, /'content\/articles\/\*\*\/\*\.docx'/);
+    assert.match(key, /'content\/articles\/\*\*\/article\.html'/);
+    assert.doesNotMatch(key, /blog-source-cache|blog-index-data|home-latest|search-destinations|sitemap\.xml|feed\.xml/);
     assert.match(restore, /uses: actions\/cache\/restore@/);
     assert.doesNotMatch(workflow + restore, /actions\/cache@|actions\/cache\/save@/);
 });

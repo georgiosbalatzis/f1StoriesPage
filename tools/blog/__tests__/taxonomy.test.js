@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const { resolveBlogSourceCache } = require('../../build/asset-sources.mjs');
 const taxonomy = require('../../../site/blog-module/taxonomy');
 const { PUBLIC_CATEGORIES, LEGACY_CATEGORY_OVERRIDES, normalizeTags, normalizeCategories, isPublicCategory, getPostTaxonomy } = taxonomy;
 
@@ -79,7 +80,7 @@ test('reviewed legacy series overrides apply only to nonspecific legacy metadata
 });
 
 test('migration remains idempotent across the source cache and preserves normalized legacy detail', () => {
-    const { posts } = require('../../../content/blog-source-cache.json');
+    const { posts } = JSON.parse(fs.readFileSync(resolveBlogSourceCache(path.resolve(__dirname, '../../..')), 'utf8'));
     for (const post of posts) {
         const result = getPostTaxonomy(post);
         assert.ok(result.categories.length > 0 && result.categories.every(isPublicCategory), post.id);

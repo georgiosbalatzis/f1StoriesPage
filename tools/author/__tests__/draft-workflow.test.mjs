@@ -1,3 +1,4 @@
+import { resolveBlogSourceCache, resolvePublicPath } from '../../build/asset-sources.mjs';
 import assert from 'node:assert/strict';
 import { test, before, after } from 'node:test';
 import fs from 'node:fs';
@@ -18,22 +19,15 @@ before(async () => {
     await buildAuthorPreview(root, path.relative(root, path.join(scratch, 'preview.js')));
     server = http.createServer((request, response) => {
         const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
-        const generatedRoot = path.join(root, '.build/assets');
         const siteRoot = path.join(root, 'site');
-        const articlesRoot = path.join(root, 'content/articles');
-        const generated = path.resolve(generatedRoot, rel);
+        const published = resolvePublicPath(root, rel);
         const siteFile = path.resolve(siteRoot, rel);
         const siteUnmin = siteFile.replace(/\.min\.(js|css)$/, '.$1');
-        const articleFile = rel.startsWith('blog-module/blog-entries/')
-            ? path.resolve(articlesRoot, rel.slice('blog-module/blog-entries/'.length))
-            : null;
         const repoFile = path.resolve(root, rel);
         let file = repoFile;
         if (rel === 'scripts/author/article-preview.min.js') file = path.join(scratch, 'preview.js');
-        else if (!rel.startsWith('scripts/author/') && generated.startsWith(generatedRoot + '/') && fs.existsSync(generated)) file = generated;
-        else if (siteFile.startsWith(siteRoot + '/') && !rel.startsWith('scripts/author/') && fs.existsSync(siteFile)) file = siteFile;
+        else if (!rel.startsWith('scripts/author/') && fs.existsSync(published)) file = published;
         else if (siteUnmin.startsWith(siteRoot + '/') && fs.existsSync(siteUnmin)) file = siteUnmin;
-        else if (articleFile && articleFile.startsWith(articlesRoot + '/') && fs.existsSync(articleFile)) file = articleFile;
         else if (!fs.existsSync(file)) file = file.replace(/\.min\.(js|css)$/, '.$1');
         if ((!file.startsWith(root + '/') && !file.startsWith(scratch + '/')) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }[path.extname(file)] || 'application/octet-stream';
@@ -540,7 +534,7 @@ test('preview uses Race Report at real 1440/390 viewports, live values, shared t
 });
 
 test('published News, Analysis, Technical, History and Betting articles match preview geometry and editorial content', async t => {
-    const posts = JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(resolveBlogSourceCache(root), 'utf8')).posts;
     const ids = ['20261005G', '20261008J', '20261015G', '20261021W', '20261010J'];
     const evidence = process.env.F1S_AUTHOR_QA_DIR;
     if (evidence) fs.mkdirSync(evidence, { recursive: true });

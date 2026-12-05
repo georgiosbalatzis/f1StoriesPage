@@ -4,19 +4,17 @@
 // already; this catches a PR sent straight to the API with the author token. Runs from main, never from the PR.
 // Usage (Publish Article): node tools/deploy/author-pr-guard.mjs --repo <owner/name> --pr <number> --sha <tested sha>
 import path from 'node:path';
+import { LEGACY_ARTICLE_ARCHIVE, articleInputKind } from '../blog/article-inputs.js';
 
 export const ENTRIES = 'content/articles/';
 const MAX_CHANGED_FILES = 300;
 const FOLDER = /^[\p{L}\p{N}_-]+$/u;
-// What the blog build accepts as an article source (shared.js isSourceDocument), or a source-less legacy page.
-const publishes = names => names.some(name => name === 'article.html'
-    || (/\.(?:txt|docx)$/i.test(name) && !/^[.~]/.test(name)));
 
 /**
  * files: the PR's changed files ({ filename, status, previous_filename }). list(folder, 'base' | 'head') resolves to the
  * file names directly in that folder at main / at the tested commit, or null when the folder does not exist.
  */
-export async function authorPrProblems({ branch, files, list }) {
+export async function authorPrProblems({ branch, files, list, loadArchive }) {
     const kind = /^author\/(blog|import|edit|delete)\//.exec(branch || '')?.[1];
     if (!kind) return [`${branch}: not an author-tool branch`];
     if (!files.length) return ['the PR changes no files'];
@@ -40,8 +38,8 @@ export async function authorPrProblems({ branch, files, list }) {
     }
     if (kind === 'edit' && !base) problems.push(`${folder}: edit of a folder that is not on main`);
     const head = await list(folder, 'head');
-    if (!head || !publishes(head)) {
-        problems.push(`${folder}: would no longer publish its article (no source document or article.html left); only author/delete/* may remove an article`);
+    if (!head || !articleInputKind(folder, head, await loadArchive())) {
+        problems.push(`${folder}: would no longer publish its article (requires a source document, an archived HTML page or an image-only gallery); only author/delete/* may remove an article`);
     }
     return problems;
 }
@@ -82,7 +80,12 @@ export async function main(args) {
         const entries = await github(token, `repos/${repo}/contents/${ENTRIES}${encodeURIComponent(folder)}?ref=${refs[side]}`);
         return Array.isArray(entries) ? entries.filter(entry => entry.type === 'file').map(entry => entry.name) : null;
     };
-    const problems = await authorPrProblems({ branch: pr.head.ref, files, list });
+    const loadArchive = async () => {
+        const record = await github(token, `repos/${repo}/contents/${LEGACY_ARTICLE_ARCHIVE}?ref=${refs.base}`);
+        if (record?.type !== 'file' || record.encoding !== 'base64') throw new Error('Article archive missing from the trusted base');
+        return JSON.parse(Buffer.from(record.content, 'base64').toString('utf8'));
+    };
+    const problems = await authorPrProblems({ branch: pr.head.ref, files, list, loadArchive });
     if (problems.length) {
         console.error(`✗ PR #${number} (${pr.head.ref}) is not merged automatically:`);
         for (const problem of problems) console.error(`  - ${problem}`);

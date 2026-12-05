@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { resolveBlogSourceCache } = require('../../build/asset-sources.mjs');
 const retired = require('../retired');
 const { renderSitemap } = require('../sitemap');
 const { renderFeed } = require('../feed');
@@ -60,7 +61,7 @@ function site() {
     const handOvers = new Set(retired.loadRetired().map(entry => entry.id));
     const ids = fs.readdirSync(entries).filter(id => !handOvers.has(id) && fs.existsSync(path.join(entries, id, 'article.html')));
     const pages = new Map(ids.map(id => [id, fs.readFileSync(path.join(entries, id, 'article.html'), 'utf8')]));
-    const posts = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(resolveBlogSourceCache(ROOT), 'utf8')).posts;
     const sitemap = locs(fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8'));
     const feed = feedItems(fs.readFileSync(path.join(DIST, 'feed.xml'), 'utf8'));
     return (cache = { ids, pages, posts, sitemap, feed });

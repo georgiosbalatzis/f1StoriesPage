@@ -1,3 +1,4 @@
+import { resolveBlogSourceCache } from '../asset-sources.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { repoSourcePath } from '../asset-sources.mjs';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/editorial-media-release.json', import.meta.url)));
 const media = JSON.parse(fs.readFileSync(path.join(root, 'config/editorial/media-metadata.json'))).images;
-const posts = JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'))).posts;
+const posts = JSON.parse(fs.readFileSync(resolveBlogSourceCache(root))).posts;
 const socialCards = JSON.parse(fs.readFileSync(path.join(root, '.build/public-images/social-cards/report.json'))).records;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = rel => fs.readFileSync(rel.startsWith('dist/') ? path.join(root, rel) : repoSourcePath(root, rel));

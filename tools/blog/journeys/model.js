@@ -1,3 +1,4 @@
+const { resolveBlogSourceCache } = require('../../build/asset-sources.mjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -12,7 +13,7 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function loadJourneyInputs() {
     return {
         manifest: JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(resolveBlogSourceCache(ROOT), 'utf8')).posts
     };
 }
 

@@ -1,6 +1,8 @@
+import { resolveBlogSourceCache } from '../../build/asset-sources.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { selectEditorialAssociations } from '../editorial.mjs';
@@ -12,7 +14,7 @@ const read = path => readFileSync(new URL(`../../../${path}`, import.meta.url));
 const json = path => JSON.parse(read(path));
 const registry = json('data/race-desk/registry.v1.json');
 const manifest = json('data/race-desk/editorial.v1.json');
-const articles = json('content/blog-source-cache.json');
+const articles = JSON.parse(readFileSync(resolveBlogSourceCache(fileURLToPath(new URL('../../..', import.meta.url))), 'utf8'));
 const evidenceByPath = Object.fromEntries(manifest.associations.map(({ evidence }) => [evidence.path, read(evidence.path)]));
 const publicArticleIds = new Set(articles.posts.filter(a => articleIsPublic(a)).map(a => a.id));
 const options = () => ({ manifest: structuredClone(manifest), registry: structuredClone(registry), articles: structuredClone(articles), evidenceByPath: structuredClone(evidenceByPath), publicArticleIds: new Set(publicArticleIds), today: '2026-11-01' });

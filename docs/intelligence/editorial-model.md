@@ -10,7 +10,7 @@ was closed without merging. Results and outstanding items: [bigquery-validation.
 ## Architecture
 
 ```text
-site/blog-module/blog-index-data.json   (compact v2, existing; docs/architecture/data-contracts.md)
+.build/rendered/blog-module/blog-index-data.json   (compact v2; docs/architecture/data-contracts.md)
 config/editorial/retired-articles.json  (existing)
         │  tools/intelligence/editorial-model.mjs   (reads only; never queries)
         ├─ metadata → { articles, aliases, summary }    JSON on stdout
@@ -23,8 +23,8 @@ config/editorial/retired-articles.json  (existing)
                       events → keyed → resolved → editorial   (consented, https://f1-stories.gr only)
 ```
 
-There is no new article database: the lookup is regenerated from the committed index at render time, so it matches
-the commit you render from. Nothing is uploaded to BigQuery. The I-01 queries ([02](sql/02-event-inventory.sql),
+Run `npm run build:blog` to generate the index for the current sources. The model regenerates its lookup from that index
+at render time. Nothing is uploaded to BigQuery. The I-01 queries ([02](sql/02-event-inventory.sql),
 [03](sql/03-web-vital-integrity.sql)) remain the inventory and integrity checks; the models do not repeat them.
 
 ## Article metadata mapping
@@ -133,4 +133,4 @@ first execution. The owner reported 219.08 KB for `10`; no figure is recorded fo
 `npm run test:intelligence` uses synthetic fixtures. It covers compact-row decoding, missing metadata, percent-encoded
 and retired keys, URL parsing with the base regexes, surface and age classification, catalog aggregates, literal
 escaping, read-only/bounded/consent/host contracts for every model, and deterministic rendering. It also checks the
-invariants of the committed index. CI does not run it; the existing gates are unchanged.
+invariants of the generated index. CI does not run this suite.

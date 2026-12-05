@@ -25,6 +25,7 @@ import {
     securityHeadersText,
     securityMetaHtml
 } from '../security-policy.mjs';
+import { resolvePublicPath } from '../asset-sources.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -236,10 +237,10 @@ test('injectSecurityMeta gives each page its own policy and drops any other', ()
     }
 });
 
-test('tool page sources carry the same security block the artifact ships', () => {
+test('tool pages carry the same security block before artifact assembly', () => {
     for (const relPath of Object.keys(PAGE_CSP_PROFILES)) {
-        const html = fs.readFileSync(path.join(REPO_ROOT, 'site', relPath), 'utf8');
-        assert.ok(html.includes(securityMetaHtml('    ', relPath)), `${relPath}: run injectSecurityMeta on the source`);
+        const html = fs.readFileSync(resolvePublicPath(REPO_ROOT, relPath), 'utf8');
+        assert.ok(html.includes(securityMetaHtml('    ', relPath)), relPath);
         assert.equal((html.match(/http-equiv="Content-Security-Policy"/g) || []).length, 1, relPath);
     }
 });

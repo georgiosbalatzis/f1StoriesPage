@@ -5,7 +5,7 @@ const { cardSrcset } = require('./image-sizes');
 const { greekUpper, authorLabel, formatDate, findAuthor } = require('../../site/blog-module/taxonomy');
 
 const REPO_ROOT = path.join(CONFIG.BLOG_DIR, '..', '..');
-const HOME_HTML_PATH = path.join(REPO_ROOT, 'site', 'index.html');
+const HOME_HTML_PATH = path.join(CONFIG.RENDERED_ROOT, 'index.html');
 const STANDINGS_PATH = path.join(REPO_ROOT, 'site', 'standings', 'standings-cache.json');
 const DEBRIEF_PATH = path.join(REPO_ROOT, 'site', 'standings', 'debrief-cache.json');
 const TOWER_ROWS = 10;

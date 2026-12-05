@@ -1,3 +1,4 @@
+import { resolveBlogSourceCache } from './asset-sources.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -230,9 +231,7 @@ export function socialMetadata(html, { url, title, width = SOCIAL_WIDTH, height 
 
 export async function buildSocialCards({ repoRoot = ROOT, distRoot, htmlFiles, cacheRoot = path.join(repoRoot, '.build/public-images/social-cards'), maxBytes = 300 * 1024, render = renderSocialCard, warn = console.warn }) {
     const started = performance.now();
-    const sourceCachePath = fs.existsSync(path.join(repoRoot, 'content/blog-source-cache.json'))
-        ? path.join(repoRoot, 'content/blog-source-cache.json')
-        : path.join(repoRoot, 'blog-module/blog-source-cache.json');
+    const sourceCachePath = resolveBlogSourceCache(repoRoot);
     const posts = new Map(JSON.parse(fs.readFileSync(sourceCachePath)).posts.map(post => [post.id, post]));
     const records = [];
     const files = new Set();

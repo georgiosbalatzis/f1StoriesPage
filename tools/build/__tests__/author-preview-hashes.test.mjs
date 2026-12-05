@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildAuthorPreview } from '../author-preview.mjs';
 import { sha256Short } from '../stamp-html.mjs';
+import { renderedPath } from '../asset-sources.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -19,7 +20,7 @@ test('preview uses current stylesheet hashes and reaches a fixpoint after stampi
     fs.writeFileSync(path.join(scratch, 'config/editorial/media-metadata.json'), '{"images":{}}');
     const templatePath = path.join(scratch, 'site/blog-module/blog/template.html');
     fs.mkdirSync(path.dirname(templatePath), { recursive: true });
-    const template = fs.readFileSync(path.join(root, 'site/blog-module/blog/template.html'), 'utf8')
+    const template = fs.readFileSync(renderedPath(root, 'blog-module/blog/template.html'), 'utf8')
         .replace('</head>', '<link rel="stylesheet" href="/unversioned.css">\n</head>');
     fs.writeFileSync(templatePath, template);
     const hrefs = [...template.matchAll(/<link rel="stylesheet" href="([^\"]+)"/g)].map(m => m[1]);

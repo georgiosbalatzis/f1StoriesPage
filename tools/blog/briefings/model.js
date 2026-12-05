@@ -1,3 +1,4 @@
+const { resolveBlogSourceCache, resolvePublicPath } = require('../../build/asset-sources.mjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -17,7 +18,7 @@ const own = (value, key) => Object.hasOwn(value, key);
 function loadBriefingInputs() {
     return {
         manifest: JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')),
-        articles: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8')).posts
+        articles: JSON.parse(fs.readFileSync(resolveBlogSourceCache(ROOT), 'utf8')).posts
     };
 }
 
@@ -124,7 +125,7 @@ function contentDigest(edition) {
 
 function isDirectPublic(article, root = ROOT) {
     const url = articleUrl(article);
-    const file = path.join(root, decodeURIComponent(new URL(url).pathname));
+    const file = resolvePublicPath(root, decodeURIComponent(new URL(url).pathname));
     if (!fs.existsSync(file)) return false;
     return pageIsIndexable(fs.readFileSync(file, 'utf8'), url, { direct: true });
 }

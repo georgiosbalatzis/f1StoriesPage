@@ -80,8 +80,8 @@ Procedure:
 3. To publish, the reviewer records **their own** approval (`status: "published"`, their name, the real date, the printed
    digest). Approvals require a named human reviewer; an approval of a collection, journey, gateway or article is not an approval of
    an edition.
-4. `npm run briefings:validate -- --strict` must pass. The same PR commits the rebuilt generated pages under
-   `site/blog-module/blog/briefing/` and the edition index; `build:check` fails otherwise.
+4. Run `npm run build:blog`, then `npm run briefings:validate -- --strict`. Review the generated edition pages and index
+   under `.build/rendered/blog-module/blog/briefing/`. The PR carries the edition source changes, and deployment rebuilds those pages.
 5. Merge and deployment follow the normal reviewed process.
 
 ## Publication eligibility (fail closed)

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { previewArticleRedirect, resolvePreviewPath } from './preview-paths.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -28,7 +29,7 @@ const MIME_TYPES = new Map([
     ['.woff2', 'font/woff2']
 ]);
 
-const BLOCKED_ROOTS = new Set(['.git', '.github', '.idea', 'content', 'dist', 'node_modules', 'site', 'tools', 'config', 'docs', 'experiments']);
+const BLOCKED_ROOTS = new Set(['.build', '.git', '.github', '.idea', 'content', 'dist', 'node_modules', 'site', 'tools', 'config', 'data', 'docs', 'experiments']);
 
 function normalizeUrlPath(rawPath) {
     let decoded;
@@ -49,38 +50,17 @@ function sendText(res, status, body) {
     res.end(body);
 }
 
-const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
-const SITE_ROOT = path.join(REPO_ROOT, 'site');
-const CONTENT_ARTICLES_ROOT = path.join(REPO_ROOT, 'content', 'articles');
-const PUBLIC_BLOG_ENTRIES_PREFIX = 'blog-module/blog-entries/';
-
 function resolveFile(urlPath) {
     const relPath = normalizeUrlPath(urlPath);
     if (relPath === null) return null;
-    if (!relPath) return path.join(SITE_ROOT, 'index.html');
-    if (BLOCKED_ROOTS.has(relPath.split('/')[0])) return null;
+    if (relPath !== 'data/nav-snapshot.json' && BLOCKED_ROOTS.has(relPath.split('/')[0])) return null;
 
-    const generated = path.resolve(GENERATED_ASSETS_ROOT, relPath);
-    if (generated.startsWith(`${GENERATED_ASSETS_ROOT}${path.sep}`) && fs.existsSync(generated) && fs.statSync(generated).isFile()) {
-        return generated;
-    }
-
-    if (relPath.startsWith(PUBLIC_BLOG_ENTRIES_PREFIX)) {
-        const entryRel = relPath.slice(PUBLIC_BLOG_ENTRIES_PREFIX.length);
-        const requested = path.resolve(CONTENT_ARTICLES_ROOT, entryRel);
-        if (requested.startsWith(`${CONTENT_ARTICLES_ROOT}${path.sep}`)) {
-            if (fs.existsSync(requested) && fs.statSync(requested).isFile()) return requested;
-            if (!path.extname(requested) && fs.existsSync(`${requested}.html`)) return `${requested}.html`;
-            if (fs.existsSync(path.join(requested, 'index.html'))) return path.join(requested, 'index.html');
-        }
-    }
-
-    for (const rootDir of [SITE_ROOT, REPO_ROOT]) {
-        const requested = path.resolve(rootDir, relPath);
-        if (!requested.startsWith(`${rootDir}${path.sep}`)) continue;
-        if (fs.existsSync(requested) && fs.statSync(requested).isFile()) return requested;
-        if (!path.extname(requested) && fs.existsSync(`${requested}.html`)) return `${requested}.html`;
-        if (fs.existsSync(path.join(requested, 'index.html'))) return path.join(requested, 'index.html');
+    const route = relPath || 'index.html';
+    const routes = [route];
+    if (!path.posix.extname(route)) routes.push(`${route}.html`, path.posix.join(route, 'index.html'));
+    for (const candidate of routes) {
+        const file = resolvePreviewPath(REPO_ROOT, candidate);
+        if (file?.startsWith(REPO_ROOT + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return file;
     }
     return null;
 }
@@ -94,6 +74,11 @@ const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', `http://${HOST}:${PORT}`);
     const filePath = resolveFile(url.pathname);
     if (!filePath) {
+        const redirect = previewArticleRedirect(REPO_ROOT, normalizeUrlPath(url.pathname));
+        if (redirect) {
+            res.writeHead(302, { Location: redirect }).end();
+            return;
+        }
         sendText(res, 404, 'Not found');
         return;
     }

@@ -1,107 +1,78 @@
 #!/usr/bin/env node
-// generated-drift-guard.mjs - fail when a build changed committed artifacts.
+// Check that a build left the source tree unchanged.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hubFiles } from '../race-desk/hub-files.mjs';
-import { repoSourcePath } from './asset-sources.mjs';
+import { changedPaths, fileState, retiredOutputState } from './derived-source-paths.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
-    ? path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json')
-    : repoSourcePath(REPO_ROOT, 'scripts/build/asset-manifest.json');
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024
+});
+const entries = output => output.split('\0').filter(Boolean);
 
-const GENERATED_EXACT = new Set([
-    'site/404.html',
-    'site/feed.xml',
-    'site/blog-module/blog/index.html',
-    'site/blog-module/search-destinations.json',
-    'site/blog-module/blog/template.html',
-    'site/f1telemetry/index.html',
-    'site/generate.html',
-    'site/ghostcar/index.html',
-    'site/tyres/index.html',
-    'home.min.css',
-    'site/home.min.css',
-    'site/housekeeping.html',
-    'images/icons/sprite.svg',
-    'site/images/icons/sprite.svg',
-    'site/index.html',
-    'site/privacy/privacy.html',
-    'site/privacy/terms.html',
-    'tools/build/asset-manifest.json',
-    'site/standings/index.html',
-    'site/standings/core/race-desk-links.generated.js',
-    'styles.min.css',
-    'site/styles.min.css',
-    'styles/vendor/bootstrap.slim.css',
-    'site/styles/vendor/bootstrap.slim.css',
-    'site/sw.js',
-    'theme-overrides.min.css',
-    'site/theme-overrides.min.css'
-]);
-for (const file of hubFiles(REPO_ROOT)) GENERATED_EXACT.add(`site/${file}`);
+const usage = `Usage:
+  npm run build:check                     Check for any differences from HEAD.
+  npm run build:check -- --snapshot FILE   Record local source state before building.
+  npm run build:check -- --compare FILE    Compare local source state after building.
+Store FILE outside the repository or under an ignored directory such as .build/.`;
 
-function toPosix(relPath) {
-    return relPath.split(path.sep).join('/');
+function snapshot() {
+    const index = entries(git('ls-files', '--stage', '-z'));
+    const untracked = entries(git('ls-files', '--others', '--exclude-standard', '-z'));
+    const files = new Set([...index.map(entry => entry.slice(entry.indexOf('\t') + 1)), ...untracked]);
+    return {
+        head: git('rev-parse', 'HEAD').trim(),
+        index,
+        untracked,
+        files: Object.fromEntries([...files].sort().map(file => [file, fileState(root, file)])),
+        retired: retiredOutputState(root)
+    };
 }
 
-function loadManifestFiles() {
-    if (!fs.existsSync(MANIFEST_PATH)) return;
-    const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-    for (const info of Object.values(manifest.files || {})) {
-        if (info?.min) {
-            GENERATED_EXACT.add(info.min);
-            GENERATED_EXACT.add(`site/${info.min}`);
-        }
+function compare(before, after) {
+    const changes = [...new Set([...changedPaths(before.files, after.files), ...changedPaths(before.retired ?? {}, after.retired)])]
+        .map(file => JSON.stringify(file));
+    if (before.head !== after.head) changes.push('HEAD changed');
+    if (JSON.stringify(before.index) !== JSON.stringify(after.index)) changes.push('Git index entries changed');
+    if (JSON.stringify(before.untracked) !== JSON.stringify(after.untracked)) changes.push('Non-ignored untracked paths changed');
+    return changes;
+}
+
+function main(args) {
+    const [option, file] = args;
+    if (args.length === 1 && option === '--help') {
+        console.log(usage);
+        return;
     }
-}
-
-export function isGeneratedPath(relPath) {
-    if (GENERATED_EXACT.has(relPath)) return true;
-    if (/^(?:content\/articles|blog-module\/blog-entries)\/[^/]+\/article\.html$/i.test(relPath)) return true;
-    if (/^(?:site\/)?blog-module\/blog\/(?:section|archive|entities|collections|briefing)\/(?:[^/]+\/)*index\.html$/.test(relPath)) return true;
-    return /\.min\.(?:css|js)$/i.test(relPath);
-}
-
-function parseStatus(output) {
-    const entries = output.split('\0').filter(Boolean);
-    const changed = [];
-
-    for (let i = 0; i < entries.length; i += 1) {
-        const entry = entries[i];
-        const code = entry.slice(0, 2);
-        const relPath = toPosix(entry.slice(3));
-        if (isGeneratedPath(relPath)) changed.push({ code, relPath });
-
-        if (code[0] === 'R' || code[0] === 'C') {
-            i += 1;
-        }
-    }
-
-    return changed;
-}
-
-function main() {
-    loadManifestFiles();
-    const output = execFileSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8'
-    });
-    const changed = parseStatus(output);
-
-    if (!changed.length) {
-        console.log('✓ generated artifacts synchronized');
+    if (args.length === 2 && option === '--snapshot' && file) {
+        fs.writeFileSync(file, JSON.stringify(snapshot()) + '\n');
+        console.log(`Recorded source snapshot in ${file}.`);
         return;
     }
 
-    console.error('✗ generated artifact drift detected after build.');
-    console.error('  Run `npm run build:public`, review the changed generated files, and commit them.');
-    changed.forEach(item => console.error(`  - ${item.code} ${item.relPath}`));
-    process.exit(1);
+    let changes;
+    if (args.length === 0) {
+        changes = entries(git('status', '--porcelain=v1', '-z', '--no-renames',
+            '--untracked-files=all', '--ignore-submodules=none'));
+        changes.push(...Object.keys(retiredOutputState(root)).map(file => `Retired build output: ${JSON.stringify(file)}`));
+    } else if (args.length === 2 && option === '--compare' && file) {
+        changes = compare(JSON.parse(fs.readFileSync(file, 'utf8')), snapshot());
+    } else {
+        console.error(usage);
+        process.exitCode = 1;
+        return;
+    }
+    if (changes.length) {
+        console.error('Read-only source guard failed. Source state differs from the baseline.');
+        for (const change of changes) console.error(`  - ${change}`);
+        process.exitCode = 1;
+        return;
+    }
+    console.log('Read-only source guard passed. Source state matches the baseline.');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) main();
+main(process.argv.slice(2));

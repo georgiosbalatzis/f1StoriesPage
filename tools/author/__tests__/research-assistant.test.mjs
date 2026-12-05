@@ -1,3 +1,4 @@
+import { BLOG_INDEX_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath, resolvePublicPath } from '../../build/asset-sources.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
@@ -12,10 +13,10 @@ for (const file of ['site/blog-module/taxonomy.js', 'site/scripts/author/article
     if (file.includes('taxonomy')) context.window.F1S_TAXONOMY = context.F1S_TAXONOMY;
 }
 const api = context.window.F1S_RESEARCH;
-const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+const read = file => JSON.parse(fs.readFileSync(resolvePublicPath(root, file), 'utf8'));
 
 test('related-articles finder reuses compact v2 decoding and actual taxonomy/date/author metadata', () => {
-    const posts = api.decodeIndex(read('site/blog-module/blog-index-data.json'));
+    const posts = api.decodeIndex(read(BLOG_INDEX_REL));
     assert.ok(posts.length > 400);
     const cast = posts.find(post => post.id === '20261010J');
     assert.equal(cast.category, 'Betting');
@@ -93,7 +94,7 @@ test('only published stories on the permanent article route are candidates; Gree
 });
 
 test('the real published index holds no retired, future or missing destinations', () => {
-    const posts = api.decodeIndex(read('site/blog-module/blog-index-data.json'));
+    const posts = api.decodeIndex(read(BLOG_INDEX_REL));
     const today = context.F1S_TAXONOMY.athensDay();
     const live = api.eligible(posts, today);
     assert.equal(live.length, posts.filter(post => post.date <= today).length);
@@ -103,7 +104,7 @@ test('the real published index holds no retired, future or missing destinations'
         assert.equal(live.some(post => post.id === id), false, id);
         assert.equal(api.search(live, id).length, 0, id);
     }
-    for (const post of live) assert.ok(fs.existsSync(path.join(root, 'content/articles', post.id, 'article.html')), post.id);
+    for (const post of live) assert.ok(fs.existsSync(renderedPath(root, `${PUBLIC_BLOG_ENTRIES_DIR}/${post.id}/article.html`)), post.id);
 });
 
 test('Markdown links use the author-supplied phrase and the exact canonical path, never the old headline', () => {
@@ -118,7 +119,7 @@ test('Markdown links use the author-supplied phrase and the exact canonical path
 });
 
 test('accepted targets are found by natural metadata searches', () => {
-    const live = api.eligible(api.decodeIndex(read('site/blog-module/blog-index-data.json')), '2026-10-26');
+    const live = api.eligible(api.decodeIndex(read(BLOG_INDEX_REL)), '2026-10-26');
     const rank = (query, id) => api.search(live, query).findIndex(hit => hit.post.id === id) + 1;
     for (const [query, id] of [
         ['Hungary pole', '20260725W'],

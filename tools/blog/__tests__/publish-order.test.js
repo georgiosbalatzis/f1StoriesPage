@@ -88,7 +88,7 @@ test('git mv from blog-module/blog-entries to content/articles preserves origina
     assert.deepEqual(sorted.map(p => p.id), ['20261007G', '20261007W']);
 });
 
-test('without trustworthy history the previous order and then the folder name decide, as before', t => {
+test('without trustworthy history unranked articles sort by descending folder name', t => {
     const r = repo(t);
     r.add('20261007W', '2026-10-07T03:19:52+03:00');
     r.add('20261007G', '2026-10-07T12:26:59+03:00');
@@ -104,9 +104,7 @@ test('without trustworthy history the previous order and then the folder name de
     const none = new Map();
     const byLetter = [post('20261007G'), post('20261007W'), post('20261007J')].sort((a, b) => comparePosts(a, b, { publishTimes: none }));
     assert.deepEqual(byLetter.map(p => p.id), ['20261007W', '20261007J', '20261007G']);
-    const existingOrderById = new Map([['20261007G', 0], ['20261007W', 1]]);
-    const kept = [post('20261007W'), post('20261007G')].sort((a, b) => comparePosts(a, b, { publishTimes: none, existingOrderById }));
-    assert.deepEqual(kept.map(p => p.id), ['20261007G', '20261007W'], 'a build that already placed both keeps its order');
+
 });
 
 test('the ordering is stable whichever way the input arrives', t => {
@@ -118,4 +116,26 @@ test('the ordering is stable whichever way the input arrives', t => {
     for (const input of [ids, [...ids].reverse(), ['20261007J', '20261007W', '20261007F', '20261007G']]) {
         assert.deepEqual(input.map(id => post(id)).sort((a, b) => comparePosts(a, b, { publishTimes })).map(p => p.id), expected);
     }
+});
+
+test('the archived order breaks a shared import timestamp', () => {
+    const early = post('early'), late = post('late');
+    const legacyOrderById = new Map([['early', 0], ['late', 1]]);
+    const publishTimes = new Map([['early', 100], ['late', 100]]);
+    assert.ok(comparePosts(early, late, { legacyOrderById, publishTimes }) < 0);
+    publishTimes.set('late', 200);
+    assert.ok(comparePosts(early, late, { legacyOrderById, publishTimes }) > 0);
+});
+
+
+test('equal publication times ignore a stale index order, whichever way records arrive', () => {
+    const ids = ['20261007G', '20261007W', '20261007J'];
+    const publishTimes = new Map(ids.map(id => [id, 100]));
+    const existingOrderById = new Map(ids.map((id, rank) => [id, rank]));
+    const compare = (a, b) => comparePosts(a, b, { publishTimes, existingOrderById });
+    for (const input of [ids, [...ids].reverse()]) {
+        assert.deepEqual(input.map(id => post(id)).sort(compare).map(p => p.id), ['20261007W', '20261007J', '20261007G']);
+    }
+    publishTimes.delete('20261007W');
+    assert.deepEqual(ids.map(id => post(id)).sort(compare).map(p => p.id), ['20261007J', '20261007G', '20261007W']);
 });
