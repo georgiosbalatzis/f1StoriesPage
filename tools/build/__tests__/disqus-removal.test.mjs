@@ -3,14 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { removeRetiredComments } from '../remove-retired-comments.mjs';
-import { CONTENT_SECURITY_POLICY, securityHeadersText } from '../security-policy.mjs';
-import { BLOG_INDEX_REL, JS_INPUTS, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } from '../asset-sources.mjs';
+import { renderedPath } from '../asset-sources.mjs';
 import { stamperWorkspace } from './stamper-workspace.mjs';
 
-const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+// The release assertion over the finished artifact lives in disqus-release.test.mjs.
 const require = createRequire(import.meta.url);
 const { processBlogEntry } = require('../../blog/worker.js');
 const { CONFIG } = require('../../blog/shared.js');
@@ -85,27 +83,4 @@ test('the real stamper cleans source-less historical HTML without a comments man
     assert.ok(first.includes('Historical headline'));
     assert.match(first, /article-script\.min\.js/);
     assert.equal(stamp(), first);
-});
-
-test('all maintained articles and the production artifact exclude retired UI, assets and permissions', () => {
-    assert.doesNotMatch(CONTENT_SECURITY_POLICY + securityHeadersText(), /disqus/i);
-    assert.ok(!JS_INPUTS.some(file => /article-comments/.test(file)));
-    for (const rel of ['site/blog-module/blog/template.html', 'site/blog-module/blog/article-styles.css', 'site/blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
-        assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), forbidden, rel);
-    }
-    const dist = path.join(ROOT, 'dist');
-    const index = JSON.parse(fs.readFileSync(path.join(dist, BLOG_INDEX_REL), 'utf8'));
-    assert.ok(index.p.length > 0);
-    for (const [id] of index.p) {
-        const rel = `${PUBLIC_BLOG_ENTRIES_DIR}/${id}/article.html`;
-        for (const file of [renderedPath(ROOT, rel), path.join(dist, rel)]) {
-            const html = fs.readFileSync(file, 'utf8');
-            assert.doesNotMatch(html, forbidden, file);
-            assert.match(html, /<section class="rr-partners"[\s\S]*?<\/section>\s*<section class="rr-next"/, file);
-        }
-    }
-    for (const rel of fs.readdirSync(dist, { recursive: true })) {
-        assert.doesNotMatch(rel, /article-comments|disqus/i);
-        if (/\.(?:html|js|css)$|^_headers$/.test(rel)) assert.doesNotMatch(fs.readFileSync(path.join(dist, rel), 'utf8'), forbidden, rel);
-    }
 });

@@ -71,7 +71,7 @@ jobs:
           gate node tools/intelligence/snapshot.mjs verify dist/dashboard/data/snapshot.json
           gate npm run quality:static
           gate npm run qa:media
-          gate node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs tools/build/__tests__/disqus-removal.test.mjs
+          gate node --test tools/build/__tests__/editorial-media-release.test.mjs tools/build/__tests__/primary-domain.test.mjs tools/build/__tests__/social-cards-release.test.mjs tools/build/__tests__/disqus-release.test.mjs
           gate npm run audit:runtime
           exit $status
       - name: Summary
