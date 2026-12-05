@@ -1,6 +1,39 @@
 {
   "posts": [
     {
+      "id": "20261205W",
+      "title": "Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari",
+      "author": "Themis Charvalis",
+      "date": "2026-12-05",
+      "dateISO": "2026-12-05",
+      "displayDate": "5 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261205W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261205W/2.webp",
+      "excerpt": "Υπήρχαν μηχανικοί όπως ο Osamu Goto, άνθρωποι που δεν βρίσκονταν στο επίκεντρο της προσοχής, αλλά συνέβαλαν στη δημιουργία της ιστορίας του αθλήματος.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261205W/article.html",
+      "category": "History",
+      "categories": [
+        "History"
+      ],
+      "tags": [
+        "Osamu Goto",
+        "F1",
+        "Engineer",
+        "McLaren",
+        "Ferrari"
+      ],
+      "wordCount": 1119,
+      "readingTime": "6 min",
+      "imageWidth": 674,
+      "imageHeight": 343,
+      "backgroundImageWidth": 1257,
+      "backgroundImageHeight": 888,
+      "inputDigest": "d92f8ad36bd6704c1c41f6f6f91a0fdac8d7b9d01a84ff7663090dc7652bd8e0"
+    },
+    {
       "id": "20261205G",
       "title": "BetCast: Last Dance ... Abu Dhabi",
       "author": "Georgios Balatzis",
@@ -12825,5 +12858,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-05T08:39:32.329Z"
+  "lastUpdated": "2026-12-05T12:51:59.684Z"
 }

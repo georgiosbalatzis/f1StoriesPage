@@ -8,6 +8,15 @@
     <atom:link href="https://f1-stories.gr/feed.xml" rel="self" type="application/rss+xml"/>
     <lastBuildDate>Fri, 04 Dec 2026 22:00:00 GMT</lastBuildDate>
     <item>
+      <title>Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari</title>
+      <link>https://f1-stories.gr/blog-module/blog-entries/20261205W/article.html</link>
+      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261205W/article.html</guid>
+      <pubDate>Fri, 04 Dec 2026 22:00:00 GMT</pubDate>
+      <description>Υπήρχαν μηχανικοί όπως ο Osamu Goto, άνθρωποι που δεν βρίσκονταν στο επίκεντρο της προσοχής, αλλά συνέβαλαν στη δημιουργία της ιστορίας του αθλήματος.</description>
+      <category>Ιστορία</category>
+      <dc:creator>Θέμης Χαρβάλης</dc:creator>
+    </item>
+    <item>
       <title>BetCast: Last Dance ... Abu Dhabi</title>
       <link>https://f1-stories.gr/blog-module/blog-entries/20261205G/article.html</link>
       <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261205G/article.html</guid>
@@ -266,15 +275,6 @@
       <pubDate>Sun, 15 Nov 2026 22:00:00 GMT</pubDate>
       <description>Επεξήγηση για ποιόν λόγο ο George Russel έχασε ένα φαινομενικά εύκολο πρωτάθλημα μέσα από τα χέρια του.</description>
       <category>Οδηγοί</category>
-      <dc:creator>Γιώργος Μπαλατζής</dc:creator>
-    </item>
-    <item>
-      <title>Γιατί το W13 υπήρχε μόνο στην αεροσήραγγα</title>
-      <link>https://f1-stories.gr/blog-module/blog-entries/20261116G/article.html</link>
-      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261116G/article.html</guid>
-      <pubDate>Sun, 15 Nov 2026 22:00:00 GMT</pubDate>
-      <description>Γιατί το W13 έδειχνε πανίσχυρο στην αεροσήραγγα αλλά υστερούσε στην πίστα; Το λάθος της Mercedes που ξεκίνησε το 2022 και στοίχισε και το 2023.</description>
-      <category>Τεχνικά</category>
       <dc:creator>Γιώργος Μπαλατζής</dc:creator>
     </item>
   </channel>
