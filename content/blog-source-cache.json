@@ -1,6 +1,37 @@
 {
   "posts": [
     {
+      "id": "20261207J",
+      "title": "Όταν το όνομα μετράει περισσότερο από την κίνηση",
+      "author": "Giannis Poulikidis",
+      "date": "2026-12-07",
+      "dateISO": "2026-12-07",
+      "displayDate": "7 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261207J/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261207J/1.webp",
+      "excerpt": "Έδώ σας παρουσιάζουμε το πως.... κρίνουμε κάτι μόνο από το όνομα.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261207J/article.html",
+      "category": "Opinion",
+      "categories": [
+        "Opinion"
+      ],
+      "tags": [
+        "Max Verstappen",
+        "Abu Dhabi",
+        "2026"
+      ],
+      "wordCount": 531,
+      "readingTime": "3 min",
+      "imageWidth": 1600,
+      "imageHeight": 900,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 900,
+      "inputDigest": "582b22811e7c36196e7b8b833649d1c5066ce272fa79d08ee28c4a9ac9dff2ac"
+    },
+    {
       "id": "20261207W",
       "title": "Η F1 και το μηδενικό περιθώριο κατάρευσης",
       "author": "Themis Charvalis",
@@ -12887,5 +12918,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-07T08:55:51.334Z"
+  "lastUpdated": "2026-12-07T11:53:14.768Z"
 }
