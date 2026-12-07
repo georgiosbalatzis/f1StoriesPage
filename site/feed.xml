@@ -6,7 +6,16 @@
     <description>Άρθρα Formula 1, αναλύσεις και ιστορίες από το F1 Stories.</description>
     <language>el</language>
     <atom:link href="https://f1-stories.gr/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Fri, 04 Dec 2026 22:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 22:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Η F1 και το μηδενικό περιθώριο κατάρευσης</title>
+      <link>https://f1-stories.gr/blog-module/blog-entries/20261207W/article.html</link>
+      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261207W/article.html</guid>
+      <pubDate>Sun, 06 Dec 2026 22:00:00 GMT</pubDate>
+      <description>Γιατί η Formula 1 απαιτεί απόλυτη ψυχική ισορροπία και πόσο δύσκολο είναι για έναν οδηγό να αντιμετωπίσει μια προσωπική τραγωδία πίσω από το τιμόνι.</description>
+      <category>Ανάλυση</category>
+      <dc:creator>Θέμης Χαρβάλης</dc:creator>
+    </item>
     <item>
       <title>Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari</title>
       <link>https://f1-stories.gr/blog-module/blog-entries/20261205W/article.html</link>
@@ -267,15 +276,6 @@
       <description>Ferrari 248 F1: Οι εννέα νίκες που δεν έφτασαν</description>
       <category>Ομάδες</category>
       <dc:creator>F1 Stories</dc:creator>
-    </item>
-    <item>
-      <title>Φέτος ΔΕΝ ήταν η χρονιά του</title>
-      <link>https://f1-stories.gr/blog-module/blog-entries/20261116-2G/article.html</link>
-      <guid isPermaLink="true">https://f1-stories.gr/blog-module/blog-entries/20261116-2G/article.html</guid>
-      <pubDate>Sun, 15 Nov 2026 22:00:00 GMT</pubDate>
-      <description>Επεξήγηση για ποιόν λόγο ο George Russel έχασε ένα φαινομενικά εύκολο πρωτάθλημα μέσα από τα χέρια του.</description>
-      <category>Οδηγοί</category>
-      <dc:creator>Γιώργος Μπαλατζής</dc:creator>
     </item>
   </channel>
 </rss>

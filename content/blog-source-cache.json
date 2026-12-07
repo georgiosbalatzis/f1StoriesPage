@@ -1,6 +1,35 @@
 {
   "posts": [
     {
+      "id": "20261207W",
+      "title": "Η F1 και το μηδενικό περιθώριο κατάρευσης",
+      "author": "Themis Charvalis",
+      "date": "2026-12-07",
+      "dateISO": "2026-12-07",
+      "displayDate": "7 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261207W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261207W/2.webp",
+      "excerpt": "Γιατί η Formula 1 απαιτεί απόλυτη ψυχική ισορροπία και πόσο δύσκολο είναι για έναν οδηγό να αντιμετωπίσει μια προσωπική τραγωδία πίσω από το τιμόνι.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261207W/article.html",
+      "category": "Analysis",
+      "categories": [
+        "Analysis"
+      ],
+      "tags": [
+        "F1"
+      ],
+      "wordCount": 720,
+      "readingTime": "4 min",
+      "imageWidth": 543,
+      "imageHeight": 300,
+      "backgroundImageWidth": 543,
+      "backgroundImageHeight": 300,
+      "inputDigest": "5fa6c75af6e923c6d0deac07dc38a9f72bda4c8b611239d21f60231ea4f6909c"
+    },
+    {
       "id": "20261205W",
       "title": "Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari",
       "author": "Themis Charvalis",
@@ -12858,5 +12887,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-05T12:51:59.684Z"
+  "lastUpdated": "2026-12-07T08:55:51.334Z"
 }
