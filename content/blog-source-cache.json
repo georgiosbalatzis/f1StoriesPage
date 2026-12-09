@@ -1,6 +1,37 @@
 {
   "posts": [
     {
+      "id": "20261209W",
+      "title": "Nico Rosberg 2015: Η χρονιά του Champion mentality",
+      "author": "Themis Charvalis",
+      "date": "2026-12-09",
+      "dateISO": "2026-12-09",
+      "displayDate": "9 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261209W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261209W/2.webp",
+      "excerpt": "Η δύσκολη σεζόν του Nico Rosberg το 2015, η μάχη με τον Lewis Hamilton και οι τρεις συνεχόμενες νίκες που έθεσαν τις βάσεις για τον τίτλο του 2016.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261209W/article.html",
+      "category": "History",
+      "categories": [
+        "History"
+      ],
+      "tags": [
+        "F1",
+        "Nico Rosberg",
+        "2015 season"
+      ],
+      "wordCount": 430,
+      "readingTime": "3 min",
+      "imageWidth": 623,
+      "imageHeight": 415,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 703,
+      "inputDigest": "a5dcb178396ed6c667060bfff4205a638dcbfd0fb07a56abf71ee2e90c17cd87"
+    },
+    {
       "id": "20261207J",
       "title": "Όταν το όνομα μετράει περισσότερο από την κίνηση",
       "author": "Giannis Poulikidis",
@@ -12918,5 +12949,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-07T11:53:14.768Z"
+  "lastUpdated": "2026-12-09T12:20:34.872Z"
 }
