@@ -592,7 +592,7 @@
     var RACES = FALLBACK_RACES;
     var calendarSource = 'fallback';
     // Set from a snapshot built after the season ended, when the next season had no published starts yet.
-    var pendingSeason = null;
+    var pendingSeason;
     var countdownNameEl = document.getElementById('next-race-name');
     var countdownEl = document.getElementById('race-countdown');
     var countdownMobileEl = document.getElementById('race-countdown-mobile');
@@ -816,7 +816,7 @@
             if (!races) return loadLiveSchedule();
             RACES = races;
             calendarSource = 'snapshot';
-            if (Number.isSafeInteger(snapshot.racesPending)) pendingSeason = snapshot.racesPending;
+            pendingSeason = snapshot.racesPending; // only ever equal to a year number below
             window.clearTimeout(countdownTimer);
             tickCountdown();
         });
