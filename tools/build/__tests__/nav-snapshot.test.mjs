@@ -129,6 +129,51 @@ test('nav snapshot fetches the next UTC season when the current season has no fu
     assert.equal(fetchText.mock.calls.filter(call => call.arguments[0].includes('api.jolpi.ca')).length, 2);
 });
 
+test('a finished season with no published next-season starts is recorded, not omitted', async t => {
+    const offSeason = new Date('2026-12-31T23:30:00Z');
+    const warn = t.mock.method(console, 'warn', () => {});
+    const unpublished = { ...race, date: '2027-07-04', time: undefined };
+    for (const next of [[], [unpublished]]) {
+        const fetchText = url => url.includes('/2026.json') ? JSON.stringify(schedule())
+            : url.includes('/2027.json') ? JSON.stringify(schedule(next, 2027)) : feed;
+        assert.deepEqual(await createSnapshot(fetchText, offSeason), { races: [raceStart], racesPending: 2027, audioUrl });
+    }
+    // A current season with no published starts at all is still an incomplete read, not a finished season.
+    const empty = url => url.includes('api.jolpi.ca') ? JSON.stringify(schedule([], Number(url.match(/(\d{4})\.json/)[1]))) : feed;
+    assert.deepEqual(await createSnapshot(empty, offSeason), { audioUrl });
+    assert.equal(warn.mock.calls.length, 1);
+});
+
+test('the countdown trusts a finished-season snapshot until the next season begins', async () => {
+    const finished = { races: [raceStart], racesPending: 2027, audioUrl };
+    for (const { instant, snapshot, text, requests: expected } of [
+        // Off-season: the build already confirmed nothing is scheduled, so no provider request.
+        { instant: '2026-12-31T23:30:00Z', snapshot: finished, text: 'Η σεζόν ολοκληρώθηκε', requests: [] },
+        // A marker that is wrong for this year is ignored.
+        { instant: '2026-12-31T23:30:00Z', snapshot: { ...finished, racesPending: 2028 }, text: 'Η σεζόν ολοκληρώθηκε', requests: ['https://api.jolpi.ca/ergast/f1/2026.json'] },
+        // A deployment left over into the new season reads the new calendar live.
+        { instant: '2027-01-15T12:00:00Z', snapshot: finished, text: 'Πρόγραμμα μη διαθέσιμο', requests: ['https://api.jolpi.ca/ergast/f1/2027.json'] }
+    ]) {
+        const now = Date.parse(instant);
+        class Clock extends Date {
+            constructor(...args) { super(...(args.length ? args : [now])); }
+            static now() { return now; }
+        }
+        const name = {};
+        const requests = [];
+        vm.runInNewContext(countdown, {
+            Date: Clock,
+            document: { getElementById: id => id === 'next-race-name' ? name : null, addEventListener() {} },
+            window: { clearTimeout() {}, setTimeout() {} },
+            loadNavSnapshot: async () => snapshot,
+            fetch: async url => { requests.push(url); return { ok: false }; }
+        });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(name.textContent, text, instant);
+        assert.deepEqual(requests, expected, instant);
+    }
+});
+
 test('the countdown accepts next season and falls back to Jolpica when snapshot races are missing', async () => {
     const now = Date.parse('2026-12-31T23:30:00Z');
     class Clock extends Date {

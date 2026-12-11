@@ -591,6 +591,8 @@
     const BUNDLED_RESTORE_GAP_MS = 3 * 24 * 60 * 60 * 1000;
     var RACES = FALLBACK_RACES;
     var calendarSource = 'fallback';
+    // Set from a snapshot built after the season ended, when the next season had no published starts yet.
+    var pendingSeason = null;
     var countdownNameEl = document.getElementById('next-race-name');
     var countdownEl = document.getElementById('race-countdown');
     var countdownMobileEl = document.getElementById('race-countdown-mobile');
@@ -705,7 +707,8 @@
     function tickCountdown() {
         var now = Date.now();
         var race = getNextRace(now);
-        var refresh = !race && calendarSource === 'snapshot';
+        // Once the snapshot runs out, read the calendar live, unless the build already found the season over.
+        var refresh = !race && calendarSource === 'snapshot' && pendingSeason !== new Date(now).getUTCFullYear() + 1;
         if (!race && calendarSource !== 'fallback') {
             var remaining = FALLBACK_RACES.filter(r => RACES.every(known => r.ts - known.ts > BUNDLED_RESTORE_GAP_MS));
             if ((race = getNextRace(now, remaining))) {
@@ -813,6 +816,7 @@
             if (!races) return loadLiveSchedule();
             RACES = races;
             calendarSource = 'snapshot';
+            if (Number.isSafeInteger(snapshot.racesPending)) pendingSeason = snapshot.racesPending;
             window.clearTimeout(countdownTimer);
             tickCountdown();
         });

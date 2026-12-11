@@ -69,10 +69,13 @@ export async function createSnapshot(fetchText, now = new Date()) {
     async function upcomingCalendar() {
         const year = now.getUTCFullYear();
         const current = await fetchRaces(year);
-        if (current.some(race => race.ts > now)) return current;
+        if (current.some(race => race.ts > now)) return { races: current };
         const next = await fetchRaces(year + 1);
-        if (!next.length) throw new Error(`Jolpica returned no published race starts for ${year + 1}`);
-        return next;
+        if (next.length) return { races: next };
+        // The season is over and the next one has no published starts yet. Recording that lets the navigation
+        // say so without asking Jolpica from every page (a live read of this finished season adds nothing).
+        if (current.length) return { races: current, racesPending: year + 1 };
+        throw new Error(`Jolpica returned no published race starts for ${year + 1}`);
     }
     const [races, audio] = await Promise.allSettled([
         upcomingCalendar(),
@@ -86,9 +89,13 @@ export async function createSnapshot(fetchText, now = new Date()) {
             continue;
         }
         const errors = [];
-        validatePublicText(errors, JSON.stringify({ [key]: result.value }), 'data/nav-snapshot.json', digests);
+        const value = key === 'races' ? result.value.races : result.value;
+        validatePublicText(errors, JSON.stringify({ [key]: value }), 'data/nav-snapshot.json', digests);
         if (errors.length) console.warn(`warning: nav snapshot omitted ${label}: ${errors.join(', ')}`);
-        else snapshot[key] = result.value;
+        else {
+            snapshot[key] = value;
+            if (key === 'races' && result.value.racesPending) snapshot.racesPending = result.value.racesPending;
+        }
     }
     return snapshot;
 }
