@@ -32,7 +32,7 @@
     {
       "application": "tyres",
       "repository": "georgiosbalatzis/Tyres",
-      "sha": "8c222a6bb6990042827b8a05ca754614bfc3f6d2",
+      "sha": "418f80be0d43a4cdcedd89ed0c8de68dcedd56f5",
       "path": "/tyres/",
       "output": "dist",
       "build": "build:f1stories",
