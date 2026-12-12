@@ -46,7 +46,7 @@
     {
       "application": "betcast",
       "repository": "georgiosbalatzis/BetCastVisualisation",
-      "sha": "6054dffef32d7cf486622d97a4071987a9b5ccda",
+      "sha": "ecc5f0873fc654e79b4efd63d141cecea92bc645",
       "path": "/betcast/",
       "output": "build",
       "build": "build:f1stories",
