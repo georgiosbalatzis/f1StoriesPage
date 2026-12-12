@@ -1,6 +1,97 @@
 {
   "posts": [
     {
+      "id": "20261209W",
+      "title": "Nico Rosberg 2015: Η χρονιά του Champion mentality",
+      "author": "Themis Charvalis",
+      "date": "2026-12-09",
+      "dateISO": "2026-12-09",
+      "displayDate": "9 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261209W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261209W/2.webp",
+      "excerpt": "Η δύσκολη σεζόν του Nico Rosberg το 2015, η μάχη με τον Lewis Hamilton και οι τρεις συνεχόμενες νίκες που έθεσαν τις βάσεις για τον τίτλο του 2016.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261209W/article.html",
+      "category": "History",
+      "categories": [
+        "History"
+      ],
+      "tags": [
+        "F1",
+        "Nico Rosberg",
+        "2015 season"
+      ],
+      "wordCount": 430,
+      "readingTime": "3 min",
+      "imageWidth": 623,
+      "imageHeight": 415,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 703,
+      "inputDigest": "a5dcb178396ed6c667060bfff4205a638dcbfd0fb07a56abf71ee2e90c17cd87"
+    },
+    {
+      "id": "20261207J",
+      "title": "Όταν το όνομα μετράει περισσότερο από την κίνηση",
+      "author": "Giannis Poulikidis",
+      "date": "2026-12-07",
+      "dateISO": "2026-12-07",
+      "displayDate": "7 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261207J/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261207J/1.webp",
+      "excerpt": "Έδώ σας παρουσιάζουμε το πως.... κρίνουμε κάτι μόνο από το όνομα.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261207J/article.html",
+      "category": "Opinion",
+      "categories": [
+        "Opinion"
+      ],
+      "tags": [
+        "Max Verstappen",
+        "Abu Dhabi",
+        "2026"
+      ],
+      "wordCount": 531,
+      "readingTime": "3 min",
+      "imageWidth": 1600,
+      "imageHeight": 900,
+      "backgroundImageWidth": 1600,
+      "backgroundImageHeight": 900,
+      "inputDigest": "582b22811e7c36196e7b8b833649d1c5066ce272fa79d08ee28c4a9ac9dff2ac"
+    },
+    {
+      "id": "20261207W",
+      "title": "Η F1 και το μηδενικό περιθώριο κατάρευσης",
+      "author": "Themis Charvalis",
+      "date": "2026-12-07",
+      "dateISO": "2026-12-07",
+      "displayDate": "7 Δεκεμβρίου 2026",
+      "image": "/blog-module/blog-entries/20261207W/1.webp",
+      "backgroundImage": "/blog-module/blog-entries/20261207W/2.webp",
+      "excerpt": "Γιατί η Formula 1 απαιτεί απόλυτη ψυχική ισορροπία και πόσο δύσκολο είναι για έναν οδηγό να αντιμετωπίσει μια προσωπική τραγωδία πίσω από το τιμόνι.",
+      "editorialExcerpt": true,
+      "sources": "",
+      "comments": 0,
+      "url": "/blog-module/blog-entries/20261207W/article.html",
+      "category": "Analysis",
+      "categories": [
+        "Analysis"
+      ],
+      "tags": [
+        "F1"
+      ],
+      "wordCount": 720,
+      "readingTime": "4 min",
+      "imageWidth": 543,
+      "imageHeight": 300,
+      "backgroundImageWidth": 543,
+      "backgroundImageHeight": 300,
+      "inputDigest": "5fa6c75af6e923c6d0deac07dc38a9f72bda4c8b611239d21f60231ea4f6909c"
+    },
+    {
       "id": "20261205W",
       "title": "Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari",
       "author": "Themis Charvalis",
@@ -12858,5 +12949,5 @@
       ]
     }
   ],
-  "lastUpdated": "2026-12-05T12:51:59.684Z"
+  "lastUpdated": "2026-12-09T12:20:34.872Z"
 }
