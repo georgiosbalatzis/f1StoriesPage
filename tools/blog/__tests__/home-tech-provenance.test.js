@@ -68,7 +68,7 @@ test('C-5 publishing reads explicit metadata and keeps the selected article with
             ['', false]
         ]) {
             fs.writeFileSync(sourcePath, `---\ncategory: Technical\n${metadata}\n---\nBody.`);
-            injectHomeJournal([cover, tech], [cover, tech], { homeTech: tech.id });
+            injectHomeJournal([cover, tech], [cover, tech], { homeTech: tech.id }, htmlPath);
             const html = fs.readFileSync(htmlPath, 'utf8');
             assert.match(html, /Mercedes historical analysis/);
             assert.match(html, /href="\/blog-module\/blog-entries\/historical\/article.html"/);
@@ -76,7 +76,7 @@ test('C-5 publishing reads explicit metadata and keeps the selected article with
             assert.doesNotMatch(html, /<section id="tech" hidden/);
         }
         fs.unlinkSync(sourcePath);
-        injectHomeJournal([cover, tech], [cover, tech], { homeTech: tech.id });
+        injectHomeJournal([cover, tech], [cover, tech], { homeTech: tech.id }, htmlPath);
         assert.doesNotMatch(fs.readFileSync(htmlPath, 'utf8'), /class="telemetry"/);
     } finally {
         CONFIG.BLOG_DIR = original;

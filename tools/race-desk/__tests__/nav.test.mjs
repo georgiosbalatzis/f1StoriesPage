@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRaceDeskNavigation } from '../../../site/standings/core/race-desk-nav.js';
-import generatedProjection from '../../../site/standings/core/race-desk-links.generated.js';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { RACE_DESK_LINKS_REL, renderedPath } from '../../build/asset-sources.mjs';
+import { ensureRaceDeskLinks } from '../../build/race-desk-links.mjs';
+
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+const projectionPath = renderedPath(root, RACE_DESK_LINKS_REL);
+if (!fs.existsSync(projectionPath)) ensureRaceDeskLinks(root);
+const { default: generatedProjection } = await import(pathToFileURL(projectionPath));
 
 // Exercise enabled behavior independently of the current release mode and year.
 const projection = { ...generatedProjection, enabled: true, buildYear: 2026 };

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { inventory, assemble, prepareMain, validateSite } from './assemble.mjs';
-import { assertReleasable, buildMode, checkLock, checkScript, checkSource, childCacheKey, nodeEnvironment, restoreChildCache, saveChildCache, seedImageCache } from './release.mjs';
+import { assertReleasable, buildMode, checkLock, checkScript, checkSource, childCacheKey, copyArticleVariantCache, nodeEnvironment, restoreChildCache, saveChildCache, seedImageCache } from './release.mjs';
 import { extraNode } from './toolchain.mjs';
 import { legacyStubs } from './redirects.mjs';
 import { verifyPublic, verifyIdentity } from './verify-public.mjs';
@@ -267,6 +267,29 @@ test('image cache seeding copies entries without reports or outside writes', t =
     for (const file of ['report.json', 'social-cards/report.json', 'link']) assert.equal(fs.existsSync(path.join(destination, file)), false);
     assert.equal(fs.readFileSync(path.join(root, 'outside/keep'), 'utf8'), 'untouched');
     assert.equal(fs.readFileSync(path.join(source, 'report.json'), 'utf8'), 'stale');
+});
+
+test('aggregate snapshots exchange only content-addressed image cache objects', t => {
+    const hero = `${'a'.repeat(64)}.avif`;
+    const card = `${'b'.repeat(64)}.webp`;
+    const link = `${'c'.repeat(64)}.webp`;
+    const root = fixture(t, {
+        [`checkout/${hero}`]: 'hero',
+        'checkout/1-card.webp': 'path-based card',
+        'checkout/entry/article.html': 'old markup',
+        'checkout/.pending-object/unfinished.webp': 'unfinished'
+    });
+    const variants = path.join(root, 'checkout');
+    const snapshot = path.join(root, 'snapshot');
+    fs.symlinkSync(path.join(variants, hero), path.join(variants, link));
+    copyArticleVariantCache(path.join(root, 'missing'), snapshot);
+    assert.equal(fs.existsSync(snapshot), false);
+    copyArticleVariantCache(variants, snapshot);
+    assert.deepEqual(fs.readdirSync(snapshot), [hero]);
+    fs.writeFileSync(path.join(snapshot, card), 'new card');
+    copyArticleVariantCache(snapshot, variants);
+    assert.equal(fs.readFileSync(path.join(variants, card), 'utf8'), 'new card');
+    assert.equal(fs.readFileSync(path.join(variants, 'entry/article.html'), 'utf8'), 'old markup');
 });
 
 test('verified child artifact cache reuses valid entries and fails closed on pin, data, freshness or file tampering', t => {

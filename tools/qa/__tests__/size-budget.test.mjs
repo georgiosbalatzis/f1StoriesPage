@@ -14,8 +14,9 @@ function fixture(t) {
     };
     for (const dir of ['standings/tabs', 'standings/chunks']) fs.mkdirSync(path.join(root, dir), { recursive: true });
     write('tools/qa/size-guard.mjs', fs.readFileSync(new URL('../size-guard.mjs', import.meta.url)));
-    write('blog-module/search-destinations.json', '{}');
-    write('blog-module/search-destinations.min.js', '');
+    write('tools/build/asset-sources.mjs', fs.readFileSync(new URL('../../build/asset-sources.mjs', import.meta.url)));
+    write('.build/rendered/blog-module/search-destinations.json', '{}');
+    write('.build/assets/blog-module/search-destinations.min.js', '');
     write('config/budgets/size-budget.json', JSON.stringify({ thresholdPercent: 10, files: {
         'scripts/shared-nav.js': 100, 'standings/standings.min.js': 48 * 1024
     } }));
@@ -34,16 +35,16 @@ test('the per-file budget still rejects growth above ten percent', t => {
 
 test('destination files have independent hard caps without changing existing tolerance', t => {
     const { write, run } = fixture(t);
-    write('blog-module/search-destinations.json', 'x'.repeat(4097));
+    write('.build/rendered/blog-module/search-destinations.json', 'x'.repeat(4097));
     assert.match(run().stderr, /destination search exceeds/);
-    write('blog-module/search-destinations.json', '{}');
-    write('blog-module/search-destinations.min.js', 'x'.repeat(5633));
+    write('.build/rendered/blog-module/search-destinations.json', '{}');
+    write('.build/assets/blog-module/search-destinations.min.js', 'x'.repeat(5633));
     assert.match(run().stderr, /destination search exceeds/);
-    write('blog-module/search-destinations.json', 'x'.repeat(3000));
-    write('blog-module/search-destinations.min.js', 'x'.repeat(5000));
+    write('.build/rendered/blog-module/search-destinations.json', 'x'.repeat(3000));
+    write('.build/assets/blog-module/search-destinations.min.js', 'x'.repeat(5000));
     assert.match(run().stderr, /destination search exceeds/);
-    write('blog-module/search-destinations.json', 'x'.repeat(1000));
-    write('blog-module/search-destinations.min.js', 'x'.repeat(4500));
+    write('.build/rendered/blog-module/search-destinations.json', 'x'.repeat(1000));
+    write('.build/assets/blog-module/search-destinations.min.js', 'x'.repeat(4500));
     write('blog-module/blog/archive-editorial.min.css', 'x'.repeat(23830));
     assert.match(run().stderr, /destination search exceeds/, 'initial archive styling cannot bypass the combined cap');
 });

@@ -119,3 +119,10 @@ test('dependency auto-merge rejects lockfile entries that move to a new major ve
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('a successful Dependabot merge calls the full Pages release with read-only contents access', () => {
+    const deploy = workflow.split('\n  deploy:\n')[1];
+    assert.match(deploy, /needs: merge\n\s+if: \$\{\{ needs\.merge\.outputs\.merged == 'true' \}\}/);
+    assert.match(deploy, /contents: read\n\s+pages: write\n\s+id-token: write/);
+    assert.match(deploy, /uses: \.\/\.github\/workflows\/deploy-pages\.yml\n\s+with:\n\s+mode: FULL_RELEASE/);
+});

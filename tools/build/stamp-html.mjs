@@ -34,16 +34,23 @@ import { fileURLToPath } from 'node:url';
 import { applyArticleEditorial } from './article-editorial.mjs';
 import { removeRetiredComments } from './remove-retired-comments.mjs';
 import { resolveArticleScope } from './article-scope.mjs';
+import { injectSecurityMeta, PAGE_CSP_PROFILES } from './security-policy.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
-import { repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
+import { BLOG_INDEX_REL, renderedPath, repoSourcePath, resolvePublicPath } from './asset-sources.mjs';
 
 const { replaceYouTubeIframes } = createRequire(import.meta.url)('../blog/youtube-facade.js');
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const GENERATED_ASSETS_ROOT = path.join(REPO_ROOT, '.build', 'assets');
-const resolveRepoFile = relPath => repoSourcePath(REPO_ROOT, relPath);
-const resolveAsset = relPath => resolveAssetPath(REPO_ROOT, relPath);
+const resolveRepoFile = relPath => resolvePublicPath(REPO_ROOT, relPath);
+const resolveAsset = resolveRepoFile;
+
+function writeRenderedHtml(relPath, html) {
+    const output = renderedPath(REPO_ROOT, relPath);
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, html, 'utf8');
+}
 const MANIFEST_PATH = (() => {
     const generated = path.join(GENERATED_ASSETS_ROOT, 'asset-manifest.json');
     return fs.existsSync(generated) ? generated : repoSourcePath(REPO_ROOT, 'scripts/build/asset-manifest.json');
@@ -199,7 +206,10 @@ export const isCollectionDiscoveryPage = rel => /^blog-module\/blog\/collections
 export const isBriefingDiscoveryPage = rel => /^blog-module\/blog\/briefing\/(?:\d{4}-w\d{2}\/)?index\.html$/.test(rel);
 function listDiscoveryPages() {
     const pages = [];
-    const blogRoot = resolveRepoFile('blog-module/blog');
+    const renderedBlog = renderedPath(REPO_ROOT, 'blog-module/blog');
+    const blogRoot = fs.existsSync(renderedPath(REPO_ROOT, BLOG_INDEX_REL))
+        ? renderedBlog
+        : repoSourcePath(REPO_ROOT, 'blog-module/blog');
     function walk(dir) {
         if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) return;
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -558,6 +568,8 @@ function swapFonts(html, relPath, fontsInfo, manifest) {
             'g'
         );
         html = html.replace(existing, '\n');
+        html = html.replace(/(<link rel="preload" as="font" type="font\/woff2" href="\/)(assets\/fonts\/[^"?]+\.woff2)(?:\?v=[a-f0-9]+)?(?=")/g,
+            (match, prefix, rel) => fs.existsSync(resolveRepoFile(rel)) ? `${prefix}${rel}?v=${sha256Short(rel)}` : match);
     }
 
     return { result: html, swaps };
@@ -622,23 +634,19 @@ function swapBootstrapCdn(html, bootstrapInfo) {
 
 function listArticleHtml() {
     if (articleScope !== null) return articleScope;
-    const root = resolveRepoFile(ARTICLE_HTML_ROOT);
-    const out = [];
-    if (!fs.existsSync(root)) return out;
-
-    function walk(dir) {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const abs = path.join(dir, entry.name);
-            if (entry.isDirectory()) {
-                walk(abs);
-            } else if (entry.isFile() && entry.name === 'article.html') {
-                out.push(`${ARTICLE_HTML_ROOT}/${path.relative(root, abs).split(path.sep).join('/')}`);
+    const rendered = renderedPath(REPO_ROOT, ARTICLE_HTML_ROOT);
+    const roots = [rendered];
+    if (!fs.existsSync(renderedPath(REPO_ROOT, BLOG_INDEX_REL))) roots.push(repoSourcePath(REPO_ROOT, ARTICLE_HTML_ROOT));
+    const out = new Set();
+    for (const root of roots) {
+        if (!fs.existsSync(root)) continue;
+        for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+            if (entry.isDirectory() && fs.existsSync(path.join(root, entry.name, 'article.html'))) {
+                out.add(`${ARTICLE_HTML_ROOT}/${entry.name}/article.html`);
             }
         }
     }
-
-    walk(root);
-    return out.sort();
+    return [...out].sort();
 }
 
 function stampArticleBootstrap(bootstrapInfo, dry) {
@@ -655,7 +663,7 @@ function stampArticleBootstrap(bootstrapInfo, dry) {
         totals.jsDropped += swaps.jsDropped;
         totals.preconnectDropped += swaps.preconnectDropped;
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
 
@@ -678,7 +686,7 @@ function stampArticleRuntimeScripts(patterns, dry) {
         totals.files++;
         totals.hits += hits.length;
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
 
@@ -734,7 +742,7 @@ function stampArticleThemeInit(themeInfo, dry) {
 
         totals.files++;
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
     return totals;
@@ -751,7 +759,7 @@ function stampArticleGtmDnsPrefetch(dry) {
         totals.files++;
         totals.dropped += dropped;
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
 
@@ -905,9 +913,9 @@ function webpSize(file) {
 // (matches media.js buildImageCarousel). Re-derived every run, so regenerated thumbs keep
 // correct width/height.
 function useGalleryThumbs(html, relPath) {
-    const dir = path.dirname(resolveRepoFile(relPath));
+    const dir = path.posix.dirname(relPath);
     return html.replace(/(class="gallery-thumb[^"]*"[^>]*>\s*<img src=")(\d+)(?:-sm|-thumb)?\.webp"([^>]*>)/g, (match, head, num, tail) => {
-        const thumb = path.join(dir, `${num}-thumb.webp`);
+        const thumb = resolveRepoFile(`${dir}/${num}-thumb.webp`);
         const size = fs.existsSync(thumb) && webpSize(thumb);
         if (!size) return match;
         const attrs = tail.replace(/\swidth="\d+"/, ` width="${size.width}"`).replace(/\sheight="\d+"/, ` height="${size.height}"`);
@@ -968,7 +976,7 @@ function normalizeArticleRuntimeMarkup(html, relPath, swInfo, embedsInfo) {
     return result;
 }
 
-function stampArticleRuntimeMarkup(dry, manifest) {
+function stampArticleRuntimeMarkup(dry, manifest, sprite) {
     const assetHref = source => {
         const entry = manifest[source];
         if (!entry) throw new Error(`Editorial asset missing: ${source}`);
@@ -993,12 +1001,13 @@ function stampArticleRuntimeMarkup(dry, manifest) {
         result = placeHeadScripts(result);
         // Subset last: the editorial migration removes icon uses (the fa-tag category span),
         // and an earlier subset kept their symbols until a second build.
+        if (result.includes(SPRITE_BEGIN)) result = injectSprite(result, sprite).result;
         result = subsetSprite(result, rel);
         if (result === original) continue;
 
         totals.files++;
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
     return totals;
@@ -1216,8 +1225,10 @@ function main() {
     let totalGtmDnsDrops = 0;
 
     for (const rel of articlesOnly ? [] : TARGET_HTML) {
-        const abs = resolveRepoFile(rel);
+        const fromSource = REDIRECT_STUBS.has(rel);
+        const abs = fromSource ? repoSourcePath(REPO_ROOT, rel) : resolveRepoFile(rel);
         if (!fs.existsSync(abs)) {
+            if (fromSource && !dry) fs.rmSync(renderedPath(REPO_ROOT, rel), { force: true });
             console.warn(`skip (missing): ${rel}`);
             continue;
         }
@@ -1225,6 +1236,7 @@ function main() {
 
         // 1) stamp local asset refs with content-hash query strings
         let { result, hits } = rewrite(original, patterns);
+        if (Object.hasOwn(PAGE_CSP_PROFILES, rel)) result = injectSecurityMeta(result, rel);
         result = addDensitySrcset(result);
         result = placeHeadScripts(ensureThemeInitScript(dropInlineThemeBoot(result), themeInfo, rel), rel);
         result = normalizeThemeToggleCopy(result);
@@ -1296,6 +1308,7 @@ function main() {
         totalHits += hits.length;
         const changed = result !== original;
         if (!changed) {
+            if (!dry && (fromSource || !fs.existsSync(renderedPath(REPO_ROOT, rel)))) writeRenderedHtml(rel, result);
             console.log(`· ${rel}  (no changes)`);
             continue;
         }
@@ -1321,7 +1334,7 @@ function main() {
             console.log(`    async: ${href}`);
         }
         if (!dry) {
-            fs.writeFileSync(abs, result, 'utf8');
+            writeRenderedHtml(rel, result);
         }
     }
 
@@ -1356,7 +1369,7 @@ function main() {
         );
     }
 
-    const articleRuntimeMarkup = stampArticleRuntimeMarkup(dry, manifest);
+    const articleRuntimeMarkup = stampArticleRuntimeMarkup(dry, manifest, sprite);
     if (articleRuntimeMarkup.files) {
         console.log(
             `\n${ARTICLE_HTML_ROOT}/**/article.html  →  ${articleRuntimeMarkup.files} file(s), inline runtime markup migrated`

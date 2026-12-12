@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // countdown-qa.mjs - behaviour check for the masthead race countdown (scripts/shared-nav.js).
 //
-// Serves the working tree (or --root=dist) and drives it in Chrome with a fixed clock and mocked nav data. Asserts:
+// Serves dist (or the build overlay with --root=.) in Chrome with a fixed clock and mocked nav data. Asserts:
 //   fallback   with the API down, the countdown targets the right 2026 race START, including round 16 (Malaysia) and the
 //              rounds whose start instants were wrong (AUS, CAN, USA, Las Vegas, Qatar)
 //   target     the container says what it counts down to (race start, in the visitor's own time zone) for tooltips and
@@ -10,9 +10,10 @@
 //   live       a successful schedule replaces the fallback and is marked live; it is not a fixed 12:00 guess
 //   season end after the last race no stale target label is left behind
 //
-//   npm run qa:countdown            flags: --root=dist
+//   npm run qa:countdown            flags: --root=<dir>
 
 import { guardContext, matchesCountdown } from './qa-network.mjs';
+import { resolvePublicPath } from '../build/asset-sources.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -25,7 +26,7 @@ const { Launcher } = require('chrome-launcher');
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const rootArg = process.argv.find(arg => arg.startsWith('--root='));
-const ROOT = rootArg ? path.resolve(REPO_ROOT, rootArg.slice(7)) : REPO_ROOT;
+const ROOT = path.resolve(REPO_ROOT, rootArg ? rootArg.slice(7) : 'dist');
 const SCHEDULE_URL = '**/api.jolpi.ca/ergast/f1/*.json';
 const SNAPSHOT_URL = '**/data/nav-snapshot.json';
 const MIME = new Map([['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
@@ -44,15 +45,13 @@ function startServer() {
     const server = http.createServer((req, res) => {
         let pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
-        const generatedRoot = path.join(ROOT, '.build', 'assets');
-        const siteRoot = path.join(ROOT, 'site');
-        const candidates = ROOT === REPO_ROOT
-            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [ROOT, path.resolve(ROOT, `.${pathname}`)]]
-            : [[ROOT, path.resolve(ROOT, `.${pathname}`)]];
-        const abs = candidates.find(([base, candidate]) =>
-            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
-        )?.[1];
-        if (!abs) {
+        const candidate = path.resolve(ROOT, `.${pathname}`);
+        if (!candidate.startsWith(ROOT + path.sep)) {
+            res.writeHead(404).end('not found');
+            return;
+        }
+        const abs = ROOT === REPO_ROOT ? resolvePublicPath(ROOT, path.relative(ROOT, candidate)) : candidate;
+        if (!fs.statSync(abs, { throwIfNoEntry: false })?.isFile()) {
             res.writeHead(404).end('not found');
             return;
         }

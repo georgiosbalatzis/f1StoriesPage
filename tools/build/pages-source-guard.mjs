@@ -10,6 +10,7 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 
 const DEPLOY_WORKFLOW = '.github/workflows/deploy-pages.yml';
 const ARTICLE_PUBLISH_WORKFLOW = '.github/workflows/auto-publish-author-pr.yml';
+const DEPENDENCY_MERGE_WORKFLOW = '.github/workflows/auto-merge-dependencies.yml';
 const MAINTENANCE_WORKFLOW = '.github/workflows/publish-blog.yml';
 const BUILD_PAGES_ACTION = '.github/actions/build-pages/action.yml';
 const PUBLIC_ARTIFACT_SCRIPT = 'tools/build/public-artifact.mjs';
@@ -40,6 +41,10 @@ function assertNoPattern(relPath, text, pattern, message) {
     if (hasPattern(text, pattern)) errors.push(`${relPath}: ${message}`);
 }
 
+function job(workflow, name) {
+    return workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [a-z_]+:\n/)[0] || '';
+}
+
 function main() {
     const pkg = JSON.parse(readText(PACKAGE_JSON) || '{}');
     const buildPublic = pkg.scripts && pkg.scripts['build:public'] || '';
@@ -60,20 +65,38 @@ function main() {
     assertNoPattern(DEPLOY_WORKFLOW, workflow, /\bworkflow_run:\s*$/m, 'Pages deploy must not fan out from completed workflows');
     assertNoPattern(DEPLOY_WORKFLOW, workflow, /^  push:\s*$/m, 'main pushes must deploy through maintenance, not a second Pages run');
 
-    const articleWorkflow = readText(ARTICLE_PUBLISH_WORKFLOW);
-    // Article publishing reaches the Pages deploy through the reusable maintenance workflow.
-    assertPattern(ARTICLE_PUBLISH_WORKFLOW, articleWorkflow, /uses:\s*\.\/\.github\/workflows\/publish-blog\.yml\b/, 'article publishing must call the reusable maintenance workflow in the same run');
-    assertPattern(MAINTENANCE_WORKFLOW, readText(MAINTENANCE_WORKFLOW), /\bworkflow_call:\s*$/m, 'maintenance must remain reusable by article publishing');
-    assertNoPattern(ARTICLE_PUBLISH_WORKFLOW, articleWorkflow, /gh\s+workflow\s+run\s+["']?Deploy Pages/i, 'article publishing must not dispatch a second Pages workflow run');
+    const pagesCall = /^    uses: \.\/\.github\/workflows\/deploy-pages\.yml\s*$/m;
+    for (const [file, name, condition] of [
+        [ARTICLE_PUBLISH_WORKFLOW, 'publish', "needs.merge.result == 'success' && needs.merge.outputs.merge_sha != ''"],
+        [DEPENDENCY_MERGE_WORKFLOW, 'deploy', "needs.merge.outputs.merged == 'true'"]
+    ]) {
+        const mergeWorkflow = readText(file);
+        const deployment = job(mergeWorkflow, name);
+        assertPattern(file, deployment, pagesCall, 'automatic merges must call Deploy Pages in the same run');
+        if (!deployment.includes(`    needs: merge\n    if: \${{ ${condition} }}\n`)) {
+            errors.push(`${file}: deployment must follow a successful merge`);
+        }
+        assertNoPattern(file, deployment, /\bcontents:\s*write\b/, 'the Pages caller must use read-only repository access');
+    }
 
     const maintenanceWorkflow = readText(MAINTENANCE_WORKFLOW);
+    const maintenanceDeploy = job(maintenanceWorkflow, 'deploy');
+    const publishData = job(maintenanceWorkflow, 'publish_data');
     assertPattern(MAINTENANCE_WORKFLOW, maintenanceWorkflow, /^  push:\s*\n\s+branches:\s*\[main\]/m, 'maintenance must own main pushes');
-    assertPattern(MAINTENANCE_WORKFLOW, maintenanceWorkflow, /uses:\s*\.\/\.github\/workflows\/deploy-pages\.yml\b/, 'maintenance must call the reusable Pages deploy in the same run');
-    assertPattern(MAINTENANCE_WORKFLOW, maintenanceWorkflow, /outputs:\s*\n\s+changed:/, 'maintenance jobs must expose whether they committed a change');
+    assertPattern(MAINTENANCE_WORKFLOW, maintenanceDeploy, pagesCall, 'maintenance must call Deploy Pages in the same run');
+    assertPattern(MAINTENANCE_WORKFLOW, maintenanceDeploy, /^    needs: \[changes, publish_data\]$/m, 'deployment must use push routing and snapshot publication');
+    assertPattern(MAINTENANCE_WORKFLOW, publishData, /^    needs: refresh_standings_data$/m, 'standings publication must use the refresh patch');
+    assertNoPattern(MAINTENANCE_WORKFLOW, maintenanceWorkflow, /^  publish_blog:/m, 'blog artifacts must only be generated for deployment');
+    const contentsWrite = /^\s*contents:\s*write\b/gm;
+    if ([...maintenanceWorkflow.matchAll(contentsWrite)].length !== 1 || !contentsWrite.test(publishData)) {
+        errors.push(`${MAINTENANCE_WORKFLOW}: only publish_data may have contents: write`);
+    }
     // Latest main always deploys: only Deploy Pages builds artifacts, from main as it is then, in one queued group.
     assertNoPattern(MAINTENANCE_WORKFLOW, maintenanceWorkflow, /uses:\s*\.\/\.github\/actions\/build-pages\b/, 'maintenance must not hand Deploy Pages a prebuilt artifact');
     assertPattern(DEPLOY_WORKFLOW, workflow, /uses:\s*\.\/\.github\/actions\/build-pages\b/, 'Pages deploy must build its own artifact');
-    assertPattern(DEPLOY_WORKFLOW, workflow, /^concurrency:\s*\n\s+group:\s*pages\s*\n\s+cancel-in-progress:\s*false\s*$/m, 'Pages runs must queue, never cancel each other');
+    assertPattern(DEPLOY_WORKFLOW, job(workflow, 'build'), /fetch-depth: 0\n\s+filter: blob:none/, 'Pages builds need full publication history');
+    assertNoPattern(DEPLOY_WORKFLOW, workflow, /\bcontents:\s*write\b/, 'Pages jobs must use read-only repository access');
+    assertPattern(DEPLOY_WORKFLOW, workflow, /^concurrency:\s*\n\s+group:\s*pages\s*\n\s+cancel-in-progress:\s*false\s*\n\s+queue:\s*max\s*$/m, 'Pages runs must queue without replacing pending deployments');
 
     const publicArtifact = readText(PUBLIC_ARTIFACT_SCRIPT);
     for (const file of AUTHOR_TOOL_FILES) {

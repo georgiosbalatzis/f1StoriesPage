@@ -4,6 +4,7 @@ const {
     path,
     mammoth,
     CONFIG,
+    withArticleFiles,
     utils,
     assertNoInlineDataImages,
     getImageDimensionsForPublicPath
@@ -14,11 +15,10 @@ const { convertTxtToHtml } = require('./parse-txt');
 const { renderArticleHtml } = require('./article-render');
 const { countWords, readingTimeFromWords } = require('./reading-time');
 const { articleDescription } = require('./description');
+const { convertImage, prepareHeroImages } = require('./article-output');
 const { getPostTaxonomy } = require('../../site/blog-module/taxonomy');
 const {
     processImages,
-    convertImage,
-    convertHeroImages,
     extractImagesFromDocx,
     processContentImages,
     processImageInsertTags,
@@ -28,14 +28,7 @@ const {
     appendOrphanContentImagesGallery
 } = require('./media');
 
-async function convertSourceToHtml(filePath) {
-    const ext = path.extname(filePath).toLowerCase();
-    if (ext === '.docx') return convertDocxToHtml(filePath);
-    if (ext === '.txt') return convertTxtToHtml(filePath);
-    return '';
-}
-
-async function processBlogEntry(entryPath) {
+async function processBlogEntry(entryPath, outputPath = entryPath) {
     const folderName = path.basename(entryPath);
 
     let entryFiles;
@@ -47,6 +40,7 @@ async function processBlogEntry(entryPath) {
     }
 
     const docFile = utils.findSourceDocument(entryFiles);
+    const isDocx = /\.docx$/i.test(docFile || '');
     const isImageOnlyGallery = !docFile && utils.hasGalleryImages(entryPath, entryFiles);
 
     if (!docFile && !isImageOnlyGallery) {
@@ -57,6 +51,10 @@ async function processBlogEntry(entryPath) {
     if (isImageOnlyGallery) console.log(`📷 Image-only gallery detected: ${folderName}`);
 
     let extractedImages = [];
+    if (outputPath !== entryPath) {
+        fs.rmSync(outputPath, { recursive: true, force: true });
+        utils.ensureDirectory(outputPath);
+    }
     if (docFile) {
         const docPath = path.join(entryPath, docFile);
         try {
@@ -66,30 +64,30 @@ async function processBlogEntry(entryPath) {
             return null;
         }
 
-        if (docFile.endsWith('.docx')) {
-            const mediaFiles = await extractImagesFromDocx(docPath, entryPath);
+        if (isDocx) {
+            const mediaFiles = await extractImagesFromDocx(docPath, outputPath);
             for (let i = 0; i < mediaFiles.length; i++) {
                 const imageNumber = i + 3;
                 const src = mediaFiles[i].extracted;
-                await convertImage(src, path.join(entryPath, `${imageNumber}.webp`), 'webp', 80, 1600);
-                await convertImage(src, path.join(entryPath, `${imageNumber}.avif`), 'avif', 60, 1600);
-                await convertImage(src, path.join(entryPath, `${imageNumber}-sm.webp`), 'webp', 80, 800);
-                await convertImage(src, path.join(entryPath, `${imageNumber}-sm.avif`), 'avif', 60, 800);
+                await convertImage(src, path.join(outputPath, `${imageNumber}.webp`), 'webp', 80, 1600);
+                await convertImage(src, path.join(outputPath, `${imageNumber}.avif`), 'avif', 60, 1600);
+                await convertImage(src, path.join(outputPath, `${imageNumber}-sm.webp`), 'webp', 80, 800);
+                await convertImage(src, path.join(outputPath, `${imageNumber}-sm.avif`), 'avif', 60, 800);
                 extractedImages.push({ fileName: `${imageNumber}.webp` });
             }
 
-            const extractDir = path.join(entryPath, 'extracted');
+            const extractDir = path.join(outputPath, 'extracted');
             if (fs.existsSync(extractDir)) fs.rmSync(extractDir, { recursive: true, force: true });
         }
     }
 
-    await convertHeroImages(entryPath);
+    await prepareHeroImages(entryPath, outputPath);
     const images = processImages(entryPath, folderName);
 
     let rawContent = '';
     if (docFile) {
         const docPath = path.join(entryPath, docFile);
-        if (docFile.endsWith('.docx')) {
+        if (isDocx) {
             try {
                 const textResult = await mammoth.extractRawText({ path: docPath });
                 rawContent = textResult.value;
@@ -122,7 +120,7 @@ async function processBlogEntry(entryPath) {
     let content = '';
     if (docFile) {
         const docPath = path.join(entryPath, docFile);
-        content = await convertSourceToHtml(docPath);
+        content = await (isDocx ? convertDocxToHtml : convertTxtToHtml)(docPath);
         content = stripLeadingArticleBoilerplate(content, metadata);
         content = await processContentImages(content, folderName, extractedImages, metadata.title);
         content = await processImageInsertTags(content, images, folderName, metadata.title);
@@ -136,6 +134,10 @@ async function processBlogEntry(entryPath) {
     } else if (docFile) {
         content = await mergeConsecutiveFigures(content, folderName, metadata.title);
         content = await appendOrphanContentImagesGallery(content, folderName, metadata.title);
+    }
+
+    if (outputPath !== entryPath) {
+        content = content.replace(/<figcaption>Image (\d+)<\/figcaption>/g, '<figcaption>Εικ. $1</figcaption>');
     }
 
     assertNoInlineDataImages(content, folderName);
@@ -192,7 +194,7 @@ if (!isMainThread) {
     const { entryPath } = workerData;
     (async () => {
         try {
-            const postData = await processBlogEntry(entryPath);
+            const postData = await withArticleFiles(() => processBlogEntry(entryPath, workerData.outputPath));
             parentPort.postMessage({ ok: true, postData, entryPath });
         } catch (error) {
             parentPort.postMessage({ ok: false, error: error.message, entryPath });

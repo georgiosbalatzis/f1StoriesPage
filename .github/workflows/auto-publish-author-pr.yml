@@ -1,7 +1,7 @@
 name: Publish Article
 
 # Merges a trusted author-tool PR once Site Quality passes, then hands off to
-# Site Maintenance (task=blog), which rebuilds, commits and deploys.
+# Deploy Pages to build from the merged sources.
 
 on:
   workflow_run:
@@ -15,7 +15,7 @@ on:
 
 permissions: {}
 
-# Do not race two author PR merges while the previous article is being built and committed.
+# Serialize author PR merges and deployments.
 concurrency:
   group: publish-article-${{ github.repository }}
   queue: max
@@ -30,7 +30,8 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      merged: ${{ steps.pr.outputs.publish }}
+      merge_sha: ${{ steps.merge.outputs.sha }}
+      mode: ${{ steps.pr.outputs.mode }}
     steps:
       - name: Resolve trusted author PR
         id: pr
@@ -102,8 +103,17 @@ jobs:
             exit 1
           fi
 
-          echo "number=$pr_number" >> "$GITHUB_OUTPUT"
-          echo "publish=true" >> "$GITHUB_OUTPUT"
+          mode=FULL_RELEASE
+          if printf '%s' "$file_pages" | jq -e '
+            add | all([.filename, (.previous_filename // empty)] | all(
+              test("^content/articles/[^/]+/.+$") and
+              (test("^content/articles/(20260329G|20260331J|20261008J|20261012W|20261031J)/") | not)
+            ))
+          ' > /dev/null; then
+            mode=ARTICLE_FAST_PATH
+          fi
+
+          printf 'mode=%s\nnumber=%s\npublish=true\n' "$mode" "$pr_number" >> "$GITHUB_OUTPUT"
 
       # The guard comes from main, never from the PR, and runs without a persisted token.
       - name: Check out the URL guard
@@ -114,7 +124,9 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
-          sparse-checkout: tools/deploy/author-pr-guard.mjs
+          sparse-checkout: |
+            tools/deploy/author-pr-guard.mjs
+            tools/blog/article-inputs.js
           sparse-checkout-cone-mode: false
 
       # One article folder per PR, edits keep their folder publishable, only author/delete/* removes an article.
@@ -128,6 +140,7 @@ jobs:
         run: node tools/deploy/author-pr-guard.mjs --repo "$REPO" --pr "$NUMBER" --sha "$TESTED_SHA"
 
       - name: Merge author PR
+        id: merge
         if: ${{ steps.pr.outputs.publish == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -136,16 +149,23 @@ jobs:
           # The commit Site Quality passed on. If the branch moved since, the
           # merge is refused and the new commit's own quality run decides.
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: gh pr merge "$NUMBER" --repo "$REPO" --merge --delete-branch --match-head-commit "$TESTED_SHA"
+        run: |
+          set -eu
+          gh pr merge "$NUMBER" --repo "$REPO" --merge --delete-branch --match-head-commit "$TESTED_SHA"
+          sha="$(gh api "repos/$REPO/pulls/$NUMBER" | jq -er '
+            select(.merged == true) | .merge_commit_sha | select(test("^[a-f0-9]{40}$"))
+          ')"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Build and deploy article
     needs: merge
-    if: ${{ needs.merge.outputs.merged == 'true' }}
+    if: ${{ needs.merge.result == 'success' && needs.merge.outputs.merge_sha != '' }}
     permissions:
-      contents: write
+      contents: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/publish-blog.yml
+    uses: ./.github/workflows/deploy-pages.yml
     with:
-      task: blog
+      mode: ${{ needs.merge.outputs.mode }}
+      classified_sha: ${{ needs.merge.outputs.merge_sha }}

@@ -3,6 +3,7 @@ const test = require('node:test');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { renderedPath } = require('../../build/asset-sources.mjs');
 const { XMLParser } = require('fast-xml-parser');
 const { formatDate } = require('../../../site/blog-module/taxonomy');
 const { loadFoundation } = require('../entities');
@@ -236,7 +237,7 @@ test('Norris local preview remains noindex and local after public approval', () 
     const page = renderHub(norris, { deps, origin: 'http://127.0.0.1:4174', preview: true })[0];
     assert.match(page.head, /noindex, nofollow/); assert.match(page.head, /rel="canonical" href="http:\/\/127\.0\.0\.1:4174/);
     assert.doesNotMatch(page.head, /https:\/\/f1-stories\.gr\/blog-module\/blog\/entities/);
-    const shell = fs.readFileSync(path.join(ROOT, 'site/blog-module/blog/index.html'), 'utf8');
+    const shell = fs.readFileSync(renderedPath(ROOT, 'blog-module/blog/index.html'), 'utf8');
     const html = composeHubPage(shell, page);
     // The preview's noindex replaces the shell's public image-preview policy; it never sits beside it.
     assert.deepEqual([...html.matchAll(/<meta name="robots" content="([^"]*)">/g)].map(match => match[1]), ['noindex, nofollow']);
@@ -332,7 +333,7 @@ function stampingFixture(t) {
         fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
         fs.copyFileSync(path.join(ROOT, rel), path.join(dir, rel));
     };
-    for (const file of ['asset-sources.mjs', 'stamp-html.mjs', 'article-editorial.mjs', 'article-scope.mjs', 'remove-retired-comments.mjs']) copy(`tools/build/${file}`);
+    for (const file of ['asset-sources.mjs', 'stamp-html.mjs', 'article-editorial.mjs', 'article-scope.mjs', 'remove-retired-comments.mjs', 'security-policy.mjs']) copy(`tools/build/${file}`);
     for (const file of ['hub-files.mjs', 'hub-model.mjs', 'hub-publication.mjs', 'core/index.mjs', 'core/navigation.mjs', 'core/links.mjs']) copy(`tools/race-desk/${file}`);
     copy('tools/deploy/release.mjs');
     copy('data/race-desk/registry.v1.json');
@@ -354,7 +355,7 @@ test('all four entity routes use the real stamper without validating transient a
     for (const page of pages) write(dir, `blog-module/blog/${page.file}`, composeHubPage(shell, page));
     const run = () => {
         stamp();
-        return pages.map(page => fs.readFileSync(path.join(dir, 'blog-module/blog', page.file), 'utf8'));
+        return pages.map(page => fs.readFileSync(renderedPath(dir, `blog-module/blog/${page.file}`), 'utf8'));
     };
     const first = run();
     first.forEach((html, i) => {
@@ -412,18 +413,12 @@ test('real approvals put the Norris hub on exactly its four approved stories; pe
     const f = loadFoundation();
     const links = buildHubLinks(buildHubPages(f.registry, f.manifest, f.articles, { today, deps }));
     const dir = temp(t);
-    const original = require('../shared').CONFIG.BLOG_DIR;
     const ids = ['20260927G', '20260824W', '20260822W', '20260725W', '20260929-2G', '20260608W', '20260928G'];
-    try {
-        require('../shared').CONFIG.BLOG_DIR = dir;
-        ids.forEach(id => write(dir, `${id}/article.html`, page()));
-        injectTopicLinks(ids.map(id => ({ id })), links);
-        const linked = ids.filter(id => fs.readFileSync(path.join(dir, id, 'article.html'), 'utf8').includes('/entities/'));
-        assert.deepEqual(linked, ['20260927G', '20260824W', '20260822W', '20260725W']);
-        // Hamilton's two approved subjects (hub pending) and a reviewed non-member never link a hub.
-        injectTopicLinks(ids.map(id => ({ id })), []);
-        assert.ok(ids.every(id => fs.readFileSync(path.join(dir, id, 'article.html'), 'utf8') === page()), 'withdrawal removes every topic link');
-    } finally {
-        require('../shared').CONFIG.BLOG_DIR = original;
-    }
+    ids.forEach(id => write(dir, `${id}/article.html`, page()));
+    injectTopicLinks(ids.map(id => ({ id })), links, dir);
+    const linked = ids.filter(id => fs.readFileSync(path.join(dir, id, 'article.html'), 'utf8').includes('/entities/'));
+    assert.deepEqual(linked, ['20260927G', '20260824W', '20260822W', '20260725W']);
+    // Hamilton's two approved subjects (hub pending) and a reviewed non-member never link a hub.
+    injectTopicLinks(ids.map(id => ({ id })), [], dir);
+    assert.ok(ids.every(id => fs.readFileSync(path.join(dir, id, 'article.html'), 'utf8') === page()), 'withdrawal removes every topic link');
 });

@@ -29,10 +29,8 @@ test('each local cron selects exactly its maintenance task, including delayed ru
         assert.equal(runs('refresh_standings_data', github), false);
     }
     for (const task of ['youtube', 'standings', 'blog']) {
-        for (const event_name of ['workflow_dispatch', 'workflow_call']) {
-            const github = { event_name, event: {} };
-            assert.equal(runs('refresh_standings_data', github, { task }), task === 'standings');
-        }
+        const github = { event_name: 'workflow_dispatch', event: {} };
+        assert.equal(runs('refresh_standings_data', github, { task }), task === 'standings');
     }
     assert.equal(runs('refresh_standings_data', { event_name: 'push', event: {} }), false);
 
@@ -123,7 +121,7 @@ test('TYRES pin update runs Mon–Thu 23:59 UTC (Tue–Fri 01:59 EET / 02:59 EES
 
 test('every maintenance and Pages runner job has a bounded timeout', () => {
     for (const [workflow, names] of [
-        [maintenance, ['changes', 'publish_blog', 'refresh_standings_data', 'publish_data']],
+        [maintenance, ['changes', 'refresh_standings_data', 'publish_data']],
         [pages, ['build', 'deploy']]
     ]) for (const name of names) {
         const minutes = Number(job(workflow, name).match(/timeout-minutes: (\d+)/)?.[1]);

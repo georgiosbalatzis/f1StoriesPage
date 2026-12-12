@@ -54,7 +54,7 @@ async function buildRelatedPostsHtml(relatedPosts) {
 // `options`: { today, subjects } as for scoreRelatedPosts.
 async function injectRelatedArticles(blogPosts, options = {}) {
     for (const [index, post] of blogPosts.entries()) {
-        const postHtmlPath = path.join(CONFIG.BLOG_DIR, post.id, 'article.html');
+        const postHtmlPath = path.join(CONFIG.RENDERED_ENTRIES_DIR, post.id, 'article.html');
         if (!fs.existsSync(postHtmlPath)) continue;
         const postHtml = fs.readFileSync(postHtmlPath, 'utf8');
         if (!/^[ \t]*RELATED_ARTICLES[ \t]*$/m.test(postHtml)) continue;

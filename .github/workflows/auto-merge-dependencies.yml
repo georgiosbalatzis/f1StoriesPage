@@ -126,3 +126,5 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/deploy-pages.yml
+    with:
+      mode: FULL_RELEASE

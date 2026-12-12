@@ -19,7 +19,7 @@ import { optimizePublicArticleImage } from './public-article-images.mjs';
 import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from './public-media-integrity.mjs';
 import { buildSocialCards } from './social-cards.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
-import { CONTENT_ARTICLES_DIR, GENERATED_ASSETS_DIR, PUBLIC_BLOG_ENTRIES_DIR, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
+import { CONTENT_ARTICLES_DIR, GENERATED_ASSETS_DIR, GENERATED_RENDERED_DIR, BLOG_INDEX_REL, renderedPath, PUBLIC_BLOG_ENTRIES_DIR, SITE_DIR, repoSourcePath, resolvePublicPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -270,7 +270,7 @@ function collectBlogEntryPublicRefs() {
     ];
 
     dataSources.forEach(relPath => {
-        const abs = repoSourcePath(REPO_ROOT, relPath);
+        const abs = resolvePublicPath(REPO_ROOT, relPath);
         if (!fs.existsSync(abs)) return;
         if (/\.json$/i.test(relPath)) {
             collectRefsFromJsonValue(refs, JSON.parse(fs.readFileSync(abs, 'utf8')));
@@ -284,7 +284,8 @@ function collectBlogEntryPublicRefs() {
         for (const entry of fs.readdirSync(entriesRoot, { withFileTypes: true })) {
             if (!entry.isDirectory()) continue;
             const relPath = `${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/article.html`;
-            const abs = repoSourcePath(REPO_ROOT, relPath);
+            const abs = resolvePublicPath(REPO_ROOT, relPath);
+            if (!fs.existsSync(renderedPath(REPO_ROOT, relPath))) continue;
             if (!fs.existsSync(abs)) continue;
             collectHtmlRefs(refs, fs.readFileSync(abs, 'utf8'), relPath);
         }
@@ -320,7 +321,7 @@ function collectPublicImageRefs() {
     });
 
     for (const relPath of sourceFiles) {
-        const abs = resolveAssetPath(REPO_ROOT, relPath);
+        const abs = resolvePublicPath(REPO_ROOT, relPath);
         if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
         collectPublicImageRefsFromText(refs, fs.readFileSync(abs, 'utf8'), relPath);
     }
@@ -331,7 +332,7 @@ function collectPublicImageRefs() {
 // Posts whose card can be the archive or home lead (srcset includes 1600w).
 const LEAD_CARD_REFS = (() => {
     try {
-        const posts = JSON.parse(fs.readFileSync(repoSourcePath(REPO_ROOT, 'blog-module/home-latest.json'), 'utf8'));
+        const posts = JSON.parse(fs.readFileSync(resolvePublicPath(REPO_ROOT, 'blog-module/home-latest.json'), 'utf8'));
         return new Set(posts.map(post => String(post.thumbnail || '').replace(/^\//, '')).filter(ref => /-card\.webp$/.test(ref)));
     } catch (_) {
         return new Set();
@@ -341,6 +342,9 @@ const LEAD_CARD_REFS = (() => {
 function shouldCopyBlogEntry(relPath) {
     if (!relPath.startsWith('blog-module/blog-entries/')) return false;
     if (Object.hasOwn(preservedPublicMedia, relPath)) return true;
+    const entry = relPath.split('/')[2];
+    const article = `${PUBLIC_BLOG_ENTRIES_DIR}/${entry}/article.html`;
+    if (!fs.existsSync(renderedPath(REPO_ROOT, article))) return false;
     if (/^blog-module\/blog-entries\/[^/]+\/embeds\/telemetry-[a-f\d]{20}-(?:narrowLight|wideLight|narrowDark|wideDark)\.svg$/i.test(relPath)) {
         return BLOG_ENTRY_PUBLIC_REFS.has(relPath);
     }
@@ -348,13 +352,13 @@ function shouldCopyBlogEntry(relPath) {
         return BLOG_ENTRY_PUBLIC_REFS.has(relPath);
     }
     const name = path.posix.basename(relPath);
-    if (name === 'article.html') return true;
+    if (name === 'article.html') return relPath === article;
     // Card srcsets advertise "<base>-mobile.webp 800w" (and "<base>.webp 1600w"
     // for lead cards); ship those siblings whenever their card ships.
     const sibling = /^(.+?)(-mobile)?\.webp$/.exec(name);
     if (sibling && !/-card$/.test(sibling[1])) {
         const cardRel = path.posix.join(path.posix.dirname(relPath), `${sibling[1]}-card.webp`);
-        const cardShips = fs.existsSync(repoSourcePath(REPO_ROOT, cardRel)) && shouldCopyBlogEntry(cardRel);
+        const cardShips = fs.existsSync(resolvePublicPath(REPO_ROOT, cardRel)) && shouldCopyBlogEntry(cardRel);
         if (cardShips && (sibling[2] || LEAD_CARD_REFS.has(cardRel))) return true;
     }
     if (SMALL_ORIGINALS.has(relPath) && shouldCopyBlogEntry(relPath.replace(/\.(webp|avif)$/, '-mobile.$1'))) return true;
@@ -365,7 +369,7 @@ function shouldCopyBlogEntry(relPath) {
     // originals even when a card variant exists.
     if (name === '1.webp') {
         return BLOG_ENTRY_PUBLIC_REFS.has(relPath)
-            || !fs.existsSync(path.join(path.dirname(repoSourcePath(REPO_ROOT, relPath)), '1-card.webp'));
+            || !fs.existsSync(resolvePublicPath(REPO_ROOT, path.posix.join(path.posix.dirname(relPath), '1-card.webp')));
     }
     if (name === '1-card.webp') return true;
     return isOptimizedImage(relPath) && BLOG_ENTRY_PUBLIC_REFS.has(relPath);
@@ -449,13 +453,13 @@ function rewritePublicLogoRefs(html) {
 }
 
 async function copyFile(relPath) {
-    const src = resolveAssetPath(REPO_ROOT, relPath);
+    const src = resolvePublicPath(REPO_ROOT, relPath);
     const dest = path.join(DIST_ROOT, relPath);
     ensureDir(path.dirname(dest));
     if (/\.html$/i.test(relPath)) {
         // Each page gets the CSP of its profile (public or an author tool); public pages inline their head CSS.
         let html = rewritePublicLogoRefs(fs.readFileSync(src, 'utf8'));
-        if (cspProfileForPath(relPath) === 'public') html = inlineHeadStylesheets(html, relPath, rel => fs.readFileSync(resolveAssetPath(REPO_ROOT, rel), 'utf8'));
+        if (cspProfileForPath(relPath) === 'public') html = inlineHeadStylesheets(html, relPath, rel => fs.readFileSync(resolvePublicPath(REPO_ROOT, rel), 'utf8'));
         fs.writeFileSync(dest, injectSecurityMeta(html, relPath), 'utf8');
         return null;
     }
@@ -466,6 +470,16 @@ async function copyFile(relPath) {
 }
 
 async function main() {
+    const renderedFiles = [
+        'index.html', '404.html', 'generate.html', 'housekeeping.html', 'feed.xml', 'sitemap.xml',
+        BLOG_INDEX_REL, 'blog-module/home-latest.json', 'blog-module/search-destinations.json', 'blog-module/blog/index.html',
+        'standings/index.html', 'ghostcar/index.html', 'f1telemetry/index.html', 'tyres/index.html',
+        'privacy/privacy.html', 'privacy/terms.html', ...AUTHORS_PUBLIC_FILES, ...GP_PUBLIC_FILES,
+        ...ENTITY_PUBLIC_FILES, ...COLLECTION_PUBLIC_FILES, ...BRIEFING_PUBLIC_FILES
+    ];
+    for (const rel of renderedFiles) {
+        if (!fs.existsSync(renderedPath(REPO_ROOT, rel))) throw new Error(`${rel}: missing rendered output; run npm run build`);
+    }
     assertPreservedPublicMedia(REPO_ROOT);
     fs.rmSync(DIST_ROOT, { recursive: true, force: true });
     ensureDir(DIST_ROOT);
@@ -475,6 +489,8 @@ async function main() {
     const optimizedImages = [];
     const addCopied = relPath => {
         if (copiedSet.has(relPath) || !shouldCopy(relPath)) return;
+        if (/^blog-module\/blog\/(?:section|archive)\//.test(relPath)
+            && !fs.existsSync(renderedPath(REPO_ROOT, relPath))) return;
         copiedSet.add(relPath);
         copied.push(relPath);
     };
@@ -491,15 +507,13 @@ async function main() {
             addCopied(`${PUBLIC_BLOG_ENTRIES_DIR}/${relPath}`);
         }, CONTENT_ARTICLES_ROOT);
     }
-    const generatedRoot = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
-    if (fs.existsSync(generatedRoot)) {
-        walk(generatedRoot, function (_, relPath) {
-            addCopied(relPath);
-        }, generatedRoot);
+    for (const layer of [GENERATED_ASSETS_DIR, GENERATED_RENDERED_DIR]) {
+        const root = path.join(REPO_ROOT, layer);
+        if (fs.existsSync(root)) walk(root, (_, relPath) => addCopied(relPath), root);
     }
     AUTHOR_TOOL_FILES.forEach(relPath => {
         if (copiedSet.has(relPath)) return;
-        if (fs.existsSync(resolveAssetPath(REPO_ROOT, relPath))) {
+        if (fs.existsSync(resolvePublicPath(REPO_ROOT, relPath))) {
             copiedSet.add(relPath);
             copied.push(relPath);
         }

@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { renderedPath } from './asset-sources.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sponsors = ['Balatzis', 'ps', 'BalatzisDomika', 'am', 'bedhome', 'GrandRealm'];
-const output = path.join(root, 'site/images/sponsors/normalized');
+const output = renderedPath(root, 'images/sponsors/normalized');
 fs.mkdirSync(output, { recursive: true });
 
 // 320×160 serves 2x screens (logos render at up to 160×68 CSS px); the -1x file serves 1x

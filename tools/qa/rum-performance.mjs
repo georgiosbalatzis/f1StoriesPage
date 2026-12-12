@@ -11,7 +11,7 @@ import { Launcher } from 'chrome-launcher';
 
 const candidate = path.resolve('dist'), baseline = path.resolve(process.argv[2]);
 const output = process.argv[3] || '/tmp/f1-rum-performance.json', pairs = Number(process.argv[4] || 3);
-const posts = JSON.parse(fs.readFileSync('site/blog-module/home-latest.json'));
+const posts = JSON.parse(fs.readFileSync(path.join(candidate, 'blog-module/home-latest.json')));
 const articles = fs.readdirSync(path.join(candidate, 'blog-module/blog-entries')).filter(slug => fs.existsSync(path.join(candidate, 'blog-module/blog-entries', slug, 'article.html')));
 const heavy = articles.map(slug => ({ slug, count: (fs.readFileSync(path.join(candidate, 'blog-module/blog-entries', slug, 'article.html'), 'utf8').match(/<img\b/g) || []).length })).sort((a, b) => b.count - a.count)[0];
 const fixtures = Object.values(JSON.parse(zlib.gunzipSync(fs.readFileSync('tools/qa/fixtures/standings-2026-10-15.json.gz'))).responses);

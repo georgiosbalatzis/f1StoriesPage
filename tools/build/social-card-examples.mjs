@@ -1,4 +1,5 @@
 // Review fixtures only; these titles are never inserted into the publication index.
+import { resolveBlogSourceCache } from './asset-sources.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -51,7 +52,7 @@ async function main() {
     if (!args.includes('--synthetic')) {
         const ids = idsArg === -1 ? defaultIds : args[idsArg + 1].split(',');
         if (!ids.length || ids.some(id => !/^[\w-]+$/.test(id)) || new Set(ids).size !== ids.length) throw new Error('Invalid or duplicate article IDs');
-        const posts = new Map(JSON.parse(fs.readFileSync(path.join(root, 'content/blog-source-cache.json'))).posts.map(post => [post.id, post]));
+        const posts = new Map(JSON.parse(fs.readFileSync(resolveBlogSourceCache(root))).posts.map(post => [post.id, post]));
         const scratch = fs.mkdtempSync(path.join(temp, 'f1-social-review-'));
         try {
             const htmlFiles = ids.map(id => {

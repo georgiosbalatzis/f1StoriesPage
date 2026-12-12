@@ -59,8 +59,8 @@ Source of truth: [`data/audience/reading-journeys.v1.json`](../../data/audience/
 3. To publish, the reviewer records **their own** approval: `status: "published"` and an approved `review` with their name,
    the real date and the printed digest. Approvals require a named human reviewer; no approval is inherited from a collection, hub or
    article review.
-4. `npm run journeys:validate -- --strict` must pass (it fails when a `published` journey would be withheld). The same PR
-   commits the rebuilt member `article.html` files; `build:check` fails otherwise.
+4. Run `npm run build:blog`, then `npm run journeys:validate -- --strict`. Review the journey in the member pages under
+   `.build/rendered/blog-module/blog-entries/`. The PR carries the journey source changes, and deployment rebuilds the member pages.
 5. Merge and deployment follow the normal reviewed process.
 
 ## Publication eligibility (fail closed)
@@ -116,10 +116,8 @@ Commands: `npm run test:journeys`, `npm run journeys:validate [-- --strict | --d
 - **A member must go:** if it is unpublished or noindexed, the journey is withheld until an editor edits it and a reviewer
   re-approves. If the article is retired (listed in the retired-articles map), the build stops with a structural error
   naming the surviving article, so the editor must edit the journey in the same change.
-- **Remove the feature:** member `article.html` files are tracked generated output (`build:check` covers them). While no
-  journey has ever been published, reverting the A-03 merge commit is enough. Otherwise first retire every published
-  journey and commit the rebuilt pages (the strip pass removes the regions), then revert: after the revert nothing strips
-  a region left in a tracked page.
+- **Remove the feature:** retire any published journeys and rebuild to verify the strip pass removes the component from
+  their member pages before removing the renderer.
 
 ## Measurement
 

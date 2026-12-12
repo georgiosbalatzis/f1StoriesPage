@@ -14,6 +14,7 @@
 //   npm run qa:audio-player            flags: --root=dist  --json
 
 import { guardContext, hasPausedAudioLabel } from './qa-network.mjs';
+import { resolvePublicPath } from '../build/asset-sources.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -47,15 +48,11 @@ function startServer() {
     const server = http.createServer((req, res) => {
         let pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
-        const generatedRoot = path.join(ROOT, '.build', 'assets');
-        const siteRoot = path.join(ROOT, 'site');
-        const candidates = ROOT === REPO_ROOT
-            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [ROOT, path.resolve(ROOT, `.${pathname}`)]]
-            : [[ROOT, path.resolve(ROOT, `.${pathname}`)]];
-        const abs = candidates.find(([base, candidate]) =>
-            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
-        )?.[1];
-        if (!abs) {
+        const requestPath = path.resolve(ROOT, `.${pathname}`);
+        const abs = ROOT === REPO_ROOT && requestPath.startsWith(ROOT + path.sep)
+            ? resolvePublicPath(ROOT, path.relative(ROOT, requestPath))
+            : requestPath;
+        if (!abs.startsWith(ROOT + path.sep) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
             res.writeHead(404).end('not found');
             return;
         }

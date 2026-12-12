@@ -6,6 +6,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { Launcher } from 'chrome-launcher';
+import { resolvePublicPath } from '../../build/asset-sources.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 let browser, server, origin;
@@ -13,15 +14,11 @@ let browser, server, origin;
 before(async () => {
     server = http.createServer((request, response) => {
         const rel = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
-        const generatedRoot = path.join(root, '.build/assets');
         const siteRoot = path.join(root, 'site');
-        const generated = path.resolve(generatedRoot, rel);
-        const siteFile = path.resolve(siteRoot, rel);
-        const siteUnmin = siteFile.replace(/\.min\.js$/, '.js');
-        let file = path.resolve(root, rel);
-        if (generated.startsWith(generatedRoot + '/') && fs.existsSync(generated)) file = generated;
-        else if (siteFile.startsWith(siteRoot + '/') && fs.existsSync(siteFile)) file = siteFile;
-        else if (siteUnmin.startsWith(siteRoot + '/') && rel.startsWith('scripts/author/') && fs.existsSync(siteUnmin)) file = siteUnmin;
+        const published = resolvePublicPath(root, rel);
+        const siteUnmin = path.resolve(siteRoot, rel).replace(/\.min\.js$/, '.js');
+        let file = published;
+        if (!fs.existsSync(file) && siteUnmin.startsWith(siteRoot + '/') && rel.startsWith('scripts/author/')) file = siteUnmin;
         if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
         response.writeHead(200, {
             'Content-Type': {

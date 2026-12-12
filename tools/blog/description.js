@@ -3,6 +3,7 @@
 // F1 Stories convention). An editor's `excerpt:` front matter is authoritative: validated, never rewritten beyond
 // whitespace, never truncated. Articles without one get a fallback taken from the article body as served.
 // scripts/author/article-source.js mirrors the counting and validation for the author tool (parity is tested).
+const { resolveBlogSourceCache, resolvePublicPath } = require('../build/asset-sources.mjs');
 const fs = require('fs');
 const path = require('path');
 const { utils } = require('./shared');
@@ -186,7 +187,7 @@ function entryDir(id, root) {
 }
 
 function servedBody(post, root) {
-    const file = path.join(entryDir(post.id, root), 'article.html');
+    const file = resolvePublicPath(root, `blog-module/blog-entries/${post.id}/article.html`);
     return fs.existsSync(file) ? articleBodyHtml(fs.readFileSync(file, 'utf8')) : post.content || '';
 }
 
@@ -262,7 +263,7 @@ function renderDescriptionReport(rows) {
 }
 
 if (require.main === module) {
-    const { posts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/blog-source-cache.json'), 'utf8'));
+    const { posts } = JSON.parse(fs.readFileSync(resolveBlogSourceCache(ROOT), 'utf8'));
     process.stdout.write(renderDescriptionReport(describeArticles(posts)));
 }
 

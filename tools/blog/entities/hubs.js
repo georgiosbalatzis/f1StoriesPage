@@ -1,5 +1,6 @@
 // Static collections use editorial approvals only; tag candidates never establish membership.
 const fs = require('node:fs');
+const { resolvePublicPath } = require('../../build/asset-sources.mjs');
 const path = require('node:path');
 const { validateAssociations, loadFoundation } = require('./index');
 const T = require('../../../site/blog-module/taxonomy');
@@ -27,11 +28,7 @@ function articleUrl(article) {
 function articleIsPublic(article, root = ROOT) {
     // Folder ids may be Greek (20260227Τ): the URL carries them percent-encoded, the disk as written.
     const pathname = decodeURIComponent(new URL(articleUrl(article)).pathname);
-    const legacyFile = path.join(root, pathname);
-    const contentFile = pathname.startsWith('/blog-module/blog-entries/')
-        ? path.join(root, 'content/articles', pathname.slice('/blog-module/blog-entries/'.length))
-        : legacyFile;
-    const file = fs.existsSync(contentFile) ? contentFile : legacyFile;
+    const file = resolvePublicPath(root, pathname);
     if (!fs.existsSync(file)) return false;
     return pageIsIndexable(fs.readFileSync(file, 'utf8'), articleUrl(article));
 }

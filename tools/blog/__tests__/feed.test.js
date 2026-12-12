@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { renderedPath } = require('../../build/asset-sources.mjs');
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const { renderFeed, publicationDate, FEED_LIMIT, FEED_URL } = require('../feed');
 const { processBlogEntry } = require('../worker');
@@ -105,16 +106,13 @@ test('source processing preserves exclusion metadata in the authoritative record
 
 test('generated feed URLs match existing article canonicals and pages advertise discovery', () => {
     const root = path.resolve(__dirname, '../../..');
-    const xml = fs.readFileSync(path.join(root, 'site/feed.xml'), 'utf8');
+    const xml = fs.readFileSync(renderedPath(root, 'feed.xml'), 'utf8');
     const feedItems = parse(xml).channel.item;
     assert.ok(feedItems.length > 0 && feedItems.length <= FEED_LIMIT);
     assert.equal(new Set(feedItems.map(item => item.guid['#text'])).size, feedItems.length);
     const discovery = `<link rel="alternate" type="application/rss+xml" title="F1 Stories" href="${FEED_URL}">`;
-    const toRepoFile = rel => rel.startsWith('blog-module/blog-entries/')
-        ? `content/articles/${rel.slice('blog-module/blog-entries/'.length)}`
-        : rel;
-    for (const file of ['site/index.html', 'site/blog-module/blog/index.html', ...feedItems.map(item => new URL(item.link).pathname.slice(1))]) {
-        const html = fs.readFileSync(path.join(root, toRepoFile(file)), 'utf8');
+    for (const file of ['index.html', 'blog-module/blog/index.html', ...feedItems.map(item => new URL(item.link).pathname.slice(1))]) {
+        const html = fs.readFileSync(renderedPath(root, decodeURIComponent(file)), 'utf8');
         const head = html.slice(0, html.indexOf('</head>'));
         assert.equal(head.split(discovery).length - 1, 1, `${file}: feed discovery`);
         const item = feedItems.find(entry => new URL(entry.link).pathname.slice(1) === file);

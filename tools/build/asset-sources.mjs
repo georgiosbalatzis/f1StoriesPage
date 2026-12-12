@@ -5,6 +5,10 @@ export const SITE_DIR = 'site';
 export const CONTENT_ARTICLES_DIR = 'content/articles';
 export const PUBLIC_BLOG_ENTRIES_DIR = 'blog-module/blog-entries';
 export const GENERATED_ASSETS_DIR = '.build/assets';
+export const GENERATED_RENDERED_DIR = '.build/rendered';
+export const BLOG_SOURCE_CACHE_REL = '.build/blog-source-cache.json';
+export const BLOG_INDEX_REL = 'blog-module/blog-index-data.json';
+export const RACE_DESK_LINKS_REL = 'standings/core/race-desk-links.generated.js';
 export const ASSET_MANIFEST_REL = `${GENERATED_ASSETS_DIR}/asset-manifest.json`;
 
 const REPO_ROOT_PREFIXES = [
@@ -46,6 +50,8 @@ export function repoSourcePath(repoRoot, relPath) {
         const contentCandidate = path.join(repoRoot, `${CONTENT_ARTICLES_DIR}${suffix}`);
         const legacyCandidate = path.join(repoRoot, clean);
         if (fs.existsSync(contentCandidate)) return contentCandidate;
+        const siteCandidate = path.join(repoRoot, SITE_DIR, clean);
+        if (fs.existsSync(siteCandidate)) return siteCandidate;
         if (fs.existsSync(legacyCandidate)) return legacyCandidate;
         if (!fs.existsSync(path.join(repoRoot, CONTENT_ARTICLES_DIR)) && fs.existsSync(path.join(repoRoot, PUBLIC_BLOG_ENTRIES_DIR))) {
             return legacyCandidate;
@@ -67,10 +73,29 @@ export function generatedAssetPath(repoRoot, relPath) {
     return path.join(repoRoot, GENERATED_ASSETS_DIR, relPath);
 }
 
-export function resolveAssetPath(repoRoot, relPath) {
-    const generated = generatedAssetPath(repoRoot, relPath);
+export function renderedPath(repoRoot, relPath) {
+    return path.join(repoRoot, GENERATED_RENDERED_DIR, relPath);
+}
+
+export function resolvePublicPath(repoRoot, relPath) {
+    const clean = String(relPath || '').replace(/^\/+/, '');
+    const generated = generatedAssetPath(repoRoot, clean);
     if (fs.existsSync(generated)) return generated;
-    return repoSourcePath(repoRoot, relPath);
+    const rendered = renderedPath(repoRoot, clean);
+    if (fs.existsSync(rendered)) return rendered;
+    return repoSourcePath(repoRoot, clean);
+}
+
+export { resolvePublicPath as resolveAssetPath };
+
+export function resolveBlogSourceCache(repoRoot) {
+    const cache = path.join(repoRoot, BLOG_SOURCE_CACHE_REL);
+    if (fs.existsSync(cache)) return cache;
+    for (const legacy of ['content/blog-source-cache.json', 'blog-module/blog-source-cache.json']) {
+        const candidate = path.join(repoRoot, legacy);
+        if (fs.existsSync(candidate)) return candidate;
+    }
+    return cache;
 }
 
 // Production asset entry points shared by minification and icon discovery.

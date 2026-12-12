@@ -5,24 +5,23 @@ How checks reach a release, why each one exists, and what was deliberately not c
 ## Flow
 
 ```
-PR ──► Site Quality ─┬─ modules   build:public → contracts, research, standings, countdown, visual focus,
-                     │            security, intelligence + dashboard, deployment, tablet CLS unit, consent/RUM*
-                     ├─ built     build:public → author, publishing regressions, Race Desk navigation*
-                     ├─ artifact  build:public → static, budgets, media, release media*, runtime audit*,
+PR ──► Site Quality ─┬─ modules   build:public → contracts, standings, security, deployment, author,
+                     │            publishing regressions, intelligence + dashboard*, consent/RUM*, Race Desk navigation*
+                     ├─ artifact  build:public → build:check, static, budgets, media, release media*, runtime audit*,
                      │            blog URL contracts, countdown QA, GP hubs*
                      ├─ browser   build:public* → Edition*, tablet CLS*
-                     └─ gates     "Quality gates": success only if all four jobs succeeded
+                     └─ gates     "Quality gates": success only if all three suite jobs succeeded
    └─(deployment/Race Desk data and code/setup/build-pages/workflow paths)─► Ecosystem acceptance (assembled rehearsal, reports only)
 
-Quality gates success on author/* ──► Publish Article ─► guard + merge ─► Site Maintenance task=blog
+Quality gates success on author/* ──► Publish Article ─► guard + merge ─► Deploy Pages
 Quality gates success on dependabot/** ──► Merge Dependency Updates ─► merge ─► Deploy Pages
-push main ──► Site Maintenance ─► route ─► [publish blog: process, stamp, commit, build-pages] ─► Deploy Pages
+push main ──► Site Maintenance ─► classify release checks ─► Deploy Pages
 schedules ──► Deploy Pages (TYRES) │ Site Maintenance (standings) │ Intelligence Snapshot ─► Deploy Pages
              Intelligence Health │ Security Headers
 
-build-pages: restore/save image cache → aggregate build (5 apps, Node 22 + 24, Chromium) → static, media,
+build-pages: restore/save image caches → aggregate build (5 apps, Node 22 + 24, Chromium) → build:check, static, media,
 release media/domain, runtime audit, keyless dashboard envelope validation (staleness warns) → deploy smoke (test:integration -- --deploy, except article fast path; ecosystem acceptance runs the full suite) → upload
-Deploy Pages: [gate] → build (or caller's ready artifact) → deploy (only job with pages: write / id-token)
+Deploy Pages: [gate] → build current main with full history → deploy
 ```
 
 `*` = full route only; PRs that change nothing outside `content/articles/**` skip it
@@ -42,7 +41,7 @@ Deploy Pages: [gate] → build (or caller's ready artifact) → deploy (only job
 
 ## Intentional duplication
 
-- Site Quality builds `dist/` in each suite job (up to four parallel builds). It's the price of latency: every suite sees the
+- Site Quality builds `dist/` in each suite job (up to three parallel builds). Each suite sees the
   built tree it saw in the old single job (identical test counts did not prove identical inputs).
 - Race Desk navigation and fast GP identity checks run on deploy and in Ecosystem acceptance on the assembled artifact; the full GP visual and accessibility matrix runs in Site Quality on dist before merge.
 - `test:deployment` runs in Site Quality and the dry run (1 s); the dry run can also be dispatched alone.
@@ -80,5 +79,5 @@ The Deploy Pages and Site Maintenance medians in the baseline predate #402, whic
 Ruleset "Force Protection": deletion and non-fast-forward blocked; no required status checks. Owner approved requiring
 **Quality gates** with the GitHub Actions integration as a bypass actor, but GitHub refuses that bypass on a
 personal-account repository (HTTP 422, "Actor GitHub Actions integration must be part of the ruleset source or owner
-organization"). Without it the rule would reject `commit-and-push` (blog artifacts, standings data,
-intelligence snapshot), so the ruleset is unchanged. Open owner decision.
+organization"). Without it the rule would reject `commit-and-push` for the standings data and encrypted
+Intelligence snapshots, so the ruleset is unchanged. Open owner decision.

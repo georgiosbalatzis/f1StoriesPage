@@ -41,7 +41,7 @@ function render(files, hero, html = shell) {
     return withEntry(files, hero.heroImageWidth, temp => {
         fs.mkdirSync(path.join(temp, 'site'), { recursive: true });
         fs.writeFileSync(path.join(temp, 'site', 'index.html'), html);
-        injectHomepageHero({ id: 's1', title: 'T', heroImage: '/blog-module/blog-entries/s1/1.webp', heroAvif: '/blog-module/blog-entries/s1/1.avif', ...hero });
+        injectHomepageHero({ id: 's1', title: 'T', heroImage: '/blog-module/blog-entries/s1/1.webp', heroAvif: '/blog-module/blog-entries/s1/1.avif', ...hero }, path.join(temp, 'site', 'index.html'));
         return fs.readFileSync(path.join(temp, 'site', 'index.html'), 'utf8');
     });
 }

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const { renderedPath } = require('../../build/asset-sources.mjs');
 const { renderHomeJournal, renderCoverFrames, renderHomeTech } = require('../index');
 const { renderOnAir } = require('../home-panels');
 const { mediaFor, applyBodyMedia } = require('../media-meta');
@@ -60,16 +61,16 @@ test('gallery photographs have distinct descriptions and repeated metadata appli
 });
 
 test('published homepage, article, category and archive samples always declare alt; article descriptions use metadata', () => {
-    const files = ['site/index.html', 'site/blog-module/blog/section/technical/index.html', 'site/blog-module/blog/archive/2026/10/index.html'];
+    const files = ['index.html', 'blog-module/blog/section/technical/index.html', 'blog-module/blog/archive/2026/10/index.html'];
     for (const [id, slot] of [['20261020W', 2], ['20261015G', 1], ['20261011J', 1]]) {
-        const file = `content/articles/${id}/article.html`;
+        const file = `blog-module/blog-entries/${id}/article.html`;
         files.push(file);
-        const html = fs.readFileSync(path.join(root, file), 'utf8');
+        const html = fs.readFileSync(renderedPath(root, file), 'utf8');
         const cover = images(html).find(tag => /class="article-header-img"/.test(tag));
         assert.ok(cover.includes(`alt="${escapeHtmlAttribute(mediaFor(id, slot).alt)}"`), file);
     }
     for (const file of files) {
-        const tags = images(fs.readFileSync(path.join(root, file), 'utf8'));
+        const tags = images(fs.readFileSync(renderedPath(root, file), 'utf8'));
         assert.ok(tags.length > 0, file);
         for (const tag of tags) assert.match(tag, /\salt="[^"]*"/, `${file}: ${tag}`);
     }

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transform as lightningTransform } from 'lightningcss';
 import { CSP_PROFILES } from '../build/security-policy.mjs';
+import { isRetiredSourceOutput } from '../build/derived-source-paths.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -19,6 +20,10 @@ const EXCLUDED_PREFIXES = [
 ];
 
 const BANNED_TRACKED_PATHS = [
+    {
+        pattern: /^\.build\/(?:(?:assets|rendered|article-builds|article-variants)\/|(?:blog-data|blog-source-cache)\.json$)/,
+        reason: 'publishable output and blog caches are generated under .build/'
+    },
     {
         pattern: /^\.idea\//,
         reason: 'IDE project metadata is local developer state and must not be tracked'
@@ -45,7 +50,7 @@ const BANNED_TRACKED_PATHS = [
     },
     {
         pattern: /^(?:(?:site\/)?blog-module|content)\/blog-data\.json$/,
-        reason: 'full-content blog aggregate must stay a local/generated artifact; commit blog-source-cache.json instead'
+        reason: 'the full-content blog aggregate is generated under .build/'
     },
     {
         pattern: /^(?:(?:site\/)?scripts|tools)\/build\/asset-manifest\.json$/,
@@ -291,11 +296,11 @@ const BANNED_CSP_SOURCES = new Set([
 
 const errors = [];
 
-function gitLsFiles(patterns = []) {
-    return execFileSync('git', ['ls-files', ...patterns], {
+function gitLsFiles() {
+    return execFileSync('git', ['ls-files', '-z'], {
         cwd: REPO_ROOT,
         encoding: 'utf8'
-    }).split(/\r?\n/).filter(Boolean);
+    }).split('\0').filter(Boolean);
 }
 
 function shouldSkip(relPath) {
@@ -315,6 +320,7 @@ function fileHash(relPath) {
 
 function checkTrackedPaths(files) {
     for (const relPath of files) {
+        if (isRetiredSourceOutput(REPO_ROOT, relPath)) errors.push(`${relPath}: generated output belongs under .build/`);
         if (shouldSkip(relPath)) continue;
         for (const rule of BANNED_TRACKED_PATHS) {
             if (rule.pattern.test(relPath)) {
@@ -514,7 +520,7 @@ function checkCspProfile(profile, policy) {
 }
 
 function main() {
-    const files = gitLsFiles().filter(relPath => fs.existsSync(path.join(REPO_ROOT, relPath)));
+    const files = gitLsFiles().filter(relPath => fs.lstatSync(path.join(REPO_ROOT, relPath), { throwIfNoEntry: false }));
     checkTrackedPaths(files);
     checkDuplicateAssets(files);
     checkTextPatterns(files);

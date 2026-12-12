@@ -1,14 +1,14 @@
 name: Commit and push
-description: Commit generated changes and push them to main, rebasing when another publisher moved main first.
+description: Commit staged snapshot changes and push them to main, rebasing when another publisher moved main first.
 
 inputs:
   message:
     description: Commit message.
     required: true
   paths:
-    description: Space-separated paths to stage, or -A for everything.
+    description: Space-separated paths to stage. Omit to use the staged patch.
     required: false
-    default: '-A'
+    default: ''
   token:
     description: >-
       Token for the fetch/push. Jobs check out with persist-credentials: false,
@@ -34,8 +34,10 @@ runs:
         echo "changed=false" >> "$GITHUB_OUTPUT"
         git config user.name  "Georgios Balatzis"
         git config user.email "georgios.balatzis@gmail.com"
-        # PATHS is intentionally unquoted so it splits into separate arguments.
-        git add $PATHS
+        if [ -n "$PATHS" ]; then
+          read -r -a paths <<< "$PATHS"
+          git add -- "${paths[@]}"
+        fi
         if git diff --cached --quiet; then
           echo "Nothing to commit."
           exit 0

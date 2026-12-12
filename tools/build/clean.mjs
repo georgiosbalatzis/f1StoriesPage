@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruneStaleMinifiedOutputs } from './minify.mjs';
+import { renderedPath } from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -38,6 +39,10 @@ export function cleanGeneratedOutputs(repoRoot = REPO_ROOT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-    const removed = cleanGeneratedOutputs();
-    console.log(`Cleaned ${removed.length} generated path${removed.length === 1 ? '' : 's'}.`);
+    if (process.argv.includes('--rendered')) {
+        fs.rmSync(renderedPath(REPO_ROOT, ''), { recursive: true, force: true });
+    } else {
+        const removed = cleanGeneratedOutputs();
+        console.log(`Cleaned ${removed.length} generated path${removed.length === 1 ? '' : 's'}.`);
+    }
 }

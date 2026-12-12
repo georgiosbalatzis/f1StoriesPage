@@ -10,7 +10,7 @@ import htmlAttributes from '../blog/html-attributes.js';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 // Validate source or packaged HTML; the browser gate independently checks layout and native links.
-export function validateHubOutput(root, registry, lock, currentYear, evidence, stories, timelines, paces, gateways = new Map()) {
+export function validateHubOutput(root, registry, lock, currentYear, evidence, stories, timelines, paces, gateways = new Map(), sourceRoot = path.dirname(root)) {
   const errors = [];
   const manifest = JSON.parse(fs.readFileSync(new URL('../../data/race-desk/editorial.v1.json', import.meta.url), 'utf8'));
   const inventory = JSON.parse(fs.readFileSync(new URL('../../data/race-desk/timeline.v1.json', import.meta.url), 'utf8'));
@@ -21,7 +21,7 @@ export function validateHubOutput(root, registry, lock, currentYear, evidence, s
   const pacePrivate = ['pace.v1.json', '"timelineBindings"', '"diagnostics"', '"reasonCodes"', ...paceInventory.captures.flatMap(item => [item.sha256, item.captureId, item.requestUrl])];
   // Quotes are excerpts of public articles (one equals a hub title), so only private markers are checked.
   const privateValues = ['editorial.v1.json', 'source.txt', ...manifest.associations.flatMap(({ evidence: item }) => [item.sha256, item.reviewedRevision])];
-  const localManifest = [path.join(root, 'data/audience/race-gateways.v1.json'), path.join(root, '..', 'data/audience/race-gateways.v1.json')].find(file => fs.existsSync(file));
+  const localManifest = [path.join(sourceRoot, 'data/audience/race-gateways.v1.json'), path.join(root, 'data/audience/race-gateways.v1.json')].find(file => fs.existsSync(file));
   const gatewayManifest = JSON.parse(fs.readFileSync(localManifest || new URL('../../data/audience/race-gateways.v1.json', import.meta.url), 'utf8'));
   const gatewayPrivate = ['race-gateways.v1.json', 'data/audience/', ...gatewayManifest.gateways.map(item => item.review?.contentSha256).filter(Boolean)];
   const models = createPublicationModels(registry, lock, evidence, { currentYear });

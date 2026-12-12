@@ -2,6 +2,7 @@
 // related cards, bylines, share or previous/next links. New articles should link 2–3 earlier stories, approved topic
 // hubs or sections where it helps the reader; that is advice, never a quota. What blocks a new article is a body link
 // to an F1 Stories page that does not exist or is not published. Older stories are reported, never changed or failed.
+const { resolvePublicPath } = require('../build/asset-sources.mjs');
 const { fs, path, CONFIG } = require('./shared');
 const { articleBodyHtml } = require('./reading-time');
 const { isPublishedArticle } = require('./entities/hubs');
@@ -34,29 +35,14 @@ function internalPath(href, pageUrl) {
 }
 
 function articleHtmlPath(id, root) {
-    const contentFile = path.join(root, 'content/articles', id, 'article.html');
-    if (fs.existsSync(contentFile)) return contentFile;
-    return path.join(root, 'blog-module/blog-entries', id, 'article.html');
+    return resolvePublicPath(root, `blog-module/blog-entries/${id}/article.html`);
 }
 
 function pageExists(sitePath, root) {
     const rel = sitePath.slice(1);
     const target = !rel || rel.endsWith('/') ? `${rel}index.html` : rel;
-    if (sitePath.startsWith('/blog-module/blog-entries/')) {
-        const entrySuffix = target.slice('blog-module/blog-entries/'.length);
-        for (const candidate of [
-            path.resolve(root, 'content/articles', entrySuffix),
-            path.resolve(root, target)
-        ]) {
-            if (candidate.startsWith(root + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return true;
-        }
-        return false;
-    }
-    for (const base of [path.join(root, 'site'), root]) {
-        const file = path.resolve(base, target);
-        if (file.startsWith(base + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return true;
-    }
-    return false;
+    const file = resolvePublicPath(root, target);
+    return file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();
 }
 
 function deployedRoots(root) {

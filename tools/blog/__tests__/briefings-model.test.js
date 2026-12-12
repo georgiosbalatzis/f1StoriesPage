@@ -7,6 +7,7 @@ const { createHash } = require('node:crypto');
 const T = require('../../../site/blog-module/taxonomy');
 const { articleUrl } = require('../entities/hubs');
 const { loadBriefingInputs, isoWeekPeriod, validateManifest, contentDigest, isDirectPublic, selectBriefings, publicBriefingFiles, GENERATED } = require('../briefings/model');
+const { renderedPath } = require('../../build/asset-sources.mjs');
 
 const options = { today: '2026-11-02', isPublic: () => true, retired: [] };
 function fixture() {
@@ -112,6 +113,10 @@ test('direct article page requires canonical, indexability and no refresh', t =>
         const f = fixture(); f.articles[0] = article; f.edition.sections[0].items[0].articleId = article.id;
         assert.equal(select(f, { ...options, isPublic: post => post.id === article.id ? isDirectPublic(post, root) : true }).reasons.some(r => r.code === 'member'), !expected);
     }
+    const generated = renderedPath(root, decodeURIComponent(new URL(url).pathname));
+    fs.mkdirSync(path.dirname(generated), { recursive: true });
+    fs.writeFileSync(generated, canonical);
+    assert.equal(isDirectPublic(article, root), true, 'the rendered page takes precedence');
 });
 
 test('real manifest validates and published editions are eligible today', () => {

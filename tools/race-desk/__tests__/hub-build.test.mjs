@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BLOG_SOURCE_CACHE_REL, GENERATED_RENDERED_DIR, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } from '../../build/asset-sources.mjs';
 import { writeRaceDeskHubs } from '../../build/race-desk-hubs.mjs';
 import { expandPageIncludes } from '../../build/include.mjs';
 
@@ -16,7 +17,9 @@ const writeJson = (file, value) => fs.writeFileSync(file, JSON.stringify(value))
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-hubs-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['data/race-desk/editorial.v1.json', 'content/blog-source-cache.json', ...['20261012W', '20261008J', '20261031J'].flatMap(id => [`content/articles/${id}/source.txt`, `content/articles/${id}/article.html`]), 'data/race-desk/results.v1.json', 'data/race-desk/timeline.v1.json', 'data/race-desk/pace.v1.json', 'data/race-desk/publication-rights.v1.json', 'data/race-desk/captures', ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), registryPath, 'data/race-desk/hub-evidence.v1.json', lockPath, 'site/partials']) {
+  for (const rel of ['data/race-desk/editorial.v1.json', BLOG_SOURCE_CACHE_REL, ...['20261012W', '20261008J', '20261031J'].flatMap(id => [
+    `content/articles/${id}/source.txt`, `${GENERATED_RENDERED_DIR}/${PUBLIC_BLOG_ENTRIES_DIR}/${id}/article.html`
+  ]), 'data/race-desk/results.v1.json', 'data/race-desk/timeline.v1.json', 'data/race-desk/pace.v1.json', 'data/race-desk/publication-rights.v1.json', 'data/race-desk/captures', ...[2, 3, 14, 15, 16, 17].map(round => `site/standings/rounds/2026-${round}.json`), registryPath, 'data/race-desk/hub-evidence.v1.json', lockPath, 'site/partials']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.cpSync(path.join(sourceRoot, rel), path.join(root, rel), { recursive: true });
   }
@@ -25,8 +28,8 @@ function fixture(t) {
   fs.writeFileSync(path.join(root, 'site/index.html'), `<p>before</p>${marker}<p>after</p>`);
   return root;
 }
-const files = root => fs.existsSync(path.join(root, 'site/race-desk/gp')) ? fs.readdirSync(path.join(root, 'site/race-desk/gp')) : [];
-const page = (root, item) => fs.readFileSync(path.join(root, 'site', item.file), 'utf8');
+const files = root => fs.existsSync(renderedPath(root, 'race-desk/gp')) ? fs.readdirSync(renderedPath(root, 'race-desk/gp')) : [];
+const page = (root, item) => fs.readFileSync(renderedPath(root, item.file), 'utf8');
 
 test('generates six exact pages, discovery and stable bytes without touching unknown files', async t => {
   const root = fixture(t), registryFile = path.join(root, registryPath), registry = readJson(registryFile);
@@ -38,7 +41,8 @@ test('generates six exact pages, discovery and stable bytes without touching unk
   assert.ok(result.every(p => p.path === '/' + p.file.slice(0, -'index.html'.length)));
   assert.ok(!result.some(p => p.file.includes('unrelated')));
   assert.equal(fs.readFileSync(unknown, 'utf8'), 'leave alone');
-  const home = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
+  const home = fs.readFileSync(renderedPath(root, 'index.html'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(root, 'site/index.html'), 'utf8'), `<p>before</p>${marker}<p>after</p>`);
   assert.match(home, /Japanese Grand Prix/);
   assert.ok(home.startsWith('<p>before</p>') && home.endsWith('<p>after</p>'));
   const before = result.map(p => page(root, p));
@@ -67,7 +71,7 @@ test('generates six exact pages, discovery and stable bytes without touching unk
   registry.races.reverse(); registry.sources.reverse(); writeJson(registryFile, registry);
   assert.deepEqual(await writeRaceDeskHubs(root, 2026, { today: '2026-11-02' }), result);
   assert.deepEqual(result.map(p => page(root, p)), before);
-  assert.equal(fs.readFileSync(path.join(root, 'site/index.html'), 'utf8'), home);
+  assert.equal(fs.readFileSync(renderedPath(root, 'index.html'), 'utf8'), home);
 });
 
 test('deployment mode and supplied year control links', async t => {
@@ -105,12 +109,13 @@ test('refuses destination ancestor, file and dangling symlinks without writing o
     t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
     const target = path.join(outside, 'target');
     if (kind === 'ancestor') {
-      fs.mkdirSync(target); fs.mkdirSync(path.join(root, 'site/race-desk'), { recursive: true });
-      fs.symlinkSync(target, path.join(root, 'site/race-desk/gp'));
+      fs.mkdirSync(target); fs.mkdirSync(renderedPath(root, 'race-desk'), { recursive: true });
+      fs.symlinkSync(target, renderedPath(root, 'race-desk/gp'));
     } else if (kind === 'home') {
-      fs.writeFileSync(target, marker); fs.unlinkSync(path.join(root, 'site/index.html')); fs.symlinkSync(target, path.join(root, 'site/index.html'));
+      fs.mkdirSync(renderedPath(root, ''), { recursive: true });
+      fs.writeFileSync(target, marker); fs.symlinkSync(target, renderedPath(root, 'index.html'));
     } else {
-      const dir = path.join(root, 'site/race-desk/gp/2025-singapore-gp'); fs.mkdirSync(dir, { recursive: true });
+      const dir = renderedPath(root, 'race-desk/gp/2025-singapore-gp'); fs.mkdirSync(dir, { recursive: true });
       if (kind === 'file') fs.writeFileSync(target, 'outside');
       fs.symlinkSync(target, path.join(dir, 'index.html'));
     }
@@ -183,27 +188,27 @@ test('missing or invalid publication proof and registry drift fail before writes
 test('invalid editorial selection leaves existing pages and home unchanged', async t => {
   for (const failure of ['drift', 'missing', 'future']) {
     const root = fixture(t), result = await writeRaceDeskHubs(root, 2026, { today: '2026-11-02' });
-    const before = result.map(item => page(root, item)), home = fs.readFileSync(path.join(root, 'site/index.html'));
+    const before = result.map(item => page(root, item)), home = fs.readFileSync(renderedPath(root, 'index.html'));
     if (failure === 'drift') fs.appendFileSync(path.join(root, 'content/articles/20261012W/source.txt'), 'x');
-    if (failure === 'missing') fs.unlinkSync(path.join(root, 'content/articles/20261012W/article.html'));
+    if (failure === 'missing') fs.unlinkSync(renderedPath(root, `${PUBLIC_BLOG_ENTRIES_DIR}/20261012W/article.html`));
     await assert.rejects(writeRaceDeskHubs(root, 2026, { today: failure === 'future' ? '2026-10-30' : '2026-11-02' }));
     assert.deepEqual(result.map(item => page(root, item)), before);
-    assert.deepEqual(fs.readFileSync(path.join(root, 'site/index.html')), home);
+    assert.deepEqual(fs.readFileSync(renderedPath(root, 'index.html')), home);
   }
 });
 
 test('timeline capture drift leaves existing pages and home byte-identical', async t => {
   const root = fixture(t), result = await writeRaceDeskHubs(root, 2026, { today: '2026-11-02' });
-  const before = result.map(item => fs.readFileSync(path.join(root, 'site', item.file))), home = fs.readFileSync(path.join(root, 'site/index.html'));
+  const before = result.map(item => fs.readFileSync(renderedPath(root, item.file))), home = fs.readFileSync(renderedPath(root, 'index.html'));
   fs.appendFileSync(path.join(root, 'data/race-desk/captures/openf1/11388-pit.response'), 'x');
   await assert.rejects(writeRaceDeskHubs(root, 2026, { today: '2026-11-02' }));
-  assert.deepEqual(result.map(item => fs.readFileSync(path.join(root, 'site', item.file))), before);
-  assert.deepEqual(fs.readFileSync(path.join(root, 'site/index.html')), home);
+  assert.deepEqual(result.map(item => fs.readFileSync(renderedPath(root, item.file))), before);
+  assert.deepEqual(fs.readFileSync(renderedPath(root, 'index.html')), home);
 });
 
 test('pace capture drift or a stale timeline pin leaves pages and home byte-identical; Singapore shows the receipted pace debrief', async t => {
   const root = fixture(t), result = await writeRaceDeskHubs(root, 2026, { today: '2026-11-02' });
-  const before = result.map(item => fs.readFileSync(path.join(root, 'site', item.file))), home = fs.readFileSync(path.join(root, 'site/index.html'));
+  const before = result.map(item => fs.readFileSync(renderedPath(root, item.file))), home = fs.readFileSync(renderedPath(root, 'index.html'));
   for (const [item, html] of result.map((item, i) => [item, before[i].toString()])) {
     const pace = html.match(/<section class="race-desk-section gp-pace"[\s\S]*?<\/section>/)[0];
     if (item.path.includes('2026-singapore-gp')) {
@@ -219,8 +224,8 @@ test('pace capture drift or a stale timeline pin leaves pages and home byte-iden
     const file = path.join(root, mutate.file), original = fs.readFileSync(file);
     mutate.run(file);
     await assert.rejects(writeRaceDeskHubs(root, 2026, { today: '2026-11-02' }));
-    assert.deepEqual(result.map(item => fs.readFileSync(path.join(root, 'site', item.file))), before);
-    assert.deepEqual(fs.readFileSync(path.join(root, 'site/index.html')), home);
+    assert.deepEqual(result.map(item => fs.readFileSync(renderedPath(root, item.file))), before);
+    assert.deepEqual(fs.readFileSync(renderedPath(root, 'index.html')), home);
     fs.writeFileSync(file, original);
   };
   await check({ file: 'data/race-desk/captures/openf1/11388-stints.response', run: file => fs.appendFileSync(file, ' ') });

@@ -2,18 +2,6 @@
 <html lang="el">
 <head>
     <!-- @include partials/head-meta.html -->
-    <!-- @include:begin partials/head-meta.html -->
-    <meta charset="UTF-8">
-    <link rel="alternate" type="application/rss+xml" title="F1 Stories" href="https://f1-stories.gr/feed.xml">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="robots" content="max-image-preview:large"><meta property="og:locale" content="el_GR"><meta property="og:site_name" content="F1 Stories">
-    <script defer src="/scripts/perf/error-beacon.min.js?v=59367e85"></script>
-    <link rel="icon" type="image/png" sizes="16x16" href="/images/brand/favicon-light-16.png" data-theme-favicon>
-    <link rel="icon" type="image/png" sizes="32x32" href="/images/brand/favicon-light-32.png" data-theme-favicon>
-    <!-- Theme icons preserve article evidence line positions. -->
-    <link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png">
-    <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-    <!-- @include:end partials/head-meta.html -->
     <title>F1 Stories | Formula 1 στα ελληνικά — Νέα και Ανάλυση</title>
     <meta name="description" content="F1 Stories: Ειδήσεις, τεχνικές αναλύσεις, ιστορικά αφιερώματα και δεδομένα από τον κόσμο της Formula 1, στα ελληνικά.">
     <meta property="og:title" content="F1 Stories | Formula 1 στα ελληνικά — Νέα και Ανάλυση">
@@ -31,23 +19,19 @@
     <meta name="twitter:image" content="https://f1-stories.gr/images/social/home-brand-b2.jpg">
     <meta name="twitter:image:alt" content="F1 Stories — Η Formula 1 στα ελληνικά. Νέα, ανάλυση, δεδομένα και Race Desk εργαλεία.">
     <link rel="canonical" href="https://f1-stories.gr/">
-    <link id="hero-image-preload" rel="preload" as="image" fetchpriority="high" imagesizes="(max-width: 1099px) 100vw, 50vw" href="/blog-module/blog-entries/20261209W/2.avif" type="image/avif" imagesrcset="/blog-module/blog-entries/20261209W/2.avif 1600w, /blog-module/blog-entries/20261209W/2-mobile.avif 800w">
+    <link id="hero-image-preload" rel="preload" as="image" fetchpriority="high" imagesizes="" href="" type="image/avif" imagesrcset="">
     <!-- f1s:home-frame-preload:begin -->
-    <link rel="preload" as="image" media="(min-width: 768px)" type="image/avif" href="/blog-module/blog-entries/20261207J/1.avif" imagesrcset="/blog-module/blog-entries/20261207J/1-mobile.avif 800w, /blog-module/blog-entries/20261207J/1.avif 1600w" imagesizes="(max-width: 533px) 266px, (max-width: 767px) 50vw, (max-width: 1099px) calc(37.5vw * 1.778), (max-width: 1538px) calc(39vw * 1.778), 1067px" fetchpriority="high">
-    <link rel="preload" as="image" media="(min-width: 768px)" href="/blog-module/blog-entries/20261207W/1-mobile.webp" imagesrcset="/blog-module/blog-entries/20261207W/1-card.webp 400w, /blog-module/blog-entries/20261207W/1-mobile.webp 543w" imagesizes="(max-width: 543px) 271px, (max-width: 767px) 50vw, (max-width: 1099px) calc(37.5vw * 1.810), (max-width: 1538px) calc(39vw * 1.810), 1086px" fetchpriority="high">
     <!-- f1s:home-frame-preload:end -->
-    <link rel="stylesheet" href="/styles/vendor/bootstrap.slim.min.css?v=59d792a7">
+    <link rel="stylesheet" href="/styles/vendor/bootstrap.slim.css">
     <!-- f1s:fonts-preload:begin -->
-    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/barlow-condensed-700.woff2?v=e3e520cb" crossorigin>
-    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-sans-400-600-greek.woff2?v=a29d4e63" crossorigin>
     <!-- f1s:fonts-preload:end -->
-    <link rel="stylesheet" href="styles.min.css?v=437a262b">
-    <link rel="stylesheet" href="/styles/editorial.min.css?v=bc2e79d8">
-    <link rel="stylesheet" href="home.min.css?v=04ab9070">
-    <link rel="stylesheet" href="styles/shared-nav.min.css?v=c9b18fe1">
-    <link rel="stylesheet" href="/styles/home-fonts.min.css?v=bc876546">
-    <script defer src="/scripts/analytics.min.js?v=84696617"></script>
-    <script defer src="/scripts/perf/web-vitals-beacon.min.js?v=ed70f8ac"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/styles/editorial.css">
+    <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="styles/shared-nav.css">
+    <link rel="stylesheet" href="/styles/home-fonts.css">
+    <script defer src="/scripts/analytics.js"></script>
+    <script defer src="/scripts/perf/web-vitals-beacon.js"></script>
 <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -81,97 +65,46 @@
             ]
         }
     </script>
-    <script src="/scripts/theme-init.min.js?v=f53d0e2b"></script>
+    <script src="/scripts/theme-init.js"></script>
 </head>
 <body class="home-page editorial-page">
 <!-- f1s:icon-sprite:begin -->
-<div hidden data-hash="6bfd2f0f"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="fa-arrow-right" viewBox="0 0 512 512"><path fill="currentColor" d="M502.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L402.7 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l370.7 0-105.4 105.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></symbol><symbol id="fa-chart-line" viewBox="0 0 512 512"><path fill="currentColor" d="M64 64c0-17.7-14.3-32-32-32S0 46.3 0 64L0 400c0 44.2 35.8 80 80 80l400 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L80 416c-8.8 0-16-7.2-16-16L64 64zm406.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L320 210.7 262.6 153.4c-12.5-12.5-32.8-12.5-45.3 0l-96 96c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l73.4-73.4 57.4 57.4c12.5 12.5 32.8 12.5 45.3 0l128-128z"/></symbol><symbol id="fa-check-circle" viewBox="0 0 512 512"><path fill="currentColor" d="M256 512a256 256 0 1 1 0-512 256 256 0 1 1 0 512zM374 145.7c-10.7-7.8-25.7-5.4-33.5 5.3L221.1 315.2 169 263.1c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l72 72c5 5 11.8 7.5 18.8 7s13.4-4.1 17.5-9.8L379.3 179.2c7.8-10.7 5.4-25.7-5.3-33.5z"/></symbol><symbol id="fa-chevron-up" viewBox="0 0 448 512"><path fill="currentColor" d="M201.4 105.4c12.5-12.5 32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L224 173.3 54.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l192-192z"/></symbol><symbol id="fa-circle-info" viewBox="0 0 512 512"><path fill="currentColor" d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zM224 160a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm-8 64l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24z"/></symbol><symbol id="fa-circle-notch" viewBox="0 0 512 512"><path fill="currentColor" d="M222.7 32.1c5 16.9-4.6 34.8-21.5 39.8-79.3 23.6-137.1 97.1-137.1 184.1 0 106 86 192 192 192s192-86 192-192c0-86.9-57.8-160.4-137.1-184.1-16.9-5-26.6-22.9-21.5-39.8s22.9-26.6 39.8-21.5C434.9 42.1 512 140 512 256 512 397.4 397.4 512 256 512S0 397.4 0 256c0-116 77.1-213.9 182.9-245.4 16.9-5 34.8 4.6 39.8 21.5z"/></symbol><symbol id="fa-envelope" viewBox="0 0 512 512"><path fill="currentColor" d="M48 64c-26.5 0-48 21.5-48 48 0 15.1 7.1 29.3 19.2 38.4l208 156c17.1 12.8 40.5 12.8 57.6 0l208-156c12.1-9.1 19.2-23.3 19.2-38.4 0-26.5-21.5-48-48-48L48 64zM0 196L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-188-198.4 148.8c-34.1 25.6-81.1 25.6-115.2 0L0 196z"/></symbol><symbol id="fa-exclamation-triangle" viewBox="0 0 512 512"><path fill="currentColor" d="M256 0c14.7 0 28.2 8.1 35.2 21l216 400c6.7 12.4 6.4 27.4-.8 39.5S486.1 480 472 480L40 480c-14.1 0-27.2-7.4-34.4-19.5s-7.5-27.1-.8-39.5l216-400c7-12.9 20.5-21 35.2-21zm0 352a32 32 0 1 0 0 64 32 32 0 1 0 0-64zm0-192c-18.2 0-32.7 15.5-31.4 33.7l7.4 104c.9 12.5 11.4 22.3 23.9 22.3 12.6 0 23-9.7 23.9-22.3l7.4-104c1.3-18.2-13.1-33.7-31.4-33.7z"/></symbol><symbol id="fa-facebook-f" viewBox="0 0 320 512"><path fill="currentColor" d="M80 299.3l0 212.7 116 0 0-212.7 86.5 0 18-97.8-104.5 0 0-34.6c0-51.7 20.3-71.5 72.7-71.5 16.3 0 29.4 .4 37 1.2l0-88.7C291.4 4 256.4 0 236.2 0 129.3 0 80 50.5 80 159.4l0 42.1-66 0 0 97.8 66 0z"/></symbol><symbol id="fa-home" viewBox="0 0 512 512"><path fill="currentColor" d="M277.8 8.6c-12.3-11.4-31.3-11.4-43.5 0l-224 208c-9.6 9-12.8 22.9-8 35.1S18.8 272 32 272l16 0 0 176c0 35.3 28.7 64 64 64l288 0c35.3 0 64-28.7 64-64l0-176 16 0c13.2 0 25-8.1 29.8-20.3s1.6-26.2-8-35.1l-224-208zM240 320l32 0c26.5 0 48 21.5 48 48l0 96-128 0 0-96c0-26.5 21.5-48 48-48z"/></symbol><symbol id="fa-instagram" viewBox="0 0 448 512"><path fill="currentColor" d="M224.3 141a115 115 0 1 0 -.6 230 115 115 0 1 0 .6-230zm-.6 40.4a74.6 74.6 0 1 1 .6 149.2 74.6 74.6 0 1 1 -.6-149.2zm93.4-45.1a26.8 26.8 0 1 1 53.6 0 26.8 26.8 0 1 1 -53.6 0zm129.7 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM399 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></symbol><symbol id="fa-moon" viewBox="0 0 512 512"><path fill="currentColor" d="M256 0C114.6 0 0 114.6 0 256S114.6 512 256 512c68.8 0 131.3-27.2 177.3-71.4 7.3-7 9.4-17.9 5.3-27.1s-13.7-14.9-23.8-14.1c-4.9 .4-9.8 .6-14.8 .6-101.6 0-184-82.4-184-184 0-72.1 41.5-134.6 102.1-164.8 9.1-4.5 14.3-14.3 13.1-24.4S322.6 8.5 312.7 6.3C294.4 2.2 275.4 0 256 0z"/></symbol><symbol id="fa-newspaper" viewBox="0 0 512 512"><path fill="currentColor" d="M0 416L0 120c0-13.3 10.7-24 24-24s24 10.7 24 24l0 288c0 13.3 10.7 24 24 24s24-10.7 24-24L96 96c0-35.3 28.7-64 64-64l288 0c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64zM160 128l0 64c0 17.7 14.3 32 32 32l64 0c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l-64 0c-17.7 0-32 14.3-32 32zm24 240c-13.3 0-24 10.7-24 24s10.7 24 24 24l240 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-240 0zm-24-72c0 13.3 10.7 24 24 24l240 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-240 0c-13.3 0-24 10.7-24 24zM360 176c-13.3 0-24 10.7-24 24s10.7 24 24 24l64 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-64 0z"/></symbol><symbol id="fa-sun" viewBox="0 0 576 512"><path fill="currentColor" d="M288-32c8.4 0 16.3 4.4 20.6 11.7L364.1 72.3 468.9 46c8.2-2 16.9 .4 22.8 6.3S500 67 498 75.1l-26.3 104.7 92.7 55.5c7.2 4.3 11.7 12.2 11.7 20.6s-4.4 16.3-11.7 20.6L471.7 332.1 498 436.8c2 8.2-.4 16.9-6.3 22.8S477 468 468.9 466l-104.7-26.3-55.5 92.7c-4.3 7.2-12.2 11.7-20.6 11.7s-16.3-4.4-20.6-11.7L211.9 439.7 107.2 466c-8.2 2-16.8-.4-22.8-6.3S76 445 78 436.8l26.2-104.7-92.6-55.5C4.4 272.2 0 264.4 0 256s4.4-16.3 11.7-20.6L104.3 179.9 78 75.1c-2-8.2 .3-16.8 6.3-22.8S99 44 107.2 46l104.7 26.2 55.5-92.6 1.8-2.6c4.5-5.7 11.4-9.1 18.8-9.1zm0 144a144 144 0 1 0 0 288 144 144 0 1 0 0-288zm0 240a96 96 0 1 1 0-192 96 96 0 1 1 0 192z"/></symbol><symbol id="fa-trophy" viewBox="0 0 512 512"><path fill="currentColor" d="M144.3 0l224 0c26.5 0 48.1 21.8 47.1 48.2-.2 5.3-.4 10.6-.7 15.8l49.6 0c26.1 0 49.1 21.6 47.1 49.8-7.5 103.7-60.5 160.7-118 190.5-15.8 8.2-31.9 14.3-47.2 18.8-20.2 28.6-41.2 43.7-57.9 51.8l0 73.1 64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64 0 0-73.1c-16-7.7-35.9-22-55.3-48.3-18.4-4.8-38.4-12.1-57.9-23.1-54.1-30.3-102.9-87.4-109.9-189.9-1.9-28.1 21-49.7 47.1-49.7l49.6 0c-.3-5.2-.5-10.4-.7-15.8-1-26.5 20.6-48.2 47.1-48.2zM101.5 112l-52.4 0c6.2 84.7 45.1 127.1 85.2 149.6-14.4-37.3-26.3-86-32.8-149.6zM380 256.8c40.5-23.8 77.1-66.1 83.3-144.8L411 112c-6.2 60.9-17.4 108.2-31 144.8z"/></symbol><symbol id="fa-users" viewBox="0 0 640 512"><path fill="currentColor" d="M320 16a104 104 0 1 1 0 208 104 104 0 1 1 0-208zM96 88a72 72 0 1 1 0 144 72 72 0 1 1 0-144zM0 416c0-70.7 57.3-128 128-128 12.8 0 25.2 1.9 36.9 5.4-32.9 36.8-52.9 85.4-52.9 138.6l0 16c0 11.4 2.4 22.2 6.7 32L32 480c-17.7 0-32-14.3-32-32l0-32zm521.3 64c4.3-9.8 6.7-20.6 6.7-32l0-16c0-53.2-20-101.8-52.9-138.6 11.7-3.5 24.1-5.4 36.9-5.4 70.7 0 128 57.3 128 128l0 32c0 17.7-14.3 32-32 32l-86.7 0zM472 160a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zM160 432c0-88.4 71.6-160 160-160s160 71.6 160 160l0 16c0 17.7-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32l0-16z"/></symbol><symbol id="fa-youtube" viewBox="0 0 576 512"><path fill="currentColor" d="M549.7 124.1C543.5 100.4 524.9 81.8 501.4 75.5 458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5C51.2 81.8 32.7 100.4 26.4 124.1 15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8 42.6 11.5 213.4 11.5 213.4 11.5s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6l0-162.4 142.7 81.2-142.7 81.2z"/></symbol></svg></div>
 <!-- f1s:icon-sprite:end -->
 <a href="#main" class="skip-link">Μετάβαση στο περιεχόμενο</a>
 
 
 <!-- ═══ ΚΥΡΙΟ ΜΕΝΟΥ ═══ -->
 <!-- @include partials/nav.html -->
-<!-- @include:begin partials/nav.html -->
-<header>
-    <nav class="blog-nav" id="blog-nav">
-        <div class="container blog-nav-inner">
-            <a class="blog-nav-brand" href="/" aria-label="Αρχική σελίδα F1 Stories"><img class="brand-light" src="/images/brand/f1s-header-light.webp" srcset="/images/brand/f1s-header-light.webp 1x, /images/brand/f1s-header-light@2x.webp 2x" alt="" width="182" height="36"><img class="brand-dark" src="/images/brand/f1s-header-dark.webp" srcset="/images/brand/f1s-header-dark.webp 1x, /images/brand/f1s-header-dark@2x.webp 2x" alt="" width="173" height="36"></a>
-            <div class="blog-nav-links" id="nav-links">
-                <a href="/" class="blog-nav-link active"><svg class="icon" aria-hidden="true"><use href="#fa-home"/></svg> Αρχική</a>
-                <a href="/blog-module/blog/index.html" class="blog-nav-link"><svg class="icon" aria-hidden="true"><use href="#fa-newspaper"/></svg> Άρθρα</a>
-                <a href="https://www.youtube.com/@f1_stories_original" target="_blank" rel="noopener" class="blog-nav-link"><svg class="icon" aria-hidden="true"><use href="#fa-youtube"/></svg> YouTube</a>
-                <a href="/standings/" class="blog-nav-link"><svg class="icon" aria-hidden="true"><use href="#fa-trophy"/></svg> Βαθμολογία</a>
-                <a href="/standings/?tab=tyre-pace" class="blog-nav-link"><svg class="icon" aria-hidden="true"><use href="#fa-chart-line"/></svg> Δεδομένα</a>
-                <a href="/authors/" class="blog-nav-link"><svg class="icon" aria-hidden="true"><use href="#fa-users"/></svg> Συντάκτες</a>
-                <a href="https://georgiosbalatzis.github.io/BetCastVisualisation/" target="_blank" rel="noopener" class="blog-nav-link betcast-link"><svg class="icon" aria-hidden="true"><use href="#fa-chart-line"/></svg> BetCast</a>
-            </div>
-            <div class="blog-nav-right">
-                <div class="blog-nav-countdown" id="nav-countdown">
-                    <span class="countdown-flag" id="race-flag-emoji">🏁</span>
-                    <div class="countdown-info">
-                        <span class="countdown-race" id="next-race-name">Επόμενο GP</span>
-                        <span class="countdown-timer" id="race-countdown">Σύντομα</span>
-                    </div>
-                </div>
-                <div class="blog-nav-countdown-mobile" id="nav-countdown-mobile">
-                    <span class="countdown-flag-mobile" data-race-flag-mobile aria-hidden="true">🏁</span>
-                    <span id="race-countdown-mobile">Σύντομα</span>
-                </div>
-                <button class="blog-nav-hamburger" id="nav-hamburger" type="button" aria-label="Εναλλαγή μενού" aria-expanded="false" aria-controls="nav-mobile"><span></span><span></span><span></span></button>
-            </div>
-        </div>
-        <div class="blog-nav-mobile" id="nav-mobile">
-            <a href="/" class="blog-nav-mobile-link active"><svg class="icon" aria-hidden="true"><use href="#fa-home"/></svg> Αρχική</a>
-            <a href="/blog-module/blog/index.html" class="blog-nav-mobile-link"><svg class="icon" aria-hidden="true"><use href="#fa-newspaper"/></svg> Άρθρα</a>
-            <a href="https://www.youtube.com/@f1_stories_original" target="_blank" rel="noopener" class="blog-nav-mobile-link"><svg class="icon" aria-hidden="true"><use href="#fa-youtube"/></svg> YouTube</a>
-            <a href="/standings/" class="blog-nav-mobile-link"><svg class="icon" aria-hidden="true"><use href="#fa-trophy"/></svg> Βαθμολογία</a>
-            <a href="/standings/?tab=tyre-pace" class="blog-nav-mobile-link"><svg class="icon" aria-hidden="true"><use href="#fa-chart-line"/></svg> Δεδομένα</a>
-            <a href="/authors/" class="blog-nav-mobile-link"><svg class="icon" aria-hidden="true"><use href="#fa-users"/></svg> Συντάκτες</a>
-            <a href="https://georgiosbalatzis.github.io/BetCastVisualisation/" target="_blank" rel="noopener" class="blog-nav-mobile-link betcast-link"><svg class="icon" aria-hidden="true"><use href="#fa-chart-line"/></svg> BetCast</a>
-            <button type="button" class="theme-toggle-btn theme-toggle-menu-btn" aria-label="Εναλλαγή φωτεινού ή σκοτεινού θέματος">
-                <svg class="icon icon-sun" aria-hidden="true"><use href="#fa-sun"/></svg>
-                <svg class="icon icon-moon" aria-hidden="true"><use href="#fa-moon"/></svg>
-                <span class="theme-toggle-label-dark">Φωτεινό θέμα</span>
-                <span class="theme-toggle-label-light">Σκούρο θέμα</span>
-            </button>
-        </div>
-    </nav>
-</header>
-<!-- @include:end partials/nav.html -->
 
 <main id="main">
 <!-- ═══ COVER — the lead story and the next two in photographs, the headline on ink, the season under it ═══ -->
 <section id="hero" class="cover" aria-labelledby="hero-title">
-    <div class="container cover-edition"><h1 class="cover-edition__title">F1 Stories — Formula 1 στα ελληνικά</h1><span><!-- f1s:home-edition-round:begin -->ΣΕΖΟΝ 2026 · ΜΕΤΑ ΤΟΝ ΓΥΡΟ 23<!-- f1s:home-edition-round:end --></span></div>
+    <div class="container cover-edition"><h1 class="cover-edition__title">F1 Stories — Formula 1 στα ελληνικά</h1><span><!-- f1s:home-edition-round:begin --><!-- f1s:home-edition-round:end --></span></div>
     <div class="cover-strip">
-        <a class="cover-frame cover-frame--lead" id="hero-frame-link" href="/blog-module/blog-entries/20261209W/article.html" tabindex="-1" aria-hidden="true">
+        <a class="cover-frame cover-frame--lead" id="hero-frame-link" href="" tabindex="-1" aria-hidden="true">
             <picture id="hero-picture">
-                <source id="hero-source-avif" type="image/avif" srcset="/blog-module/blog-entries/20261209W/2.avif 1600w, /blog-module/blog-entries/20261209W/2-mobile.avif 800w" sizes="(max-width: 1099px) 100vw, 50vw">
-                <source id="hero-source-webp" type="image/webp" srcset="/blog-module/blog-entries/20261209W/2.webp 1600w, /blog-module/blog-entries/20261209W/2-mobile.webp 800w" sizes="(max-width: 1099px) 100vw, 50vw">
-                <img id="hero-image" src="/blog-module/blog-entries/20261209W/2.webp" alt="Nico Rosberg 2015: Η χρονιά του Champion mentality" loading="eager" fetchpriority="high" decoding="async" width="1600" height="703" sizes="(max-width: 1099px) 100vw, 50vw">
+                <source id="hero-source-avif" type="image/avif" srcset="" sizes="">
+                <source id="hero-source-webp" type="image/webp" srcset="" sizes="">
+                <img id="hero-image" src="" alt="" loading="eager" fetchpriority="high" decoding="async" width="" height="" sizes="">
             </picture>
         </a>
         <!-- The next two stories, rendered by blog-module/build (injectHomeJournal). -->
         <!-- f1s:home-cover-frames:begin -->
-        <a class="cover-frame" href="/blog-module/blog-entries/20261207J/article.html"><picture><source type="image/avif" media="(min-width: 768px)" srcset="/blog-module/blog-entries/20261207J/1-mobile.avif 800w, /blog-module/blog-entries/20261207J/1.avif 1600w" sizes="(max-width: 533px) 266px, (max-width: 767px) 50vw, (max-width: 1099px) calc(37.5vw * 1.778), (max-width: 1538px) calc(39vw * 1.778), 1067px"><img src="/blog-module/blog-entries/20261207J/1-card.webp" srcset="/blog-module/blog-entries/20261207J/1-card.webp 400w, /blog-module/blog-entries/20261207J/1-mobile.webp 800w, /blog-module/blog-entries/20261207J/1.webp 1600w" sizes="(max-width: 533px) 266px, (max-width: 767px) 50vw, (max-width: 1099px) calc(37.5vw * 1.778), (max-width: 1538px) calc(39vw * 1.778), 1067px" width="1600" height="900" fetchpriority="low" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></picture><span class="cover-frame__tag"><span>ΑΠΟΨΗ · 3 ΛΕΠΤΑ</span>Όταν το όνομα μετράει περισσότερο από την κίνηση</span></a>
-        <a class="cover-frame" href="/blog-module/blog-entries/20261207W/article.html"><img src="/blog-module/blog-entries/20261207W/1-card.webp" srcset="/blog-module/blog-entries/20261207W/1-card.webp 400w, /blog-module/blog-entries/20261207W/1-mobile.webp 543w" sizes="(max-width: 543px) 271px, (max-width: 767px) 50vw, (max-width: 1099px) calc(37.5vw * 1.810), (max-width: 1538px) calc(39vw * 1.810), 1086px" width="543" height="300" fetchpriority="low" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"><span class="cover-frame__tag"><span>ΑΝΑΛΥΣΗ · 4 ΛΕΠΤΑ</span>Η F1 και το μηδενικό περιθώριο κατάρευσης</span></a>
         <!-- f1s:home-cover-frames:end -->
     </div>
     <div class="container cover-text">
         <div class="cover-main">
-            <p class="cover-kicker"><span id="hero-category"><!-- f1s:hero-category:begin -->ΙΣΤΟΡΙΑ<!-- f1s:hero-category:end --></span><span><!-- f1s:home-cover-time:begin -->3 ΛΕΠΤΑ<!-- f1s:home-cover-time:end --></span></p>
-            <h2 id="hero-title" class="is-medium"><!-- f1s:hero-title:begin -->Nico Rosberg 2015: Η χρονιά του Champion mentality<!-- f1s:hero-title:end --><span class="hero-period" aria-hidden="true">.</span></h2>
+            <p class="cover-kicker"><span id="hero-category"><!-- f1s:hero-category:begin --><!-- f1s:hero-category:end --></span><span><!-- f1s:home-cover-time:begin --><!-- f1s:home-cover-time:end --></span></p>
+            <h2 id="hero-title" class=""><!-- f1s:hero-title:begin --><!-- f1s:hero-title:end --><span class="hero-period" aria-hidden="true"></span></h2>
         </div>
         <div class="cover-side">
-            <p class="cover-deck" id="hero-story-deck"><!-- f1s:hero-deck:begin -->Το 2015 ήταν η χρονιά που ο Nico Rosberg έμαθε να χάνει και μέσα από αυτό, έμαθε πώς να κερδίζει.<!-- f1s:hero-deck:end --></p>
-            <p class="cover-byline" id="hero-story-byline"><!-- f1s:hero-byline:begin -->Θέμης Χαρβάλης · 9 Δεκεμβρίου 2026<!-- f1s:hero-byline:end --></p>
-            <a id="hero-story-link" href="/blog-module/blog-entries/20261209W/article.html" class="cover-button">Διάβασε την ιστορία <span aria-hidden="true">→</span></a>
+            <p class="cover-deck" id="hero-story-deck"><!-- f1s:hero-deck:begin --><!-- f1s:hero-deck:end --></p>
+            <p class="cover-byline" id="hero-story-byline"><!-- f1s:hero-byline:begin --><!-- f1s:hero-byline:end --></p>
+            <a id="hero-story-link" href="" class="cover-button">Διάβασε την ιστορία <span aria-hidden="true">→</span></a>
         </div>
     </div>
     <!-- The season after the last completed round, rendered with THE GRID (home-panels.js). -->
     <!-- f1s:home-season:begin -->
-    <a class="container cover-season" href="/standings/"><span class="visually-hidden">ΣΕΖΟΝ 2026 · ΜΕΤΑ ΤΟΝ ΓΥΡΟ 23: </span><span class="cover-stat"><b>442</b><span>ANT · ΒΑΘΜΟΙ ΣΤΗΝ ΚΟΡΥΦΗ</span></span><span class="cover-stat"><b>+101</b><span>ΔΙΑΦΟΡΑ ΑΠΟ VER</span></span><span class="cover-stat"><b>13<small>/23</small></b><span>ΝΙΚΕΣ MERCEDES</span></span><span class="cover-stat"><b>1:29.516</b><span>ΠΡΟΒΛΕΨΗ ΡΥΘΜΟΥ · RBR · R23</span></span></a>
     <!-- f1s:home-season:end -->
     <nav class="container page-index" aria-label="Ενότητες της σελίδας"><a href="#latest">Paddock</a><a href="#tech">Technical</a><a href="#numbers">The Grid</a><a href="#onair">On Air</a><a href="#about">Crew</a><a href="#contact">Team Radio</a></nav>
 </section>
@@ -186,35 +119,12 @@
     </div>
     <!-- The stories after the cover are rendered by blog-module/build (injectHomeJournal). -->
     <!-- f1s:home-journal:begin -->
-    <div class="container">
-        <article class="pd-analysis" data-kind="history"><figure><img src="/blog-module/blog-entries/20261205W/1-card.webp" srcset="/blog-module/blog-entries/20261205W/1-card.webp 400w, /blog-module/blog-entries/20261205W/1-mobile.webp 674w" sizes="(max-width: 1099px) 100vw, 64vw" width="400" height="204" loading="lazy" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></figure><div class="pd-analysis__panel"><p class="home-story__meta"><span class="home-story__kind">ΙΣΤΟΡΙΑ</span><span>6 ΛΕΠΤΑ</span></p><h3 class="pd-analysis__title"><a href="/blog-module/blog-entries/20261205W/article.html">Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari</a></h3><p class="pd-analysis__dek">Υπήρχαν μηχανικοί όπως ο Osamu Goto, άνθρωποι που δεν βρίσκονταν στο επίκεντρο της προσοχής, αλλά συνέβαλαν στη δημιουργία της ιστορίας του αθλήματος.</p><p class="home-story__byline">Θ. ΧΑΡΒΑΛΗΣ · <time datetime="2026-12-05">5 Δεκ 2026</time></p></div></article>
-        <div class="pd-split"><section class="pd-wire" aria-labelledby="wire-heading"><h3 class="pd-label" id="wire-heading">WIRE · ΕΙΔΗΣΕΙΣ</h3><ol><li data-kind="news"><time class="pd-wire__date" datetime="2026-12-03"><b>03</b>ΔΕΚ<span class="visually-hidden"> 2026</span></time><div><p class="home-story__meta"><span class="home-story__kind">ΕΙΔΗΣΕΙΣ</span><span>5 ΛΕΠΤΑ</span></p><h4 class="pd-wire__title"><a href="/blog-module/blog-entries/20261203W/article.html">Ayhancan Güven: Από τα καρτ της Τουρκίας στην κορυφή του DTM</a></h4></div></li><li data-kind="news"><time class="pd-wire__date" datetime="2026-11-23"><b>23</b>ΝΟΕ<span class="visually-hidden"> 2026</span></time><div><p class="home-story__meta"><span class="home-story__kind">ΕΙΔΗΣΕΙΣ</span><span>9 ΛΕΠΤΑ</span></p><h4 class="pd-wire__title"><a href="/blog-module/blog-entries/20261123W/article.html">Williams: Από τα τροχόσπιτα του Sir Frank στην αβεβαιότητα του 2020</a></h4></div></li><li data-kind="news"><time class="pd-wire__date" datetime="2026-11-20"><b>20</b>ΝΟΕ<span class="visually-hidden"> 2026</span></time><div><p class="home-story__meta"><span class="home-story__kind">ΕΙΔΗΣΕΙΣ</span><span>3 ΛΕΠΤΑ</span></p><h4 class="pd-wire__title"><a href="/blog-module/blog-entries/20261120G/article.html">BetCast... Στα τυφλά με τα φώτα του Las Vegas</a></h4></div></li><li data-kind="news"><time class="pd-wire__date" datetime="2026-11-17"><b>17</b>ΝΟΕ<span class="visually-hidden"> 2026</span></time><div><p class="home-story__meta"><span class="home-story__kind">ΕΙΔΗΣΕΙΣ</span><span>13 ΛΕΠΤΑ</span></p><h4 class="pd-wire__title"><a href="/blog-module/blog-entries/20261117G/article.html">FW19: Το ταχύτερο μονοθέσιο που κυνηγούσε στο Jerez</a></h4></div></li></ol></section><section class="pd-voices" aria-labelledby="voices-heading"><h3 class="pd-label" id="voices-heading">VOICES · ΑΠΟΨΗ</h3><article class="pd-voice pd-voice--photo" data-kind="opinion"><figure><img src="/blog-module/blog-entries/20261204W/1-card.webp" srcset="/blog-module/blog-entries/20261204W/1-card.webp 400w, /blog-module/blog-entries/20261204W/1-mobile.webp 800w" sizes="(max-width: 767px) 100vw, 26vw" width="400" height="373" loading="lazy" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></figure><div><p class="pd-voice__who"><img src="/images/avatars/AS-96.webp" alt="" width="96" height="96" loading="lazy" decoding="async">ΘΕΜΗΣ ΧΑΡΒΑΛΗΣ</p><h4 class="pd-voice__title"><a href="/blog-module/blog-entries/20261204W/article.html">«Μια σχέση που ξεπέρασε τα όρια της Formula 1»</a></h4><p class="home-story__meta"><span class="home-story__kind">ΑΠΟΨΗ</span><time datetime="2026-12-04">4 Δεκ 2026</time><span>3 ΛΕΠΤΑ</span></p></div></article><article class="pd-voice" data-kind="opinion"><div><p class="pd-voice__who"><img src="/images/avatars/SV-96.webp" alt="" width="96" height="96" loading="lazy" decoding="async">ΓΙΑΝΝΗΣ ΠΟΥΛΙΚΙΔΗΣ</p><h4 class="pd-voice__title"><a href="/blog-module/blog-entries/20261123J/article.html">«Η τραγική αλήθεια της σημερινής Formula 1»</a></h4><p class="home-story__meta"><span class="home-story__kind">ΑΠΟΨΗ</span><time datetime="2026-11-23">23 Νοε 2026</time><span>3 ΛΕΠΤΑ</span></p></div></article><article class="pd-voice" data-kind="opinion"><div><p class="pd-voice__who"><img src="/images/avatars/FA-96.webp" alt="" width="96" height="96" loading="lazy" decoding="async">ΓΙΩΡΓΟΣ ΜΠΑΛΑΤΖΗΣ</p><h4 class="pd-voice__title"><a href="/blog-module/blog-entries/20261123G/article.html">«Απολογισμός Vowles»</a></h4><p class="home-story__meta"><span class="home-story__kind">ΑΠΟΨΗ</span><time datetime="2026-11-23">23 Νοε 2026</time><span>21 ΛΕΠΤΑ</span></p></div></article></section></div>
-    </div>
-    <section class="pd-archive" aria-labelledby="archive-heading"><div class="container"><h3 class="pd-label" id="archive-heading">ARCHIVE · ΑΠΟ ΤΟ ΑΡΧΕΙΟ</h3><div class="pd-archive__grid"><article class="pd-archive__item" data-kind="history"><figure><img src="/blog-module/blog-entries/20261201W/1-card.webp" srcset="/blog-module/blog-entries/20261201W/1-card.webp 400w, /blog-module/blog-entries/20261201W/1-mobile.webp 660w" sizes="(max-width: 767px) 100vw, 46vw" width="400" height="312" loading="lazy" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></figure><p class="home-story__meta"><span class="home-story__kind">ΙΣΤΟΡΙΑ</span><span>11 ΛΕΠΤΑ</span></p><h4 class="pd-archive__title"><a href="/blog-module/blog-entries/20261201W/article.html">Toyota: Το ακριβότερο όνειρο που χάθηκε.</a></h4><p class="pd-archive__excerpt">Οκτώ χρόνια, τεράστιες επενδύσεις και 13 βάθρα. Η ιστορία της Toyota στη Formula 1 και ενός ονείρου που δεν…</p></article><article class="pd-archive__item" data-kind="history"><figure><img src="/blog-module/blog-entries/20261129W/1-card.webp" srcset="/blog-module/blog-entries/20261129W/1-card.webp 400w, /blog-module/blog-entries/20261129W/1-mobile.webp 430w" sizes="(max-width: 767px) 100vw, 46vw" width="400" height="234" loading="lazy" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></figure><p class="home-story__meta"><span class="home-story__kind">ΙΣΤΟΡΙΑ</span><span>2 ΛΕΠΤΑ</span></p><h4 class="pd-archive__title"><a href="/blog-module/blog-entries/20261129W/article.html">Μεγαλώνοντας με ένα τιμόνι στα χέρια.</a></h4><p class="pd-archive__excerpt">Ο Mikko Hirvonen δεν κατέκτησε ποτέ τον παγκόσμιο τίτλο, αλλά με τέσσερις δεύτερες θέσεις και 15 νίκες, έγραψε τη δική…</p></article></div></div></section>
     <!-- f1s:home-journal:end -->
 </section>
 
 <!-- ═══ TECHNICAL — rendered by blog-module/build (renderHomeTech + home-panels.js) ═══ -->
 <section id="tech" class="home-tech fade-in" aria-labelledby="tech-heading">
     <!-- f1s:home-tech:begin -->
-        <div class="container">
-            <header class="pd-mast pd-mast--tech">
-                <p class="pd-mast__word" aria-hidden="true">TECHNICAL<span>.</span></p>
-                <p class="pd-mast__sub"><span>DEEP DIVE</span><span>ΤΕΧΝΙΚΗ ΑΝΑΛΥΣΗ</span></p>
-            </header>
-            <div class="tech-stage" data-kind="technical">
-                <div class="tech-copy">
-                    <p class="home-story__meta"><span class="home-story__kind">ΤΕΧΝΙΚΑ</span><span>15 ΛΕΠΤΑ</span></p>
-                    <h2 class="tech-copy__title" id="tech-heading"><a href="/blog-module/blog-entries/20261204G/article.html">McLaren MP4-25: F-Duct</a></h2>
-                    <p class="tech-copy__dek">McLaren MP4-25: Η αεροτομή που έπρεπε να χάσει την πρόσφυσή της</p>
-                    <p class="home-story__byline">Γ. ΜΠΑΛΑΤΖΗΣ · 04.12.2026</p>
-                    <a class="tech-copy__button" href="/blog-module/blog-entries/20261204G/article.html">ΔΙΑΒΑΣΕ ΤΗΝ ΑΝΑΛΥΣΗ <span aria-hidden="true">→</span></a>
-                </div>
-                <figure class="tech-photo">
-                    <a class="tech-photo__media" href="/blog-module/blog-entries/20261204G/article.html" tabindex="-1" aria-hidden="true"><img src="/blog-module/blog-entries/20261204G/1-card.webp" srcset="/blog-module/blog-entries/20261204G/1-card.webp 400w, /blog-module/blog-entries/20261204G/1-mobile.webp 800w, /blog-module/blog-entries/20261204G/1.webp 1600w" sizes="(max-width: 1099px) 100vw, 58vw" width="400" height="240" loading="lazy" decoding="async" alt="" data-fallback-src="/blog-module/images/default-blog.jpg"></a>
-                </figure>
-            </div>
-        </div>
         <!-- f1s:home-tech:end -->
 </section>
 
@@ -223,148 +133,9 @@
     <div class="container">
         <header class="pd-mast">
             <p class="pd-mast__word" aria-hidden="true">THE GRID<span>.</span></p>
-            <div class="pd-mast__row"><h2 class="pd-mast__title" id="numbers-heading">Το πρωτάθλημα</h2><p class="numbers-stamp"><!-- f1s:home-numbers-stamp:begin --><span>ΣΕΖΟΝ 2026</span><span>ΜΕΤΑ ΤΟΝ ΓΥΡΟ 23</span><!-- f1s:home-numbers-stamp:end --></p><a class="pd-link" href="/standings/">THE GRID <span aria-hidden="true">→</span></a></div>
+            <div class="pd-mast__row"><h2 class="pd-mast__title" id="numbers-heading">Το πρωτάθλημα</h2><p class="numbers-stamp"><!-- f1s:home-numbers-stamp:begin --><!-- f1s:home-numbers-stamp:end --></p><a class="pd-link" href="/standings/">THE GRID <span aria-hidden="true">→</span></a></div>
         </header>
         <!-- f1s:home-numbers:begin -->
-            <div class="grid-layout">
-                <div class="grid-tower">
-                    <h3 class="pd-label">ΟΔΗΓΟΙ · ΒΑΘΜΟΙ</h3>
-                    <ol class="tower">
-                    <li class="tower-row" style="--team:#27F4D2;--w:100%">
-                        <span class="tower-row__pos">1</span>
-                        <span class="tower-row__code">ANT</span>
-                        <span class="tower-row__name">Andrea Kimi Antonelli<small>Mercedes · 10 νίκες</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">442</span>
-                        <span class="tower-row__gap">LEADER</span>
-                    </li>
-                    <li class="tower-row" style="--team:#3671C6;--w:77%">
-                        <span class="tower-row__pos">2</span>
-                        <span class="tower-row__code">VER</span>
-                        <span class="tower-row__name">Max Verstappen<small>Red Bull · 5 νίκες</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">341</span>
-                        <span class="tower-row__gap">−101</span>
-                    </li>
-                    <li class="tower-row" style="--team:#27F4D2;--w:67%">
-                        <span class="tower-row__pos">3</span>
-                        <span class="tower-row__code">RUS</span>
-                        <span class="tower-row__name">George Russell<small>Mercedes · 3 νίκες</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">294</span>
-                        <span class="tower-row__gap">−148</span>
-                    </li>
-                    <li class="tower-row" style="--team:#FF8000;--w:64%">
-                        <span class="tower-row__pos">4</span>
-                        <span class="tower-row__code">NOR</span>
-                        <span class="tower-row__name">Lando Norris<small>McLaren · 3 νίκες</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">284</span>
-                        <span class="tower-row__gap">−158</span>
-                    </li>
-                    <li class="tower-row" style="--team:#E8002D;--w:64%">
-                        <span class="tower-row__pos">5</span>
-                        <span class="tower-row__code">HAM</span>
-                        <span class="tower-row__name">Lewis Hamilton<small>Ferrari · 1 νίκη</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">283</span>
-                        <span class="tower-row__gap">−159</span>
-                    </li>
-                    <li class="tower-row" style="--team:#E8002D;--w:59%">
-                        <span class="tower-row__pos">6</span>
-                        <span class="tower-row__code">LEC</span>
-                        <span class="tower-row__name">Charles Leclerc<small>Ferrari · 1 νίκη</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">262</span>
-                        <span class="tower-row__gap">−180</span>
-                    </li>
-                    <li class="tower-row" style="--team:#FF8000;--w:45%">
-                        <span class="tower-row__pos">7</span>
-                        <span class="tower-row__code">PIA</span>
-                        <span class="tower-row__name">Oscar Piastri<small>McLaren</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">200</span>
-                        <span class="tower-row__gap">−242</span>
-                    </li>
-                    <li class="tower-row" style="--team:#3671C6;--w:29%">
-                        <span class="tower-row__pos">8</span>
-                        <span class="tower-row__code">HAD</span>
-                        <span class="tower-row__name">Isack Hadjar<small>Red Bull</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">130</span>
-                        <span class="tower-row__gap">−312</span>
-                    </li>
-                    <li class="tower-row" style="--team:#6692FF;--w:21%">
-                        <span class="tower-row__pos">9</span>
-                        <span class="tower-row__code">LAW</span>
-                        <span class="tower-row__name">Liam Lawson<small>RB F1 Team</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">91</span>
-                        <span class="tower-row__gap">−351</span>
-                    </li>
-                    <li class="tower-row" style="--team:#FF87BC;--w:12%">
-                        <span class="tower-row__pos">10</span>
-                        <span class="tower-row__code">GAS</span>
-                        <span class="tower-row__name">Pierre Gasly<small>Alpine F1 Team</small></span>
-                        <span class="tower-row__bar" aria-hidden="true"><span></span></span>
-                        <span class="tower-row__pts">54</span>
-                        <span class="tower-row__gap">−388</span>
-                    </li>
-                    </ol>
-                    <a class="board__more" href="/standings/?tab=drivers">ΟΛΗ Η ΚΑΤΑΤΑΞΗ <span aria-hidden="true">→</span></a>
-                </div>
-                <div class="grid-side">
-                <div class="grid-share">
-                    <h3 class="pd-label">ΚΑΤΑΣΚΕΥΑΣΤΕΣ · ΜΕΡΙΔΙΟ ΒΑΘΜΩΝ</h3>
-                    <div class="grid-share__bar" role="img" aria-label="Mercedes 736, Ferrari 545, Red Bull 485, McLaren 484, RB F1 Team 116, Alpine F1 Team 89, Haas F1 Team 32, Audi 29, Williams 16, Aston Martin 7"><span style="--team:#27F4D2;flex:736"></span><span style="--team:#E8002D;flex:545"></span><span style="--team:#3671C6;flex:485"></span><span style="--team:#FF8000;flex:484"></span><span style="--team:#6692FF;flex:116"></span><span style="--team:#FF87BC;flex:89"></span><span style="--team:#B6BABD;flex:32"></span><span style="--team:#F50537;flex:29"></span><span style="--team:#64C4FF;flex:16"></span><span style="--team:#229971;flex:7"></span></div>
-                    <ol class="grid-share__list">
-                        <li style="--team:#27F4D2"><span>Mercedes</span><b>736</b><small>29%</small></li>
-                        <li style="--team:#E8002D"><span>Ferrari</span><b>545</b><small>21%</small></li>
-                        <li style="--team:#3671C6"><span>Red Bull</span><b>485</b><small>19%</small></li>
-                        <li style="--team:#FF8000"><span>McLaren</span><b>484</b><small>19%</small></li>
-                        <li style="--team:#6692FF"><span>RB F1 Team</span><b>116</b><small>5%</small></li>
-                        <li style="--team:#FF87BC"><span>Alpine F1 Team</span><b>89</b><small>4%</small></li>
-                    </ol>
-                    <a class="board__more" href="/standings/?tab=constructors">ΟΛΕΣ ΟΙ ΟΜΑΔΕΣ <span aria-hidden="true">→</span></a>
-                </div>
-                <div class="grid-pace">
-                    <h3 class="pd-label">ΡΥΘΜΟΣ ΑΓΩΝΑ · ΠΡΟΒΛΕΨΗ R23 · YAS MARINA</h3>
-                    <ol class="pace">
-                        <li style="--team:#4781D7;--x:0%">
-                            <span class="pace__code">RBR</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">1:29.516</span>
-                        </li>
-                        <li style="--team:#F47600;--x:20%">
-                            <span class="pace__code">MCL</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">+0.246</span>
-                        </li>
-                        <li style="--team:#00D7B6;--x:63%">
-                            <span class="pace__code">MER</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">+0.787</span>
-                        </li>
-                        <li style="--team:#00A1E8;--x:74%">
-                            <span class="pace__code">ALP</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">+0.925</span>
-                        </li>
-                        <li style="--team:#ED1131;--x:97%">
-                            <span class="pace__code">FER</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">+1.205</span>
-                        </li>
-                        <li style="--team:#F50537;--x:100%">
-                            <span class="pace__code">AUD</span>
-                            <span class="pace__track" aria-hidden="true"><span class="pace__dot"></span></span>
-                            <span class="pace__gap">+1.243</span>
-                        </li>
-                    </ol>
-                    <a class="board__more" href="/standings/?tab=debrief">FRIDAY DEBRIEF <span aria-hidden="true">→</span></a>
-                </div>
-                </div>
-            </div>
             <!-- f1s:home-numbers:end -->
         <nav class="data-tools" aria-label="Εργαλεία δεδομένων">
             <a href="/standings/?tab=quali-gaps"><span class="data-tools__label">QUALIFYING</span><span class="data-tools__note">Κενά συμπαικτών</span></a>
@@ -374,27 +145,7 @@
             <a href="/standings/?tab=lap1-gains"><span class="data-tools__label">LAP 1</span><span class="data-tools__note">Κέρδη στην εκκίνηση</span></a>
         </nav>
         <!-- @include partials/race-desk-index.html -->
-        <!-- @include:begin partials/race-desk-index.html -->
-        <section class="desk-index" aria-labelledby="desk-index-title">
-            <div class="desk-index__head">
-                <h3 class="desk-index__title" id="desk-index-title" lang="en">RACE DESK<span aria-hidden="true">.</span></h3>
-                <p class="desk-index__lede">Τα εργαλεία δεδομένων του F1 Stories: τι δείχνει το καθένα και από πού έρχονται τα στοιχεία.</p>
-            </div>
-            <ol class="desk-index__list">
-                <li><a href="/standings/"><span class="desk-index__name" lang="en">THE GRID</span><span class="desk-index__what">Βαθμολογίες, Friday debrief, ρυθμός ελαστικών, pit stops και εκκινήσεις.</span><span class="desk-index__src">Jolpica F1 · OpenF1</span></a></li>
-                <li><a href="https://georgiosbalatzis.github.io/f1-telemetry-dashboard/"><span class="desk-index__name" lang="en">TELEMETRY</span><span class="desk-index__what">Ταχύτητα, φρένα, sectors και στρατηγική ανά γύρο. Σύγκριση έως τεσσάρων οδηγών.</span><span class="desk-index__src">OpenF1</span></a></li>
-                <li><a href="https://georgiosbalatzis.github.io/ghostcar/"><span class="desk-index__name" lang="en">GHOST CAR</span><span class="desk-index__what">Δύο γύροι στην ίδια πίστα, μέτρο προς μέτρο: πού κερδίζεται και πού χάνεται ο χρόνος.</span><span class="desk-index__src">OpenF1 · 2023–2026</span></a></li>
-                <li><a href="https://georgiosbalatzis.github.io/Tyres/"><span class="desk-index__name" lang="en">TYRES</span><span class="desk-index__what">Γόμες, απαιτήσεις πίστας και όρια ρυθμίσεων για κάθε Grand Prix.</span><span class="desk-index__src">Προεπισκόπηση Pirelli</span></a></li>
-            </ol>
-        </section>
-        <!-- @include:end partials/race-desk-index.html -->
         <!-- f1s:gp-discovery:begin -->
-<section class="desk-index gp-discovery" aria-labelledby="gp-discovery-title"><h3 class="desk-index__title" id="gp-discovery-title">Επιλεγμένα Grand Prix</h3><p class="desk-index__lede">Πρόγραμμα και σύνδεσμοι εργαλείων για επιλεγμένους αγώνες. Δεν αποτελεί πλήρες ημερολόγιο.</p><ol class="desk-index__list"><li><a href="/race-desk/gp/2025-singapore-gp/"><span class="desk-index__name">Singapore Grand Prix</span><span class="desk-index__what">2025</span></a></li>
-<li><a href="/race-desk/gp/2026-azerbaijan-gp/"><span class="desk-index__name">Azerbaijan Grand Prix</span><span class="desk-index__what">2026</span></a></li>
-<li><a href="/race-desk/gp/2026-bahrain-gp/"><span class="desk-index__name">Bahrain Grand Prix in Malaysia</span><span class="desk-index__what">2026</span></a></li>
-<li><a href="/race-desk/gp/2026-japanese-gp/"><span class="desk-index__name">Japanese Grand Prix</span><span class="desk-index__what">2026</span></a></li>
-<li><a href="/race-desk/gp/2026-mexican-gp/"><span class="desk-index__name">Mexico City Grand Prix</span><span class="desk-index__what">2026</span></a></li>
-<li><a href="/race-desk/gp/2026-singapore-gp/"><span class="desk-index__name">Singapore Grand Prix</span><span class="desk-index__what">2026</span></a></li></ol></section>
 <!-- f1s:gp-discovery:end -->
     </div>
 </section>
@@ -408,37 +159,6 @@
         </header>
         <div class="onair-layout">
             <!-- f1s:home-onair:begin -->
-            <article class="episode episode--lead">
-                <div class="episode__frame">
-                    <a class="home-video-facade" href="/blog-module/blog-entries/20261205G/article.html" aria-label="Διαβάστε: BetCast: Last Dance ... Abu Dhabi">
-                        <img alt="" src="/blog-module/blog-entries/20261205G/1-card.webp" srcset="/blog-module/blog-entries/20261205G/1-card.webp 400w, /blog-module/blog-entries/20261205G/1-mobile.webp 800w, /blog-module/blog-entries/20261205G/1.webp 1600w" sizes="(max-width: 767px) 100vw, (max-width: 1199px) 62vw, 780px" width="1600" height="900" loading="lazy" decoding="async">
-                        <span class="episode__play" aria-hidden="true"><svg class="icon"><use href="#fa-arrow-right"/></svg></span>
-                        <span class="episode__tab">BETCAST</span>
-                    </a>
-                </div>
-                <div class="episode__text">
-                    <p class="home-story__meta"><span class="episode__latest"><span class="episode__dot" aria-hidden="true"></span>ΤΕΛΕΥΤΑΙΟ ΑΡΘΡΟ</span><time datetime="2026-12-05">5 Δεκ 2026</time></p>
-                    <h3 class="episode__title"><a href="/blog-module/blog-entries/20261205G/article.html">BetCast: Last Dance ... Abu Dhabi</a></h3>
-                    <p class="episode__dek">Τελευταίος αγώνας για το 2026 και εδώ είναι οι επιλογές μας</p>
-                    <p class="home-story__byline">Γ. ΜΠΑΛΑΤΖΗΣ</p>
-                </div>
-            </article>
-            <ol class="episodes" aria-label="Περισσότερα άρθρα">
-                <li class="episode episode--small">
-                    <a class="episode__thumb" href="/blog-module/blog-entries/20261204-2G/article.html" tabindex="-1" aria-hidden="true"><img src="/blog-module/blog-entries/20261204-2G/1-card.webp" srcset="/blog-module/blog-entries/20261204-2G/1-card.webp 400w, /blog-module/blog-entries/20261204-2G/1-mobile.webp 800w" sizes="132px" alt="" width="1598" height="1063" loading="lazy" decoding="async"></a>
-                    <div>
-                        <p class="home-story__meta"><span>GRIDCAST #280</span><time datetime="2026-12-04">4 Δεκ 2026</time></p>
-                        <h3 class="episode__small-title"><a href="/blog-module/blog-entries/20261204-2G/article.html">Τίτλοι (επί)τέλους <span class="episode__out" aria-hidden="true">→</span></a></h3>
-                    </div>
-                </li>
-                <li class="episode episode--small">
-                    <a class="episode__thumb" href="/blog-module/blog-entries/20261128J/article.html" tabindex="-1" aria-hidden="true"><img src="/blog-module/blog-entries/20261128J/1-card.webp" srcset="/blog-module/blog-entries/20261128J/1-card.webp 400w, /blog-module/blog-entries/20261128J/1-mobile.webp 800w" sizes="132px" alt="" width="1600" height="900" loading="lazy" decoding="async"></a>
-                    <div>
-                        <p class="home-story__meta"><span>BETCAST #281</span><time datetime="2026-11-28">28 Νοε 2026</time></p>
-                        <h3 class="episode__small-title"><a href="/blog-module/blog-entries/20261128J/article.html">Η FIA αλλάζει τα δεδομένα στο Κατάρ <span class="episode__out" aria-hidden="true">→</span></a></h3>
-                    </div>
-                </li>
-            </ol>
             <!-- f1s:home-onair:end -->
         </div>
     </div>
@@ -453,161 +173,7 @@
         </header>
         <div class="team-layout">
             <!-- f1s:home-team:begin -->
-            <div class="team-side">
-                <ol class="team-roster" aria-label="Η ομάδα">
-                <li class="team-roster__item is-current" data-author-slug="themis-charvalis" aria-current="true">
-                    <span class="team-roster__tile"><img src="/images/avatars/AS.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΙΣΤΟΡΙΑ · ΟΔΗΓΟΙ</p>
-                        <h3 class="team-roster__name"><a href="/authors/themis-charvalis/">Θέμης Χαρβάλης</a></h3>
-                        <p>Ιστορικές αναδρομές και πορτρέτα οδηγών</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                <li class="team-roster__item" data-author-slug="giannis-poulikidis">
-                    <span class="team-roster__tile"><img src="/images/avatars/SV.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΑΠΟΨΗ · ΣΤΟΙΧΗΜΑ</p>
-                        <h3 class="team-roster__name"><a href="/authors/giannis-poulikidis/">Γιάννης Πουλικίδης</a></h3>
-                        <p>Αγωνιστική άποψη και BetCast</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                <li class="team-roster__item" data-author-slug="georgios-balatzis">
-                    <span class="team-roster__tile"><img src="/images/avatars/FA.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΤΕΧΝΙΚΑ · ΔΕΔΟΜΕΝΑ</p>
-                        <h3 class="team-roster__name"><a href="/authors/georgios-balatzis/">Γιώργος Μπαλατζής</a></h3>
-                        <p>Τεχνική ανάλυση και αγωνιστικός ρυθμός</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                <li class="team-roster__item" data-author-slug="dimitris-keramidiotis">
-                    <span class="team-roster__tile"><img src="/images/avatars/dr3R.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΑΠΟΨΗ</p>
-                        <h3 class="team-roster__name"><a href="/authors/dimitris-keramidiotis/">Δημήτρης Κεραμιδιώτης</a></h3>
-                        <p>Προσωπική ματιά στο αγωνιστικό τριήμερο</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                <li class="team-roster__item" data-author-slug="thanasis-batalas">
-                    <span class="team-roster__tile"><img src="/images/avatars/MV.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΙΣΤΟΡΙΑ · ΑΝΑΛΥΣΗ</p>
-                        <h3 class="team-roster__name"><a href="/authors/thanasis-batalas/">Θανάσης Μπαταλάς</a></h3>
-                        <p>Ιστορία, πρόσωπα και ψυχολογία</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                <li class="team-roster__item" data-author-slug="f1-stories">
-                    <span class="team-roster__tile"><img src="/images/avatars/F1S.webp" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
-                    <div class="team-roster__text">
-                        <p class="team-roster__desk">ΧΩΡΙΣ ΠΡΟΣΩΠΟ</p>
-                        <h3 class="team-roster__name"><a href="/authors/f1-stories/">F1 Stories</a></h3>
-                        <p>Από το αρχείο ως τις Power Units του 2026</p>
-                    </div>
-                    <span class="team-roster__arrow" aria-hidden="true">→</span>
-                </li>
-                </ol>
-            </div>
-            <div class="team-spotlight" data-team-spotlight role="region" aria-roledescription="carousel" aria-label="Συντάκτης στο προσκήνιο">
-                <button class="team-spotlight__pause" type="button" aria-pressed="false" data-team-pause hidden><span class="visually-hidden">Παύση εναλλαγής</span><span aria-hidden="true">❚❚</span></button>
-                <div class="team-spotlight__cards">
-                <article class="team-card is-active" data-author-slug="themis-charvalis" role="group" aria-roledescription="slide" aria-label="1 από 6: Θέμης Χαρβάλης">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / ΙΣΤΟΡΙΕΣ ΟΔΗΓΩΝ ΚΑΙ ΘΡΥΛΩΝ</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/AS.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΙΣΤΟΡΙΑ · ΟΔΗΓΟΙ</p>
-                            <h3 class="team-card__name"><a href="/authors/themis-charvalis/">Θέμης Χαρβάλης</a></h3>
-                            <p class="team-card__specialty">Ιστορικές αναδρομές και πορτρέτα οδηγών</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Αναζητά το ανθρώπινο κομμάτι πίσω από τα αποτελέσματα και γράφει ιστορίες που συνδέουν το τότε με το σημερινό grid.</p>
-                    <ul class="team-card__stories"><li><span>9 Δεκ 2026</span><a href="/blog-module/blog-entries/20261209W/article.html">Nico Rosberg 2015: Η χρονιά του Champion mentality</a></li><li><span>7 Δεκ 2026</span><a href="/blog-module/blog-entries/20261207W/article.html">Η F1 και το μηδενικό περιθώριο κατάρευσης</a></li><li><span>5 Δεκ 2026</span><a href="/blog-module/blog-entries/20261205W/article.html">Ο Ιάπωνας μηχανικός που πέρασε από τη Honda, τη McLaren και τη Ferrari</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=themis-charvalis">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΘΕΜΗ <span aria-hidden="true">→</span></a><a class="team-card__social" href="https://www.instagram.com/myf1stories/" target="_blank" rel="noopener">INSTAGRAM <span aria-hidden="true">↗</span></a></div>
-                </article>
-                <article class="team-card" data-author-slug="giannis-poulikidis" role="group" aria-roledescription="slide" aria-label="2 από 6: Γιάννης Πουλικίδης">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / ΤΡΟΦΗ ΓΙΑ ΣΚΕΨΗ</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/SV.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΑΠΟΨΗ · ΣΤΟΙΧΗΜΑ</p>
-                            <h3 class="team-card__name"><a href="/authors/giannis-poulikidis/">Γιάννης Πουλικίδης</a></h3>
-                            <p class="team-card__specialty">Αγωνιστική άποψη και BetCast</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Γράφει όπως μιλάει: άμεσα, με χιούμορ και θέση. Μετατρέπει το αγωνιστικό τριήμερο σε κουβέντα που συνεχίζεται.</p>
-                    <ul class="team-card__stories"><li><span>7 Δεκ 2026</span><a href="/blog-module/blog-entries/20261207J/article.html">Όταν το όνομα μετράει περισσότερο από την κίνηση</a></li><li><span>28 Νοε 2026</span><a href="/blog-module/blog-entries/20261128J/article.html">BetCast #281: Η FIA αλλάζει τα δεδομένα στο Κατάρ</a></li><li><span>27 Νοε 2026</span><a href="/blog-module/blog-entries/20261127J/article.html">GridCast #279 | Μόνο 27 γύροι... και μετά αλλαγή!</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=giannis-poulikidis">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΓΙΑΝΝΗ <span aria-hidden="true">→</span></a><a class="team-card__social" href="https://www.instagram.com/john_pouliks/" target="_blank" rel="noopener">INSTAGRAM <span aria-hidden="true">↗</span></a></div>
-                </article>
-                <article class="team-card" data-author-slug="georgios-balatzis" role="group" aria-roledescription="slide" aria-label="3 από 6: Γιώργος Μπαλατζής">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / ΤΕΧΝΙΚΟ ΔΕΛΤΙΟ</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/FA.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΤΕΧΝΙΚΑ · ΔΕΔΟΜΕΝΑ</p>
-                            <h3 class="team-card__name"><a href="/authors/georgios-balatzis/">Γιώργος Μπαλατζής</a></h3>
-                            <p class="team-card__specialty">Τεχνική ανάλυση και αγωνιστικός ρυθμός</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Μετράει όσα δεν φαίνονται στον πίνακα αποτελεσμάτων: upgrades, ελαστικά, ρυθμό και τις αποφάσεις που κρίνουν έναν αγώνα.</p>
-                    <ul class="team-card__stories"><li><span>5 Δεκ 2026</span><a href="/blog-module/blog-entries/20261205G/article.html">BetCast: Last Dance ... Abu Dhabi</a></li><li><span>4 Δεκ 2026</span><a href="/blog-module/blog-entries/20261204G/article.html">McLaren MP4-25: F-Duct</a></li><li><span>4 Δεκ 2026</span><a href="/blog-module/blog-entries/20261204-2G/article.html">GridCast #280 - Τίτλοι (επί)τέλους</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=georgios-balatzis">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΓΙΩΡΓΟΥ <span aria-hidden="true">→</span></a><a class="team-card__social" href="https://www.instagram.com/borgos_gialatzis/" target="_blank" rel="noopener">INSTAGRAM <span aria-hidden="true">↗</span></a></div>
-                </article>
-                <article class="team-card" data-author-slug="dimitris-keramidiotis" role="group" aria-roledescription="slide" aria-label="4 από 6: Δημήτρης Κεραμιδιώτης">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / ΜΕΣΑ ΑΠΟ ΤΟ F1ΛΤΡΟ ΜΟΥ</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/dr3R.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΑΠΟΨΗ</p>
-                            <h3 class="team-card__name"><a href="/authors/dimitris-keramidiotis/">Δημήτρης Κεραμιδιώτης</a></h3>
-                            <p class="team-card__specialty">Προσωπική ματιά στο αγωνιστικό τριήμερο</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Το ημερολόγιο ενός θεατή που κοιτάζει την F1 από την κερκίδα, το paddock και όλα όσα συμβαίνουν ανάμεσα στις γραμμές.</p>
-                    <ul class="team-card__stories"><li><span>26 Σεπ 2026</span><a href="/blog-module/blog-entries/20260926D/article.html">Μέσα από το F1λτρο μου</a></li><li><span>24 Αυγ 2026</span><a href="/blog-module/blog-entries/20260824D/article.html">Μέσα από το F1λτρο μου</a></li><li><span>26 Ιουλ 2026</span><a href="/blog-module/blog-entries/20260726D/article.html">Μέσα από το F1λτρο μου</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=dimitris-keramidiotis">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΔΗΜΗΤΡΗ <span aria-hidden="true">→</span></a><a class="team-card__social" href="https://www.instagram.com/dimkeram/" target="_blank" rel="noopener">INSTAGRAM <span aria-hidden="true">↗</span></a></div>
-                </article>
-                <article class="team-card" data-author-slug="thanasis-batalas" role="group" aria-roledescription="slide" aria-label="5 από 6: Θανάσης Μπαταλάς">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / ΑΠΟ ΤΟ ΑΡΧΕΙΟ ΤΟΥ GRID</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/MV.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΙΣΤΟΡΙΑ · ΑΝΑΛΥΣΗ</p>
-                            <h3 class="team-card__name"><a href="/authors/thanasis-batalas/">Θανάσης Μπαταλάς</a></h3>
-                            <p class="team-card__specialty">Ιστορία, πρόσωπα και ψυχολογία</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Συνδέει τις εποχές της Formula 1 με τις σημερινές μάχες και θυμίζει γιατί οι λεπτομέρειες μένουν περισσότερο από τα νούμερα.</p>
-                    <ul class="team-card__stories"><li><span>22 Ιουλ 2026</span><a href="/blog-module/blog-entries/20260722T/article.html">Mercedes εναντίον Ferrari: Γιατί ο αγωνιστικός ρυθμός λέει περισσότερα από τις κατατακτήριες</a></li><li><span>4 Ιουν 2026</span><a href="/blog-module/blog-entries/20260604T/article.html">Η ψυχολογία του οδηγού στην εποχή της διαχείρισης</a></li><li><span>22 Φεβ 2026</span><a href="/blog-module/blog-entries/20260222T/article.html">Παλιά κοιμόμασταν με ανοιχτά παράθυρα</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=thanasis-batalas">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΘΑΝΑΣΗ <span aria-hidden="true">→</span></a><a class="team-card__social" href="https://www.instagram.com/thanasismpatalas/" target="_blank" rel="noopener">INSTAGRAM <span aria-hidden="true">↗</span></a></div>
-                </article>
-                <article class="team-card" data-author-slug="f1-stories" role="group" aria-roledescription="slide" aria-label="6 από 6: F1 Stories">
-                    <span class="team-card__timer" aria-hidden="true"></span>
-                    <p class="team-card__label">ΣΤΗΝ ΠΡΩΤΗ ΣΕΛΙΔΑ / EL PLAN</p>
-                    <div class="team-card__head">
-                        <img class="team-card__avatar" src="/images/avatars/F1S.webp" alt="" width="240" height="240" loading="lazy" decoding="async">
-                        <div>
-                            <p class="team-card__desk">ΧΩΡΙΣ ΠΡΟΣΩΠΟ</p>
-                            <h3 class="team-card__name"><a href="/authors/f1-stories/">F1 Stories</a></h3>
-                            <p class="team-card__specialty">Από το αρχείο ως τις Power Units του 2026</p>
-                        </div>
-                    </div>
-                    <p class="team-card__bio">Κανείς δεν έχει δει το πρόσωπο κάτω από το κράνος. Ξεθάβει V12 και turbo από το αρχείο, εξηγεί την ενέργεια των νέων Power Units και εμφανίζεται μόνο όταν μια ιστορία δεν χωράει σε μία υπογραφή.</p>
-                    <ul class="team-card__stories"><li><span>17 Νοε 2026</span><a href="/blog-module/blog-entries/20261117F/article.html">Η παγίδα των 2.240 μέτρων</a></li><li><span>16 Νοε 2026</span><a href="/blog-module/blog-entries/20261116F/article.html">Οι εννέα νίκες που δεν έφτασαν</a></li><li><span>14 Οκτ 2026</span><a href="/blog-module/blog-entries/20261014F/article.html">Amber Alert :  Safety Car !</a></li></ul>
-                    <div class="team-card__actions"><a class="team-card__all" href="/blog-module/blog/index.html?author=f1-stories">ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ F1 STORIES <span aria-hidden="true">→</span></a></div>
-                </article>
-                </div>
-            </div>
-            
-<!-- f1s:home-team:end -->
+            <!-- f1s:home-team:end -->
         </div>
     </div>
 </section>
@@ -666,84 +232,15 @@
 </main>
 
 <!-- @include partials/footer.html -->
-<!-- @include:begin partials/footer.html -->
-<footer>
-    <div class="container">
-        <div class="footer-body">
-            <div class="footer-colophon">
-                <a class="footer-wordmark" href="/" aria-label="F1 Stories"><img src="/images/brand/f1s-header-dark.webp" srcset="/images/brand/f1s-header-dark.webp 1x, /images/brand/f1s-header-dark@2x.webp 2x" width="173" height="36" alt=""></a>
-                <p class="footer-mission">Τεχνική ανάλυση, άποψη και ελληνική F1 κοινότητα.</p>
-            </div>
-            <nav class="footer-index" aria-label="Ενότητες">
-                <a href="/blog-module/blog/index.html">Άρθρα</a>
-                <a href="/standings/">Βαθμολογία</a>
-                <a href="/authors/">Συντάκτες</a>
-                <a href="https://www.youtube.com/@f1_stories_original" target="_blank" rel="noopener">YouTube ↗</a>
-                <a href="https://georgiosbalatzis.github.io/BetCastVisualisation/" target="_blank" rel="noopener">BetCast ↗</a>
-            </nav>
-            <p>&copy; <span data-current-year>2026</span> F1 Stories. Με επιφύλαξη παντός δικαιώματος.</p>
-            <div class="social-media">
-                <a href="https://www.youtube.com/@f1_stories_original" target="_blank" rel="noopener" aria-label="F1 Stories στο YouTube"><svg class="icon" aria-hidden="true"><use href="#fa-youtube"/></svg></a>
-                <a href="https://www.facebook.com/f1storiess" target="_blank" rel="noopener" aria-label="F1 Stories στο Facebook"><svg class="icon" aria-hidden="true"><use href="#fa-facebook-f"/></svg></a>
-                <a href="https://www.instagram.com/myf1stories/" target="_blank" rel="noopener" aria-label="F1 Stories στο Instagram"><svg class="icon" aria-hidden="true"><use href="#fa-instagram"/></svg></a>
-                <a href="mailto:myf1stories@gmail.com" aria-label="Email στο F1 Stories"><svg class="icon" aria-hidden="true"><use href="#fa-envelope"/></svg></a>
-            </div>
-            <div class="footer-links">
-                <a href="/privacy/privacy.html" class="footer-link">Πολιτική Απορρήτου</a>
-                <span class="footer-separator">|</span>
-                <a href="/privacy/terms.html" class="footer-link">Όροι Χρήσης</a>
-                <span class="footer-separator">|</span>
-                <button type="button" class="footer-link footer-link-button" data-cookie-settings>Ρυθμίσεις cookies</button>
-            </div>
-        </div>
-    </div>
-</footer>
-<!-- @include:end partials/footer.html -->
 <!-- ═══ COOKIE BANNER — Greek ═══ -->
 <!-- @include partials/cookie-banner.html -->
-<!-- @include:begin partials/cookie-banner.html -->
-<div id="cookie-consent" class="cookie-banner cookie-consent" aria-hidden="true" hidden>
-    <div class="cookie-content">
-        <div class="cookie-header">
-            <h3>Cookies</h3>
-            <button type="button" id="close-cookie" class="close-btn" aria-label="Κλείσιμο χωρίς analytics">×</button>
-        </div>
-        <p class="cookie-intro">Η επιλογή σου αποθηκεύεται τοπικά. Το Google Analytics είναι προαιρετικό και ενεργοποιείται μόνο με αποδοχή. Δεν χρησιμοποιούμε δικά μας cookies διαφήμισης.</p>
-        <details class="cookie-details">
-            <summary class="cookie-settings-summary">Ρυθμίσεις</summary>
-            <div class="cookie-section">
-                <h4>Απαραίτητη αποθήκευση <span class="badge-essential">Πάντα Ενεργή</span></h4>
-                <p>Αποθηκεύει τη ρύθμισή σου στον browser. Δεν στέλνει δεδομένα στο F1 Stories.</p>
-            </div>
-            <div class="cookie-section">
-                <div class="cookie-toggle">
-                    <h4>Google Analytics</h4>
-                    <label class="visually-hidden" for="analytics-cookies">Google Analytics</label>
-                    <label class="toggle-switch"><input type="checkbox" id="analytics-cookies"><span class="toggle-slider"></span></label>
-                </div>
-                <p>Μόνο με αποδοχή φορτώνουμε GA4 για μέτρηση επισκεψιμότητας. Χωρίς αποδοχή δεν φορτώνεται κανένα Google Analytics script.</p>
-            </div>
-        </details>
-        <div class="cookie-actions">
-            <button type="button" id="reject-all" class="cookie-btn reject-btn">Απόρριψη</button>
-            <button type="button" id="accept-selected" class="cookie-btn accept-selected-btn">Αποθήκευση</button>
-            <button type="button" id="accept-all" class="cookie-btn accept-btn">Αποδοχή</button>
-        </div>
-        <div class="cookie-footer">
-            <a href="/privacy/privacy.html">Πολιτική Απορρήτου</a>
-            <a href="/privacy/terms.html">Όροι Χρήσης</a>
-        </div>
-    </div>
-</div>
-<noscript><p>Το Google Analytics παραμένει ανενεργό χωρίς JavaScript. <a href="/privacy/privacy.html">Πολιτική Απορρήτου</a></p></noscript>
-<!-- @include:end partials/cookie-banner.html -->
 
 <button class="theme-toggle-btn" id="theme-toggle" aria-label="Εναλλαγή φωτεινού/σκοτεινού θέματος"><svg class="icon icon-sun" aria-hidden="true"><use href="#fa-sun"/></svg><svg class="icon icon-moon" aria-hidden="true"><use href="#fa-moon"/></svg></button>
 <button id="scroll-to-top" class="scroll-to-top-btn" aria-label="Επιστροφή στην κορυφή"><svg class="icon" aria-hidden="true"><use href="#fa-chevron-up"/></svg></button>
 
-<script src="/scripts/cookie-consent.min.js?v=6a6b15bc" defer></script>
-<script src="scripts/f1-optimized.min.js?v=247cb5ee" defer></script>
-<script src="scripts/shared-nav.min.js?v=6f57e7ee" defer></script>
-<script src="/scripts/sw-cleanup.min.js?v=d00bcfb3" defer></script>
+<script src="/scripts/cookie-consent.js" defer></script>
+<script src="scripts/f1-optimized.js" defer></script>
+<script src="scripts/shared-nav.js" defer></script>
+<script src="/scripts/sw-cleanup.js" defer></script>
 </body>
 </html>

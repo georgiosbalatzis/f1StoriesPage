@@ -19,6 +19,8 @@ import http from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { resolvePublicPath } from '../build/asset-sources.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
@@ -39,19 +41,14 @@ function check(name, ok, detail = '') {
     else failures.push(`${name}${detail ? ` (${detail})` : ''}`);
 }
 
-function startServer() {
+export function startServer(root = ROOT, repoRoot = REPO_ROOT) {
     const server = http.createServer((req, res) => {
         let pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
         if (pathname.endsWith('/')) pathname += 'index.html';
-        const generatedRoot = path.join(ROOT, '.build', 'assets');
-        const siteRoot = path.join(ROOT, 'site');
-        const candidates = ROOT === REPO_ROOT
-            ? [[generatedRoot, path.resolve(generatedRoot, `.${pathname}`)], [siteRoot, path.resolve(siteRoot, `.${pathname}`)], [ROOT, path.resolve(ROOT, `.${pathname}`)]]
-            : [[ROOT, path.resolve(ROOT, `.${pathname}`)]];
-        const abs = candidates.find(([base, candidate]) =>
-            candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
-        )?.[1];
-        if (!abs) {
+        const requestPath = path.resolve(root, `.${pathname}`);
+        const relative = path.relative(root, requestPath);
+        const abs = root === repoRoot ? resolvePublicPath(repoRoot, relative) : requestPath;
+        if (!requestPath.startsWith(root + path.sep) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
             res.writeHead(404).end('not found');
             return;
         }
@@ -267,4 +264,6 @@ async function main() {
     process.exit(failures.length ? 1 : 0);
 }
 
-main().catch(error => { console.error(error.stack || error.message || error); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    main().catch(error => { console.error(error.stack || error.message || error); process.exit(1); });
+}

@@ -10,7 +10,9 @@ const at = (folder, name) => `${ENTRIES}${folder}/${name}`;
 const changed = (folder, name, status = 'modified', previous) => ({ filename: at(folder, name), status, ...(previous ? { previous_filename: previous } : {}) });
 // Folder contents on main and at the tested commit; absent folders are null.
 const lister = (base, head) => async (folder, side) => ({ base, head }[side][folder] ?? null);
-const check = (branch, files, base = {}, head = {}) => authorPrProblems({ branch, files, list: lister(base, head) });
+const check = (branch, files, base = {}, head = {}) => authorPrProblems({
+    branch, files, list: lister(base, head), loadArchive: async () => ({ '20250514-2GF': {} })
+});
 const article = ['source.txt', 'article.html', '1.webp', '1-card.webp', '3.webp'];
 
 test('the edits and publications the author tools make pass', async () => {
@@ -62,6 +64,19 @@ test('only author/delete may remove an article, and only an existing one', async
     assert.match((await check('author/edit/20260416g-x', [changed('20260416G', 'source.txt', 'added')], {}, { '20260416G': ['source.txt'] })).join('\n'), /edit of a folder that is not on main/);
 });
 
+test('HTML alone keeps an article publishable only if the trusted archive contains its ID', async () => {
+    const archived = '20250514-2GF';
+    const current = '20260416G';
+    for (const id of [archived, current]) {
+        const result = await check(`author/edit/${id}`, [changed(id, 'source.txt', 'removed')],
+            { [id]: article }, { [id]: ['article.html', '3.webp'] });
+        if (id === archived) assert.deepEqual(result, []);
+        else assert.match(result.join('\n'), /would no longer publish/);
+    }
+    assert.deepEqual(await check('author/import/gallery', [changed(current, '3.webp', 'added')],
+        {}, { [current]: ['3.webp'] }), []);
+});
+
 test('paths outside one article folder and unknown branches are refused', async () => {
     for (const filename of ['README.md', '.github/workflows/quality.yml', `${ENTRIES}README.md`, `${ENTRIES}../index.html`, `${ENTRIES}a.b/article.html`]) {
         assert.match((await check('author/blog/x', [{ filename, status: 'added' }])).join('\n'), /outside an article folder/, filename);
@@ -84,6 +99,9 @@ test('the CLI requires a complete, bounded file list for the tested head', async
         const json = body => ({ ok: true, status: 200, json: async () => body });
         if (route.pathname.endsWith('/pulls/9')) return json({ changed_files: changedFiles, head: { sha: 'tested', ref: 'author/edit/20260227-x' }, base: { sha: 'main-sha' } });
         if (route.pathname.endsWith('/pulls/9/files')) return json(route.searchParams.get('page') === '1' ? files.slice(0, 100) : files.slice(100));
+        if (route.pathname.endsWith('/contents/data/blog-legacy-posts.json')) {
+            return json({ type: 'file', encoding: 'base64', content: Buffer.from(JSON.stringify({ '20260227Τ': {} })).toString('base64') });
+        }
         if (route.pathname.includes('/contents/')) return json([{ type: 'file', name: 'article.html' }, { type: 'dir', name: 'embeds' }]);
         return { ok: false, status: 500 };
     };
@@ -92,7 +110,8 @@ test('the CLI requires a complete, bounded file list for the tested head', async
     assert.equal(process.exitCode, 0);
     assert.deepEqual(seen.filter(route => route.includes('/files')), ['/repos/o/r/pulls/9/files?per_page=100&page=1', '/repos/o/r/pulls/9/files?per_page=100&page=2']);
     assert.deepEqual(seen.filter(route => route.includes('/contents/')), [
-        `/repos/o/r/contents/${ENTRIES}20260227Τ?ref=main-sha`, `/repos/o/r/contents/${ENTRIES}20260227Τ?ref=tested`]);
+        `/repos/o/r/contents/${ENTRIES}20260227Τ?ref=main-sha`, `/repos/o/r/contents/${ENTRIES}20260227Τ?ref=tested`,
+        '/repos/o/r/contents/data/blog-legacy-posts.json?ref=main-sha']);
     await assert.rejects(main(['--repo', 'o/r', '--pr', '9', '--sha', 'other']), /moved to tested; other was tested/);
 
     const args = ['--repo', 'o/r', '--pr', '9', '--sha', 'tested'];
@@ -123,7 +142,7 @@ test('Publish Article runs the guard from main on the tested commit before mergi
     const checkout = workflow.slice(step('Check out the URL guard'), step('Keep published article URLs'));
     assert.match(checkout, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
     assert.match(checkout, /persist-credentials: false/);
-    assert.match(checkout, /sparse-checkout: tools\/deploy\/author-pr-guard\.mjs/);
+    assert.match(checkout, /sparse-checkout: \|\n\s+tools\/deploy\/author-pr-guard\.mjs\n\s+tools\/blog\/article-inputs\.js/);
     const guard = workflow.slice(step('Keep published article URLs'), step('Merge author PR'));
     assert.match(guard, /if: \$\{\{ steps\.pr\.outputs\.publish == 'true' \}\}/);
     assert.match(guard, /TESTED_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);

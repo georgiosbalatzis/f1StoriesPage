@@ -2,6 +2,7 @@
 // visual-qa.mjs - capture Step 12 screenshots and run lightweight visual/a11y checks.
 
 import fs from 'node:fs';
+import { BLOG_INDEX_REL, resolvePublicPath } from '../build/asset-sources.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
@@ -136,8 +137,8 @@ function closeServer(server) {
 
 function readLatestArticleRoute() {
     const candidates = [
-        path.join(DIST_ROOT, 'blog-module', 'blog-index-data.json'),
-        path.join(REPO_ROOT, 'site', 'blog-module', 'blog-index-data.json')
+        path.join(DIST_ROOT, BLOG_INDEX_REL),
+        resolvePublicPath(REPO_ROOT, BLOG_INDEX_REL)
     ];
 
     for (const candidate of candidates) {

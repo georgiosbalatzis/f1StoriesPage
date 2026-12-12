@@ -38,7 +38,7 @@ test('build is deterministic, changes only one shard and manifest, and never wri
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'research-content-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const index = Buffer.from(JSON.stringify({ v: 2, p: [['20260101A', '', 0, '2026-01-01'], ['20260201B', '', 0, '2026-02-01'], ['20270101C', '', 0, '2027-01-01']] }));
-    const article = id => path.join(root, 'blog-module/blog-entries', id, 'article.html');
+    const article = id => path.join(root, id === '20260101A' ? '.build/rendered/blog-module/blog-entries' : 'content/articles', id, 'article.html');
     for (const id of ['20260101A', '20260201B']) {
         fs.mkdirSync(path.dirname(article(id)), { recursive: true });
         fs.writeFileSync(article(id), wrap('<p>A sufficiently long piece of published article prose here.</p>'));

@@ -18,21 +18,21 @@ import { readTimelineContexts } from '../race-desk/timeline-files.mjs';
 import { readPaceContexts } from '../race-desk/pace-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
 import { readHubEvidence } from '../race-desk/hub-files.mjs';
-import raceDeskLinks from '../../site/standings/core/race-desk-links.generated.js';
-import { ASSET_MANIFEST_REL, SITE_DIR, repoSourcePath, resolveAssetPath } from './asset-sources.mjs';
+import { pathToFileURL } from 'node:url';
+import { ASSET_MANIFEST_REL, BLOG_SOURCE_CACHE_REL, RACE_DESK_LINKS_REL, renderedPath, resolvePublicPath, resolveAssetPath } from './asset-sources.mjs';
 
 const { PUBLIC_CATEGORIES, isPublicCategory, normalizeTags } = taxonomy;
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
-const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
+const RENDERED_ROOT = renderedPath(REPO_ROOT, '');
 const SITE_ORIGIN = 'https://f1-stories.gr';
 const CURRENT_YEAR = new Date().getFullYear();
 
 const FILE_LIMITS = {
     'blog-module/blog-index-data.json': 160 * 1024,
     'blog-module/search-destinations.json': 4 * 1024,
-    'content/blog-source-cache.json': 1024 * 1024,
+    [BLOG_SOURCE_CACHE_REL]: 1024 * 1024,
     'blog-module/home-latest.json': 16 * 1024,
     [ASSET_MANIFEST_REL]: 256 * 1024,
     'sitemap.xml': 256 * 1024,
@@ -49,7 +49,7 @@ const ROUND_SNAPSHOT_MAX_BYTES = 64 * 1024;
 const errors = [];
 
 function relAbs(relPath) {
-    return repoSourcePath(REPO_ROOT, relPath);
+    return resolvePublicPath(REPO_ROOT, relPath);
 }
 
 function addError(label, message) {
@@ -339,7 +339,7 @@ function validateHomeLatest() {
 }
 
 function validateBlogSourceCache() {
-    const relPath = 'content/blog-source-cache.json';
+    const relPath = BLOG_SOURCE_CACHE_REL;
     const data = requireObject(readJson(relPath), relPath);
     validateDateTimeString(`${relPath}.lastUpdated`, requireString(data, 'lastUpdated', relPath, { maxLength: 40 }));
     const posts = requireArray(data.posts, `${relPath}.posts`, { maxLength: 1000 });
@@ -624,11 +624,11 @@ function validateFeed() {
         assertCondition(Number.isFinite(date) && date <= previousDate && date <= Date.now(), label, 'invalid, future or unordered publication date');
         previousDate = date;
     });
-    const posts = JSON.parse(fs.readFileSync(relAbs('content/blog-source-cache.json'), 'utf8')).posts;
+    const posts = JSON.parse(fs.readFileSync(relAbs(BLOG_SOURCE_CACHE_REL), 'utf8')).posts;
     assertCondition(xml === feed.renderFeed(posts), relPath, 'must match the authoritative publishing metadata');
 }
 
-function main() {
+async function main() {
     const raceDeskPath = 'data/race-desk/registry.v1.json';
     const previousErrors = errors.length;
     const registry = readJson(raceDeskPath);
@@ -638,13 +638,14 @@ function main() {
         if (result.valid) {
             try {
                 const sourceLock = JSON.parse(fs.readFileSync(relAbs('config/ecosystem-sources.json'), 'utf8'));
+                const { default: raceDeskLinks } = await import(pathToFileURL(relAbs(RACE_DESK_LINKS_REL)));
                 const expectedLinks = createRaceDeskProjection(registry, sourceLock, new Date().getUTCFullYear());
                 assertCondition(JSON.stringify(raceDeskLinks) === JSON.stringify(expectedLinks), 'standings/core/race-desk-links.generated.js', 'must match the reviewed registry and build year; run npm run build:race-desk-links');
                 const today = taxonomy.athensDay(), currentYear = Number(today.slice(0, 4));
                 const { models } = prepareHubModels(REPO_ROOT, { today, currentYear });
                 const gateways = readGatewaySelection(REPO_ROOT, registry, models, { today });
-                validateResultsOutput(SITE_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(error => addError('race-desk/results', error));
-                validateHubOutput(SITE_ROOT, registry, sourceLock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways).forEach(error => addError('race-desk/gp', error));
+                validateResultsOutput(RENDERED_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(error => addError('race-desk/results', error));
+                validateHubOutput(RENDERED_ROOT, registry, sourceLock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways, REPO_ROOT).forEach(error => addError('race-desk/gp', error));
             } catch (error) {
                 addError('standings/core/race-desk-links.generated.js', error.message);
             }
@@ -676,4 +677,4 @@ function main() {
     console.log('Data contracts validated: race desk registry, blog data, standings caches, asset manifest, sitemap, and RSS feed.');
 }
 
-main();
+await main();

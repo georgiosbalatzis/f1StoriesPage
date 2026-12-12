@@ -1,11 +1,6 @@
 name: Site Maintenance
 
-# Owns generated content maintenance: blog artifacts and standings data.
-# Scheduled jobs are split by cron through job-level conditions. This is the
-# sole main-push entry point: regenerate blog content when needed, then deploy once.
-# Publish Article calls this
-# workflow with task=blog after merging an author PR.
-# The blog build is offline; the standings job is the only one that fetches F1 data.
+# Routes main pushes to Pages and refreshes the scheduled standings snapshots.
 
 on:
   schedule:
@@ -18,12 +13,6 @@ on:
       timezone: Europe/Athens
   push:
     branches: [main]
-  workflow_call:
-    inputs:
-      task:
-        description: 'Maintenance task to run'
-        required: true
-        type: string
   workflow_dispatch:
     inputs:
       task:
@@ -35,9 +24,6 @@ on:
           - blog
           - standings
 
-# Fetch jobs are read-only and do not hold the article publishing lock.
-# publish_blog and publish_data serialize their commits to main; the write
-# token is handed to the push step only (persist-credentials: false).
 permissions: {}
 
 jobs:
@@ -49,125 +35,34 @@ jobs:
     permissions:
       contents: read
     outputs:
-      blog: ${{ steps.paths.outputs.blog }}
       mode: ${{ steps.paths.outputs.mode }}
     steps:
-      - name: Detect blog changes
+      - name: Classify push
         id: paths
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
+          AFTER: ${{ github.event.after }}
         run: |
           set -eu
-          # A new branch or unavailable/truncated comparison conservatively rebuilds.
-          blog=true
+          # A new branch or unavailable/truncated comparison uses the full release checks.
           mode=FULL_RELEASE
           if [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
             if gh api "repos/$REPO/compare/$BEFORE...$AFTER" > comparison.json; then
-              blog="$(jq -r '
-                (.files | length) >= 300 or
-                any(.files[];
-                  [.filename, (.previous_filename // "")]
-                  | any(test("^(content/articles/|tools/blog/(?!__tests__/)|site/blog-module/taxonomy\\.js$|config/editorial/editorial-selection\\.json$|site/blog-module/blog/template\\.html$|\\.github/workflows/publish-blog\\.yml$)"))
-                )' comparison.json)"
-              fast="$(jq -r '
+              if fast="$(jq -r '
                 (.files | length) > 0 and (.files | length) < 300 and
                 all(.files[];
                   ([.filename, (.previous_filename // empty)] | all(
                     test("^content/articles/[^/]+/.+$") and
                     (test("^content/articles/(20260329G|20260331J|20261008J|20261012W|20261031J)/") | not)
                   ))
-                )' comparison.json)"
-              if [ "$fast" = "true" ]; then
+                )' comparison.json)" && [ "$fast" = "true" ]; then
                 mode=ARTICLE_FAST_PATH
               fi
             fi
           fi
-          echo "blog=$blog" >> "$GITHUB_OUTPUT"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-
-  publish_blog:
-    name: Publish blog artifacts
-    needs: changes
-    permissions:
-      contents: write
-    if: >-
-      ${{
-        !cancelled() &&
-        (
-          (github.event_name == 'push' && needs.changes.outputs.blog == 'true') ||
-          inputs.task == 'blog'
-        )
-      }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    concurrency:
-      group: content-publishing
-      queue: max
-    outputs:
-      changed: ${{ steps.commit.outputs.changed }}
-      mode: ${{ steps.mode.outputs.mode }}
-    steps:
-      - name: Checkout main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          main-only: 'true'
-
-      - name: Classify blog publish mode
-        id: mode
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PUSH_MODE: ${{ needs.changes.outputs.mode }}
-        run: |
-          set -eu
-          mode=FULL_RELEASE
-          if [ "$EVENT_NAME" = "push" ]; then
-            if [ "$PUSH_MODE" = "ARTICLE_FAST_PATH" ]; then
-              mode=ARTICLE_FAST_PATH
-            fi
-          elif [ "$EVENT_NAME" = "workflow_run" ]; then
-            if git rev-parse --verify -q HEAD^2 >/dev/null; then
-              files="$(git diff --no-renames --name-only HEAD^1 HEAD --)"
-              if [ -n "$files" ] && printf '%s\n' "$files" | awk '
-                !/^content\/articles\/[^/]+\/.+$/ { exit 1 }
-                /^content\/articles\/(20260329G|20260331J|20261008J|20261012W|20261031J)\// { exit 1 }
-              '; then
-                mode=ARTICLE_FAST_PATH
-              fi
-            fi
-          fi
-          echo "Publish mode: $mode"
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-
-      - name: Run blog processor
-        run: node tools/blog/blog-processor.js
-
-      - name: Stamp article runtime markup
-        # The processor renders from the template; stamp-html applies the article
-        # migrations and asset hashes, as build:public does locally. The sprite,
-        # Bootstrap subset and minified hash manifest it reads are gitignored.
-        # Sponsor normalization is skipped: its outputs are tracked images.
-        run: |
-          node tools/build/build-icon-sprite.mjs
-          npm run build:bootstrap
-          node tools/build/minify.mjs
-          node tools/build/stamp-html.mjs
-
-      - name: Commit generated artifacts
-        id: commit
-        uses: ./.github/actions/commit-and-push
-        with:
-          message: 'chore(blog): auto-build generated artifacts [skip ci]'
-          token: ${{ github.token }}
 
   refresh_standings_data:
     name: Refresh standings data
@@ -277,21 +172,15 @@ jobs:
           message: 'chore(data): refresh standings snapshots [skip ci]'
           token: ${{ github.token }}
 
-  # A successful blog run always deploys, even without a generated commit: Publish Article's merge is a
-  # GITHUB_TOKEN push that starts no other run, so this is the only deploy of the merged article.
   deploy:
     name: Deploy site once
-    needs: [changes, publish_blog, publish_data]
+    needs: [changes, publish_data]
     if: >-
       ${{
         !cancelled() &&
         (
-          (
-            github.event_name == 'push' &&
-            needs.changes.result == 'success' &&
-            (needs.publish_blog.result == 'success' || needs.publish_blog.result == 'skipped')
-          ) ||
-          needs.publish_blog.result == 'success' ||
+          github.event_name == 'push' ||
+          inputs.task == 'blog' ||
           (needs.publish_data.result == 'success' && needs.publish_data.outputs.changed == 'true')
         )
       }}
@@ -301,4 +190,5 @@ jobs:
       id-token: write
     uses: ./.github/workflows/deploy-pages.yml
     with:
-      mode: ${{ needs.publish_blog.outputs.mode == 'ARTICLE_FAST_PATH' && needs.publish_data.outputs.changed != 'true' && 'ARTICLE_FAST_PATH' || 'FULL_RELEASE' }}
+      mode: ${{ needs.changes.result == 'success' && needs.changes.outputs.mode == 'ARTICLE_FAST_PATH' && 'ARTICLE_FAST_PATH' || 'FULL_RELEASE' }}
+      classified_sha: ${{ github.event.after }}
