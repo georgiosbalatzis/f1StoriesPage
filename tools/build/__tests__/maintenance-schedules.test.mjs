@@ -87,21 +87,11 @@ test('one week has three data refreshes without offset-only runs', () => {
     }
 });
 
-test('TYRES Pages refreshes run every 6 h Thursday–Monday and once a day Tuesday–Wednesday (UTC)', () => {
+test('TYRES Pages has one daily UTC slot and preserves the extra Thu–Mon slots', () => {
     const crons = [...pages.matchAll(/- cron: '([^']+)'(\n\s+timezone:)?/g)];
     assert.ok(crons.every(([, , timezone]) => !timezone), 'Pages schedules are UTC');
-    const perDay = Array(7).fill(0);
-    for (let hour = 0; hour < 7 * 24; hour++) {
-        const day = Math.floor(hour / 24), h = hour % 24;
-        for (const [, cron] of crons) {
-            const [minute, hours, dom, month, days] = cron.split(' ');
-            assert.equal(`${minute} ${dom} ${month}`, '41 * *', cron);
-            const hourMatch = hours.startsWith('*/') ? h % Number(hours.slice(2)) === 0 : hours.split(',').map(Number).includes(h);
-            if (hourMatch && days.split(',').map(Number).includes(day)) perDay[day]++;
-        }
-    }
-    // Sunday..Saturday
-    assert.deepEqual(perDay, [4, 4, 1, 1, 4, 4, 4]);
+    assert.deepEqual(crons.map(([, cron]) => cron), ['41 6 * * *', '41 0,12,18 * * 0,1,4,5,6']);
+    assert.match(job(pages, 'gate'), /"\$SCHEDULE" != '41 6 \* \* \*'/);
 });
 
 test('TYRES pin updates require manual dispatch', () => {

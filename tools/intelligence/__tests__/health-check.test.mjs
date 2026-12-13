@@ -1124,6 +1124,7 @@ for (const [workflow, prefix] of [
     test(`a cancelled direct Pages deploy recovers through ${workflow} only with a successful actual deploy`, async () => {
         const fixture = evidence();
         const direct = run(3, { conclusion: 'cancelled', run_started_at: '2026-11-20T06:40:00Z' });
+        const gateOnly = run(5, { event: 'schedule', conclusion: 'success', run_started_at: '2026-11-20T06:45:00Z' });
         const publishing = run(4, { event: 'push', created_at: '2026-11-20T06:30:00Z', run_started_at: '2026-11-20T06:30:00Z' });
         let callerRuns = [publishing];
         let deployConclusion = 'success';
@@ -1136,10 +1137,14 @@ for (const [workflow, prefix] of [
             if (request.endsWith('/repos/example/repo')) return Response.json({ default_branch: 'main', has_issues: true });
             if (request.includes('/contents/')) return Response.json({ encoding: 'base64', content: Buffer.from(fixture.repoSnapshot.value).toString('base64') });
             if (request.includes('/workflows/intelligence-snapshot.yml/')) return Response.json({ workflow_runs: [] });
-            if (request.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: [direct] });
+            if (request.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: [gateOnly, direct] });
             if (request.includes(`/workflows/${workflow}/`)) return Response.json({ workflow_runs: callerRuns });
             if (/\/workflows\/(publish-blog|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
             if (request.includes('/runs/3/attempts/1/jobs?')) return Response.json({ jobs: [{ name: 'Deploy Pages artifact', conclusion: 'cancelled' }] });
+            if (request.includes('/runs/5/attempts/1/jobs?')) return Response.json({ jobs: [
+                { name: 'Scheduled refresh gate', conclusion: 'success' },
+                { name: 'Deploy Pages artifact', conclusion: 'skipped' }
+            ] });
             if (request.includes('/runs/4/attempts/1/jobs?')) return Response.json({ jobs: [
                 { name: `${prefix} / Build Pages artifact`, conclusion: 'success' },
                 { name: `${prefix} / Deploy Pages artifact`, conclusion: deployConclusion, started_at: '2026-11-20T06:50:00Z' }
@@ -1148,6 +1153,7 @@ for (const [workflow, prefix] of [
         };
         const collect = () => collectEvidence({ repo: 'example/repo', token: 'mock-token', fetch });
         const recovered = await collect();
+        assert.equal(recovered.pagesRuns.value.some(item => item.id === gateOnly.id), false);
         assert.equal(state(assess(recovered), 'pages'), 'HEALTHY');
         assert.equal(incident(assess(recovered), 'pages-failed').status, 'HEALTHY');
         assert.ok(requests.some(request => request.includes(`/workflows/${workflow}/runs?branch=main&per_page=30`)));

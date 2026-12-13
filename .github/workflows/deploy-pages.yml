@@ -14,12 +14,10 @@ on:
         type: string
   # Site Maintenance owns main pushes, including mixed content/code changes.
   workflow_dispatch:
-  # Each aggregate build refreshes TYRES schedules and forecasts. Owner cadence (2026-11-02): every 6 h
-  # Thursday–Monday (race weekends), once a day Tuesday–Wednesday. Scheduled runs stop at the gate below
-  # unless aggregation is enabled.
+  # Keep a daily TYRES refresh. The additional Thu–Mon slots build only near a race.
   schedule:
-    - cron: '41 */6 * * 0,1,4,5,6'
-    - cron: '41 6 * * 2,3'
+    - cron: '41 6 * * *'
+    - cron: '41 0,12,18 * * 0,1,4,5,6'
 
 # Granted per job: only the deploy job can publish Pages or mint an OIDC token.
 permissions: {}
@@ -33,31 +31,43 @@ concurrency:
 jobs:
   gate:
     name: Scheduled refresh gate
-    if: ${{ github.event_name == 'schedule' }}
+    # Reusable calls inherit the caller's event, including scheduled standings.
+    if: ${{ github.event_name == 'schedule' && github.workflow == 'Deploy Pages' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      enabled: ${{ steps.lock.outputs.enabled }}
+      should_build: ${{ steps.decision.outputs.should_build }}
     steps:
-      - name: Checkout the source lock
+      - name: Checkout refresh gate inputs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
-          sparse-checkout: config/ecosystem-sources.json
+          sparse-checkout: |
+            config/ecosystem-sources.json
+            tools/build/jolpica-calendar.mjs
+            tools/deploy/race-window.mjs
           sparse-checkout-cone-mode: false
-      - name: Read aggregation state
-        id: lock
-        run: echo "enabled=$(jq -r '.enabled == true' config/ecosystem-sources.json)" >> "$GITHUB_OUTPUT"
+      - name: Decide whether to refresh TYRES
+        id: decision
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          should_build=$(jq -r '.enabled == true' config/ecosystem-sources.json)
+          if [[ "$should_build" == true && "$SCHEDULE" != '41 6 * * *' ]]; then
+            should_build=$(node tools/deploy/race-window.mjs)
+          fi
+          echo "Build scheduled Pages artifact: $should_build"
+          echo "should_build=$should_build" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build Pages artifact
     needs: gate
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.gate.outputs.enabled == 'true') }}
+    if: ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.should_build == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

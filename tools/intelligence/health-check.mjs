@@ -485,15 +485,17 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
             }
         }));
     }
-    for (const run of pagesLists.flatMap(result => result.ok ? result.value.slice(0, 5) : [])) {
+    // Daily refreshes can be interleaved with three additional gate-only runs.
+    for (const run of pagesLists.flatMap((result, index) => result.ok ? result.value.slice(0, index === 0 ? 8 : 5) : [])) {
         if (Number.isSafeInteger(run.id)) evidence.pagesJobs[run.id] = list(await read(`${base}/actions/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`), 'jobs');
     }
     if (pagesLists.every(result => result.ok)) {
-        // Caller success without an actual deployment cannot supersede a failed Pages run.
+        // Gate-only runs and no-op callers cannot supersede a failed deployment.
         evidence.pagesRuns = { ok: true, value: pagesLists.flatMap((result, index) => result.value.flatMap(run => {
             const jobs = evidence.pagesJobs[run.id];
             const deploy = jobs?.value?.find(job => job.name === 'Deploy Pages artifact');
-            if (index > 0 && jobs?.ok && (!deploy || deploy.conclusion === 'skipped')) return [];
+            if ((index > 0 || run.conclusion === 'success') && jobs?.ok
+                && (!deploy || deploy.conclusion === 'skipped')) return [];
             return [deploy?.startedAt ? { ...run, run_started_at: deploy.startedAt } : run];
         })) };
     }

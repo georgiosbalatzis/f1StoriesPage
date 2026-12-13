@@ -88,10 +88,10 @@ The mature end is `asOf − 2 days`; the primary window is at most 28 days, acqu
 
 The collector reads up to 40 snapshot runs on `main` and up to 30 runs each for `deploy-pages.yml`, `publish-blog.yml`
 and the nested article caller `auto-publish-author-pr.yml`, also on `main`. It fetches
-operational artifacts and jobs for the snapshot runs in batches of four, and jobs for the first 5 runs of each
-Pages/caller workflow.
+operational artifacts and jobs for the snapshot runs in batches of four, and jobs for the first 8 direct
+Pages runs and first 5 runs of each caller workflow.
 These are read-only Actions API requests using the existing `actions: read`; no new permission or Deployments API is
-needed. Caller runs with no actual deploy or a skipped deploy are excluded. Deployment job start times determine
+needed. Successful runs that stop at the scheduled gate and caller runs without a deploy are excluded. Deployment job start times determine
 supersession when available, since callers can start earlier. Missing workflow-list evidence leaves Pages unknown.
 Expired/missing artifacts or a history horizon that
 cannot establish the expected execution leave checks `UNKNOWN`. Metadata reads have at most two attempts, 5 seconds per
@@ -301,8 +301,8 @@ queries. Deploy repaired main if needed and keep all key material private.
 Equal headers with different SHA-256 envelope digests instead produce immediate critical publication/Pages divergence.
 **Diagnosis:** compare `https://f1-stories.gr/dashboard/data/snapshot.json` metadata and canonical-envelope digest with main and the relevant
 **Deploy Pages artifact** job. A successful dispatch or gate is not proof of deployment or endpoint version.
-The Deploy Pages TYRES schedule (every 6 h Thursday–Monday, daily Tuesday–Wednesday) has a **Scheduled refresh gate** controlled by
-`config/ecosystem-sources.json` `enabled`; do not rely on it to repair the snapshot. **Recovery:** dispatch
+Deploy Pages schedules daily TYRES refreshes and extra Thursday–Monday builds near a race. Its **Scheduled refresh gate**
+checks `config/ecosystem-sources.json` `enabled` before applying the calendar rule. **Recovery:** dispatch
 **Deploy Pages** on `main`, wait for deployment, then recheck public metadata and digest without credentials or decryption.
 Do not regenerate an already correct repository snapshot.
 
