@@ -40,6 +40,18 @@ function parseOptions(argv) {
             options.roundsOnly = true;
             continue;
         }
+        if (arg === '--debrief-only') {
+            options.debriefOnly = true;
+            continue;
+        }
+        if (arg === '--standings-only') {
+            options.standingsOnly = true;
+            continue;
+        }
+        if (arg === '--scheduled-race') {
+            options.scheduledRace = true;
+            continue;
+        }
         if (arg === '--year') {
             const year = parseInt(argv[i + 1], 10);
             if (!Number.isInteger(year) || year < 1950) {
