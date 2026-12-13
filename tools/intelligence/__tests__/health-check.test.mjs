@@ -1058,7 +1058,7 @@ test('credential-free public GET, default-branch contents, attempt-specific arti
             return Response.json({ workflow_runs: [...evidence().runs.value, run(2, { run_attempt: 2, run_started_at: '2026-11-20T08:00:00Z' })] });
         }
         if (request.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: evidence().pagesRuns.value });
-        if (/\/workflows\/(publish-blog|auto-merge-dependencies|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
+        if (/\/workflows\/(publish-blog|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
         if (request.includes('/runs/3/') && request.includes('/jobs?')) return Response.json({ jobs: [{ name: 'Deploy Pages artifact', conclusion: 'success' }] });
         if (request.includes('/jobs?')) return Response.json({ jobs: [{ name: 'Commit the encrypted snapshot', conclusion: 'success' }] });
         if (request.includes('/runs/') && request.includes('/artifacts?')) {
@@ -1118,7 +1118,7 @@ test('the collector retains Discovery evidence behind three skips and eight fail
 });
 
 for (const [workflow, prefix] of [
-    ['publish-blog.yml', 'Deploy site once'], ['auto-merge-dependencies.yml', 'deploy'],
+    ['publish-blog.yml', 'Deploy site once'],
     ['auto-publish-author-pr.yml', 'Build and deploy article / Deploy site once']
 ]) {
     test(`a cancelled direct Pages deploy recovers through ${workflow} only with a successful actual deploy`, async () => {
@@ -1138,7 +1138,7 @@ for (const [workflow, prefix] of [
             if (request.includes('/workflows/intelligence-snapshot.yml/')) return Response.json({ workflow_runs: [] });
             if (request.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: [direct] });
             if (request.includes(`/workflows/${workflow}/`)) return Response.json({ workflow_runs: callerRuns });
-            if (/\/workflows\/(publish-blog|auto-merge-dependencies|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
+            if (/\/workflows\/(publish-blog|auto-publish-author-pr)\.yml\//.test(request)) return Response.json({ workflow_runs: [] });
             if (request.includes('/runs/3/attempts/1/jobs?')) return Response.json({ jobs: [{ name: 'Deploy Pages artifact', conclusion: 'cancelled' }] });
             if (request.includes('/runs/4/attempts/1/jobs?')) return Response.json({ jobs: [
                 { name: `${prefix} / Build Pages artifact`, conclusion: 'success' },
@@ -1276,7 +1276,7 @@ test('CLI evidence artifact contains only safe metadata and replays the exact as
                 if (url.includes('/contents/')) return Response.json({ encoding: 'base64', content: Buffer.from(f.repoSnapshot.value).toString('base64') });
                 if (url.includes('/workflows/intelligence-snapshot.yml/')) return Response.json({ workflow_runs: f.runs.value });
                 if (url.includes('/workflows/deploy-pages.yml/')) return Response.json({ workflow_runs: f.pagesRuns.value });
-                if (/\\/workflows\\/(publish-blog|auto-merge-dependencies|auto-publish-author-pr)\\.yml\\//.test(url)) return Response.json({ workflow_runs: [] });
+                if (/\\/workflows\\/(publish-blog|auto-publish-author-pr)\\.yml\\//.test(url)) return Response.json({ workflow_runs: [] });
                 const id = Number(url.match(/\\/runs\\/(\\d+)/)?.[1]);
                 if (url.includes('/jobs?')) return Response.json({ jobs: (id === 3 ? f.pagesJobs : f.jobs)[id]?.value || [] });
                 if (url.includes('/artifacts?')) return Response.json({ artifacts: [{ id: id + 100, name: 'intelligence-operation-' + id + '-1' }] });

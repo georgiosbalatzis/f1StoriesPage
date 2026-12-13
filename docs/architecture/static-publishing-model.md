@@ -202,7 +202,7 @@ The author-article deploy sequence is:
 3. The Pages build runs `npm run build:public` and the quality/runtime gates.
 4. Only `dist/` is uploaded with `actions/upload-pages-artifact` and deployed.
 
-For ordinary source pushes, `Site Maintenance` calls `Deploy Pages` once. Dependabot auto-merges also call Pages in the same run. Pages reuses cached article image variants for matching build inputs. If the cache is empty, the build generates the variants as part of the release.
+For ordinary source pushes and manual merges of Dependabot PRs, `Site Maintenance` calls `Deploy Pages` once. Pages reuses cached article image variants for matching build inputs. If the cache is empty, the build generates the variants as part of the release.
 
 Never treat a root-level preview as proof that production will include the same files. Production includes what `dist/` includes.
 

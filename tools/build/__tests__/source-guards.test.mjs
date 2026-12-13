@@ -149,7 +149,7 @@ test('the Pages guard rejects a blog publisher, extra write access and a missing
     const maintenance = '.github/workflows/publish-blog.yml';
     const author = '.github/workflows/auto-publish-author-pr.yml';
     f.copy(pagesGuard, maintenance, author, 'package.json',
-        '.github/workflows/deploy-pages.yml', '.github/workflows/auto-merge-dependencies.yml',
+        '.github/workflows/deploy-pages.yml',
         '.github/actions/build-pages/action.yml', 'tools/build/public-artifact.mjs',
         'tools/build/validate-public-artifact.mjs', 'site/generate.html', 'site/housekeeping.html');
     f.guard(pagesGuard, 0);

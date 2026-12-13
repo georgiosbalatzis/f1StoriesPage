@@ -86,9 +86,9 @@ HEAD SHAs fully represent uncommitted code. Production rejects dirty/mismatched
 sources. No secrets go into metadata. Public read-only git checkout needs no PAT.
 Build code runs without Pages-write/OIDC privileges; deployment is a separate job.
 
-Site Maintenance routes pushes to `main` and calls Deploy Pages. Publish Article
-and Merge Dependency Updates call Deploy Pages directly after their workflow-token
-merges. Scheduled standings maintenance commits changed provider snapshots before
+Site Maintenance routes pushes to `main` and calls Deploy Pages, including manual
+merges of Dependabot PRs. Publish Article calls Deploy Pages directly after its
+workflow-token merge. Scheduled standings maintenance commits changed provider snapshots before
 calling Pages. The Intelligence refresh builds a local blog index before querying
 and packaging its separate encrypted data snapshot.
 
