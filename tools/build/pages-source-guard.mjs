@@ -10,7 +10,6 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 
 const DEPLOY_WORKFLOW = '.github/workflows/deploy-pages.yml';
 const ARTICLE_PUBLISH_WORKFLOW = '.github/workflows/auto-publish-author-pr.yml';
-const DEPENDENCY_MERGE_WORKFLOW = '.github/workflows/auto-merge-dependencies.yml';
 const MAINTENANCE_WORKFLOW = '.github/workflows/publish-blog.yml';
 const BUILD_PAGES_ACTION = '.github/actions/build-pages/action.yml';
 const PUBLIC_ARTIFACT_SCRIPT = 'tools/build/public-artifact.mjs';
@@ -66,18 +65,13 @@ function main() {
     assertNoPattern(DEPLOY_WORKFLOW, workflow, /^  push:\s*$/m, 'main pushes must deploy through maintenance, not a second Pages run');
 
     const pagesCall = /^    uses: \.\/\.github\/workflows\/deploy-pages\.yml\s*$/m;
-    for (const [file, name, condition] of [
-        [ARTICLE_PUBLISH_WORKFLOW, 'publish', "needs.merge.result == 'success' && needs.merge.outputs.merge_sha != ''"],
-        [DEPENDENCY_MERGE_WORKFLOW, 'deploy', "needs.merge.outputs.merged == 'true'"]
-    ]) {
-        const mergeWorkflow = readText(file);
-        const deployment = job(mergeWorkflow, name);
-        assertPattern(file, deployment, pagesCall, 'automatic merges must call Deploy Pages in the same run');
-        if (!deployment.includes(`    needs: merge\n    if: \${{ ${condition} }}\n`)) {
-            errors.push(`${file}: deployment must follow a successful merge`);
-        }
-        assertNoPattern(file, deployment, /\bcontents:\s*write\b/, 'the Pages caller must use read-only repository access');
+    const articleDeploy = job(readText(ARTICLE_PUBLISH_WORKFLOW), 'publish');
+    assertPattern(ARTICLE_PUBLISH_WORKFLOW, articleDeploy, pagesCall, 'automatic merges must call Deploy Pages in the same run');
+    const articleMergeCondition = "needs.merge.result == 'success' && needs.merge.outputs.merge_sha != ''";
+    if (!articleDeploy.includes(`    needs: merge\n    if: \${{ ${articleMergeCondition} }}\n`)) {
+        errors.push(`${ARTICLE_PUBLISH_WORKFLOW}: deployment must follow a successful merge`);
     }
+    assertNoPattern(ARTICLE_PUBLISH_WORKFLOW, articleDeploy, /\bcontents:\s*write\b/, 'the Pages caller must use read-only repository access');
 
     const maintenanceWorkflow = readText(MAINTENANCE_WORKFLOW);
     const maintenanceDeploy = job(maintenanceWorkflow, 'deploy');

@@ -14,7 +14,7 @@ PR ──► Site Quality ─┬─ modules   build:public → contracts, standi
    └─(deployment/Race Desk data and code/setup/build-pages/workflow paths)─► Ecosystem acceptance (assembled rehearsal, reports only)
 
 Quality gates success on author/* ──► Publish Article ─► guard + merge ─► Deploy Pages
-Quality gates success on dependabot/** ──► Merge Dependency Updates ─► merge ─► Deploy Pages
+Dependabot PR ──► Site Quality ─► manual review and merge ─► push main
 push main ──► Site Maintenance ─► classify release checks ─► Deploy Pages
 schedules ──► Deploy Pages (TYRES) │ Site Maintenance (standings) │ Intelligence Snapshot ─► Deploy Pages
              Intelligence Health │ Security Headers
@@ -33,9 +33,9 @@ Deploy Pages: [gate] → build current main with full history → deploy
 | --- | --- | --- |
 | **A** mandatory PR | classify, `build:public`, static guard, size budgets, media QA, blog URL contracts, countdown QA, Race Desk contracts, standings, security policy, deployment negative cases, publishing/workflow regressions, author tool, research prototype (mocked), intelligence + dashboard (synthetic keys), countdown/visual-focus/tablet-CLS units | Article build and URL contracts, CSP/security policy, workflow privileges, encrypted dashboard privacy, deploy refusal paths |
 | **B** conditional PR | full route: release media/domain, runtime audit, Race Desk navigation, GP hubs, Edition, consent/RUM, tablet CLS browser. Ecosystem acceptance on deployment/Race Desk data and code/setup/build-pages/workflow paths | Code changes to public runtime, consent, navigation; assembled five-app integrity before merge |
-| **C** release | `build-pages` (aggregate build, static/media/domain/audit gates, smoke, navigation, fast GP identity, upload), Deploy Pages deploy, Site Maintenance routing/commit, author PR guard + merge, Dependabot merge | The exact artifact that ships: source pins, canonical/sitemap/domain files, assembled navigation, CSP refusals, 404s |
+| **C** release | `build-pages` (aggregate build, static/media/domain/audit gates, smoke, navigation, fast GP identity, upload), Deploy Pages deploy, Site Maintenance routing/commit, author PR guard + merge | The exact artifact that ships: source pins, canonical/sitemap/domain files, assembled navigation, CSP refusals, 404s |
 | **D** scheduled | Deploy Pages TYRES refresh (6 h Thu–Mon, daily Tue–Wed), standings (Fri 23:59, Sat/Mon 07:01 Athens), Intelligence Snapshot (03:00) and Health (11:00/17:00), Security Headers (Mon) | Data freshness, live header drift, analytics pipeline health |
-| **E** manual / diagnostic | Ecosystem acceptance dispatch, Deploy Pages dispatch, Security Headers `--strict`, `npm run verify` extras (`qa:visual`, `perf:lighthouse`, `perf:images`, `perf:article-media`, `qa:author-images`), `qa:embeds`, `qa:audio-player`, `qa:embed-dialog`, `dashboard-browser.mjs --screenshots`, perf profilers (`global-runtime-profile`, `global-cues-profile`, `standings-performance`, `standings-dirty-air-performance`, `rum-performance`, `shared-nav-cues-qa`, `grid-round-pin-qa`) | Investigation; not merge gates |
+| **E** manual / diagnostic | Ecosystem acceptance dispatch, Deploy Pages dispatch, TYRES pin update dispatch, Security Headers `--strict`, `npm run verify` extras (`qa:visual`, `perf:lighthouse`, `perf:images`, `perf:article-media`, `qa:author-images`), `qa:embeds`, `qa:audio-player`, `qa:embed-dialog`, `dashboard-browser.mjs --screenshots`, perf profilers (`global-runtime-profile`, `global-cues-profile`, `standings-performance`, `standings-dirty-air-performance`, `rum-performance`, `shared-nav-cues-qa`, `grid-round-pin-qa`) | Investigation; not merge gates |
 | **F** removed | PR-title-gated I-06D screenshot capture/upload (its extra dashboard session now always runs). Already gone before this program: "Rehearsal - publish without mtime restore (temporary)", "Scheduled Publish" | — |
 | **F** removed 2026-11-02 | YouTube channel snapshot (`fetch-youtube.mjs`, `assets/youtube-latest.json`, `images/youtube/`, Saturday refresh): no page read it; owner retired it. Channel links and article video embeds remain | — |
 

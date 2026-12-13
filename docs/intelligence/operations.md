@@ -86,8 +86,8 @@ The mature end is `asOf − 2 days`; the primary window is at most 28 days, acqu
 | Discovery carry | Rotation due at 7 days, supported carry through 13 days. Known age greater than 13 → `CRITICAL`, including historical evidence. Absent current models otherwise → `UNKNOWN`, even with recent historical dates; this cannot close `discovery-overdue`. Current carry ages 1, 7 and 13 do not cause daily watchdog warnings. |
 | RUM carry | Ages 0 or 1 day at publication are accepted; negative, missing or greater than 1 day → `DEGRADED` when Discovery age evidence is available and within bounds. One-day carry on Discovery days is intentional. |
 
-The collector reads up to 40 snapshot runs on `main` and up to 30 runs each for `deploy-pages.yml`, `publish-blog.yml`,
-`auto-merge-dependencies.yml` and the nested article caller `auto-publish-author-pr.yml`, also on `main`. It fetches
+The collector reads up to 40 snapshot runs on `main` and up to 30 runs each for `deploy-pages.yml`, `publish-blog.yml`
+and the nested article caller `auto-publish-author-pr.yml`, also on `main`. It fetches
 operational artifacts and jobs for the snapshot runs in batches of four, and jobs for the first 5 runs of each
 Pages/caller workflow.
 These are read-only Actions API requests using the existing `actions: read`; no new permission or Deployments API is

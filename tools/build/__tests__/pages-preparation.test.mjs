@@ -15,7 +15,7 @@ test('latest main always deploys: one queued Pages group, fresh main builds, no 
     assert.doesNotMatch(pages, /^    concurrency:/m);
     assert.match(job(pages, 'build'), /- name: Checkout main\n.*\n        with:\n          ref: main\n/);
     // Every Pages artifact is built inside Deploy Pages, from main as it is when the build starts.
-    for (const text of [pages, maintenance, read('.github/workflows/auto-merge-dependencies.yml'), read('.github/workflows/auto-publish-author-pr.yml')]) {
+    for (const text of [pages, maintenance, read('.github/workflows/auto-publish-author-pr.yml')]) {
         assert.doesNotMatch(text, /artifact_ready|dependency_hash/);
     }
     assert.doesNotMatch(maintenance, /uses: \.\/\.github\/actions\/build-pages/);

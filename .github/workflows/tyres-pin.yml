@@ -1,12 +1,7 @@
 name: TYRES pin update
 
-# Follows Tyres' Pirelli check (Mon–Thu 23:59 Athens), which merges new race data into Tyres main.
-# When Tyres main moved past the pinned revision, this opens the pin PR, runs Site Quality and the
-# Ecosystem acceptance on it, merges when both pass and deploys. A failing check leaves the PR open.
+# Manually promote a newer Tyres revision after Site Quality and Ecosystem acceptance pass.
 on:
-  schedule:
-    # Tue–Fri 01:59 Athens (EET, UTC+2); 02:59 during EEST — 2 h after Tyres' Mon–Thu 21:59 UTC check.
-    - cron: '59 23 * * 1,2,3,4'
   workflow_dispatch:
 
 permissions: {}

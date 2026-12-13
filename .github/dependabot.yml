@@ -1,8 +1,7 @@
 version: 2
 
 # Weekly update PRs for the two dependency surfaces of this repo.
-# Eligible npm minor and patch PRs merge after Site Quality passes on their
-# current commit, then deploy Pages. See auto-merge-dependencies.yml.
+# Review and merge update PRs after Site Quality passes.
 updates:
   - package-ecosystem: npm
     directory: /

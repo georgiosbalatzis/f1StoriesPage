@@ -443,7 +443,7 @@ export async function collectEvidence({ repo, token, fetch, config } = {}) {
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo || '') || !token) throw new Error('GitHub repository and token required');
     const base = `https://api.github.com/repos/${repo}`;
     const read = reader({ token, fetch, config });
-    const pagesWorkflows = ['deploy-pages.yml', 'publish-blog.yml', 'auto-merge-dependencies.yml', 'auto-publish-author-pr.yml'];
+    const pagesWorkflows = ['deploy-pages.yml', 'publish-blog.yml', 'auto-publish-author-pr.yml'];
     const [repository, runsRead, pagesReads, publicRead] = await Promise.all([
         read(base), read(`${base}/actions/workflows/intelligence-snapshot.yml/runs?branch=main&per_page=${SNAPSHOT_RUN_LIMIT}`),
         Promise.all(pagesWorkflows.map(workflow => read(`${base}/actions/workflows/${workflow}/runs?branch=main&per_page=30`))),
