@@ -905,6 +905,9 @@ async function updateDirtyAirCache(options) {
 
     // An upstream gap must not unpublish sessions: writeDirtyAirSplit deletes every file it does not rewrite.
     const populatedAfter = new Set(populatedSessions(bundle).map(session => String(session.session_key)));
+    if (options && options.requirePopulated && !populatedAfter.size) {
+        throw new Error('dirty-air: completed race data are not available');
+    }
     const missing = populatedSessions(onDisk).filter(session => !populatedAfter.has(String(session.session_key)));
     if (missing.length) {
         const message = `dirty-air: removing populated sessions: ${missing.map(session => session.session_key).join(', ')}`;

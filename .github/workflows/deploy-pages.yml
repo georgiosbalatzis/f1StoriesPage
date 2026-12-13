@@ -51,6 +51,8 @@ jobs:
             config/ecosystem-sources.json
             tools/build/jolpica-calendar.mjs
             tools/deploy/race-window.mjs
+            tools/deploy/race-calendar.mjs
+            config/f1-calendar-2027.json
           sparse-checkout-cone-mode: false
       - name: Decide whether to refresh TYRES
         id: decision
@@ -58,8 +60,12 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           should_build=$(jq -r '.enabled == true' config/ecosystem-sources.json)
-          if [[ "$should_build" == true && "$SCHEDULE" != '41 6 * * *' ]]; then
-            should_build=$(node tools/deploy/race-window.mjs)
+          if [[ "$should_build" == true ]]; then
+            slot=extra
+            if [[ "$SCHEDULE" == '41 6 * * *' ]]; then
+              slot=daily
+            fi
+            should_build=$(node tools/deploy/race-window.mjs "$(git rev-parse HEAD)" "$slot")
           fi
           echo "Build scheduled Pages artifact: $should_build"
           echo "should_build=$should_build" >> "$GITHUB_OUTPUT"

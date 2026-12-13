@@ -27,6 +27,24 @@ Deploy Pages: [gate] → build current main with full history → deploy
 `*` = full route only; PRs that change nothing outside `content/articles/**` skip it
 (`tools/build/classify-quality.mjs`, fail-closed: dispatch, missing history, empty or mixed diffs run everything).
 
+## 2027 race schedule
+
+The [checked-in timetable](../../config/f1-calendar-2027.json) records official
+UTC session times and venue time zones. Update its affected round if Formula 1
+changes or cancels an event. Site Maintenance checks the calendar at 00:19,
+06:19, 12:19 and 18:19 UTC. It starts looking for the Friday debrief two hours
+after FP2 or Sprint Qualifying ends, and checks sprint standings two hours after
+Grand Prix qualifying on sprint weekends. It checks race standings, immutable
+round snapshots and dirty-air data from four hours after the race start, and
+retries missing views during the next two days. The checks are subject to GitHub
+delivery time and upstream data availability.
+
+The sprint refresh updates the live standings table without writing a Grand Prix
+round snapshot. The standings job publishes only when its saved data changes.
+Pages uses the calendar for extra forecast builds and skips a scheduled build
+if the public manifest already proves a recent TYRES refresh for current main.
+The manual standings and Pages entries remain available between events.
+
 ## Classification
 
 | Class | Checks | Protects |
@@ -34,7 +52,7 @@ Deploy Pages: [gate] → build current main with full history → deploy
 | **A** mandatory PR | classify, `build:public`, static guard, size budgets, media QA, blog URL contracts, countdown QA, Race Desk contracts, standings, security policy, deployment negative cases, publishing/workflow regressions, author tool, research prototype (mocked), intelligence + dashboard (synthetic keys), countdown/visual-focus/tablet-CLS units | Article build and URL contracts, CSP/security policy, workflow privileges, encrypted dashboard privacy, deploy refusal paths |
 | **B** conditional PR | full route: release media/domain, runtime audit, Race Desk navigation, GP hubs, Edition, consent/RUM, tablet CLS browser. Ecosystem acceptance on deployment/Race Desk data and code/setup/build-pages/workflow paths | Code changes to public runtime, consent, navigation; assembled five-app integrity before merge |
 | **C** release | `build-pages` (aggregate build, static/media/domain/audit gates, smoke, navigation, fast GP identity, upload), Deploy Pages deploy, Site Maintenance routing/commit, author PR guard + merge | The exact artifact that ships: source pins, canonical/sitemap/domain files, assembled navigation, CSP refusals, 404s |
-| **D** scheduled | Deploy Pages TYRES refresh (daily at 06:41 UTC, with extra Thu–Mon builds near a race), standings (Fri 23:59, Sat/Mon 07:01 Athens), Intelligence Snapshot (03:00) and Health (11:00/17:00), Security Headers (Mon) | Data freshness, live header drift, analytics pipeline health |
+| **D** scheduled | Deploy Pages TYRES refresh (daily at 06:41 UTC, with extra Thu–Mon builds near a race), standings (2027 session timetable, legacy Athens slots for other years), Intelligence Snapshot (03:00) and Health (11:00/17:00), Security Headers (Mon) | Data freshness, live header drift, analytics pipeline health |
 | **E** manual / diagnostic | Ecosystem acceptance dispatch, Deploy Pages dispatch, TYRES pin update dispatch, Security Headers `--strict`, `npm run verify` extras (`qa:visual`, `perf:lighthouse`, `perf:images`, `perf:article-media`, `qa:author-images`), `qa:embeds`, `qa:audio-player`, `qa:embed-dialog`, `dashboard-browser.mjs --screenshots`, perf profilers (`global-runtime-profile`, `global-cues-profile`, `standings-performance`, `standings-dirty-air-performance`, `rum-performance`, `shared-nav-cues-qa`, `grid-round-pin-qa`) | Investigation; not merge gates |
 | **F** removed | PR-title-gated I-06D screenshot capture/upload (its extra dashboard session now always runs). Already gone before this program: "Rehearsal - publish without mtime restore (temporary)", "Scheduled Publish" | — |
 | **F** removed 2026-11-02 | YouTube channel snapshot (`fetch-youtube.mjs`, `assets/youtube-latest.json`, `images/youtube/`, Saturday refresh): no page read it; owner retired it. Channel links and article video embeds remain | — |

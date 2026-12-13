@@ -9,31 +9,20 @@ const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [
 const schedules = workflow => [...workflow.matchAll(/- cron: '([^']+)'\n\s+timezone: ([^\n]+)/g)]
     .map(([, cron, timezone]) => ({ cron, timezone }));
 
-function runs(name, github, inputs = {}) {
-    const expression = job(maintenance, name).match(/if: >-\n\s+\$\{\{([\s\S]*?)\}\}/)[1];
-    return new Function('github', 'inputs', 'contains', 'fromJSON', `return (${expression});`)(
-        github, inputs, (items, item) => items.includes(item), JSON.parse
-    );
-}
-
-test('each local cron selects exactly its maintenance task, including delayed runs', () => {
-    for (const { cron, timezone } of schedules(maintenance)) {
-        assert.equal(timezone, 'Europe/Athens');
-        const github = { event_name: 'schedule', event: { schedule: cron } };
-        assert.equal(runs('refresh_standings_data', github), true, cron);
-    }
-    // A delayed scheduled run uses the cron that fired, with no wall-clock guard.
-    assert.doesNotMatch(maintenance, /schedule_window|offset_hours|athens_hour|TZ=Europe\/Athens/);
-    for (const cron of ['59 20 * * 6', '59 21 * * 5', 'unexpected']) {
-        const github = { event_name: 'schedule', event: { schedule: cron } };
-        assert.equal(runs('refresh_standings_data', github), false);
-    }
-    for (const task of ['youtube', 'standings', 'blog']) {
-        const github = { event_name: 'workflow_dispatch', event: {} };
-        assert.equal(runs('refresh_standings_data', github, { task }), task === 'standings');
-    }
-    assert.equal(runs('refresh_standings_data', { event_name: 'push', event: {} }), false);
-
+test('scheduled standings checks use the calendar gate and manual standings skips it', () => {
+    const condition = name => job(maintenance, name).match(/if: \$\{\{(.*?)\}\}/)[1];
+    const gate = new Function('github', `return (${condition('standings_schedule')});`);
+    const refresh = new Function('needs', 'inputs', 'cancelled', `return (${condition('refresh_standings_data')});`);
+    assert.equal(gate({ event_name: 'schedule' }), true);
+    assert.equal(gate({ event_name: 'workflow_dispatch' }), false);
+    assert.equal(gate({ event_name: 'push' }), false);
+    assert.match(maintenance, /cron: '19 0,6,12,18 \* \* \*'/);
+    const needs = task => ({ standings_schedule: { outputs: { task } } });
+    for (const task of ['debrief', 'sprint', 'race', 'standings']) assert.equal(refresh(needs(task), {}, () => false), true);
+    assert.equal(refresh(needs(''), {}, () => false), false);
+    assert.equal(refresh(needs(''), { task: 'standings' }, () => false), true);
+    assert.equal(refresh(needs(''), { task: 'blog' }, () => false), false);
+    assert.equal(refresh(needs('standings'), {}, () => true), false);
 });
 
 const athens = new Intl.DateTimeFormat('en-US', {
@@ -67,7 +56,7 @@ test('Athens slots keep their local times across spring and autumn DST changes',
     }
 });
 
-test('one week has three data refreshes without offset-only runs', () => {
+test('one legacy week has three data refreshes without offset-only runs', () => {
     for (const start of ['2026-01-12T00:00:00Z', '2026-07-13T00:00:00Z',
         '2026-03-23T00:00:00Z', '2026-10-19T00:00:00Z']) {
         for (const [workflow, expected] of [[maintenance, 3]]) {
@@ -91,7 +80,7 @@ test('TYRES Pages has one daily UTC slot and preserves the extra Thu–Mon slots
     const crons = [...pages.matchAll(/- cron: '([^']+)'(\n\s+timezone:)?/g)];
     assert.ok(crons.every(([, , timezone]) => !timezone), 'Pages schedules are UTC');
     assert.deepEqual(crons.map(([, cron]) => cron), ['41 6 * * *', '41 0,12,18 * * 0,1,4,5,6']);
-    assert.match(job(pages, 'gate'), /"\$SCHEDULE" != '41 6 \* \* \*'/);
+    assert.match(job(pages, 'gate'), /"\$SCHEDULE" == '41 6 \* \* \*'/);
 });
 
 test('TYRES pin updates require manual dispatch', () => {
@@ -101,7 +90,7 @@ test('TYRES pin updates require manual dispatch', () => {
 
 test('every maintenance and Pages runner job has a bounded timeout', () => {
     for (const [workflow, names] of [
-        [maintenance, ['changes', 'refresh_standings_data', 'publish_data']],
+        [maintenance, ['changes', 'standings_schedule', 'refresh_standings_data', 'publish_data']],
         [pages, ['build', 'deploy']]
     ]) for (const name of names) {
         const minutes = Number(job(workflow, name).match(/timeout-minutes: (\d+)/)?.[1]);

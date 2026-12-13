@@ -45,6 +45,9 @@ function jolpica(url) {
         if (fail.has('primary')) return notFound();
         return json(empty.has('primary') ? noStandings() : standings('ConstructorStandings', empty.has('constructors') ? [] : [{ position: '1', points: '25', ...(fail.has('constructor-row') ? {} : { Constructor: fail.has('constructor-empty') ? {} : { constructorId: 'stub' } }) }]));
     }
+    if (url.pathname.endsWith('/results.json')) {
+        return json({ MRData: { RaceTable: { Races: empty.has('race-results') ? [] : [{ Results: [{ position: '1' }] }] } } });
+    }
     if (empty.has('race-name')) return json({ MRData: { RaceTable: { Races: [] } } });
     return json({ MRData: { RaceTable: { Races: [{ raceName: 'Stub Grand Prix' }] } } });
 }

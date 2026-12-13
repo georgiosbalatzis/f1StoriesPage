@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -37,6 +38,18 @@ function parseOptions(argv) {
         }
         if (arg === '--rounds-only') {
             options.roundsOnly = true;
+            continue;
+        }
+        if (arg === '--debrief-only') {
+            options.debriefOnly = true;
+            continue;
+        }
+        if (arg === '--standings-only') {
+            options.standingsOnly = true;
+            continue;
+        }
+        if (arg === '--scheduled-race') {
+            options.scheduledRace = true;
             continue;
         }
         if (arg === '--year') {
@@ -129,11 +142,17 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
 
     if (write) {
         // Preserve an existing table when upstream returns no standings.
-        if ((!driverCount || !constructorCount) && await hasCachedStandings(options.year)) {
+        const existing = await readCachedStandings();
+        const retainedYear = options.scheduledRace || options.standingsOnly ? null : options.year;
+        if ((!driverCount || !constructorCount) && hasCachedStandings(existing, retainedYear)) {
             throw new Error(`Refusing to replace ${options.year} standings with empty standings (${driverCount} drivers, ${constructorCount} constructors)`);
         }
         if ((Array.isArray(drivers) && drivers.some(row => typeof row?.Driver?.driverId !== 'string' || !row.Driver.driverId.trim())) || (Array.isArray(constructors) && constructors.some(row => typeof row?.Constructor?.constructorId !== 'string' || !row.Constructor.constructorId.trim()))) {
             throw new Error('Malformed primary standings rows');
+        }
+        // Rechecks with identical data should not create a commit or trigger a Pages release.
+        if (existing?.generatedAt && isDeepStrictEqual({ ...existing, generatedAt: payload.generatedAt }, payload)) {
+            payload.generatedAt = existing.generatedAt;
         }
         await fs.mkdir(path.dirname(STANDINGS_OUTPUT_PATH), { recursive: true });
         await fs.writeFile(STANDINGS_OUTPUT_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
@@ -148,17 +167,22 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
     };
 }
 
-async function hasCachedStandings(year) {
+async function readCachedStandings() {
     try {
-        const cached = JSON.parse(await fs.readFile(STANDINGS_OUTPUT_PATH, 'utf8'));
-        return [['driverStandings', 'DriverStandings'], ['constructorStandings', 'ConstructorStandings']].some(([table, rows]) => {
-            const list = cached?.[table]?.MRData?.StandingsTable?.StandingsLists?.[0];
-            return String(cached?.[table]?.MRData?.StandingsTable?.season || list?.season) === String(year) && Array.isArray(list?.[rows]) && list[rows].length > 0;
-        });
+        return JSON.parse(await fs.readFile(STANDINGS_OUTPUT_PATH, 'utf8'));
     } catch (error) {
         if (error.code !== 'ENOENT') console.warn(`Could not read cached standings: ${error.message}`);
-        return false;
+        return null;
     }
+}
+
+function hasCachedStandings(cached, year) {
+    return [['driverStandings', 'DriverStandings'], ['constructorStandings', 'ConstructorStandings']].some(([table, rows]) => {
+        const standings = cached?.[table]?.MRData?.StandingsTable;
+        const list = standings?.StandingsLists?.[0];
+        return (year === null || String(standings?.season || list?.season) === String(year))
+            && Array.isArray(list?.[rows]) && list[rows].length > 0;
+    });
 }
 
 async function fetchRaceName(year, round) {
@@ -190,6 +214,11 @@ async function updateRoundSnapshots(options, mainResult) {
             continue;
         }
         try {
+            // A sprint can move the standings to this round before the Grand Prix results arrive.
+            if (options.scheduledRace && round === latestRound) {
+                const results = await fetchJSON(`${JOLPICA}/${options.year}/${round}/results.json?limit=1`);
+                if (!results?.MRData?.RaceTable?.Races?.[0]?.Results?.length) throw new Error('Grand Prix results are not available');
+            }
             const driverStandingsUrl = `${JOLPICA}/${options.year}/${round}/driverstandings.json?limit=30`;
             const constructorStandingsUrl = `${JOLPICA}/${options.year}/${round}/constructorstandings.json?limit=30`;
             const [driverStandings, constructorStandings, raceName] = round === latestRound
@@ -222,6 +251,10 @@ async function updateRoundSnapshots(options, mainResult) {
 
 async function main() {
     const options = parseOptions(process.argv);
+    if (options.debriefOnly) {
+        await refreshDebrief(options);
+        return;
+    }
     if (options.roundsOnly) {
         const latest = await updateMainStandingsSnapshot(options, { write: false });
         const only = await updateRoundSnapshots(options, latest);
@@ -236,6 +269,7 @@ async function main() {
         `${mainResult.round ? `, round ${mainResult.round}` : ''})`
     );
 
+    if (options.standingsOnly) return;
     const roundResult = await updateRoundSnapshots(options, mainResult);
     console.log(
         `Round snapshots in ${ROUND_SNAPSHOT_DIR} (${roundResult.written} written, ${roundResult.kept} kept, ${roundResult.failed} failed, latest round ${roundResult.latestRound})`
@@ -245,7 +279,7 @@ async function main() {
     if (roundResult.failed) problems.push(`round-snapshots: ${roundResult.failed} failed`);
 
     await runOptionalStage('dirty-air', problems, async () => {
-        const dirtyAirResult = await updateDirtyAirCache(options);
+        const dirtyAirResult = await updateDirtyAirCache({ ...options, requirePopulated: options.scheduledRace });
         console.log(
             `Dirty air cache saved to ${dirtyAirResult.outputPath} ` +
             `(${dirtyAirResult.sessionCount} sessions, ${dirtyAirResult.rebuiltCount} rebuilt, ` +
@@ -254,13 +288,7 @@ async function main() {
         if (dirtyAirResult.failedCount) problems.push(`dirty-air: ${dirtyAirResult.failedCount} session failed`);
     });
 
-    await runOptionalStage('debrief', problems, async () => {
-        const debriefResult = await updateDebriefCache(options);
-        console.log(
-            `Debrief cache saved to ${debriefResult.outputPath} ` +
-            `(${debriefResult.roundCount} rounds, season ${debriefResult.season})`
-        );
-    });
+    await runOptionalStage('debrief', problems, () => refreshDebrief(options));
 
     if (problems.length) {
         const summary = `Standings refresh PARTIAL, failed stages: ${problems.join('; ')}`;
@@ -270,6 +298,11 @@ async function main() {
     } else {
         console.log('Standings refresh complete: all stages succeeded');
     }
+}
+
+async function refreshDebrief(options) {
+    const result = await updateDebriefCache({ ...options, requireMetrics: options.debriefOnly || options.scheduledRace });
+    console.log(`Debrief cache saved to ${result.outputPath} (${result.roundCount} rounds, season ${result.season})`);
 }
 
 // Exit 0 on an optional failure: publish-blog.yml only publishes the patch from a successful job,
