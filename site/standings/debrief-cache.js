@@ -1215,6 +1215,11 @@ async function updateDebriefCache(options) {
         rounds.push(await buildRound(meetings[i], i + 1, cache));
     }
 
+    if (options && options.requireMetrics && !rounds.some(function(round) {
+        return hasMetric(round, 'singleLap') || hasMetric(round, 'longRun');
+    })) {
+        throw new Error('debrief: practice and sprint qualifying data are not available');
+    }
     var payload = {
         version: 2,
         season: year,

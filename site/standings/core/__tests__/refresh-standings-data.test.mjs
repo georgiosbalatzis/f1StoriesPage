@@ -217,6 +217,47 @@ test('repeated runs are safe after success and after partial failure', t => {
 });
 
 
+test('sprint rechecks preserve optional caches and do not write a Grand Prix round', t => {
+    const root = sandbox(t);
+    const round = 'site/standings/rounds/2026-1.json';
+    fs.unlinkSync(path.join(root, round));
+    const before = snapshot(root, OPTIONAL_CACHES);
+    const first = refresh(root, {}, ['--standings-only']);
+    assert.equal(first.status, 0, first.stderr);
+    assert.ok(standingsRefreshed(root));
+    assert.deepEqual(snapshot(root, OPTIONAL_CACHES), before);
+    assert.doesNotMatch(first.calls, /openf1/);
+    assert.equal(fs.existsSync(path.join(root, round)), false);
+
+    const standings = JSON.parse(read(root, STANDINGS));
+    standings.generatedAt = '2026-03-01T22:00:00Z';
+    fs.writeFileSync(path.join(root, STANDINGS), JSON.stringify(standings, null, 2) + '\n');
+    const beforeRecheck = read(root, STANDINGS);
+    const second = refresh(root, {}, ['--standings-only']);
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(read(root, STANDINGS), beforeRecheck);
+});
+
+test('a scheduled race retry waits for the Grand Prix result before freezing a round', t => {
+    const root = sandbox(t);
+    const round = path.join(root, 'site/standings/rounds/2026-1.json');
+    fs.unlinkSync(round);
+    assertPartial(refresh(root, { STUB_EMPTY: 'race-results' }, ['--scheduled-race']), 'round-snapshots');
+    assert.equal(fs.existsSync(round), false);
+    const result = refresh(root, {}, ['--scheduled-race']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(round), true);
+});
+
+test('a scheduled debrief with no metrics leaves earlier data available', t => {
+    const root = sandbox(t);
+    const before = snapshot(root, [STANDINGS, ...OPTIONAL_CACHES]);
+    const result = refresh(root, { STUB_EMPTY: 'debrief' }, ['--debrief-only']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /data are not available/);
+    assert.deepEqual(snapshot(root, Object.keys(before)), before);
+});
+
 test('empty new season replaces previous season standings', t => {
     const root = sandbox(t);
     const cache = JSON.parse(read(root, STANDINGS));

@@ -4,13 +4,13 @@ name: Site Maintenance
 
 on:
   schedule:
-    # Local Athens schedules follow daylight saving time automatically.
-    # Standings refresh: Friday 23:59, Saturday 07:01 and Monday 07:01 Europe/Athens
-    # (after practice, after qualifying, after the race).
+    # Keep the Athens schedule for seasons without a checked-in calendar.
     - cron: '59 23 * * 5'
       timezone: Europe/Athens
     - cron: '1 7 * * 1,6'
       timezone: Europe/Athens
+    # Check provider readiness near the published sessions.
+    - cron: '19 0,6,12,18 * * *'
   push:
     branches: [main]
   workflow_dispatch:
@@ -64,15 +64,47 @@ jobs:
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
-  refresh_standings_data:
-    name: Refresh standings data
+  standings_schedule:
+    name: Decide scheduled standings refresh
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-    if: >-
-      ${{
-        (github.event_name == 'schedule' && contains(fromJSON('["59 23 * * 5", "1 7 * * 1,6"]'), github.event.schedule)) ||
-        inputs.task == 'standings'
-      }}
+    outputs:
+      task: ${{ steps.plan.outputs.task }}
+    steps:
+      - name: Checkout the race calendar and snapshot metadata
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            config/f1-calendar-2027.json
+            tools/deploy/race-calendar.mjs
+            tools/deploy/standings-schedule.mjs
+            site/standings/standings-cache.json
+            site/standings/debrief-cache.json
+            site/standings/dirty-air/index.json
+            site/standings/rounds
+          sparse-checkout-cone-mode: false
+      - name: Select refresh task
+        id: plan
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          task=$(node tools/deploy/standings-schedule.mjs)
+          echo "Scheduled standings task: ${task:-none}"
+          echo "task=$task" >> "$GITHUB_OUTPUT"
+
+  refresh_standings_data:
+    name: Refresh standings data
+    needs: standings_schedule
+    permissions:
+      contents: read
+    if: ${{ !cancelled() && (needs.standings_schedule.outputs.task != '' || inputs.task == 'standings') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
@@ -94,7 +126,15 @@ jobs:
           main-only: 'true'
 
       - name: Refresh standings data
-        run: npm run build:standings-data
+        env:
+          TASK: ${{ needs.standings_schedule.outputs.task }}
+        run: |
+          case "$TASK" in
+            debrief) npm run build:standings-data -- --debrief-only ;;
+            sprint) npm run build:standings-data -- --standings-only ;;
+            race) npm run build:standings-data -- --scheduled-race ;;
+            *) npm run build:standings-data ;;
+          esac
 
       - name: Prepare standings patch
         id: patch

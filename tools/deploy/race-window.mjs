@@ -1,13 +1,17 @@
 import { pathToFileURL } from 'node:url';
 import { jolpicaCalendarRows, jolpicaCalendarUrl, jolpicaRaceDay } from '../build/jolpica-calendar.mjs';
 
-const DAY_MS = 86400000;
+import { DAY, HOUR, officialCalendar } from './race-calendar.mjs';
 
 export async function extraPagesRefreshDue(now = new Date(), fetchCalendar = fetch) {
+    if (now.getUTCFullYear() === officialCalendar.season) {
+        return officialCalendar.rounds.some(({ sessions }) =>
+            now >= Date.parse(sessions.practice1.start) - 15 * DAY && now < Date.parse(sessions.race.start) + DAY);
+    }
     const today = Date.parse(now.toISOString().slice(0, 10));
     // TYRES fetches forecasts 15 days ahead of the weekend. Race day is usually two days after it starts.
-    const firstRaceDay = today - DAY_MS;
-    const lastRaceDay = today + 17 * DAY_MS;
+    const firstRaceDay = today - DAY;
+    const lastRaceDay = today + 17 * DAY;
     const years = new Set([new Date(firstRaceDay).getUTCFullYear(), new Date(lastRaceDay).getUTCFullYear()]);
     try {
         const calendars = await Promise.all([...years].map(async year => {
@@ -25,6 +29,24 @@ export async function extraPagesRefreshDue(now = new Date(), fetchCalendar = fet
     }
 }
 
+export async function freshTyresDeployment(mainSha, now = new Date(), fetchManifest = fetch) {
+    if (!/^[a-f0-9]{40}$/.test(mainSha ?? '')) return false;
+    try {
+        const response = await fetchManifest('https://f1-stories.gr/deployment-manifest.json', {
+            signal: AbortSignal.timeout(8000), cache: 'no-store'
+        });
+        if (!response.ok) return false;
+        const { applications } = await response.json();
+        if (applications.find(app => app.application === 'main')?.sourceSha !== mainSha) return false;
+        const refreshed = Date.parse(applications.find(app => app.application === 'tyres')?.data?.refresh?.at);
+        return refreshed <= now && now - refreshed < 3 * HOUR;
+    } catch {
+        return false;
+    }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    console.log(await extraPagesRefreshDue());
+    const now = new Date();
+    const due = process.argv[3] === 'daily' || await extraPagesRefreshDue(now);
+    console.log(due && !(await freshTyresDeployment(process.argv[2], now)));
 }
