@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import { reader } from '../intelligence/health-check.mjs';
+import { jolpicaCalendarRows, jolpicaCalendarUrl, jolpicaRaceDay } from './jolpica-calendar.mjs';
 import { briefingContentDigests, validatePublicText } from './validate-public-artifact.mjs';
 
 const FEED_URL = 'https://anchor.fm/s/101588098/podcast/rss';
@@ -12,14 +13,8 @@ const OUTPUT = renderedPath(fileURLToPath(new URL('../..', import.meta.url)), 'd
 const UNSAFE_RACE_TEXT = /[^\p{L}\p{Nd} '’-]/u;
 
 function raceStarts(schedule, year) {
-    const table = schedule?.MRData?.RaceTable;
-    const races = table?.Races;
-    if (!Array.isArray(races) || races.length > 32
-        || table.season !== String(year) || schedule.MRData.total !== String(races.length)) {
-        throw new Error(`Jolpica returned an incomplete or invalid ${year} calendar`);
-    }
     const starts = [];
-    for (const race of races) {
+    for (const race of jolpicaCalendarRows(schedule, year)) {
         const { raceName, date, time } = race ?? {};
         const rawCountry = race?.Circuit?.Location?.country;
         const name = typeof raceName === 'string' ? raceName.normalize('NFC') : '';
@@ -32,14 +27,10 @@ function raceStarts(schedule, year) {
             throw new Error(`Jolpica returned an invalid race for ${year}`);
         }
         if (!hasDate) continue;
-        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(`${year}-`)) {
-            throw new Error(`Jolpica returned an invalid race date for ${year}`);
-        }
-        const ts = Date.parse(`${date}T${hasTime ? time : '00:00:00Z'}`);
-        if (!Number.isFinite(ts) || new Date(ts).toISOString().slice(0, 10) !== date) {
-            throw new Error(`Jolpica returned an invalid race date for ${year}`);
-        }
-        if (hasTime) starts.push({ name: name.trim().replace('Grand Prix', 'GP'), country: country.trim(), ts });
+        jolpicaRaceDay(date, year);
+        if (hasTime) starts.push({
+            name: name.trim().replace('Grand Prix', 'GP'), country: country.trim(), ts: Date.parse(`${date}T${time}`)
+        });
     }
     if (new Set(starts.map(race => race.ts)).size !== starts.length) {
         throw new Error(`Jolpica returned duplicate race starts for ${year}`);
@@ -65,7 +56,7 @@ function newestAudioUrl(feed) {
 
 export async function createSnapshot(fetchText, now = new Date()) {
     async function fetchRaces(year) {
-        const text = await fetchText(`https://api.jolpi.ca/ergast/f1/${year}.json?limit=100`);
+        const text = await fetchText(jolpicaCalendarUrl(year));
         return raceStarts(JSON.parse(text), year);
     }
     async function upcomingCalendar() {

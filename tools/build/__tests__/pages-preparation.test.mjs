@@ -37,16 +37,22 @@ test('Pages builds with full history and only the standings publisher can write 
     assert.doesNotMatch(commit, /git add -A|default: ['"]-A['"]/);
 });
 
-test('scheduled runs build only when enabled; failed, cancelled or skipped builds cannot deploy', () => {
-    const buildExpression = job(pages, 'build').match(/if: \$\{\{(.*?)\}\}/)[1];
-    const deployExpression = job(pages, 'deploy').match(/if: \$\{\{(.*?)\}\}/)[1];
-    const build = new Function('github', 'needs', 'cancelled', `return (${buildExpression});`);
-    const deploy = new Function('needs', 'cancelled', `return (${deployExpression});`);
-    const event = (name, enabled) => [{ event_name: name }, { gate: { outputs: enabled === undefined ? {} : { enabled } } }, () => false];
-    for (const name of ['workflow_dispatch', 'workflow_call']) assert.equal(build(...event(name)), true);
-    assert.equal(build({ event_name: 'workflow_dispatch' }, { gate: { outputs: {} } }, () => true), false);
-    // Scheduled refreshes build only once the aggregate is enabled in the source lock.
-    for (const enabled of ['true', 'false', '']) assert.equal(build(...event('schedule', enabled)), enabled === 'true');
+test('only Deploy Pages schedules use the refresh gate, and only successful builds deploy', () => {
+    const condition = name => job(pages, name).match(/if: \$\{\{(.*?)\}\}/)[1];
+    const gate = new Function('github', `return (${condition('gate')});`);
+    const build = new Function('needs', 'cancelled', `return (${condition('build')});`);
+    const deploy = new Function('needs', 'cancelled', `return (${condition('deploy')});`);
+    assert.equal(gate({ event_name: 'schedule', workflow: 'Deploy Pages' }), true);
+    assert.equal(gate({ event_name: 'schedule', workflow: 'Site Maintenance' }), false);
+    assert.equal(gate({ event_name: 'workflow_dispatch', workflow: 'Deploy Pages' }), false);
+    assert.equal(gate({ event_name: 'workflow_run', workflow: 'Publish Article' }), false);
+    const needs = (result, shouldBuild) => ({ gate: { result, outputs: { should_build: shouldBuild } } });
+    assert.equal(build(needs('skipped'), () => false), true);
+    assert.equal(build(needs('skipped'), () => true), false);
+    assert.equal(build(needs('failure'), () => false), false);
+    for (const enabled of ['true', 'false', '']) {
+        assert.equal(build(needs('success', enabled), () => false), enabled === 'true');
+    }
     for (const result of ['success', 'skipped', 'failure', 'cancelled']) {
         assert.equal(deploy({ build: { result } }, () => false), result === 'success');
         assert.equal(deploy({ build: { result } }, () => true), false);
