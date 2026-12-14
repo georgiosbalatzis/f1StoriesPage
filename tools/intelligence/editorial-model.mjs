@@ -138,12 +138,23 @@ export function buildMapping({ index, retired }) {
     return { articles, aliases, summary: catalogSummary(articles, aliases) };
 }
 
-export function renderModel(name, { project, property, index, retired, modelsDir = MODELS_DIR }) {
+export function normalizeExcludedDays(excludedDays = []) {
+    if (!Array.isArray(excludedDays)) throw new Error('excludedDays must be an array of YYYY-MM-DD dates');
+    const unique = new Set();
+    for (const day of excludedDays) {
+        if (!isIsoDay(day)) throw new Error(`invalid excluded day ${day}`);
+        unique.add(day);
+    }
+    return [...unique].sort();
+}
+
+export function renderModel(name, { project, property, index, retired, modelsDir = MODELS_DIR, excludedDays = [] }) {
     const known = [...MODELS, ...AUDIENCE_MODELS, ...RUM_MODELS];
     if (!known.includes(name)) throw new Error(`unknown model ${name}; expected one of ${known.join(', ')}`);
     // Google Cloud project ids: 6–30 chars, lower-case letters, digits, hyphens. GA4 property ids are numeric.
     if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project || '')) throw new Error('--project must be a Google Cloud project id');
     if (!/^\d+$/.test(property || '')) throw new Error('--property must be the numeric GA4 property id');
+    const excluded = normalizeExcludedDays(excludedDays);
     const { articles, aliases } = buildMapping({ index, retired });
     const fill = (text, key, value) => text.replaceAll(`{{${key}}}`, () => value); // a function keeps "$" literal
     let sql = fs.readFileSync(path.join(modelsDir, `${name}.sql`), 'utf8');
@@ -151,6 +162,13 @@ export function renderModel(name, { project, property, index, retired, modelsDir
     for (const [key, file] of Object.entries(FRAGMENTS)) sql = fill(sql, key, fs.readFileSync(path.join(modelsDir, file), 'utf8').trimEnd());
     if (sql.includes('{{CLASSIFY_PATH}}')) sql = fill(sql, 'CLASSIFY_PATH', classifyPathSql(modelsDir));
     if (sql.includes('{{RUM_LATEST_REVISION}}')) sql = fill(sql, 'RUM_LATEST_REVISION', rumLatestRevisionSql(modelsDir));
+    const suffixExclusion = excluded.length
+        ? `\n    AND _TABLE_SUFFIX NOT IN (${excluded.map(day => `'${day.replaceAll('-', '')}'`).join(', ')})`
+        : '';
+    const reportDayExclusion = excluded.length
+        ? `\nWHERE report_day NOT IN (${excluded.map(day => `DATE '${day}'`).join(', ')})`
+        : '';
+    sql = fill(fill(sql, 'EXCLUDED_TABLE_SUFFIXES', suffixExclusion), 'EXCLUDED_REPORT_DAYS', reportDayExclusion);
     sql = fill(fill(sql, 'PROJECT_ID', project), 'GA4_PROPERTY_ID', property);
     const left = sql.match(/\{\{(?!ARTICLE_LOOKUP\}\}|ARTICLE_ALIAS\}\})[A-Z0-9_]+\}\}/);
     if (left) throw new Error(`unfilled placeholder ${left[0]} in ${name}`);

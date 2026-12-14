@@ -11,8 +11,9 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { readInputs, renderModel } from '../editorial-model.mjs';
 import {
-    ACQUISITION_WINDOW_DAYS, DAILY_MAX_BYTES, ENABLED, EXPORT_START, MATURITY_DAYS, MAX_BYTES_BILLED, PROJECT, PROPERTY, REPORT_TIMEZONE, SNAPSHOT_MODELS,
-    SNAPSHOT_PATH, WINDOW_DAYS, assertEnvelope, verifyEnvelope, bigQuery, conservativeBytes, install, parametersFor, plan, preflight, refresh,
+    ACQUISITION_WINDOW_DAYS, DAILY_MAX_BYTES, ENABLED, EXPORT_START, KNOWN_GAPS_PATH, MATURITY_DAYS, MAX_BYTES_BILLED, PROJECT, PROPERTY, REPORT_TIMEZONE, SNAPSHOT_MODELS,
+    SNAPSHOT_PATH, WINDOW_DAYS, assertEnvelope, verifyEnvelope, bigQuery, buildCoverage, conservativeBytes, dailyAverage, install, loadKnownGaps, operationalSummary,
+    parametersFor, parseKnownGaps, plan, preflight, refresh,
     propertyDay, resultRows, scannedTables, sealSnapshot, snapshotWindow, modelWindow, windowDays, windowFor,
     DISCOVERY_EVERY_DAYS, DISCOVERY_MAX_AGE_DAYS, DISCOVERY_MODELS, ROTATED_FOR_DISCOVERY, openSnapshot, schedule
 } from '../snapshot.mjs';
@@ -937,4 +938,188 @@ test('deploy verification allows five minutes across property midnight', () => {
     assert.equal(verifyEnvelope(nextDay, new Date('2026-11-20T07:59:00Z')).header.asOf, '2026-11-20');
     const future = sealSnapshot({}, key, { generatedAt: '2026-11-20T07:54:00.000Z', window: windowFor('2026-11-20') });
     assert.throws(() => verifyEnvelope(future, new Date('2026-11-20T07:54:00Z')), /future date/);
+});
+
+// ---- Known export gaps allowlist ----
+
+const GAP_NOW = new Date('2026-12-14T20:00:00Z'); // as_of 2026-12-14: window 2026-11-15 → 2026-12-12
+const GAP_WINDOW = windowFor('2026-12-14');
+const DEC11_GAP = {
+    date: '2026-12-11',
+    table: 'events_20261211',
+    reason: "GA4 daily BigQuery export not delivered; next day's table exported normally",
+    verified_by: 'GA4 UI shows non-zero traffic; events_20261211 absent and events_20261212 present',
+    added: '2026-12-14'
+};
+
+test('committed known-gaps.json validates strictly and includes the 2026-12-11 entry', () => {
+    const gaps = loadKnownGaps(KNOWN_GAPS_PATH);
+    assert.ok(gaps.length >= 1);
+    const dec11 = gaps.find(entry => entry.date === '2026-12-11');
+    assert.ok(dec11, '2026-12-11 allowlist entry present');
+    assert.equal(dec11.table, 'events_20261211');
+    assert.equal(dec11.reason, "GA4 daily BigQuery export not delivered; next day's table exported normally");
+    assert.ok(dec11.verified_by.length > 0);
+    assert.match(dec11.added, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('allowlisted missing day: passes dry-run and refresh, excludes the table explicitly, records coverage, and uses 27 for averages', async () => {
+    const keyText = newKey();
+    const dryLogs = [];
+    const drySummary = operationalSummary({ mode: 'dry-run', now: GAP_NOW });
+    const dryClient = fakeClient(GAP_WINDOW, { missingDay: '2026-12-11' });
+    const dryOut = await refresh({
+        mode: 'dry-run', enabled: true, root: tempRoot(), env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: GAP_NOW, client: dryClient, log: line => dryLogs.push(line), summary: drySummary, knownGaps: [DEC11_GAP]
+    });
+    assert.equal(dryOut, null);
+    assert.equal(drySummary.stage, 'ok');
+    assert.equal(drySummary.outcome, 'success');
+    assert.equal(dryClient.calls.tables.length, 28, 'every day in the 28-day window is still checked');
+    assert.ok(dryLogs.some(line => line.includes('WARN') && line.includes('events_20261211') && line.includes(DEC11_GAP.reason)), dryLogs.join('\n'));
+    assert.ok(dryLogs.some(line => line.includes('27/28 day(s) covered') && line.includes('2026-12-11')), dryLogs.join('\n'));
+    assert.ok(dryLogs.some(line => line.includes('preflight passed: ≤ 1490.00 MiB of the 1600.00 MiB daily ceiling')), dryLogs.join('\n'));
+    assert.equal(dryClient.calls.runs.length, 0);
+
+    for (const call of dryClient.calls.dryRuns) {
+        const sqlCode = call.sql.replace(/--.*$/gm, '');
+        assert.match(sqlCode, /AND _TABLE_SUFFIX NOT IN \('20261211'\)/, 'every model explicitly excludes events_20261211');
+        assert.doesNotMatch(sqlCode, /events_intraday_/i, 'never falls back to events_intraday_*');
+    }
+    const dailyDryRun = dryClient.calls.dryRuns.find(call => call.sql.includes('GENERATE_DATE_ARRAY'));
+    assert.ok(dailyDryRun, '20-daily-activity dry-run recorded');
+    assert.match(dailyDryRun.sql, /WHERE report_day NOT IN \(DATE '2026-12-11'\)/, '20-daily-activity excludes missing day instead of zero-filling');
+
+    const refreshLogs = [];
+    const client = fakeClient(GAP_WINDOW, { missingDay: '2026-12-11' });
+    const text = await refresh({
+        mode: 'refresh', enabled: true, root: tempRoot(), env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: GAP_NOW, client, log: line => refreshLogs.push(line), knownGaps: [DEC11_GAP]
+    });
+    const browser = browserSnapshot();
+    const { payload } = await browser.open(browser.parseEnvelope(text), keyText);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.coverage)), {
+        window_start: '2026-11-15',
+        window_end: '2026-12-12',
+        expected_days: 28,
+        covered_days: 27,
+        missing_days: [{ date: '2026-12-11', reason: DEC11_GAP.reason }]
+    });
+    assert.equal(payload.models['20-daily-activity'].length, 27);
+    assert.equal(payload.models['20-daily-activity'].some(row => row.event_day === '2026-12-11'), false, 'excluded day is never zero-filled');
+    const totalViews = payload.models['20-daily-activity'].reduce((acc, row) => acc + row.page_view_events, 0);
+    assert.equal(dailyAverage(totalViews, payload.coverage), totalViews / 27);
+    assert.notEqual(dailyAverage(totalViews, payload.coverage), totalViews / 28);
+
+    // Reject a query result that wrongly zero-fills the excluded day.
+    const zeroFilledRows = syntheticRows(GAP_WINDOW)['20-daily-activity'].slice(0, 27);
+    zeroFilledRows[zeroFilledRows.length - 1] = { ...zeroFilledRows[zeroFilledRows.length - 1], event_day: '2026-12-11', page_view_events: 0 };
+    assert.throws(() => resultRows('20-daily-activity', queryResult(zeroFilledRows), GAP_WINDOW, { excludedDays: ['2026-12-11'] }), /excluded missing day appeared/);
+});
+
+test('missing day not on the allowlist fails at export_tables as before, and non-404 errors on allowlisted days still fail closed', async () => {
+    const summary = operationalSummary({ mode: 'refresh', now: GAP_NOW });
+    const client = fakeClient(GAP_WINDOW, { missingDay: '2026-12-10' });
+    await assert.rejects(
+        refresh({ mode: 'refresh', enabled: true, root: tempRoot(), env: env(), now: GAP_NOW, client, log: quiet, summary, knownGaps: [DEC11_GAP] }),
+        /daily export table events_20261210 is missing or unreadable: HTTP 404/
+    );
+    assert.equal(summary.stage, 'export_tables');
+    assert.deepEqual([client.calls.dryRuns.length, client.calls.runs.length], [0, 0]);
+
+    // A 403/500 error on an allowlisted date is NOT a missing table and must still fail closed.
+    const forbiddenSummary = operationalSummary({ mode: 'refresh', now: GAP_NOW });
+    const forbiddenClient = fakeClient(GAP_WINDOW, { missingDay: '2026-12-11', tableStatus: 403 });
+    await assert.rejects(
+        refresh({ mode: 'refresh', enabled: true, root: tempRoot(), env: env(), now: GAP_NOW, client: forbiddenClient, log: quiet, summary: forbiddenSummary, knownGaps: [DEC11_GAP] }),
+        /HTTP 403/
+    );
+    assert.equal(forbiddenSummary.stage, 'export_tables');
+});
+
+test('two missing days with only one allowlisted fails at export_tables in both refresh and dry-run', async () => {
+    for (const mode of ['refresh', 'dry-run']) {
+        const summary = operationalSummary({ mode, now: GAP_NOW });
+        const client = fakeClient(GAP_WINDOW, { missingDays: ['2026-12-10', '2026-12-11'] });
+        await assert.rejects(
+            refresh({ mode, enabled: true, root: tempRoot(), env: env(), now: GAP_NOW, client, log: quiet, summary, knownGaps: [DEC11_GAP] }),
+            mode === 'refresh' ? /events_20261210 is missing/ : /1 daily export table\(s\) missing \(first 2026-12-10\)/
+        );
+        assert.equal(summary.stage, 'export_tables');
+        assert.equal(client.calls.runs.length, 0);
+    }
+});
+
+test('allowlisted date whose table exists in BigQuery uses the real table, logs a stale warning, and passes', async () => {
+    const keyText = newKey();
+    const logs = [];
+    const client = fakeClient(GAP_WINDOW); // all 28 tables exist
+    const text = await refresh({
+        mode: 'refresh', enabled: true, root: tempRoot(), env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: GAP_NOW, client, log: line => logs.push(line), knownGaps: [DEC11_GAP]
+    });
+    assert.ok(logs.some(line => line.includes('WARN') && line.includes('stale') && line.includes('2026-12-11')), logs.join('\n'));
+    for (const call of client.calls.dryRuns) {
+        assert.doesNotMatch(call.sql, /_TABLE_SUFFIX NOT IN/, 'real table is included, not excluded');
+    }
+    const { payload } = openSnapshot(text, Buffer.from(keyText, 'base64'));
+    assert.deepEqual(payload.coverage, buildCoverage(GAP_WINDOW, []));
+    assert.equal(payload.coverage.covered_days, 28);
+    assert.deepEqual(payload.coverage.missing_days, []);
+    assert.equal(payload.models['20-daily-activity'].length, 28);
+});
+
+test('allowlist entries outside the current window are ignored silently', async () => {
+    const keyText = newKey();
+    const logs = [];
+    const client = fakeClient(WINDOW); // WINDOW is 2026-10-21 → 2026-11-17; 2026-12-11 is outside it
+    const text = await refresh({
+        mode: 'refresh', enabled: true, root: tempRoot(), env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: NOW, client, log: line => logs.push(line), knownGaps: [DEC11_GAP]
+    });
+    assert.equal(logs.some(line => line.includes('2026-12-11') || line.includes('WARN')), false, logs.join('\n'));
+    const { payload } = openSnapshot(text, Buffer.from(keyText, 'base64'));
+    assert.equal(payload.coverage.covered_days, 28);
+    assert.deepEqual(payload.coverage.missing_days, []);
+});
+
+test('malformed or missing known-gaps.json causes a hard failure at startup before auth or BigQuery', async () => {
+    for (const bad of [
+        '{not json',
+        '[]',
+        '{"items": []}',
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, extra: true }] }),
+        JSON.stringify({ gaps: [{ date: '2026-12-11', table: 'events_20261211', reason: 'x', added: '2026-12-14' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, date: '2026-02-30', table: 'events_20260230' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, table: 'events_20261212' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, table: 'events_intraday_20261211' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, reason: '   ' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, verified_by: '' }] }),
+        JSON.stringify({ gaps: [{ ...DEC11_GAP, added: '14-12-2026' }] }),
+        JSON.stringify({ gaps: [DEC11_GAP, DEC11_GAP] })
+    ]) {
+        assert.throws(() => parseKnownGaps(bad), /known-gaps\.json:/, bad);
+    }
+
+    const dir = tempRoot();
+    const badPath = path.join(dir, 'known-gaps.json');
+    fs.writeFileSync(badPath, '{"gaps":[{"date":"2026-12-11","table":"events_20261212"}]}');
+    assert.throws(() => plan({ mode: 'refresh', env: env(), now: GAP_NOW, root: dir, knownGapsPath: badPath }), /known-gaps\.json:/);
+    const client = fakeClient(GAP_WINDOW);
+    await assert.rejects(
+        refresh({ mode: 'refresh', enabled: true, root: dir, env: env(), now: GAP_NOW, client, log: quiet, knownGapsPath: badPath }),
+        /known-gaps\.json:/
+    );
+    assert.deepEqual(client.calls, { tables: [], dryRuns: [], runs: [] });
+    assert.throws(() => loadKnownGaps(path.join(dir, 'does-not-exist.json')), /known-gaps\.json: missing or unreadable/);
+});
+
+test('dashboard coverage notice markup and script handle missing_days and backward compatibility', () => {
+    const html = read('site/dashboard/index.html');
+    const js = read('site/dashboard/dashboard.js');
+    assert.match(html, /data-coverage-notice[^>]*hidden/);
+    assert.match(js, /payload\.coverage/);
+    assert.match(js, /missing_days/);
+    assert.match(js, /coverageInfo\.covered_days/);
+    assert.match(js, /data-coverage-notice/);
 });

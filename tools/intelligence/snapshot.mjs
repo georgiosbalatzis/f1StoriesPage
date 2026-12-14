@@ -18,6 +18,7 @@ import { SNAPSHOT_PATH, snapshotArtifact } from './snapshot-parity.mjs';
 export { SNAPSHOT_PATH, SNAPSHOT_ARTIFACT_PATH } from './snapshot-parity.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const KNOWN_GAPS_PATH = path.join(REPO_ROOT, 'tools', 'intelligence', 'known-gaps.json');
 
 // Enabled with owner approval after a successful authenticated BigQuery dry-run (2026-10-27).
 // Keep the fixed model allowlist, mandatory cost preflight and 400 MiB per-query / 1600 MiB daily caps.
@@ -71,9 +72,100 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
 const MAX_ENVELOPE_BYTES = 1024 * 1024;
 const CLOCK_SKEW_MS = 5 * 60000;
 const HEADER_KEYS = ['format', 'v', 'alg', 'generatedAt', 'asOf', 'start', 'end', 'keyCheck'];
+const KNOWN_GAP_KEYS = ['added', 'date', 'reason', 'table', 'verified_by'];
 
 const addDays = (day, days) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 const mib = bytes => `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
+
+function isValidIsoDay(value) {
+    if (typeof value !== 'string' || !ISO_DAY.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function validateKnownGaps(entries) {
+    if (!Array.isArray(entries)) throw new Error('known-gaps.json: "gaps" must be an array');
+    const seen = new Set();
+    const normalized = entries.map((entry, index) => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+            throw new Error(`known-gaps.json: entry ${index} must be an object`);
+        }
+        const keys = Object.keys(entry).sort();
+        if (keys.join() !== KNOWN_GAP_KEYS.join()) {
+            throw new Error(`known-gaps.json: entry ${index} must have exact keys ${KNOWN_GAP_KEYS.join(', ')}`);
+        }
+        if (!isValidIsoDay(entry.date)) throw new Error(`known-gaps.json: entry ${index} has invalid date "${entry.date}"`);
+        const expectedTable = `events_${entry.date.replaceAll('-', '')}`;
+        if (entry.table !== expectedTable) {
+            throw new Error(`known-gaps.json: entry ${index} table "${entry.table}" must match date ${entry.date} (${expectedTable})`);
+        }
+        if (typeof entry.reason !== 'string' || !entry.reason.trim()) {
+            throw new Error(`known-gaps.json: entry ${index} must have a non-empty reason`);
+        }
+        if (typeof entry.verified_by !== 'string' || !entry.verified_by.trim()) {
+            throw new Error(`known-gaps.json: entry ${index} must have a non-empty verified_by`);
+        }
+        if (!isValidIsoDay(entry.added)) throw new Error(`known-gaps.json: entry ${index} has invalid added date "${entry.added}"`);
+        if (seen.has(entry.date)) throw new Error(`known-gaps.json: duplicate date ${entry.date}`);
+        seen.add(entry.date);
+        return {
+            date: entry.date,
+            table: entry.table,
+            reason: entry.reason.trim(),
+            verified_by: entry.verified_by.trim(),
+            added: entry.added
+        };
+    });
+    return normalized.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+export function parseKnownGaps(text) {
+    if (typeof text !== 'string') throw new Error('known-gaps.json: expected JSON text');
+    let parsed;
+    try {
+        parsed = JSON.parse(text);
+    } catch (error) {
+        throw new Error(`known-gaps.json: invalid JSON (${error.message})`);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).join() !== 'gaps') {
+        throw new Error('known-gaps.json: top-level must be an object with only a "gaps" array');
+    }
+    return validateKnownGaps(parsed.gaps);
+}
+
+export function loadKnownGaps(filePath = KNOWN_GAPS_PATH) {
+    let text;
+    try {
+        text = fs.readFileSync(filePath, 'utf8');
+    } catch (error) {
+        throw new Error(`known-gaps.json: missing or unreadable (${error.message})`);
+    }
+    return parseKnownGaps(text);
+}
+
+export function buildCoverage(window, missingDays = []) {
+    const expected = windowDays(window);
+    const missing = missingDays
+        .filter(item => item.date >= window.start && item.date <= window.end)
+        .map(item => ({ date: item.date, reason: item.reason }));
+    return {
+        window_start: window.start,
+        window_end: window.end,
+        expected_days: expected,
+        covered_days: expected - missing.length,
+        missing_days: missing
+    };
+}
+
+export function dailyAverage(total, coverage) {
+    const days = typeof coverage === 'number' ? coverage : coverage?.covered_days;
+    if (!Number.isFinite(total) || !Number.isInteger(days) || days < 1) return null;
+    return total / days;
+}
+
+function isMissingTableError(error) {
+    return error?.status === 404 || /\bHTTP 404\b/.test(error?.message || '');
+}
 
 // The calendar day in the property time zone: the as_of_day the models expect.
 export function propertyDay(now, timeZone = REPORT_TIMEZONE) {
@@ -100,8 +192,9 @@ export function modelWindow(model, window) {
 }
 
 // Daily tables a model's base scans for a window: the RUM base also reads the day before (time-zone margin).
-export function scannedTables(model, window) {
-    return windowDays(window) + (RUM_MODELS.includes(model) ? 1 : 0);
+export function scannedTables(model, window, excludedDays = []) {
+    const excludedInScope = excludedDays.filter(day => day >= window.start && day <= window.end).length;
+    return windowDays(window) - excludedInScope + (RUM_MODELS.includes(model) ? 1 : 0);
 }
 
 export function parseKey(text) {
@@ -173,7 +266,7 @@ function cell(type, value) {
 }
 
 // A complete, in-window result for one model, as plain objects. Anything else fails the refresh.
-export function resultRows(model, result, window) {
+export function resultRows(model, result, window, { excludedDays = [] } = {}) {
     const spec = SNAPSHOT_MODELS[model];
     if (!result?.jobComplete || result.pageToken || !Array.isArray(result.schema?.fields)) throw new Error(`${model}: incomplete result`);
     const rows = result.rows || [];
@@ -184,11 +277,18 @@ export function resultRows(model, result, window) {
         if (!names.includes(column)) throw new Error(`${model}: result has no ${column} column`);
     }
     const objects = rows.map(row => Object.fromEntries(fields.map((field, i) => [field.name, cell(field.type, row.f?.[i]?.v)])));
-    const expected = spec.rows === 'days' ? windowDays(window) : spec.rows;
+    const excludedInScope = excludedDays.filter(day => day >= window.start && day <= window.end);
+    const expected = spec.rows === 'days' ? windowDays(window) - excludedInScope.length : spec.rows;
     if (expected !== undefined && objects.length !== expected) throw new Error(`${model}: expected ${expected} rows, got ${objects.length}`);
     for (const row of objects) {
         if (row.from_day !== window.start || row.through_day !== window.end || row.cohort_truncated === true) {
             throw new Error(`${model}: result does not cover ${window.start} → ${window.end}`);
+        }
+    }
+    if (spec.rows === 'days' && excludedInScope.length) {
+        const excludedSet = new Set(excludedInScope);
+        if (objects.some(row => excludedSet.has(row.event_day))) {
+            throw new Error(`${model}: excluded missing day appeared in result`);
         }
     }
     return objects;
@@ -301,8 +401,10 @@ export function publishedHeader(root = REPO_ROOT) {
 }
 
 // Whether this run has work to do. A refresh runs once per as_of day: reruns and late schedules are no-ops.
-export function plan({ mode, env, now, root = REPO_ROOT, enabled = ENABLED }) {
+export function plan({ mode, env, now, root = REPO_ROOT, enabled = ENABLED, knownGapsPath = KNOWN_GAPS_PATH, knownGaps }) {
     if (mode !== 'refresh' && mode !== 'dry-run') throw new Error(`unknown mode ${mode}`);
+    if (knownGaps === undefined) loadKnownGaps(knownGapsPath);
+    else validateKnownGaps(knownGaps);
     const window = snapshotWindow(now);
     if (window.start > window.end) return { due: false, window, reason: `no mature daily export yet (the first, ${EXPORT_START}, matures ${MATURITY_DAYS} days later)` };
     if (mode === 'refresh' && !enabled) return { due: false, window, reason: 'billable refreshes are disabled (snapshot.mjs ENABLED)' };
@@ -323,7 +425,7 @@ export function bigQuery({ token, fetch = globalThis.fetch, sleep = ms => new Pr
         const json = await response.json().catch(() => ({}));
         return { status: response.status, json };
     }
-    const failure = (what, { status, json }) => new Error(`${what}: HTTP ${status} ${String(json?.error?.message || '').slice(0, 300)}`);
+    const failure = (what, { status, json }) => Object.assign(new Error(`${what}: HTTP ${status} ${String(json?.error?.message || '').slice(0, 300)}`), { status });
     const queryConfig = (sql, parameters) => ({ query: sql, useLegacySql: false, parameterMode: 'NAMED', queryParameters: parameters,
         maximumBytesBilled: String(MAX_BYTES_BILLED) });
 
@@ -363,25 +465,48 @@ export function bigQuery({ token, fetch = globalThis.fetch, sleep = ms => new Pr
 }
 
 // Dry-run everything, cost it, and only then (refresh mode) run each model once. Returns the sealed envelope.
-export async function refresh({ mode, env, now, client, root, enabled, inputs = readInputs(), log = console.log, summary = operationalSummary({ mode, now }) }) {
+export async function refresh({ mode, env, now, client, root, enabled, inputs = readInputs(), log = console.log, summary = operationalSummary({ mode, now }),
+    knownGapsPath = KNOWN_GAPS_PATH, knownGaps }) {
     summary.stage = 'configuration';
-    const { due, window, reason } = plan({ mode, env, now, root, enabled });
+    const gaps = knownGaps === undefined ? loadKnownGaps(knownGapsPath) : validateKnownGaps(knownGaps);
+    const { due, window, reason } = plan({ mode, env, now, root, enabled, knownGaps: gaps });
     if (!due) throw new Error(`nothing to refresh: ${reason}`);
     summary.stage = 'authentication';
     requireConfiguration(env, { needsToken: true });
     const key = parseKey(env.DASHBOARD_SNAPSHOT_KEY);
 
-    // A refresh stops at the first missing day. A dry-run (free) reports them and still costs the queries, then fails.
+    // Check every daily table in the window. Allowlisted missing (404) tables are skipped with a warning;
+    // any unallowlisted missing table fails closed. A dry-run (free) reports unallowlisted gaps, still costs
+    // the queries, and then fails closed. Allowlist entries outside the current window are ignored silently.
+    const gapByDate = new Map(gaps.filter(entry => entry.date >= window.start && entry.date <= window.end).map(entry => [entry.date, entry]));
     const missing = [];
+    const allowlistedMissing = [];
     summary.stage = 'export_tables';
     for (let day = window.start; day <= window.end; day = addDays(day, 1)) {
+        const allowlisted = gapByDate.get(day);
         try {
             await client.table(day);
+            if (allowlisted) {
+                log(`WARN: allowlist entry for ${day} (${allowlisted.table}) is stale — table exists in BigQuery and will be used`);
+            }
         } catch (error) {
-            if (mode === 'refresh') throw error;
-            missing.push(day);
-            log(error.message);
+            if (allowlisted && isMissingTableError(error)) {
+                log(`WARN: skipping allowlisted missing export table ${allowlisted.table} (${day}): ${allowlisted.reason}`);
+                allowlistedMissing.push({ date: day, reason: allowlisted.reason });
+            } else {
+                if (mode === 'refresh') throw error;
+                missing.push(day);
+                log(error.message);
+            }
         }
+    }
+    const coverage = buildCoverage(window, allowlistedMissing);
+    if (coverage.covered_days < 1) {
+        throw new Error(`no covered daily export tables remain in ${window.start} → ${window.end}`);
+    }
+    const excludedDays = allowlistedMissing.map(item => item.date);
+    if (allowlistedMissing.length) {
+        log(`coverage: ${coverage.covered_days}/${coverage.expected_days} day(s) covered (${allowlistedMissing.length} allowlisted gap(s): ${excludedDays.join(', ')})`);
     }
 
     const file = publishedPath(root ?? REPO_ROOT);
@@ -391,14 +516,18 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
     log(`running ${run.join(', ')}${Object.keys(carried).length ? `; carrying ${Object.entries(carried).map(([model, item]) => `${model} (as_of ${item.scope.asOf})`).join(', ')}` : ''}`);
     summary.stage = 'dry_run';
     const queries = run.map(model => {
-        const sql = renderModel(model, { project: PROJECT, property: PROPERTY, ...inputs });
         const scope = modelWindow(model, window);
-        return { model, sql, scope, parameters: parametersFor(sql, scope) };
+        const scopeExcluded = excludedDays.filter(day => day >= scope.start && day <= scope.end);
+        if (scopeExcluded.length >= windowDays(scope)) {
+            throw new Error(`${model}: no covered export tables remain in ${scope.start} → ${scope.end}`);
+        }
+        const sql = renderModel(model, { project: PROJECT, property: PROPERTY, ...inputs, excludedDays: scopeExcluded });
+        return { model, sql, scope, excludedDays: scopeExcluded, parameters: parametersFor(sql, scope) };
     });
     const estimates = [];
     for (const query of queries) {
         const { processed, referenced, tables, estimate } = conservativeBytes(await client.dryRun(query.sql, query.parameters),
-            scannedTables(query.model, query.scope));
+            scannedTables(query.model, query.scope, query.excludedDays));
         estimates.push({ model: query.model, estimate });
         summary.queries.push({ model: query.model, estimateBytes: estimate, billedBytes: null });
         log(`dry-run ${query.model}: ${mib(processed)} processed, ${referenced} table(s) listed, ${tables} counted, ≤ ${mib(estimate)} billed`);
@@ -420,7 +549,7 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
     const models = Object.fromEntries(Object.entries(carried).map(([model, item]) => [model, item.rows]));
     let billed = 0;
     summary.billedBytes = 0;
-    for (const { model, sql, scope, parameters } of queries) {
+    for (const { model, sql, scope, excludedDays: scopeExcluded, parameters } of queries) {
         const digest = crypto.createHash('sha256').update(sql).update(JSON.stringify(parameters)).digest('hex').slice(0, 16);
         const jobId = `f1s_snapshot_${window.asOf.replaceAll('-', '')}_${model.replaceAll('-', '_')}_${digest}`;
         summary.stage = 'query';
@@ -431,11 +560,12 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
         summary.billedBytes = billed;
         if (billed > DAILY_MAX_BYTES) throw new Error(`billed bytes ${mib(billed)} passed the daily ceiling; stopping`);
         summary.stage = 'result_validation';
-        models[model] = resultRows(model, run.result, scope);
+        models[model] = resultRows(model, run.result, scope, { excludedDays: scopeExcluded });
         log(`ran ${model}: ${mib(run.billed)} billed, ${models[model].length} aggregate rows`);
     }
     const generatedAt = now.toISOString();
     const payload = { format: PAYLOAD_FORMAT, v: 1, generatedAt, window: { ...window, timezone: REPORT_TIMEZONE },
+        coverage,
         minEvents: MIN_SAMPLE, minObservations: MIN_SAMPLE,
         modelWindows: Object.fromEntries([
             ...queries.filter(q => q.scope.start !== window.start).map(q => [q.model, { start: q.scope.start, end: q.scope.end }]),

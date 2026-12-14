@@ -521,3 +521,22 @@ test('the documentation lists every check and every model of the contract', () =
     for (const id of Object.keys(CHECKS)) assert.ok(doc.includes(`\`${id}\``), id);
     for (const model of Object.keys(QUALITY_CONTRACT)) assert.ok(doc.includes(`\`${model}\``), model);
 });
+
+test('daily continuity accepts snapshots with documented allowlisted export gaps and rejects inconsistent coverage', () => {
+    const base = snapshot({ asOf: '2026-12-05' });
+    const gapDay = rows(base, '20-daily-activity')[10].event_day;
+    const withGap = structuredClone(base);
+    withGap.payload.models['20-daily-activity'] = rows(withGap, '20-daily-activity').filter(row => row.event_day !== gapDay);
+    withGap.payload.coverage = {
+        window_start: withGap.header.start,
+        window_end: withGap.header.end,
+        expected_days: rows(base, '20-daily-activity').length,
+        covered_days: rows(base, '20-daily-activity').length - 1,
+        missing_days: [{ date: gapDay, reason: 'GA4 daily BigQuery export not delivered' }]
+    };
+    expectOutcome(validate(withGap), 'continuity.days', 'PASS', 'info', /allowlisted export gap/);
+
+    const badCoverage = structuredClone(withGap);
+    badCoverage.payload.coverage.covered_days = rows(base, '20-daily-activity').length;
+    expectOutcome(validate(badCoverage), 'continuity.days', 'FAIL', 'critical', /coverage metadata is inconsistent/);
+});

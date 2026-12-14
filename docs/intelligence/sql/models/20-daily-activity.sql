@@ -21,5 +21,5 @@ LEFT JOIN (
     COUNTIF(event_name = 'first_visit') AS first_visit_events
   FROM site
   GROUP BY event_day
-) s ON s.event_day = report_day
+) s ON s.event_day = report_day{{EXCLUDED_REPORT_DAYS}}
 ORDER BY 3;

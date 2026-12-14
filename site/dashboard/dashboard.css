@@ -183,6 +183,7 @@ a { color: inherit; }
 }
 
 .dash-band-meta { margin: 0.25rem 0 0; color: var(--band-secondary); font-size: 0.875rem; }
+.dash-band-notice { margin: 0.375rem 0 0; color: var(--band-secondary); font-size: 0.875rem; }
 .dash-band .dash-warning { margin: 0.75rem 0 0; color: var(--band-alert); }
 
 /* ---- Overview: the running order of the day ---- */

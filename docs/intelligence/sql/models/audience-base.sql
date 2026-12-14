@@ -46,7 +46,7 @@ WITH window_bounds AS (
     channel_class(session_traffic_source_last_click.cross_channel_campaign.default_channel_group) AS session_channel_class
   FROM `{{PROJECT_ID}}.analytics_{{GA4_PROPERTY_ID}}.events_*`
   WHERE _TABLE_SUFFIX BETWEEN FORMAT_DATE('%Y%m%d', @start_day)
-      AND FORMAT_DATE('%Y%m%d', LEAST(@end_day, DATE_ADD(@start_day, INTERVAL 89 DAY), DATE_SUB(@as_of_day, INTERVAL 2 DAY)))
+      AND FORMAT_DATE('%Y%m%d', LEAST(@end_day, DATE_ADD(@start_day, INTERVAL 89 DAY), DATE_SUB(@as_of_day, INTERVAL 2 DAY))){{EXCLUDED_TABLE_SUFFIXES}}
     AND event_name IN ('page_view', 'session_start', 'first_visit', 'user_engagement', 'article_engaged',
       'article_share', 'internal_page_click', 'outbound_click', 'journal_search')
 ), site AS (

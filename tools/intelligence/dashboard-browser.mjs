@@ -65,6 +65,18 @@ const discoveryDay = await seal(new Date(), 2);
 const discoveryCarried = await seal(new Date(), 3);
 const fourDays = await seal(new Date('2026-10-24T23:00:00Z')); // as_of 24 Oct: 19–22 Oct, all the export has
 const stale = await seal(propertyDaysBefore(new Date(), 3));
+const withKnownGap = await (async () => {
+    const gapNow = new Date('2026-12-14T20:00:00Z');
+    const gapWindow = snapshotWindow(gapNow);
+    const env = { DASHBOARD_SNAPSHOT_KEY: key, BIGQUERY_ACCESS_TOKEN: 'synthetic',
+        WIF_PROVIDER: 'projects/1/locations/global/workloadIdentityPools/p/providers/p', WIF_SERVICE_ACCOUNT: 'snapshot@f1-stories-analytics.iam.gserviceaccount.com' };
+    const scratch = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TMPDIR || '/tmp'), 'f1s-dash-gap-'));
+    return refresh({
+        mode: 'refresh', enabled: true, root: scratch, env, now: gapNow,
+        client: fakeClient(gapWindow, { missingDay: '2026-12-11' }),
+        log: () => {}
+    });
+})();
 const tampered = (() => {
     const envelope = JSON.parse(fresh);
     const data = Buffer.from(envelope.data, 'base64');
@@ -162,6 +174,8 @@ try {
         window: document.querySelector('[data-field="window"]').textContent,
         updated: document.querySelector('[data-field="updated"]').textContent,
         stale: document.querySelector('[data-stale]').hidden,
+        coverageNoticeHidden: document.querySelector('[data-coverage-notice]').hidden,
+        coverageNoticeText: document.querySelector('[data-coverage-notice]').textContent,
         days: document.querySelectorAll('[data-chart="activity"] .dash-bar').length,
         small: document.querySelectorAll('[data-chart="activity"] .dash-bar.is-small').length,
         categories: [...document.querySelectorAll('[data-viz="categories"] .dash-class-name')].map(element => element.textContent),
@@ -195,6 +209,8 @@ try {
     assert.match(report.title, /^Στοιχεία έως \d{1,2} [^\s]+ \d{4}$/);
     assert.match(report.updated, /Τελευταία επιτυχής ενημέρωση/);
     assert.equal(report.stale, true, 'a fresh snapshot shows no stale warning');
+    assert.equal(report.coverageNoticeHidden, true, 'a full snapshot shows no missing-day notice');
+    assert.equal(report.coverageNoticeText, '', 'a full snapshot leaves the notice empty');
     assert.equal(report.days, freshDays);
     assert.match(report.window, freshDays === 28 ? /^Τελευταίες 28 πλήρεις ημέρες · / : new RegExp(`^${freshDays} πλήρεις? ημέρ.ς, όσες υπάρχουν από την έναρξη της εξαγωγής · `));
     assert.ok(report.small > 0, 'small-sample days are marked');
@@ -252,9 +268,33 @@ try {
     session = await open(legacy);
     await unlock(session.page, key);
     assert.ok(await visible(session.page, 'report'), 'the old four-model snapshot must still open');
+    assert.equal(await session.page.$eval('[data-coverage-notice]', el => el.hidden), true, 'legacy snapshot without coverage hides notice');
     assert.match(await session.page.$eval('[data-table="articles"]', el => el.textContent), /με το επόμενο ημερήσιο στιγμιότυπο/);
     assert.match(await session.page.$eval('[data-viz="articles"]', el => el.textContent), /με το επόμενο ημερήσιο στιγμιότυπο/);
     await finish(session, 'legacy snapshot');
+
+    session = await open(withKnownGap);
+    await unlock(session.page, key);
+    assert.ok(await visible(session.page, 'report'), 'snapshot with allowlisted gap opens');
+    const gapReport = await session.page.evaluate(() => ({
+        noticeHidden: document.querySelector('[data-coverage-notice]').hidden,
+        noticeText: document.querySelector('[data-coverage-notice]').textContent,
+        window: document.querySelector('[data-field="window"]').textContent,
+        activityLede: document.querySelector('[data-lede="activity"]').textContent,
+        days: document.querySelectorAll('[data-chart="activity"] .dash-bar').length,
+        tableDates: [...document.querySelectorAll('[data-table="activity"] tbody tr')].map(tr => tr.cells[0].textContent),
+        acquisitionPeriod: [...document.querySelectorAll('[data-list="overview"] li')][3].querySelector('.dash-order-period').textContent
+    }));
+    assert.equal(gapReport.noticeHidden, false, 'missing-day notice is shown when missing_days is non-empty');
+    assert.match(gapReport.noticeText, /1 ημέρα.*11 Δεκ.*GA4/);
+    assert.match(gapReport.window, /^27 πλήρεις ημέρες από 28 · /);
+    assert.equal(gapReport.days, 27, 'activity chart renders 27 covered days, never zero-filling the missing day');
+    assert.equal(gapReport.tableDates.some(text => text.includes('11 Δεκ 2026')), false, 'missing day omitted from activity table');
+    assert.match(gapReport.activityLede, /σε 27 ημέρες \(μ\.ό\. [\d,]+\/ημ\.\)/);
+    assert.equal(gapReport.acquisitionPeriod, '6 ημέρες', 'acquisition period uses covered days');
+    await session.page.click('[data-lock]');
+    assert.equal(await session.page.$eval('[data-coverage-notice]', el => el.hidden && !el.textContent), true, 'locking clears coverage notice');
+    await finish(session, 'known export gap');
 
     session = await open(editorialOnly);
     await unlock(session.page, key);

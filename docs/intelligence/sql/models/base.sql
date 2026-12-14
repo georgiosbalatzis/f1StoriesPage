@@ -25,7 +25,7 @@ WITH article_lookup AS (
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'article_id') AS article_id_param
   FROM `{{PROJECT_ID}}.analytics_{{GA4_PROPERTY_ID}}.events_*`
   WHERE _TABLE_SUFFIX BETWEEN FORMAT_DATE('%Y%m%d', @start_day)
-      AND FORMAT_DATE('%Y%m%d', LEAST(@end_day, DATE_ADD(@start_day, INTERVAL 89 DAY), DATE_SUB(@as_of_day, INTERVAL 2 DAY)))
+      AND FORMAT_DATE('%Y%m%d', LEAST(@end_day, DATE_ADD(@start_day, INTERVAL 89 DAY), DATE_SUB(@as_of_day, INTERVAL 2 DAY))){{EXCLUDED_TABLE_SUFFIXES}}
     AND event_name IN ('page_view', 'article_engaged', 'internal_page_click')
 ), keyed AS (
   SELECT

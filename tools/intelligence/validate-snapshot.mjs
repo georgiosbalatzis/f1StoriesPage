@@ -440,13 +440,29 @@ export function validateSnapshot({ header, payload, now = null, catalogue = null
         add('freshness.discovery', 'NOT_VERIFIED', 'info', 'no discovery in this snapshot (before the first weekly run, or dropped when older than 13 days)');
     }
 
-    // Daily continuity (20): one row per day, zero days are reported, never invented or removed.
+    // Daily continuity (20): one row per covered mature day; allowlisted missing export days are excluded (never zero-filled).
     const daily = rows('20-daily-activity').slice().sort((a, b) => (a.event_day < b.event_day ? -1 : 1));
     const scope20 = scopes['20-daily-activity'];
-    const expectedDays = Array.from({ length: windowDays(scope20) }, (_, i) => addDays(scope20.start, i));
-    const daysOk = daily.length === expectedDays.length && daily.every((row, i) => row.event_day === expectedDays[i]);
-    add('continuity.days', daysOk ? 'PASS' : 'FAIL', daysOk ? 'info' : 'critical', daysOk ? `${daily.length} consecutive day rows, ${scope20.start} → ${scope20.end}`
-        : `expected ${expectedDays.length} consecutive days, got ${daily.map(row => row.event_day).join(', ') || 'none'}`);
+    const coverage = payload.coverage;
+    const missingDays = Array.isArray(coverage?.missing_days) ? coverage.missing_days : [];
+    const missingDates = new Set(missingDays.map(item => item?.date).filter(isDay));
+    const coverageValid = !coverage || (
+        coverage.window_start === W.start
+        && coverage.window_end === W.end
+        && coverage.expected_days === windowDays(W)
+        && coverage.covered_days === coverage.expected_days - missingDays.length
+        && missingDays.every(item => isDay(item?.date) && item.date >= W.start && item.date <= W.end && typeof item.reason === 'string' && item.reason.trim().length > 0)
+        && missingDates.size === missingDays.length
+    );
+    const expectedDays = Array.from({ length: windowDays(scope20) }, (_, i) => addDays(scope20.start, i))
+        .filter(day => !missingDates.has(day));
+    const daysOk = coverageValid && daily.length === expectedDays.length && daily.every((row, i) => row.event_day === expectedDays[i]);
+    const gapNote = missingDays.length ? ` (${missingDays.length} allowlisted export gap${missingDays.length === 1 ? '' : 's'} excluded)` : '';
+    add('continuity.days', daysOk ? 'PASS' : 'FAIL', daysOk ? 'info' : 'critical', daysOk
+        ? `${daily.length} ${missingDays.length ? 'covered' : 'consecutive'} day rows, ${scope20.start} → ${scope20.end}${gapNote}`
+        : (!coverageValid
+            ? 'snapshot coverage metadata is inconsistent with the reporting window'
+            : `expected ${expectedDays.length} ${missingDays.length ? 'covered' : 'consecutive'} days, got ${daily.map(row => row.event_day).join(', ') || 'none'}`));
     if (daysOk) {
         const zero = daily.filter(row => row.page_view_events === 0).map(row => row.event_day);
         let run = 0, longest = 0, longestEnd = null;
