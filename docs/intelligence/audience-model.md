@@ -1,12 +1,6 @@
-# Audience, acquisition and engagement models (I-04)
+# Audience, acquisition and engagement models
 
-Status: **statically tested and `PRODUCTION_EXECUTED`, not production-validated.** On 2026-10-26 the owner executed
-`20`–`29` in the BigQuery Console for 2026-10-19 → 22. The three attribution scopes each reconcile to 84 page-view
-and 32 `session_start` events, and `29` shows no consent or host loss. The owner's `INFORMATION_SCHEMA` check found
-`default_channel_group` as `STRING` in `events_20261022`, which resolves the I-04 schema risk for that table. The I-03
-models have the same status ([editorial-model.md](editorial-model.md)). The I-02 record
-([#353](https://github.com/georgiosbalatzis/f1StoriesPage/pull/353)) was closed without merging. The synthetic tests
-prove nothing about production data. Results and outstanding items: [bigquery-validation.md](bigquery-validation.md).
+See the [BigQuery validation record](bigquery-validation.md) for execution dates, results and unresolved checks.
 
 ## Architecture
 
@@ -117,7 +111,7 @@ No session duration, bounce rate, retention or engagement time is derived. `enga
 
 ## Coverage, consent bias, unknown data
 
-- **Consent bias.** As in the [metrics contract](metrics-contract.md#population-and-coverage-bias), only visitors who
+- **Consent bias.** As in the [metrics contract](metrics-contract.md#population-and-coverage-bias-r), only visitors who
   accepted analytics appear. Nothing here estimates all readers. The four tools are never source sections (they are
   untagged) but can be click destinations.
 - **29-audience-coverage**, per event name:

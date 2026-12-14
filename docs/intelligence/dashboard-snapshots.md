@@ -1,13 +1,8 @@
-# I-06B — Daily encrypted Intelligence snapshots
+# Daily encrypted snapshots
 
-Project constraint: the owner's **total Google Cloud budget is 10 EUR/month** (all services, not per service).
-Nothing in this workflow can enforce that total; see [Cost controls](#cost-controls).
+GitHub Pages serves an encrypted file. The dashboard decrypts it in the browser. The [snapshot workflow](../../.github/workflows/intelligence-snapshot.yml) uses Workload Identity Federation and dataset-scoped permissions.
 
-Status: **enabled with owner approval (2026-10-27)**. GitHub environment `intelligence-snapshots`, Workload Identity Federation, and dataset-scoped BigQuery permissions were configured. An authenticated, no-charge BigQuery dry-run succeeded on 2026-10-27 (5 mature days, 2026-10-19 through 2026-10-23). No billable refresh or encrypted snapshot publication had succeeded at activation time. `tools/intelligence/snapshot.mjs` ships with `ENABLED = true`.
-
-This replaces the I-06A plan (a Cloud Run key/session API). That API was never deployed. Its code
-(`services/dashboard-api`), its docs and the page's API wiring are removed. No Firebase, Cloud Run, load balancer
-or API is involved: GitHub Pages serves one encrypted file, and the browser decrypts it.
+The owner's total Google Cloud budget is €10 per month across all services. The [query limits](#cost-controls) bound individual runs but cannot enforce the account budget.
 
 ## How it works
 
@@ -19,7 +14,7 @@ or API is involved: GitHub Pages serves one encrypted file, and the browser decr
     refresh   daily tables exist → 7 dry-runs → cost preflight → 7 capped queries → validate → AES-256-GCM
     upload    the encrypted envelope only (1-day retention)
   publish  (contents: write; content-publishing lock)
-    install   valid envelope for a NEWER as_of day → dashboard/data/snapshot.json, else unchanged
+    install   valid envelope for a NEWER as_of day → site/dashboard/data/snapshot.json, else unchanged
     commit    .github/actions/commit-and-push (paths: that file only)
   deploy   (actions: write) only after a changed commit
     dispatch  deploy-pages.yml on main → its build checks out main after the push → validated dist/ → Pages
@@ -31,7 +26,7 @@ browser  /dashboard/ fetches /dashboard/data/snapshot.json, the user types the k
 
 | | |
 | --- | --- |
-| Models | `10-article-pageviews` (I-06C1), `11-category-pageviews`, `13-article-discovery` (I-06C3, weekly), `20-daily-activity`, `26-acquisition-session` (7 days), `28-internal-navigation` (I-06C3, weekly), `29-audience-coverage` (7 days), `30-cwv-summary`, `33-rum-coverage`, rendered by `editorial-model.mjs` (SQL not copied or changed). Seven run per refresh; see [I-06C3](#i-06c3--editorial-discovery-weekly-rotation) |
+| Models | `10-article-pageviews`, `11-category-pageviews`, `13-article-discovery` (weekly), `20-daily-activity`, `26-acquisition-session` (7 days), `28-internal-navigation` (weekly), `29-audience-coverage` (7 days), `30-cwv-summary`, `33-rum-coverage`, rendered by `editorial-model.mjs` (SQL not copied or changed). Seven run per refresh; see [weekly rotation](#weekly-discovery-rotation) |
 | Source | `f1-stories-analytics.analytics_485678890`, location `EU`, daily `events_YYYYMMDD` tables only |
 | `@as_of_day` | today in the property time zone `America/Los_Angeles`, computed when the job runs |
 | Window | Primary: mature rolling 28 days. Session acquisition + audience coverage: same mature end day but rolling **7 days** (or fewer since 2026-10-19). Both are separately labeled in the encrypted payload. |
@@ -97,7 +92,7 @@ below apply only to this workflow's BigQuery queries.
 | No browser query: the page has `connect-src 'self'` and fetches one static file | CSP, tests |
 
 **Why 400 MiB.** On-demand pricing bills at least 10 MiB per referenced table. The editorial and audience models scan
-the window's daily tables (28 at full length), and the RUM models also scan the day before (29). With I-06C1 and I-06C2, the full-window plan is 280 + 280 + 280 + 70 + 70 + 290 + 290 = **1560 MiB**, below the
+the window's daily tables (28 at full length), and the RUM models also scan the day before (29). The full-window plan is 280 + 280 + 280 + 70 + 70 + 290 + 290 = **1560 MiB**, below the
 unchanged 1600 MiB daily ceiling, and each query remains below 400 MiB. A dry-run may list a wildcard scan as a single
 table, so the estimate never uses fewer tables than the base actually scans. A 4-day window plans 40 + 40 + 40 + 40 + 40 + 50 + 50 = 300 MiB.
 
@@ -133,9 +128,9 @@ Quotas reset at midnight Pacific time. On 2026-10-27, both BigQuery quotas showe
 ## Encryption
 
 - Key: `DASHBOARD_SNAPSHOT_KEY`, 32 random bytes in base64 (`openssl rand -base64 32`). It is independent of every
-  GitHub token and of the retired I-06A Dashboard Access Keys. It is held as an environment secret and, separately, by
+  GitHub token and of the retired Dashboard Access Keys. It is held as an environment secret and, separately, by
   the owner.
-- Envelope (`dashboard/data/snapshot.json`, public):
+- Envelope (`site/dashboard/data/snapshot.json`, public):
   `{ "header": "<JSON text>", "iv": "<12 bytes, base64>", "data": "<ciphertext‖16-byte tag, base64>" }`.
   `header` = `{format: "f1s-dashboard-snapshot", v: 1, alg: "AES-256-GCM", generatedAt, asOf, start, end, keyCheck}`.
   Its exact bytes are the GCM additional data, so changing any date, the version or the key check breaks decryption.
@@ -171,13 +166,12 @@ Quotas reset at midnight Pacific time. On 2026-10-27, both BigQuery quotas showe
 - the snapshot is not a valid envelope, or any other file is under `dashboard/data/`;
 - any public text file contains plaintext snapshot rows (model-name keys or the payload marker);
 - any public text file contains a Google access token, a private key, a service-account or external-account
-  credentials file, or a retired I-06A key/verifier.
+  credentials file, or a retired dashboard key/verifier.
 
 `static-source-guard.mjs` applies the credential and plaintext checks to Git.
 
 ## One-time owner setup
 
-Do these in order. Nothing in this PR performs them.
 
 1. **Key.** Run `openssl rand -base64 32` on your own machine. Store the value in your password manager. Never paste
    it into an issue, PR or chat.
@@ -227,13 +221,13 @@ Do these in order. Nothing in this PR performs them.
      --body "projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/f1-stories"
    gh variable set INTELLIGENCE_SERVICE_ACCOUNT --env intelligence-snapshots --repo georgiosbalatzis/f1StoriesPage --body "$SA"
    ```
-6. **Quota and budget alert**: see [Custom BigQuery quota](#custom-bigquery-quota-recommended-owner).
+6. **Quota and budget alert**: see [Custom BigQuery quota](#custom-bigquery-quota-additional-safeguard-owner).
 7. **Dry-run (free)**: Actions → Intelligence Snapshot → Run workflow → branch `main`, mode `dry-run`. The log shows,
    per model, processed bytes, tables listed and tables counted, the conservative billed estimate, and then the preflight
    verdict. It covers every mature day since 2026-10-19, up to 28. A missing daily table is listed and fails the run.
 8. **Enable** after reviewing the dry-run: a PR that sets `ENABLED = true` in `snapshot.mjs` and updates the test that
    pins it. Then wait for the next Athens schedule or dispatch with mode `refresh`.
-9. **Verify** the first refresh: a `chore(intelligence)` commit touching only `dashboard/data/snapshot.json`, a
+9. **Verify** the first refresh: a `chore(intelligence)` commit touching only `site/dashboard/data/snapshot.json`, a
    Deploy Pages run dispatched by it, then `https://f1-stories.gr/dashboard/` → key → report with the expected
    coverage end date.
 
@@ -241,38 +235,16 @@ Do these in order. Nothing in this PR performs them.
 
 - Stop billing runs: a PR setting `ENABLED = false`, or `gh workflow disable intelligence-snapshot.yml`.
 - Revoke access: remove the `workloadIdentityUser` binding (or disable the provider), and the two BigQuery grants.
-- Withdraw the data: commit the deletion of `dashboard/data/snapshot.json` (the deploy check accepts a missing artifact only when the source is also absent, and the page shows its empty state after the
+- Withdraw the data: commit the deletion of `site/dashboard/data/snapshot.json` (the deploy check accepts a missing artifact only when the source is also absent, and the page shows its empty state after the
   next deploy) and rotate the key. Earlier envelopes remain in Git history (see key rotation above).
 
-## First production refresh
+## Monitoring
 
-The initial authenticated dry-run succeeded on 2026-10-27, covering 5 days (2026-10-19 through 2026-10-23), with conservative estimates of 50 + 50 + 60 + 60 = **220 MiB** (versus 1600 MiB daily and 400 MiB per query). The owner approved enabling billable refreshes while accepting that these limits **do not guarantee** the total Google Cloud account stays below 10 EUR/month. Verify the first scheduled or manually dispatched `refresh` in GitHub Actions and confirm the encrypted envelope is deployed before declaring the dashboard live.
+See [operations](operations.md) for watchdog schedules, incident categories, cost telemetry and recovery. The [production evidence](data-quality.md#production-evidence) records the first refreshes. Run [local validation](snapshot-validation.md) separately to reconcile the encrypted values.
 
-Open items inherited from [bigquery-validation.md](bigquery-validation.md) still apply, such as the unconfirmed
-G-X68J6MQKSM stream mapping and the small LCP/INP samples.
+## Article rankings
 
-
-## I-06E — Monitoring
-
-[operations.md](operations.md) covers the independent `intelligence-health.yml` watchdog, health states, incident
-categories, thresholds, notifications, recovery and monitoring shutdown. Checks run at 11:00 and 17:00
-`Europe/Athens`; monitoring uses no Google credentials, dashboard key or BigQuery queries. `UNKNOWN` is missing
-evidence, never proof of recovery. I-06C4 analytical correctness remains owner-run with the key; operational
-`HEALTHY` can coexist with analytical checks **NOT VERIFIED**.
-
-The snapshot workflow finalizes and uploads `intelligence-operation-<run_id>-<run_attempt>` on refresh-job cleanup,
-with `intelligence-operation.json` retained for 21 days. It records dates, mode, stage/outcome, selected/carried model
-ids, query-attempt count, conservative estimates, actual billed bytes and caps, without SQL, rows, keys or tokens. If no
-plan summary exists, finalization records `stage: configuration`, `outcome: unknown`, unless a step explicitly
-failed. Missing/invalid artifacts leave checks unknown. This is separate from the one-day encrypted-envelope
-artifact and does not establish the Cloud bill. The separate €10 budget alert remains required.
-
-## I-06C1 — Article performance expansion
-
-I-06C is shipped in focused stages: **article performance**, then editorial discovery and audience/acquisition,
-and finally full coverage validation. This stage reuses the existing reviewed SQL model
-`10-article-pageviews` without changing its SQL or reporting rules. Its result is encrypted in the same AES-256-GCM
-snapshot as the first four models.
+Model `10-article-pageviews` supplies the article ranking.
 
 The dashboard displays up to 15 recognized articles sorted by consented `page_view` event count. Titles and
 categories are public article catalog metadata. It excludes the `(unmapped)` aggregate from the ranking and
@@ -295,9 +267,9 @@ a guaranteed EUR 10 total Google Cloud billing limit.
 If cost preflight refuses the expanded window, leave the previous snapshot published and investigate, without
 raising the limits automatically.
 
-## I-06C2 — Session acquisition with data-quality coverage
+## Session acquisition and coverage
 
-Uses the two **existing, unchanged, production-executed** I-04 models:
+The dashboard uses two audience models.
 `26-acquisition-session` and `29-audience-coverage`. Both share a **7-day rolling mature window**
 (or fewer while the export is young), ending on the same `as_of_day − 2` as the primary 28-day report.
 The authenticated encrypted payload includes `modelWindows` for sub-windows, without modifying the public
@@ -312,7 +284,7 @@ most breakdowns are below the 30-event threshold and are labeled **small sample*
 are not Direct. Model `29` reports unknown/unattributed counts and consent/host coverage for the same window;
 both must succeed for any new snapshot to publish.
 
-**Cost:** The primary five queries retain their 28-day mature window; the two I-06C2 queries each scan at most
+**Cost:** The primary five queries retain their 28-day mature window; the two audience queries each scan at most
 7 daily tables. With the 10-MiB-per-table conservative assumption, the 28-day combined plan is **1560 MiB**
 (1420 + 70 + 70), under the unchanged **1600 MiB per-day** preflight ceiling and **400 MiB per-query**
 `maximumBytesBilled`. If actual dry-run bytes increase and preflight exceeds 1600 MiB, the workflow
@@ -323,9 +295,9 @@ an absolute spending cutoff and no custom BigQuery quota was configured.
 No additional Cloud IAM, secrets, network endpoints, JavaScript storage, browser BigQuery access, or analytics
 tracking are introduced. The previous encrypted snapshot remains public and valid if the new refresh fails.
 
-## I-06C3 — Editorial discovery (weekly rotation)
+## Weekly discovery rotation
 
-Reuses two **existing, unchanged** models: `13-article-discovery` (I-03) and `28-internal-navigation` (I-04). No
+The weekly rotation uses `13-article-discovery` and `28-internal-navigation`. No
 SQL, source/section classifier, GA4 tracking or consent code changes.
 
 **The cost conflict.** With d mature days (at most 28) and a acquisition days (at most 7), the seven daily models plan
@@ -382,13 +354,13 @@ the conservative floor is kept.
 - **A. Where article clicks originate:** model 13 summed by `source_surface` (`home`, `article`, `edition`,
   `entity_hub`, `authors`, `standings`, `other`). Clicks to unmapped destinations are counted here and stated
   separately.
-- **B. Which elements attract clicks:** model 28 summed by `link_section`, the I-04 allowlist of `analytics.js`
+- **B. Which elements attract clicks:** model 28 summed by `link_section`, the audience model’s allowlist of `analytics.js`
   `classifyLink()` values. `article_link` covers cards, grids **and** previous/next links. The tracking does not
   separate them, so the panel does not invent a "next up" class.
 - **C. Most-clicked articles:** model 13 summed by canonical `destination_article_id`. The models map retired aliases
   to their live article, so nothing is double-counted. `(unmapped)` is excluded from the ranking, and the top 15 are
   shown.
-- **D. Section to section:** model 28 summed by (`source_section`, `destination_section`), the I-01 `classify_path`
+- **D. Section to section:** model 28 summed by (`source_section`, `destination_section`), the `classify_path`
   classes. These are click pairs, not reconstructed journeys or sessions.
 - Each class shows a Greek label next to its raw value. Unknown values are shown as is. Every row shows its count and
   a small-sample flag (sum < 30). There are no rates, conversions or session inferences. The Greek notes state that a
@@ -408,28 +380,14 @@ Google Cloud service, network origin or CSP change.
 - seven models ran, `30` and `33` were carried from `as_of` 2026-10-27;
 - preflight was 420 MiB, and 70 MiB was billed (7 × 10.00 MiB).
 
-Still required, and checked by the I-06C4 validator once the owner runs it on the decrypted snapshot
+Still required, and checked by the snapshot validator once the owner runs it on the decrypted snapshot
 ([data-quality.md](data-quality.md)):
 - that kept `internal_page_click` rows carry `link_path` and `link_section` (`discovery.fields`);
 - that carried RUM keeps its own dates (`window.carried`).
 
 A visual check that the page shows the carried labels also remains.
 
-
-## I-06C4 — Data quality and reconciliation
-
-`tools/intelligence/validate-snapshot.mjs` checks a decrypted payload offline: the quality contract, exact
-cross-model reconciliations (only for the same unit, window and a compatible population), windows, carried data,
-freshness and instrumentation completeness. It runs no query, writes nothing, and is not part of this workflow.
-Snapshot format, encryption, schedule, caps and models are unchanged. See [data-quality.md](data-quality.md).
-
-## I-06D — Editorial Intelligence interface and presentation
-
-The I-06D redesign is **presentation-only**. It changes `dashboard/index.html`, `dashboard/dashboard.css`,
-`dashboard/dashboard.js` and the synthetic Chrome regression. No BigQuery SQL model, scheduler, query budget, snapshot
-schema, encryption primitive, IAM permission, browser network origin, CSP or consent behaviour changes.
-
-**Form: the running order.** The page uses the F1 Stories article grammar rather than a control-room template:
+## Dashboard presentation
 
 - **Document band:** the site's black slab, `#0f100e`, in both themes. It holds the period, the last successful update
   and the stale warning.

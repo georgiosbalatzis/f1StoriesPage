@@ -1,6 +1,6 @@
-# Race Desk editorial association foundation
+# Associating articles with a Grand Prix
 
-This foundation records curated relationships between a published article and a stable registry `raceId`. The three pilot records have source-specific review notes in [the editorial data](../../data/race-desk/editorial.v1.json); they are curation decisions, not a claim of human approval or verification of sporting claims. Editorial ownership clearance is still required before public integration.
+The [editorial manifest](../../data/race-desk/editorial.v1.json) records the evidence for each article and race pairing. Review the sporting context and editorial clearance separately from the automated checks.
 
 `data/race-desk/editorial.v1.json` is an explicit allowlist. Each article/race pair has a reviewed publication day and owned article evidence: either a SHA-256 of the complete source file with body-line quotes, or a digest of extracted published headings and passages with passage quotes. An article may relate to multiple races only through separate records. `sessions: null` means no session association; a nonempty array may identify supported registry session kinds and optionally their matching provider keys, with evidence references for each. References confirm exact text, not its meaning: a reviewer must establish the event edition and session in context. No keyword, title, tag, date proximity, historical mention or entity identity automatically creates a relationship.
 
@@ -12,9 +12,7 @@ Run `node tools/race-desk/editorial-report.mjs YYYY-MM-DD` from the repository a
 
 The E-01 research workspace and IndexedDB drafts are local and private; E-02 claim reviews are author-entered and stay with drafts, while E-03 preflight is advisory. E-04 archive discovery and E-05 comparisons return candidates and signals, not verified relationships. Those tools cannot grant publication or race-association approval. E-06 optional editorial review requires a separate human GitHub approval; E-07 corrections retain publication identity and use their own review and update-date rules. Article source and publishing workflows retain their existing ownership and gates. Entity association approvals have their own subject and evidence semantics and cannot automatically be promoted to race editions. The blog index, related-article tag matching and publication metadata serve discovery and canonical presentation; none proves a particular race or session. Existing publication dates and canonical public pages are checked here, without editing those systems. No private notebook, claim ledger or draft is read by this foundation.
 
-This is independent of R-04 results. R-03 provides the existing hub and R-01 provides stable identity; the R-05B public integration below repeats the publication and evidence checks on every build and presents empty coverage explicitly.
-
-## Public GP Hub presentation (R-05B)
+## Public Grand Prix pages
 
 The "04 / ΙΣΤΟΡΙΕΣ" section of each GP Hub lists exactly the articles this selector returns for that `raceId`, newest first: the original title linked to its canonical article URL, and its publication date in Greek. Nothing else is shown: no summary, image, category, session label or confidence badge. A listed article is an editorial association with that Grand Prix, not a verification of every claim in it. A hub with no curated association says that no curated links have been recorded yet; it does not claim that no relevant article exists.
 

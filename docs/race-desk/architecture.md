@@ -1,8 +1,15 @@
-# Race Desk Architecture
+# Race Desk
 
-Canonical names and navigation for the F1 Stories data products. Telemetry, Ghost Car and TYRES. adopt this; this file is the reference.
+Race Desk connects THE GRID, Telemetry, Ghost Car and TYRES. The main site also builds Grand Prix pages from a reviewed registry.
 
-## Hierarchy
+## Working on a Grand Prix page
+
+- Check the [race and session registry](context.md) and [OpenF1 identity evidence](openf1-identity.md) before associating provider data with a race.
+- Use the [link adapters](links.md) to build tool links. The [URL guide](url-context.md) explains what happens when the destination cannot preserve a selection.
+- Review [article associations](editorial.md) and [weekend reading guides](../audience/race-gateways.md) separately.
+- Check [race timelines](timeline.md) and [pace and stints](pace.md) for source requirements and rules for missing observations.
+
+## Hierarchy in the standalone build
 
 ```text
 F1 STORIES
@@ -17,7 +24,7 @@ F1 STORIES
 
 | Level | Name | Where it appears |
 |---|---|---|
-| Global section | `Δεδομένα` | Global masthead nav (Priority 1). Unchanged. |
+| Global section | `Δεδομένα` | Global masthead nav. |
 | Umbrella | `F1 STORIES / RACE DESK` | Kicker above each product title. Never a heading. |
 | Products | `THE GRID.` `TELEMETRY.` `GHOST CAR.` `TYRES.` | The product's H1, with the full stop in signal red. |
 | Product sections | e.g. Οδηγοί, Κατασκευαστές, Ρυθμός ελαστικών | THE GRID's own report tabs. Functional Greek labels, not brands. |
@@ -32,35 +39,20 @@ F1 STORIES
 - **Brand does not have to match the URL.** THE GRID lives at `/standings/`, and `?tab=` deep links keep working. Do not rename routes for branding.
 - **SEO keeps the descriptive terms.** Titles pair the product with the search phrase, e.g. `THE GRID — Βαθμολογίες Πρωταθλήματος Formula 1 | F1 Stories`.
 
-## Deployment boundaries
+## Product destinations
 
-The GitHub Pages hosts for Telemetry, Ghost Car and TYRES are temporary deployment boundaries, not separate brands. The switcher links to them as ordinary same-tab product navigation: no `target="_blank"`, no ↗, no iframe or proxy. When the products later move under f1-stories.gr, only the `href`s change.
+The standalone main site links to the child applications on github.io. The [combined deployment](../architecture/deployment-architecture.md) serves them on the same origin. Use ordinary same-tab links.
 
-The `/f1telemetry/`, `/ghostcar/` and `/tyres/` pages in this repo are redirect stubs. The switcher links straight to the live apps, not to the stubs.
+| Product | Public path |
+| --- | --- |
+| THE GRID | `/standings/` |
+| TELEMETRY | `/telemetry/` |
+| GHOST CAR | `/ghostcar/` |
+| TYRES | `/tyres/` |
 
-| Product | Canonical URL |
-|---|---|
-| THE GRID | `https://f1-stories.gr/standings/` (the main site uses `/standings/`) |
-| TELEMETRY | `https://georgiosbalatzis.github.io/f1-telemetry-dashboard/` |
-| GHOST CAR | `https://georgiosbalatzis.github.io/ghostcar/` |
-| TYRES | `https://georgiosbalatzis.github.io/Tyres/` |
+## Switcher layout
 
-## Reference implementation (THE GRID)
-
-Markup is in `standings/index.html` and styles are in `standings/standings-editorial.css` (`.race-desk-nav`). The styles use only `styles/editorial.css` tokens (`--signal`, `--text-primary`, `--text-secondary`, `--border`, `--accent`, `--font-brand`), so both themes work without overrides.
-
-```html
-<div class="standings-edition">
-    <span>F1 STORIES / RACE DESK</span>
-    <nav class="race-desk-nav" aria-label="Race Desk" lang="en">
-        <a href="/standings/" aria-current="page">THE GRID</a>
-        <a href="https://georgiosbalatzis.github.io/f1-telemetry-dashboard/">TELEMETRY</a>
-        <a href="https://georgiosbalatzis.github.io/ghostcar/">GHOST CAR</a>
-        <a href="https://georgiosbalatzis.github.io/Tyres/">TYRES</a>
-    </nav>
-</div>
-<h1>THE GRID. …</h1>
-```
+See [the standings page](../../site/standings/index.html) and its [stylesheet](../../site/standings/standings-editorial.css).
 
 - **Position.** The switcher shares the kicker's thin rule, above the H1. Desktop: kicker on the left, products on the right. Below 768px: the products wrap onto their own sub-rule.
 - **Visual language.** Labels are Barlow Condensed 700 at 0.9375rem. Inactive labels use `--text-secondary`. The current product uses `--text-primary` plus a 3px signal bar on the rule, so the state does not depend on color alone. Focus is a 2px `--accent` outline. Each target is at least 44px tall. No pills, cards, logo or hamburger.
@@ -71,4 +63,4 @@ Markup is in `standings/index.html` and styles are in `standings/standings-edito
 
 ## Race Desk index (this repo)
 
-`partials/race-desk-index.html` explains the family on the main site: the four products in switcher order, each with one line on what it shows and its data source. It is a `<section>` with a heading, not a second `aria-label="Race Desk"` nav. It sits under THE GRID on the homepage (h3) and at the foot of `/standings/` (h2, THE GRID `aria-current`), is hidden in standings embeds, and is styled in `styles/editorial.css` (`.desk-index`). `tools/build/__tests__/race-desk-index.test.mjs` pins the order, URLs and current item.
+`site/partials/race-desk-index.html` explains the family on the main site: the four products in switcher order, each with one line on what it shows and its data source. It is a `<section>` with a heading, not a second `aria-label="Race Desk"` nav. It sits under THE GRID on the homepage (h3) and at the foot of `/standings/` (h2, THE GRID `aria-current`), is hidden in standings embeds, and is styled in `styles/editorial.css` (`.desk-index`). `tools/build/__tests__/race-desk-index.test.mjs` pins the order, URLs and current item.

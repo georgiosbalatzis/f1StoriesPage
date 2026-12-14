@@ -1,11 +1,6 @@
 # Audience privacy and data flow
 
-Status: A-01 audit; base `58331f9fb`; investigation 2026-11-03 UTC.
-A-02 correction (2026-11-03, base `d8308bf0d`): adds the navbar schedule, podcast feed and audio requests and the
-`f1s-schedule-v2` / `f1s-sw-removed` keys that the A-01 review recorded as omitted.
-This is not a legal opinion; no compliance is certified.
-[Evidence labels](measurement-contract.md#evidence-labels) describe evidence and do not
-replace Intelligence statuses.
+This inventory records the data flows reviewed on 3 November 2026. See the [evidence labels](measurement-contract.md#evidence-labels) for the limits of each observation.
 
 ## Current data-flow map
 
@@ -77,7 +72,7 @@ GA4 measures only its consented population; no absence of data proves zero reade
 
 ## Intelligence minimisation and security boundaries
 
-Phase 1 constrains reporting outputs, not everything the underlying GA4 service may collect.
+These limits apply to reporting outputs. GA4 may collect additional data.
 [Metrics contract: data minimization](../intelligence/metrics-contract.md#data-minimization)
 permits bounded aggregate outputs and prohibits visitor-level extracts and joins, and
 pseudonymous identifiers in outputs.
@@ -131,7 +126,7 @@ review even if no server sync is proposed.
 
 ## Restrictions on new instrumentation
 
-1. A-01 adds no instrumentation. Any later event, dimension or model is a recommendation
+1. Any new event, dimension or model is a recommendation
   until separately approved and implemented. First identify the existing source checked, the
   unanswered question, the minimum extra data, and privacy and validation implications.
 2. Analytics events must respect the existing explicit analytics consent gate, including
@@ -140,7 +135,7 @@ review even if no server sync is proposed.
   parameters, paths and query strings. Review generated URLs and third-party requests, not
   only explicit event payloads. [Analytics emitter](../../site/scripts/analytics.js); [metrics
   contract](../intelligence/metrics-contract.md#data-minimization).
-4. Maintain Phase 1 aggregate-only output: no visitor-level extracts, pseudonymous
+4. Maintain aggregate-only output: no visitor-level extracts, pseudonymous
   identifiers in outputs or visitor-level joins. Small-group disclosure and retention need
   review.
 5. Extend relevant `test:consent` node tests and [consent

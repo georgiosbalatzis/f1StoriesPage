@@ -1,13 +1,6 @@
-# Curated collections (A-02)
+# Curated collections
 
-Status: A-02 foundation, merged in #431 (2026-11-03). **No collection is approved or published.**
-The two pilots in the manifest are `draft` with `review.status: "pending"` and are proposals for owner review
-([pilots](#pilot-proposals)).
-
-A collection is a human-curated, ordered editorial package of already-published F1 Stories articles, with an
-introduction and an optional reason for each inclusion. It is not a tag, category, similarity or search result.
-It complements [entity hubs](../publishing/entity-hubs.md) (one subject, newest first), the Edition Index sections, NEXT UP and
-body links; it never changes an article, its canonical or its URL.
+A collection groups published articles on a theme. Editors choose the order and can explain each selection. Unlike an [entity hub](../publishing/entity-hubs.md), the collection follows editorial order even when newer articles appear.
 
 ## Routes
 
@@ -135,17 +128,14 @@ writes to the repository or `dist/` and never records an approval. A noindex pre
 ## Removal and rollback
 
 - **Withdraw one collection:** set `status: "retired"` with a `retired` block (date, reason). Keep the record forever: it
-  reserves the slug. The next build removes the page, sitemap entry and links; the URL then returns 404. Verified in
-  A-02: after a local publish, withdrawing and rebuilding returned `dist/` to byte-identity with the base artifact.
+  reserves the slug. The next build removes the page, sitemap entry and links; the URL then returns 404.
 - **A member must go** (retired, unpublished or noindexed): the build withholds the collection until an editor edits the
   membership and a reviewer re-approves the new digest.
 - **Emergency:** reverting the approval commit withdraws the page on the next deployment.
-- **Remove the feature:** revert the A-02 merge commit. No article, canonical, URL or analytics state depends on it.
 
 ## Measurement
 
-A-02 reuses the [A-01 measurement contract](measurement-contract.md); it adds no event, parameter, dimension, model,
-query or identifier.
+Use the existing [measurement contract](measurement-contract.md) to interpret collection clicks.
 
 | Question | Existing source | Label |
 | --- | --- | --- |
@@ -157,7 +147,7 @@ query or identifier.
 | Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | RUM covers Edition pages generally; no per-collection split | `PROXY_ONLY` |
 
 Zero events are not zero readers; all GA4 data is consented-population data. If per-collection measurement becomes
-necessary, it is a separate, privacy-reviewed proposal (for example an aggregate collection identifier), not part of A-02.
+necessary, it is a separate, privacy-reviewed proposal (for example an aggregate collection identifier).
 
 ## Ownership and maintenance
 
@@ -166,59 +156,6 @@ necessary, it is a separate, privacy-reviewed proposal (for example an aggregate
 - Review cadence: when a member article is corrected, retired or unpublished, and at least each season for evergreen
   collections — **owner to confirm**.
 
-## What A-03 consumes
+## Draft examples
 
-A-03 (Article Reading Journeys) can reuse: the strict manifest pattern, the digest-bound approval, the whole-or-nothing
-member gate, the page writer and the artifact checks. A collection is a thematic package with a suggested reading
-order, read from its own page. Journey progression, entry points from inside articles and any progress state are A-03
-decisions and are deliberately not implemented here.
-
-## Deliberately not implemented
-
-Article-page links to collections, search destinations for collections, homepage placement, social-card images,
-pagination, per-collection analytics, personalisation, client-side behaviour, and any automatic membership.
-
-## Pilot proposals
-
-Both are `draft` / `pending` in the manifest. They are unreviewed research proposals, **not editorial approvals**. Members
-were checked on 2026-11-03 against the public article pages with the hub publication gate (all published, indexable,
-self-canonical, none retired).
-
-### 1. «2026: Η νέα τεχνική εποχή» — `2026-nea-techniki-epochi`
-
-**Thesis:** the 2026 technical reset told in reading order: the rules, the cars as launched, and what the in-season
-upgrades did or did not deliver. All nine are Technical-section articles.
-
-| # | Article | Published | Why it is included | Evidence |
-| --- | --- | --- | --- | --- |
-| 1 | [20260404G](https://f1-stories.gr/blog-module/blog-entries/20260404G/article.html) FIA 2026: Διόρθωση κανονισμών… | 2026-04-04 | Frames the season: power units, active aero, energy management and the FIA's early rule correction | Opening paragraphs of the article |
-| 2 | [20260402G](https://f1-stories.gr/blog-module/blog-entries/20260402G/article.html) Τεχνική Παρουσίαση του Williams FW48 | 2026-04-02 | A 2026 car section by section (monocoque to power unit) | Article's nine-part running order |
-| 3 | [20260405G](https://f1-stories.gr/blog-module/blog-entries/20260405G/article.html) Audi R26 | 2026-04-05 | New works entrant: power unit, active aero, energy management | Article sections 2–5 |
-| 4 | [20260422G](https://f1-stories.gr/blog-module/blog-entries/20260422G/article.html) Ferrari SF26 | 2026-04-22 | The counter-choice: evolution over revolution | Article introduction |
-| 5 | [20260923-2G](https://f1-stories.gr/blog-module/blog-entries/20260923-2G/article.html) Η Audi δεν είναι πια η έκπληξη | 2026-09-23 | Returns to #3 fourteen races later | Opening paragraphs |
-| 6 | [20260923G](https://f1-stories.gr/blog-module/blog-entries/20260923G/article.html) Το B-spec της Williams | 2026-09-23 | Returns to #2: the FW48's season and B-spec | Opening paragraphs |
-| 7 | [20261006F](https://f1-stories.gr/blog-module/blog-entries/20261006F/article.html) Γιατί το νέο πάτωμα δεν έφερε τα δέκατα… | 2026-10-06 | A major upgrade that did not deliver | Opening paragraphs |
-| 8 | [20261013G](https://f1-stories.gr/blog-module/blog-entries/20261013G/article.html) Mercedes W17, μα 388mm διαφορά… | 2026-10-13 | Direct follow-up to #7 | Opening paragraphs |
-| 9 | [20261015G](https://f1-stories.gr/blog-module/blog-entries/20261015G/article.html) Όσο περισσότερο πιέζουν… | 2026-10-15 | Closes on setup sensitivity across the grid | Opening paragraphs |
-
-Unresolved editorial concerns: the owner should confirm the factual figures in #4 before featuring it; the opinion
-piece 20260408J and the Cadillac brake-duct analysis 20260928-2G were considered and left out (owner may add the
-latter); the season is ongoing, so the collection needs a review after the final race.
-
-### 2. «Οι μηχανικοί πίσω από τους θρύλους» — `michanikoi-piso-apo-tous-thrylous`
-
-**Thesis:** the History section's 2025 series of engineer portraits, read roughly in chronological order of the
-engineers' careers. Five are by Θέμης Χαρβάλης, one (#2) carries the F1 Stories byline.
-
-| # | Article | Published | Why it is included | Evidence |
-| --- | --- | --- | --- | --- |
-| 1 | [20250819W](https://f1-stories.gr/blog-module/blog-entries/20250819W/article.html) Vittorio Jano | 2025-08-19 | Shaped Alfa Romeo, Lancia and Ferrari | Article introduction and sections |
-| 2 | [20250810WF](https://f1-stories.gr/blog-module/blog-entries/20250810WF/article.html) Gioacchino Colombo | 2025-08-10 | Ferrari's first V12 at Enzo Ferrari's invitation | Section 3 heading |
-| 3 | [20250816W](https://f1-stories.gr/blog-module/blog-entries/20250816W/article.html) Ρούντολφ Ούλενχαουτ | 2025-08-16 | Mercedes-Benz before and after the war; engineer and driver | Sections 1–4 |
-| 4 | [20250815W](https://f1-stories.gr/blog-module/blog-entries/20250815W/article.html) Aurelio Lampredi | 2025-08-15 | The Ferrari V12s, then Fiat | Sections 2–3 |
-| 5 | [20250822W](https://f1-stories.gr/blog-module/blog-entries/20250822W/article.html) Valerio Colotti | 2025-08-22 | Gearboxes, from Fangio's Maserati 250F on | Opening paragraphs |
-| 6 | [20250905W](https://f1-stories.gr/blog-module/blog-entries/20250905W/article.html) Carlo Chiti | 2025-09-05 | Ferrari, Autodelta and the Brabham-Alfa Formula 1 project | Sections 2–4 |
-
-Unresolved editorial concerns: the order is by career era as described in the articles, not by verified birth dates;
-the related TAG-Porsche engine piece 20250807WF was left out because it profiles an engine, not a person; the articles
-are short (2–4 minutes), so the owner should judge whether the package is substantial enough.
+See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/collections.md#L169-L224) for examples and review notes. Check the manifest for current status.

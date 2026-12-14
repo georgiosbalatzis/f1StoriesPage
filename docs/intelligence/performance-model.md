@@ -1,16 +1,6 @@
-# Real User Performance models (I-05)
+# Real user performance models
 
-Status: **statically tested and `PRODUCTION_EXECUTED`, not production-validated.** On 2026-10-26 the owner executed
-`30`–`33` in the BigQuery Console, for 2026-10-19 → 22 with `@report_timezone = America/Los_Angeles`, the
-confirmed property time zone. All four models reconcile to 171 observations. The earlier `Europe/Athens` runs gave
-124, and are superseded. The I-03 and I-04 models have the same status. The I-02 interim validation draft
-([#353](https://github.com/georgiosbalatzis/f1StoriesPage/pull/353)) was closed without merging. Results and
-outstanding items: [bigquery-validation.md](bigquery-validation.md). The synthetic tests prove nothing about
-production data. The collector and its event contract are owned by [docs/intelligence/rum-pilot](../../docs/intelligence/rum-pilot/README.md),
-which remains the source of truth.
-
-The data covers **consented, observable Main-site navigations** with the official collector. It is not the F1 Stories
-audience, not all visitors and not CrUX. It cannot estimate visitors or the consent rate.
+See the [BigQuery validation record](bigquery-validation.md) for execution dates, results and unresolved checks.
 
 ## Architecture and reuse
 

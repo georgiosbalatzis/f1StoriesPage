@@ -1,29 +1,6 @@
-# BigQuery validation (2026-10-26)
+# BigQuery validation
 
-> **Current status (2026-10-29, I-06C4).** The record below is the 2026-10-26 validation and is kept unchanged.
-> Since then the daily snapshot pipeline has executed the nine snapshot models in production:
-> - `10`, `11`, `13`, `20`, `26`, `28` and `29` over 19–24 Oct (run `40830298650`, 70 MiB billed);
-> - `30` and `33` over 19–23 Oct (run `40489852956`).
->
-> These runs make the nine models `PRODUCTION_EXECUTED` in the pipeline. They are still not `PRODUCTION_VALIDATED`.
-> Reconciliation now has an offline validator, and it remains open until the owner runs that validator on a
-> decrypted snapshot. Rules, evidence and what remains: [data-quality.md](data-quality.md).
-> - Outstanding item 2 (19–25 Oct) can be checked for models whose own window in the `as_of` 2026-10-29 snapshot
->   covers those days, once the owner validates it. Rotated pairs may cover earlier days; a snapshot does not
->   close the full 20-model check. See the [closeout guide](i06c4-closeout.md).
-> - Items 1, 4 and 5 are unchanged.
-
-Code under test: `main` at `fe220330` (I-05 #357 merged), plus this PR, which changes no model SQL. Export:
-`f1-stories-analytics.analytics_485678890` (EU), measurement ID `G-X68J6MQKSM`.
-
-**Result: all 20 models are `PRODUCTION_EXECUTED`; none is `PRODUCTION_VALIDATED`.** This happened in two steps:
-
-1. **Phase 1, the validation environment that prepared this PR: BLOCKED.** It has no BigQuery access. It dry-ran
-   and executed nothing, and measured no bytes. Nothing in this file is a simulated result.
-2. **Phase 2, owner BigQuery Console executions: executed.** On 2026-10-26 the owner ran every I-03, I-04 and I-05
-   model in the EU dataset for 2026-10-19 → 22 with `as_of_day = 2026-10-26`, and reported the aggregates below.
-   Every number in "Owner-reported results" comes from those Console runs. The validation environment did not run,
-   see or re-check them.
+The owner ran all 20 reporting models in the BigQuery Console on 26 October 2026 for 19–22 October. The [pipeline evidence](data-quality.md#production-evidence) covers later scheduled runs. Use [local snapshot validation](snapshot-validation.md) to check the encrypted results. The wider validation remains open until the [outstanding checks](#outstanding) have evidence.
 
 ## Statuses
 
@@ -131,17 +108,6 @@ How to read these figures:
 | I-05 cross-model | `30`, `31`, `32`, `33` all reconcile to 171 observations for the same cohort |
 | I-05 library ratings | 77 / 77 agree with the model thresholds |
 | I-05 snapshot integrity | 173 official → 171 deduplicated, 1 revised observation, no conflicting snapshots |
-
-## Access check (validation environment, phase 1)
-
-| Check | Result |
-| --- | --- |
-| `bq` / `gcloud` on PATH, or in common Cloud SDK locations | absent |
-| `~/.config/gcloud`, application-default credentials, `GOOGLE_APPLICATION_CREDENTIALS` | absent (existence checked only; nothing read) |
-| IDE data sources | none configured |
-| Dataset read and job permissions | not testable without credentials |
-
-No credentials were requested, and no service account, IAM, billing or GA4 change was made.
 
 ## Schema compatibility (from Google's published schema, not from the dataset)
 
@@ -253,7 +219,7 @@ These checks use the existing models only, with no new diagnostics. Run them wit
 | I-04 | Scope separation | Structural (tests). Then compare `24`, `25`, `26` side by side, never summed | Executed: each scope reconciles to 84 / 32; Facebook 15 / 14 / 18 kept apart |
 | I-05 | Version mix, consent and host stages, identity and revision integrity, duplicate/conflicting snapshots, missing fields, cohort placement, library-rating agreement | `33` (plus I-01 `03` for a ≤ 7-day sub-window) | `33` executed: see the reconciliations. I-01 `03` was not run as written |
 | I-05 | CLS conversion and valid zeros | `30` (CLS p75 in native units; zeros are kept by construction and tested). A separate zero count is not produced; add one only if a concrete question needs it | Executed: CLS p75 0 (n = 32). The conversion is not exercised by a zero p75 |
-| I-05 | Agreement with `docs/intelligence/rum-pilot/report.sql` | Possible only for a **28-day** cohort, which `report.sql` hard-codes: `@first_day = start_day`, I-05 `end_day = start_day + 27`, `report.sql @as_of_day = I-05 as_of_day − 2` (for I-05 `as_of_day=2026-11-19`, both extraction cutoffs are 2026-11-17), `@deployment_day = start_day − 1` for identical scan bounds, same `@report_timezone`, `@version = 'wv6.2.3-rum1'`, `@coverage = 'all'`, `@navigation_type = 'all'`. `report.sql` has no consent or host filter: `33` must show no such exclusions for matching populations. Sum reference samples per coverage/metric to compare with `30` (LCP/INP/CLS only). Reference p75s are additionally stratified by navigation type, page group and viewport; they cannot be pooled or averaged into `30`'s p75. Exact p75 agreement requires identical grain and population; otherwise it remains NOT VERIFIED. The first cohort (19 Oct → 15 Nov) remains eligible for this reference comparison from **2026-11-19**. See [closeout conditions](i06c4-closeout.md#rum-reference-comparison). | Pending |
+| I-05 | Agreement with `docs/intelligence/rum-pilot/report.sql` | Possible only for a **28-day** cohort, which `report.sql` hard-codes: `@first_day = start_day`, I-05 `end_day = start_day + 27`, `report.sql @as_of_day = I-05 as_of_day − 2` (for I-05 `as_of_day=2026-11-19`, both extraction cutoffs are 2026-11-17), `@deployment_day = start_day − 1` for identical scan bounds, same `@report_timezone`, `@version = 'wv6.2.3-rum1'`, `@coverage = 'all'`, `@navigation_type = 'all'`. `report.sql` has no consent or host filter: `33` must show no such exclusions for matching populations. Sum reference samples per coverage/metric to compare with `30` (LCP/INP/CLS only). Reference p75s are additionally stratified by navigation type, page group and viewport; they cannot be pooled or averaged into `30`'s p75. Exact p75 agreement requires identical grain and population; otherwise it remains NOT VERIFIED. The first cohort (19 Oct → 15 Nov) remains eligible for this reference comparison from **2026-11-19**. See [closeout conditions](snapshot-validation.md#rum-reference-comparison). | Pending |
 
 ## Final window
 

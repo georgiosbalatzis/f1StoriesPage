@@ -1,4 +1,4 @@
-# Newsletter activation checklist (A-06)
+# Newsletter activation checklist
 
 Status: **every item open.** The newsletter is disabled. This checklist records what a future activation PR must prove.
 It does not authorize activation, and a completed row is not legal advice.
@@ -16,7 +16,7 @@ every artifact validation and every Pages upload.
   Store private evidence (contracts, DPA copies, provider screenshots) outside the repository.
 - With `enabled: false`, completed items are allowed, so progress can be recorded.
 - With `enabled: true`, the build fails while any item is open, `provider` is null or `review.status` is not
-  `approved`. **In A-06 it always fails** with `production-adapter-unavailable`, because no production adapter exists.
+  `approved`. The check always fails with `production-adapter-unavailable`, because no production adapter exists.
 
 Never edit the config to make the gate pass. Never complete an item on someone else's behalf, and never copy fixture
 values into it.
@@ -49,16 +49,11 @@ values into it.
 1. Complete the evidence above, recorded by named humans.
 2. Add a reviewed production adapter or provider-native form. Replace the `production-adapter-unavailable` rule with a
    check that requires that adapter. Add tests against provider documentation fixtures; CI must never call a provider.
-3. Add the reviewed CSP origin(s) and the public form, following the [A-06 contract](newsletter-a06.md). Update the
+3. Add the reviewed CSP origin(s) and the public form, following the [signup requirements](newsletter.md). Update the
    privacy notice in the same PR.
 4. Set `provider`, `review.status: "approved"` and `enabled: true`. The gate, artifact validation, browser QA and a fresh
    independent review must pass on the exact head.
 5. After deploy, verify live: form present only where intended, exact CSP origin, privacy notice, and a real test
    signup by the operator that confirms and then unsubscribes.
 
-A-07 (delivery) starts only after this PR is approved and live.
-
-## Owner decisions
-
-The register is in [newsletter-a06.md](newsletter-a06.md#owner-decisions-required) and in the readiness-gate
-[decision register](readiness-gates.md#owner-decision-register) (item 7).
+Delivery requires separate approval after signup is live. See the [provider and consent decisions](newsletter.md#owner-decisions-required).

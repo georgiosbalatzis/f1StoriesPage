@@ -1,21 +1,6 @@
-# Weekly briefing (A-05)
+# Weekly briefings
 
-Status: A-05 technical foundation; base `5caa70031` (2026-11-03). **No edition is approved or published.** The two
-candidate editions in the manifest are `draft` with `review.status: "pending"` ([candidates](#candidate-editions)).
-Merging the foundation publishes nothing; only an approved edition does. The [readiness gate](readiness-gates.md#a-05--weekly-briefing-editorial-foundation)
-defines scope and GO / NO-GO.
-
-A weekly briefing is a human-written editorial edition for one ISO week: an opening, ordered sections of selected
-published articles, a written reason for every article and an optional closing. It answers *what happened, what matters,
-and what should an F1 Stories reader understand this week*. It is **not** a digest of every article, not an RSS
-replacement and **not a newsletter**: there is no signup, subscriber list, email, provider or unsubscribe. The
-[content exports](#content-exports) are content only, kept for a later, separately approved A-06/A-07.
-
-| | Collection (A-02) | Briefing (A-05) |
-| --- | --- | --- |
-| Unit | a theme, timeless | one ISO week |
-| Structure | one ordered list | opening, ordered sections, closing |
-| Route | `/blog-module/blog/collections/<slug>/` | `/blog-module/blog/briefing/<id>/` |
+An editor selects published articles for one ISO week, writes an introduction and explains each selection. The web edition and [content exports](#content-exports) share the same approved text. Email delivery requires separate [newsletter approval](newsletter.md).
 
 ## Source and schema
 
@@ -121,7 +106,7 @@ the public artifact is byte-identical to the base (all paths and SHA-256).
   at least one edition is eligible. feed.xml, search, homepage panels and NEXT UP are unchanged.
 - Existing classes and the standard site shell only: no new CSS, JavaScript, images, forms or storage; works without
   JavaScript. The shell is the same as on collections and topic hubs (consent-gated analytics, consent banner, shared
-  navigation); A-05 adds no event, parameter, cookie or storage.
+  navigation); the briefing adds no event, parameter, cookie or storage.
 
 ## Content exports
 
@@ -163,17 +148,14 @@ published story, discovery links into the archive only to approved pages, and no
 ## Withdrawal and rollback
 
 - **Withdraw an edition:** `status: "retired"` with a `retired` block (the id stays reserved). The next build removes its
-  page, archive row, aside link and sitemap URL; the archive disappears with the last eligible edition. Commit the rebuilt
-  pages.
+  page, archive row, aside link and sitemap URL; the archive disappears with the last eligible edition. Commit the manifest change. Deployment regenerates the pages.
 - **A linked article must go:** if it is unpublished, noindexed or redirected, the edition is withheld until edited and
   re-approved. If it is retired, the build stops with a structural error naming the surviving article.
-- **Remove the feature:** while no edition has been published, revert the merge commit. Otherwise retire every edition,
-  deploy, then revert. Article URLs and feed are unaffected.
 
 ## Measurement and privacy
 
 No event, parameter, dimension, model, query, identifier, cookie, storage, email address, contact list, provider or form
-is added ([A-01 contract](measurement-contract.md), [privacy data flow](privacy-data-flow.md)). The privacy page's
+is added ([measurement contract](measurement-contract.md), [privacy data flow](privacy-data-flow.md)). The privacy page's
 statement that the site has no newsletter remains true.
 
 | Question | Existing source | Label |
@@ -183,42 +165,6 @@ statement that the site has no newsletter remains true.
 | Reach, completion, returning readers, subscribers, opens, deliveries | None | `NOT_MEASURABLE` |
 | Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | Lab measurement; field RUM only where the shell already emits it | `PROXY_ONLY` |
 
-## A-06/A-07 handoff
+## Draft examples
 
-A-07 may reuse an approved edition's content through the same document and exports. It must add, under its own approval:
-independent newsletter consent and signup (A-06), subscriber storage and retention, a provider, delivery, unsubscribe,
-issue approval and any email-specific markup. A-05 provides none of these and nothing in A-05 sends mail.
-
-## Candidate editions
-
-Both are `draft` / `pending` proposals for the owner to approve, edit or reject; this foundation approves nothing.
-Verified against `blog-source-cache.json` and the article texts on base `5caa70031`.
-
-### `2026-w43` — «Η εβδομάδα του Όστιν: σενάρια τίτλου και ιστορία»
-
-- **Period:** 19–25 October 2026 (Grand Prix of the United States, COTA).
-- **Thesis:** how the editorial team prepared the COTA weekend, plus history that gives it depth.
-- **Order:** Πριν από το COTA — `20261022J` GridCast #02 (title scenario as the article states it), `20261024J`
-  BetCast #277 (betting article, named as such), `20261023G` history of the US Grand Prix · Από το αρχείο —
-  `20261020W` Ferrari 640 / F1-89, `20261021W` Olivier Panis, Monaco 1996.
-- **Left out:** `20261019W` (Toyota, WEC) and non-F1 history pieces of the week, to keep the edition on Formula 1.
-- **Open questions:** the COTA result is not covered by an in-week article, so the edition does not mention it.
-
-### `2026-w44` — «Η εβδομάδα του Μεξικού: προετοιμασία, ρυθμός και αρχείο»
-
-- **Period:** 26 October – 1 November 2026 (Grand Prix of Mexico on 1 November).
-- **Thesis:** the build-up to Mexico, two analyses of how performance is read, two pieces from the archive.
-- **Order:** Ο δρόμος προς το Μεξικό — `20261029G` GridCast #03, `20261031J` BetCast #278 (betting article) ·
-  Ανάλυση — `20261031W` McLaren MCL40, `20261028W` Verstappen vs Ferrari points 2022–2023 · Από το αρχείο —
-  `20261030W` Rosberg/Ricciardo, Singapore 2016, `20261027W` Heinz-Harald Frentzen.
-- **Left out:** WRC and MotoGP pieces of the week; the race result and the championship articles were published on
-  2 November (week 45), so the closing points to the next edition instead of restating a result.
-- **Open questions:** `20261027W` states that Frentzen won two races in 1997; the owner should check the article before
-  approving an edition that links it (the edition's rationale does not repeat the claim).
-
-### Owner decisions
-
-1. Approve, edit or reject each candidate (copy, membership, order), in a separate PR with your own review record.
-2. Cadence and ownership of editions (every week, or only selected weeks).
-3. Whether the Edition front aside should link the archive (implemented; appears only with an eligible edition).
-4. When, if ever, A-06/A-07 start; A-05 does not decide it.
+See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/briefings.md#L186-L224) for examples and review notes. Check the manifest for current status.

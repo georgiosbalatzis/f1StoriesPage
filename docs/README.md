@@ -1,44 +1,26 @@
-# F1 Stories Documentation
+# Maintaining F1 Stories
 
-Maintainer guides, contracts, and operational runbooks for `f1-stories.gr`.
+To run the site locally, start with the [repository README](../README.md#run-locally). The guides below cover editorial work, site development and production operations.
 
-## Architecture & Platform
+## Publish and edit
 
-- [Static publishing model](architecture/static-publishing-model.md) — source vs. generated files, `dist/` artifact, and publishing workflow
-- [Deployment architecture](architecture/deployment-architecture.md) — GitHub Pages deployment and sibling application assembly
-- [Data contracts](architecture/data-contracts.md) — generated JSON indexes and schema contracts
-- [CSS architecture](architecture/css-architecture.md) — stylesheet layers and editorial cascade
-- [Design tokens](design-tokens.md) ([JSON manifest](../config/design-tokens.json)) — canonical visual tokens verified by `npm run check:tokens`
-- [Security headers](architecture/security-headers.md) — CSP profiles and header verification
-- [CI guide](ci/README.md) — GitHub Actions workflow routing and quality gates
+| Task | Guide |
+| --- | --- |
+| Write or edit a story | [Author tools](architecture/static-publishing-model.md#author-flow), [editorial review](publishing/editorial-review.md), [corrections](publishing/article-corrections.md) |
+| Research a story | [Research notebook](editorial-research-notebook/README.md) |
+| Prepare images and embeds | [Article media](publishing/article-media-policy.md), [social cards](social-cards/README.md), [telemetry figures](publishing/article-telemetry-figures.md), [BetCast](publishing/betcast-widget-contract.md) |
+| Link related coverage | [Entity hubs](publishing/entity-hubs.md), [Grand Prix articles](race-desk/editorial.md), [reading guides and briefings](audience/README.md) |
+| Check discovery and sharing | [Permanent URLs](search/article-url-policy.md), [RSS](publishing/rss-feed.md), [sitemap dates](publishing/sitemap-lastmod.md) |
 
-## Publishing & Editorial
+## Develop and release
 
-- [Article media policy](publishing/article-media-policy.md) — image formats, responsive variants, and budgets
-- [Article URL policy](search/article-url-policy.md) — permanent article URLs and retired duplicate handling
-- [Article corrections](publishing/article-corrections.md) — editorial correction workflow
-- [Article telemetry figures](publishing/article-telemetry-figures.md) — embedded telemetry SVG figures
-- [Editorial review](publishing/editorial-review.md) — editorial-review PR rules and gates
-- [Entity hubs](publishing/entity-hubs.md) — driver/team/circuit hub eligibility and generation
-- [BetCast widget contract](publishing/betcast-widget-contract.md) — BetCast embed contract
-- [RSS feed](publishing/rss-feed.md) — feed generation and publication date rules
-- [Sitemap `lastmod`](publishing/sitemap-lastmod.md) — sitemap update policy
-- [Social cards](social-cards/README.md) — Open Graph / social card pipeline
-- [Editorial research notebook](editorial-research-notebook/README.md) — author research catalog
-- [Release checklist](publishing/release-checklist.md) — pre-release verification checklist
+- [Static publishing](architecture/static-publishing-model.md) explains where to edit files, what the build generates and how to test changes.
+- [CSS architecture](architecture/css-architecture.md) and [design tokens](design-tokens.md) cover the page styles and [token manifest](../config/design-tokens.json).
+- [Data contracts](architecture/data-contracts.md) describe the generated files that the build validates.
+- [Race Desk](race-desk/architecture.md) covers navigation, race identity, session data and links between tools.
+- [CI](ci/README.md), [deployment](architecture/deployment-architecture.md), [security headers](architecture/security-headers.md) and the [release checklist](publishing/release-checklist.md) cover checks, publishing and rollback.
 
-## Race Desk
+## Audience and analytics
 
-- [Architecture](race-desk/architecture.md) — Grand Prix hubs and cross-app navigation
-- [Context contract](race-desk/context.md) — canonical race/session/driver context model
-- [URL context](race-desk/url-context.md) — URL parameter parsing and preservation
-- [Tool links](race-desk/links.md) — deep links to Telemetry, GhostCar, TYRES, and THE GRID
-- [Editorial associations](race-desk/editorial.md) — linking articles to Grand Prix hubs
-- [Timeline](race-desk/timeline.md) — race timeline captures and rendering
-- [Pace & stints](race-desk/pace.md) — pace captures and stint tables
-- [OpenF1 identity (R-06)](race-desk/r06-openf1-identity.md) — OpenF1 session identity evidence
-
-## Audience & Intelligence
-
-- [Audience guide](audience/README.md) — collections, journeys, briefings, race gateways, newsletter readiness, and measurement
-- [Intelligence guide](intelligence/README.md) — BigQuery models, encrypted snapshots, validation, and [operations runbook](intelligence/operations.md)
+Use the [audience guide](audience/README.md) to review privacy, consent and editorial approvals.
+The [Intelligence guide](intelligence/README.md) explains what the analytics measure. For a missed refresh or a stale dashboard, start with [operations](intelligence/operations.md).

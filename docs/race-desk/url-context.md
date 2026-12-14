@@ -1,6 +1,6 @@
-# R-02B URL context and loss-aware planning
+# Parsing and planning Race Desk links
 
-This is the pure parser/planner substep of R-02, following merged strict outbound builders in [R-02A #393](https://github.com/georgiosbalatzis/f1StoriesPage/pull/393). It adds no visitor code, UI, public page, registry binding, child changes or production pin transition. R-02C still needs an actual integration entry point and assembled browser/history acceptance. The full R-02 milestone is not complete merely because these functions pass tests.
+The [link builder](links.md) produces outbound URLs. The parser reads an existing selection and the planner reports which parts can travel to another tool.
 
 ## APIs and trust boundary
 
@@ -34,25 +34,18 @@ Every report contains `preserved`, `dropped`, `unresolved`, and `ambiguous` arra
 | Ghost Car | Matching year/meeting/session, 2–4 contiguous unique driver/lap pairs. Absent version is legacy v1; explicit v1/v2 are supported. Missing `nd` is inferred from valid slots, as in the pinned consumer; contradictory counts, missing concrete laps and unknown/empty versions fail closed. |
 | Telemetry | Matching reviewed circuit short name, meeting, year and session; 1–4 unique drivers with one shared concrete lap. Supported dashboard tabs preserve semantic context while their view selection is reported as dropped. This context reader does not grant publication-panel approval or replace the stricter existing embed-publication validator. |
 
-Accepted canonical bases come from `config/ecosystem-sources.json`. Exact, evidenced legacy rules cover GitHub Pages Telemetry/Ghost Car/TYRES paths, the canonical `/f1telemetry/` redirect and Telemetry's historical `f1stories.gr` / `www.f1stories.gr` bases. Origins and paths are stored separately: aggregate `prepareMain` rewrites complete legacy URLs in JavaScript, so a concatenated allowlist constant would be unsafe. Final assembled-browser acceptance belongs to R-02C.
+Accepted canonical bases come from `config/ecosystem-sources.json`. Exact, evidenced legacy rules cover GitHub Pages Telemetry/Ghost Car/TYRES paths, the canonical `/f1telemetry/` redirect and Telemetry's historical `f1stories.gr` / `www.f1stories.gr` bases. Origins and paths are stored separately: aggregate `prepareMain` rewrites complete legacy URLs in JavaScript, so a concatenated allowlist constant would be unsafe.
 
 Input URLs are bounded to 8,192 characters. HTTPS origin/path matching rejects lookalike origins, credentials, unexpected origins/ports, malformed encodings, decoded controls/backslashes, and raw/encoded traversal before normalization. Query keys are decoded once; repeated keys and conflicting aliases fail closed. Documented HTML query separators (`&amp;`, `&#38;`, `&#x26;`) are normalized once in the raw query. Encoded data is never reparsed as another query. Unknown parameters fail rather than being copied. No input hash or query is blindly forwarded.
 
-## Source inventory and actual coverage
+## Source coverage
 
-The committed fixture inventory records full source revisions and paths in `tools/race-desk/__tests__/fixtures/tool-urls.v1.json`. Relevant source contracts are:
+Check the [registry](../../data/race-desk/registry.v1.json) for reviewed event and session bindings. The [Singapore review](openf1-identity.md) shows how to verify an OpenF1 race session. Never infer a provider ID from a circuit name or copy one from a synthetic fixture.
 
-- Telemetry `38c3dd2018b810a5dce1add1f7663bcb199c845a`: filters, links and publication contract.
-- Ghost Car `4d7a783d9866bce917f61ae6546e48bc0d38b622`: URL helper, figure state and comparison selectors.
-- TYRES `50e5f50be89e038257cbe3426b366810e0c1f59a`: URL state, selection and schema.
-- Main `9e049303c8993375d661f4abbd923cdd891d4e87`: Grid URL/report state and round-pin reader.
+The [URL fixtures](../../tools/race-desk/__tests__/fixtures/tool-urls.v1.json) record the source revisions used in tests. Use the [deployment configuration](../../config/ecosystem-sources.json) for the application versions in a release. TYRES has a separate input for dynamic data.
 
-The real registry remains six reviewed events, six TYRES routes and four Jolpica round bindings, with zero OpenF1 meeting/session bindings. Japan and Bahrain/Sepang resolve through explicit existing mappings; provider examples and alias collisions use clearly labeled synthetic fixtures. Synthetic IDs and circuit facts are never promoted into the registry. No current source head is substituted for a deployment code pin, and the TYRES dynamic data input remains separate from its code pin.
+## Browser navigation
 
-## Migration and completion
+Use fixed text or text nodes for notices. Never interpolate report fields into HTML. A resolved URL can still lead to a generic view. Check direct loads, refreshes and browser history after asynchronous state settles.
 
-The registry schema, existing strict builder, existing public URLs and native child parsers remain unchanged. Existing consumers may adopt the new APIs incrementally. Render notices through fixed copy/text nodes; never interpolate report fields into HTML. Do not treat `resolved` as an availability badge or use generic destinations to imply preserved selections.
-
-R-02C must integrate one small existing-interface entry, show loss/unavailable notices, verify direct load/refresh/history after asynchronous state settles, exercise canonical and legacy routes against the assembled bundle, and measure runtime bytes/requests without relaxing budgets. Only then can the complete R-02 acceptance gate unblock R-03.
-
-The R-02C implementation transfers only an actually rendered driver/constructor standings race to TYRES when verified. Analytical tabs stay generic, and no real OpenF1 identity is inferred. This bounded UI does not make every app an interactive context producer; the pure APIs retain the broader representable-context contract.
+THE GRID passes the race shown in the driver or constructor standings to TYRES when the identity is verified. Analysis tabs use generic links. The interface never guesses OpenF1 identities.

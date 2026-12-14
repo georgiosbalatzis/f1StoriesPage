@@ -2,7 +2,7 @@
 
 The checked-in `data/race-desk/registry.v1.json` is a small, reviewed identity registry. A race is a Grand Prix event in a season, independent of its venue, calendar round, provider key or published URL. The naming convention is `<season>-<event-name>-gp`; once published, a `raceId` is immutable even when the venue or round changes. The Bahrain-named event at Sepang illustrates why venue is not event identity. Display and event names, venue identity and IANA time zone are separate fields.
 
-This is a foundation for future adapters, not a public route or a source for results, weather, standings or article associations. Current hosting is described by [deployment architecture](../architecture/deployment-architecture.md) and the source lock. Existing tool URLs and calculations remain independent.
+The registry identifies events for [tool links](links.md) and Grand Prix pages. Each provider remains responsible for results, weather or standings. See the [deployment guide](../architecture/deployment-architecture.md) for hosting.
 
 ## Registry and evidence
 
@@ -35,4 +35,4 @@ Coverage reports use codepoint race-ID order and canonical session-kind order, r
 
 Breaking schema or consumer contract changes require a version increment. Once v1 consumers are published, retain v1 read compatibility during migration; never silently reinterpret existing IDs or source bindings. Race lifecycle states and link adapters are deferred to later work.
 
-The master-brief R-01 follow-up adds name selectors/results and declaration exports without changing the stored v1 shape or existing selector behavior. It tightens schedule validation: previously accepted out-of-order known starts now fail. Correct the schedule against its evidence before adoption; do not reorder an event by a hardcoded session-kind list.
+Validate session times against their sources. Known starts must be chronological. Session kind alone cannot determine the order.
