@@ -1,0 +1,11 @@
+{
+  "gaps": [
+    {
+      "date": "2026-12-11",
+      "table": "events_20261211",
+      "reason": "GA4 daily BigQuery export not delivered; next day's table exported normally",
+      "verified_by": "Dry-run 49277534186 confirmed 27/28 daily tables exist (including events_20261212) while events_20261211 returned HTTP 404 after 72h+; owner confirmed failed GA4 export will not be backfilled",
+      "added": "2026-12-14"
+    }
+  ]
+}

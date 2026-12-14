@@ -186,7 +186,28 @@ do not restart successful query jobs.
 `events_YYYYMMDD` day in the refresh log for `f1-stories-analytics.analytics_485678890` in `EU`; distinguish absence
 from unreadable metadata. **Recovery:** the owner checks the GA4 daily export/link and dataset access using the
 [existing setup](dashboard-snapshots.md#one-time-owner-setup). Wait for the real table, then use the manual recovery
-path above. Never substitute zeros, skip a missing day, or read an immature table.
+path above. Never substitute zeros, skip an unallowlisted missing day, or read an immature or `events_intraday_*` table.
+
+#### Known export gaps
+
+The pipeline remains fail-closed by default: any missing daily table stops the refresh at `export_tables`. Only when a
+daily export is confirmed permanently undelivered may the owner add an explicit entry to
+[known-gaps.json](../../tools/intelligence/known-gaps.json):
+
+- **When allowed:** GA4 confirms non-zero traffic for that property day **and** its daily `events_YYYYMMDD` table has
+  still not appeared **72 hours or more** after the following day's daily table exported normally.
+- **Required verification (`verified_by`):** record what was checked — GA4 UI traffic for the missing property day,
+  whether `events_YYYYMMDD` and `events_intraday_YYYYMMDD` are present or absent in `f1-stories-analytics.analytics_485678890`,
+  and the dry-run or BigQuery Console check showing subsequent days exported normally.
+- **Change control:** every entry requires a reviewed pull request touching `tools/intelligence/known-gaps.json` with
+  `date` (`YYYY-MM-DD`), matching `table` (`events_YYYYMMDD`), `reason`, `verified_by`, and `added` (`YYYY-MM-DD`).
+  Startup validation fails hard on any schema mismatch, invalid date, or mismatched table name.
+- **Behaviour:** only an allowlisted date returning HTTP 404 is excluded explicitly via `_TABLE_SUFFIX NOT IN (...)`
+  (and omitted from `20-daily-activity` without zero-filling); daily averages divide by covered days, the encrypted
+  payload records the gap in `coverage`, and `/dashboard/` displays an unobtrusive notice. Non-404 errors and any
+  unallowlisted missing day still fail closed.
+- **Cleanup:** if the real table later appears in BigQuery, the pipeline uses it automatically and logs a stale-entry
+  warning. Entries outside the 28-day reporting window are ignored silently and can be removed in a follow-up PR.
 
 ### Schedule delay or missing trigger
 

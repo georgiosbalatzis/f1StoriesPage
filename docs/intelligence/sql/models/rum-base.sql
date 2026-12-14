@@ -44,7 +44,7 @@ WITH window_bounds AS (
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'metric_rating') AS library_rating
   FROM `{{PROJECT_ID}}.analytics_{{GA4_PROPERTY_ID}}.events_*`
   WHERE _TABLE_SUFFIX BETWEEN FORMAT_DATE('%Y%m%d', DATE_SUB(@start_day, INTERVAL 1 DAY))
-      AND FORMAT_DATE('%Y%m%d', LEAST(DATE_SUB(@as_of_day, INTERVAL 2 DAY), DATE_ADD(@start_day, INTERVAL 119 DAY)))
+      AND FORMAT_DATE('%Y%m%d', LEAST(DATE_SUB(@as_of_day, INTERVAL 2 DAY), DATE_ADD(@start_day, INTERVAL 119 DAY))){{EXCLUDED_TABLE_SUFFIXES}}
     AND event_name = 'web_vital'
 ), eligible AS (
   SELECT * FROM events

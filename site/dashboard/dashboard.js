@@ -209,7 +209,16 @@
         var slotWidth = width / rows.length, barWidth = Math.max(2, Math.min(slotWidth * 0.56, 16));
         var base = top + plot;
         var y = function (value) { return base - value / max * plot; };
-        var mean = function (i) { return i < 6 ? null : sum(rows.slice(i - 6, i + 1), 'page_view_events') / 7; };
+        var addDays = function (iso, n) {
+            return new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+        };
+        var firstMeanDay = rows.length ? addDays(rows[0].event_day, 6) : '';
+        var mean = function (i) {
+            if (rows[i].event_day < firstMeanDay) return null;
+            var startDay = addDays(rows[i].event_day, -6);
+            var span = rows.filter(function (row) { return row.event_day >= startDay && row.event_day <= rows[i].event_day; });
+            return span.length ? sum(span, 'page_view_events') / span.length : null;
+        };
         var weekend = function (row) { return [0, 6].indexOf(new Date(row.event_day + 'T00:00:00Z').getUTCDay()) >= 0; };
         var chart = target.appendChild(shape('svg', { viewBox: '0 0 ' + width + ' ' + height, width: width, height: height, role: 'img',
             'aria-label': 'Ημερήσιες προβολές σελίδας, ' + day(rows[0].event_day) + ' έως ' + day(rows[rows.length - 1].event_day)
@@ -232,11 +241,12 @@
             return marks.appendChild(shape('rect', { x: (center - barWidth / 2).toFixed(1), y: (base - barHeight).toFixed(1), width: barWidth.toFixed(1), height: barHeight.toFixed(1),
                 class: row.meets_min_events ? 'dash-bar' : 'dash-bar is-small' }));
         });
-        if (rows.length >= 7) {
+        if (rows.some(function (row, i) { return mean(i) !== null; })) {
             var d = '';
             rows.forEach(function (row, i) {
-                if (i < 6) return;
-                d += (d ? 'V' : 'M' + (i * slotWidth).toFixed(1) + ' ') + y(mean(i)).toFixed(1) + 'H' + ((i + 1) * slotWidth).toFixed(1);
+                var avg = mean(i);
+                if (avg === null) return;
+                d += (d ? 'V' : 'M' + (i * slotWidth).toFixed(1) + ' ') + y(avg).toFixed(1) + 'H' + ((i + 1) * slotWidth).toFixed(1);
             });
             marks.appendChild(shape('path', { d: d, class: 'dash-trend' }));
             chart.appendChild(shape('line', { x1: key, x2: key + 16, y1: 8, y2: 8, class: 'dash-trend' }));
@@ -279,7 +289,8 @@
             cross.setAttribute('x1', center.toFixed(1));
             cross.setAttribute('x2', center.toFixed(1));
             tipDay.textContent = day(rows[i].event_day, true);
-            tipValue.textContent = plural(rows[i].page_view_events, 'προβολή', 'προβολές') + (i >= 6 ? ' · μ.ό. 7 ημ. ' + decimal.format(mean(i)) : '');
+            var tipMean = mean(i);
+            tipValue.textContent = plural(rows[i].page_view_events, 'προβολή', 'προβολές') + (tipMean !== null ? ' · μ.ό. 7 ημ. ' + decimal.format(tipMean) : '');
             var tipWidth = Math.max(tipDay.getComputedTextLength(), tipValue.getComputedTextLength()) + 16;
             tipBox.setAttribute('width', tipWidth.toFixed(1));
             var x = center + 10 + tipWidth > width ? center - 10 - tipWidth : center + 10;
@@ -564,25 +575,43 @@
         var generated = new Date(header.generatedAt);
         var items = [];
         field('end').textContent = day(header.end, true);
-        // 1–28 days: fewer while the export (from 19 Oct 2026) is younger than 28 mature days.
+        // 1–28 days: fewer while the export (from 19 Oct 2026) is younger than 28 mature days, or when a known gap is excluded.
         var days = Math.round((Date.parse(header.end) - Date.parse(header.start)) / 86400000) + 1;
-        field('window').textContent = (days === 28 ? 'Τελευταίες 28 πλήρεις ημέρες' : days + (days === 1 ? ' πλήρης ημέρα' : ' πλήρεις ημέρες')
-            + ', όσες υπάρχουν από την έναρξη της εξαγωγής') + ' · ' + day(header.start, true) + ' – ' + day(header.end, true);
+        var coverageInfo = payload.coverage;
+        var missingDays = coverageInfo && Array.isArray(coverageInfo.missing_days) ? coverageInfo.missing_days : [];
+        var coveredDays = coverageInfo && Number.isInteger(coverageInfo.covered_days) ? coverageInfo.covered_days : days;
+        field('window').textContent = (missingDays.length
+            ? coveredDays + (coveredDays === 1 ? ' πλήρης ημέρα' : ' πλήρεις ημέρες') + ' από ' + days
+            : days === 28 ? 'Τελευταίες 28 πλήρεις ημέρες' : days + (days === 1 ? ' πλήρης ημέρα' : ' πλήρεις ημέρες')
+                + ', όσες υπάρχουν από την έναρξη της εξαγωγής') + ' · ' + day(header.start, true) + ' – ' + day(header.end, true);
         field('updated').textContent = 'Τελευταία επιτυχής ενημέρωση: ' + generated.toLocaleString('el-GR',
             { timeZone: 'Europe/Athens', dateStyle: 'long', timeStyle: 'short' }) + ' (ώρα Αθήνας).';
+        var coverageNotice = document.querySelector('[data-coverage-notice]');
+        if (coverageNotice) {
+            if (missingDays.length) {
+                var missingLabels = missingDays.map(function (entry) { return day(entry.date); }).join(', ');
+                coverageNotice.textContent = 'Τα στοιχεία για ' + plural(missingDays.length, 'ημέρα', 'ημέρες')
+                    + ' (' + missingLabels + ') δεν είναι διαθέσιμα από τη GA4.';
+                coverageNotice.hidden = false;
+            } else {
+                coverageNotice.textContent = '';
+                coverageNotice.hidden = true;
+            }
+        }
         field('timezone').textContent = payload.window.timezone;
         field('min').textContent = String(minimum);
         var stale = document.querySelector('[data-stale]');
         stale.hidden = Date.now() - generated.getTime() <= STALE_MS;
         stale.textContent = 'Παλιό στιγμιότυπο: η ημερήσια ενημέρωση δεν έχει πετύχει για πάνω από 48 ώρες.';
-        var period = days + (days === 1 ? ' ημέρα' : ' ημέρες');
+        var period = coveredDays + (coveredDays === 1 ? ' ημέρα' : ' ημέρες');
 
         var activity = models['20-daily-activity'];
         var total = sum(activity, 'page_view_events');
+        var dailyMean = coveredDays > 0 ? total / coveredDays : 0;
         var peak = activity.reduce(function (best, row) { return row.page_view_events > best.page_view_events ? row : best; }, activity[0]);
         var zeros = activity.filter(function (row) { return !row.page_view_events; }).length;
         var activityFact = plural(total, 'προβολή', 'προβολές') + ' σε ' + period + (activity.length === 1 ? ' (' + day(peak.event_day) + ').'
-            : '. Περισσότερες: ' + integer.format(peak.page_view_events) + ' στις ' + day(peak.event_day) + '.')
+            : ' (μ.ό. ' + decimal.format(dailyMean) + '/ημ.). Περισσότερες: ' + integer.format(peak.page_view_events) + ' στις ' + day(peak.event_day) + '.')
             + (zeros ? ' ' + plural(zeros, 'ημέρα', 'ημέρες') + ' χωρίς καμία προβολή.' : '');
         var fullDays = activity.filter(function (row) { return row.page_view_events >= minimum; }).length;
         lede('activity', activityFact + (fullDays ? ' ' + integer.format(fullDays) + ' από ' + integer.format(activity.length) + ' ημέρες φτάνουν τις ' + minimum + '.'
@@ -684,7 +713,9 @@
             // When fewer than seven mature days exist, this pair shares the primary window.
             var start = scope ? scope.start : header.start;
             var end = scope ? scope.end : header.end;
-            var acquisitionDays = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+            var acquisitionSpan = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+            var missingInAcquisition = missingDays.filter(function (entry) { return entry.date >= start && entry.date <= end; }).length;
+            var acquisitionDays = Math.max(1, acquisitionSpan - missingInAcquisition);
             field('acquisition-window').textContent = day(start, true) + ' – ' + day(end, true);
             var rankedChannels = acquisition.slice().sort(function (a, b) {
                 return b.session_start_events - a.session_start_events || String(a.channel_class).localeCompare(String(b.channel_class), 'el');
@@ -778,6 +809,11 @@
         document.querySelectorAll('[data-lede], [data-status]').forEach(function (target) {
             target.textContent = '';
         });
+        var coverageNotice = document.querySelector('[data-coverage-notice]');
+        if (coverageNotice) {
+            coverageNotice.textContent = '';
+            coverageNotice.hidden = true;
+        }
     }
 
     function lock() {

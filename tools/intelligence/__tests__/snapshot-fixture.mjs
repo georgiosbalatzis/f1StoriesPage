@@ -16,7 +16,8 @@ const TYPES = { p75: 'FLOAT', good_share: 'FLOAT', meets_min_events: 'BOOLEAN', 
     destination_article_id: 'STRING', source_surface: 'STRING', link_section: 'STRING', source_section: 'STRING', destination_section: 'STRING' };
 const typeOf = name => TYPES[name] || (/_day$|^extraction_through$/.test(name) ? 'DATE' : 'INTEGER');
 
-export function syntheticRows(window) {
+export function syntheticRows(window, { excludedDays = [] } = {}) {
+    const excluded = new Set(excludedDays);
     const base = { from_day: window.start, through_day: window.end };
     const rum = { ...base, requested_through_day: window.end, extraction_through: window.end, cohort_truncated: false, late_revision_days: 0 };
     const acquisition = modelWindow('26-acquisition-session', window);
@@ -57,10 +58,11 @@ export function syntheticRows(window) {
             .map(([category, page_view_events, articles_with_events, catalog_articles, meets_min_events]) =>
                 ({ ...base, category, page_view_events, articles_with_events, catalog_articles, meets_min_events })),
         '20-daily-activity': Array.from({ length: windowDays(window) }, (_, i) => {
+            const event_day = addDays(window.start, i);
             const views = 12 + (i * 37) % 61;
-            return { ...base, event_day: addDays(window.start, i), page_view_events: views, session_start_events: Math.round(views / 3),
+            return { ...base, event_day, page_view_events: views, session_start_events: Math.round(views / 3),
                 first_visit_events: Math.round(views / 5), meets_min_events: views >= 30 };
-        }),
+        }).filter(row => !excluded.has(row.event_day)),
         '26-acquisition-session': [
             ['organic_search', 'organic', 'google', 33, 62, true],
             ['direct', 'none', 'direct', 8, 17, false],
@@ -91,14 +93,17 @@ export function queryResult(rows) {
 }
 
 // A model-level client double for refresh(): records every call; options inject each failure mode.
-export function fakeClient(window, { processed = '2400000', tables = 1, billed = 10485760, missingDay = null, failRun = null, mutate = null } = {}) {
-    const rows = syntheticRows(window);
+export function fakeClient(window, { processed = '2400000', tables = 1, billed = 10485760, missingDay = null, missingDays = [], tableStatus = 404, failRun = null, mutate = null } = {}) {
+    const missingSet = new Set([...(missingDay ? [missingDay] : []), ...missingDays]);
+    const rows = syntheticRows(window, { excludedDays: [...missingSet] });
     const calls = { tables: [], dryRuns: [], runs: [] };
     return {
         calls,
         async table(day) {
             calls.tables.push(day);
-            if (day === missingDay) throw new Error(`daily export table events_${day.replaceAll('-', '')} is missing or unreadable: HTTP 404`);
+            if (missingSet.has(day)) {
+                throw Object.assign(new Error(`daily export table events_${day.replaceAll('-', '')} is missing or unreadable: HTTP ${tableStatus}`), { status: tableStatus });
+            }
         },
         async dryRun(sql, parameters) {
             calls.dryRuns.push({ sql, parameters });
@@ -106,7 +111,7 @@ export function fakeClient(window, { processed = '2400000', tables = 1, billed =
                 referencedTables: Array.from({ length: tables }, (_, i) => ({ tableId: `events_${i}` })) } } };
         },
         async run(jobId, sql, parameters) {
-            calls.runs.push({ jobId, parameters });
+            calls.runs.push({ jobId, sql, parameters });
             const model = Object.keys(rows).find(name => jobId.includes(`_${name.replaceAll('-', '_')}_`));
             if (failRun === calls.runs.length) throw new Error(`query ${jobId} failed: synthetic failure`);
             const result = queryResult(rows[model]);
