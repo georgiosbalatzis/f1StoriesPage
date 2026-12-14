@@ -8,16 +8,23 @@
     var loaded = false;
     var existing = consent();
     function consent() {
-        try { return JSON.parse(localStorage.getItem(key)).analytics === true; }
-        catch (_) { return false; }
+        try {
+            return JSON.parse(localStorage.getItem(key)).analytics === true;
+        } catch (_) {
+            return false;
+        }
     }
     function load() {
         scheduled = false;
         if (loaded || !consent()) return;
         loaded = true;
-        import(RUM_COLLECTOR_URL).then(function (collector) {
-            if (consent()) collector.start(existing);
-        }).catch(function () { /* No telemetry when the local asset is unavailable. */ });
+        import(RUM_COLLECTOR_URL)
+            .then(function (collector) {
+                if (consent()) collector.start(existing);
+            })
+            .catch(function () {
+                /* No telemetry when the local asset is unavailable. */
+            });
     }
     function schedule() {
         if (loaded || scheduled || !consent()) return;

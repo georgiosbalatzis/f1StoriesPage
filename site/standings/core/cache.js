@@ -83,17 +83,27 @@ function sessionKeysMatching(prefixes) {
 }
 
 function requestToPromise(request) {
-    return new Promise(function(resolve, reject) {
-        request.onsuccess = function() { resolve(request.result); };
-        request.onerror = function() { reject(request.error || new Error('IndexedDB request failed')); };
+    return new Promise(function (resolve, reject) {
+        request.onsuccess = function () {
+            resolve(request.result);
+        };
+        request.onerror = function () {
+            reject(request.error || new Error('IndexedDB request failed'));
+        };
     });
 }
 
 function transactionToPromise(transaction) {
-    return new Promise(function(resolve, reject) {
-        transaction.oncomplete = function() { resolve(); };
-        transaction.onerror = function() { reject(transaction.error || new Error('IndexedDB transaction failed')); };
-        transaction.onabort = function() { reject(transaction.error || new Error('IndexedDB transaction aborted')); };
+    return new Promise(function (resolve, reject) {
+        transaction.oncomplete = function () {
+            resolve();
+        };
+        transaction.onerror = function () {
+            reject(transaction.error || new Error('IndexedDB transaction failed'));
+        };
+        transaction.onabort = function () {
+            reject(transaction.error || new Error('IndexedDB transaction aborted'));
+        };
     });
 }
 
@@ -108,7 +118,7 @@ function openDatabase() {
         return dbPromise;
     }
 
-    dbPromise = new Promise(function(resolve) {
+    dbPromise = new Promise(function (resolve) {
         let request = null;
         try {
             request = indexedDB.open(DB_NAME, 1);
@@ -117,20 +127,26 @@ function openDatabase() {
             return;
         }
 
-        request.onupgradeneeded = function() {
+        request.onupgradeneeded = function () {
             const db = request.result;
             if (!db.objectStoreNames.contains(STORE_NAME)) {
                 db.createObjectStore(STORE_NAME);
             }
         };
-        request.onsuccess = function() {
+        request.onsuccess = function () {
             const db = request.result;
-            db.onversionchange = function() { db.close(); };
+            db.onversionchange = function () {
+                db.close();
+            };
             resolve(db);
         };
-        request.onerror = function() { resolve(null); };
-        request.onblocked = function() { resolve(null); };
-    }).then(function(db) {
+        request.onerror = function () {
+            resolve(null);
+        };
+        request.onblocked = function () {
+            resolve(null);
+        };
+    }).then(function (db) {
         if (!db) disableIndexedDB();
         return db;
     });
@@ -197,7 +213,7 @@ async function clearVersionedRecords() {
         }
     }
 
-    sessionKeysMatching([KEY_VERSION_PREFIX + LEGACY_FETCH_CACHE_PREFIX]).forEach(function(key) {
+    sessionKeysMatching([KEY_VERSION_PREFIX + LEGACY_FETCH_CACHE_PREFIX]).forEach(function (key) {
         removeSessionKey(key);
     });
 }
@@ -210,9 +226,9 @@ async function purgeExpiredVersionedRecords(maxAgeMs) {
         try {
             const transaction = db.transaction(STORE_NAME, 'readwrite');
             const store = transaction.objectStore(STORE_NAME);
-            await new Promise(function(resolve, reject) {
+            await new Promise(function (resolve, reject) {
                 const request = store.openCursor();
-                request.onsuccess = function() {
+                request.onsuccess = function () {
                     const cursor = request.result;
                     if (!cursor) {
                         resolve();
@@ -222,7 +238,7 @@ async function purgeExpiredVersionedRecords(maxAgeMs) {
                     if (!record || record.ts < expiryTime) cursor.delete();
                     cursor.continue();
                 };
-                request.onerror = function() {
+                request.onerror = function () {
                     reject(request.error || new Error('IndexedDB cursor failed'));
                 };
             });
@@ -233,7 +249,7 @@ async function purgeExpiredVersionedRecords(maxAgeMs) {
         }
     }
 
-    sessionKeysMatching([KEY_VERSION_PREFIX + LEGACY_FETCH_CACHE_PREFIX]).forEach(function(key) {
+    sessionKeysMatching([KEY_VERSION_PREFIX + LEGACY_FETCH_CACHE_PREFIX]).forEach(function (key) {
         const record = readSessionRecord(key);
         if (!record || record.ts < expiryTime) removeSessionKey(key);
     });
@@ -278,14 +294,14 @@ export async function cacheSet(key, value) {
 
 export async function cacheClear() {
     await clearVersionedRecords();
-    sessionKeysMatching([LEGACY_FETCH_CACHE_PREFIX]).forEach(function(key) {
+    sessionKeysMatching([LEGACY_FETCH_CACHE_PREFIX]).forEach(function (key) {
         removeSessionKey(key);
     });
 }
 
 export async function cachePurgeExpired() {
     await purgeExpiredVersionedRecords(DEFAULT_MAX_AGE_MS);
-    sessionKeysMatching([LEGACY_FETCH_CACHE_PREFIX]).forEach(function(key) {
+    sessionKeysMatching([LEGACY_FETCH_CACHE_PREFIX]).forEach(function (key) {
         const record = readSessionRecord(key);
         if (!record || record.ts + DEFAULT_MAX_AGE_MS < Date.now()) {
             removeSessionKey(key);

@@ -19,7 +19,14 @@ import { readPaceContexts } from '../race-desk/pace-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
 import { readHubEvidence } from '../race-desk/hub-files.mjs';
 import { pathToFileURL } from 'node:url';
-import { ASSET_MANIFEST_REL, BLOG_SOURCE_CACHE_REL, RACE_DESK_LINKS_REL, renderedPath, resolvePublicPath, resolveAssetPath } from './asset-sources.mjs';
+import {
+    ASSET_MANIFEST_REL,
+    BLOG_SOURCE_CACHE_REL,
+    RACE_DESK_LINKS_REL,
+    renderedPath,
+    resolvePublicPath,
+    resolveAssetPath,
+} from './asset-sources.mjs';
 
 const { PUBLIC_CATEGORIES, isPublicCategory, normalizeTags } = taxonomy;
 
@@ -40,7 +47,7 @@ const FILE_LIMITS = {
     'standings/debrief-cache.json': 1024 * 1024,
     'standings/dirty-air-cache.json': 4 * 1024 * 1024,
     'standings/dirty-air/index.json': 32 * 1024,
-    'standings/standings-cache.json': 256 * 1024
+    'standings/standings-cache.json': 256 * 1024,
 };
 
 // Every standings/rounds/*.json is a Jolpica standings pair; one is ~13 KB.
@@ -97,7 +104,10 @@ function isPublicRef(value) {
 }
 
 function cleanPublicRef(ref) {
-    let clean = String(ref || '').split('#')[0].split('?')[0].trim();
+    let clean = String(ref || '')
+        .split('#')[0]
+        .split('?')[0]
+        .trim();
     if (!clean) return '';
     if (/^https?:\/\//i.test(clean)) {
         try {
@@ -194,7 +204,11 @@ function validatePublicPath(label, value, options = {}) {
 }
 
 function validateSameOriginPublicUrl(label, value) {
-    assertCondition(typeof value === 'string' && value.startsWith(`${SITE_ORIGIN}/`), label, 'must be on the production origin');
+    assertCondition(
+        typeof value === 'string' && value.startsWith(`${SITE_ORIGIN}/`),
+        label,
+        'must be on the production origin'
+    );
     assertCondition(publicRefExists(value), label, `missing referenced file ${value}`);
 }
 
@@ -218,14 +232,20 @@ function validateReadingTime(label, value) {
 
 function validateCategories(value, label) {
     const categories = requireArray(value, label, { maxLength: PUBLIC_CATEGORIES.length });
-    categories.forEach(category => assertCondition(isPublicCategory(category), label, `unknown public category ${category}`));
+    categories.forEach(category =>
+        assertCondition(isPublicCategory(category), label, `unknown public category ${category}`)
+    );
     assertCondition(new Set(categories).size === categories.length, label, 'categories must be unique');
 }
 
 function validateTags(value, label) {
     const tags = requireArray(value, label, { allowEmpty: true, maxLength: 50 });
     tags.forEach(tag => requireString({ tag }, 'tag', label, { maxLength: 200 }));
-    assertCondition(JSON.stringify(tags) === JSON.stringify(normalizeTags(tags)), label, 'internal tags must be normalized and unique');
+    assertCondition(
+        JSON.stringify(tags) === JSON.stringify(normalizeTags(tags)),
+        label,
+        'internal tags must be normalized and unique'
+    );
 }
 
 const RUN_FLAGS = /^(?:[01][0-9a-z]+)(?:,(?:[01][0-9a-z]+))*$/;
@@ -237,30 +257,60 @@ function validateCompactBlogIndex() {
 
     const authors = requireArray(data.a, `${relPath}.a`, { maxLength: 100 });
     const categories = requireArray(data.c, `${relPath}.c`, { maxLength: PUBLIC_CATEGORIES.length });
-    assertCondition(JSON.stringify(categories) === JSON.stringify(PUBLIC_CATEGORIES), relPath, 'category dictionary must match the ordered public taxonomy');
+    assertCondition(
+        JSON.stringify(categories) === JSON.stringify(PUBLIC_CATEGORIES),
+        relPath,
+        'category dictionary must match the ordered public taxonomy'
+    );
     const tags = requireArray(data.t, `${relPath}.t`, { allowEmpty: true, maxLength: 2000 });
     tags.forEach((tag, index) => requireString({ tag }, 'tag', `${relPath}.t[${index}]`, { maxLength: 200 }));
     assertCondition(new Set(tags).size === tags.length, relPath, 'internal tag dictionary must be unique');
-    authors.forEach((author, index) => requireString({ author }, 'author', `${relPath}.a[${index}]`, { maxLength: 120 }));
-    categories.forEach((category, index) => requireString({ category }, 'category', `${relPath}.c[${index}]`, { maxLength: 120 }));
+    authors.forEach((author, index) =>
+        requireString({ author }, 'author', `${relPath}.a[${index}]`, { maxLength: 120 })
+    );
+    categories.forEach((category, index) =>
+        requireString({ category }, 'category', `${relPath}.c[${index}]`, { maxLength: 120 })
+    );
     let thumbnailFlags = null;
     if (data.h !== undefined) {
-        thumbnailFlags = requireString({ thumbnailFlags: data.h }, 'thumbnailFlags', `${relPath}.h`, { maxLength: 4096 });
-        assertCondition(/^(?:[01][0-9a-z]+)(?:,(?:[01][0-9a-z]+))*$/.test(thumbnailFlags), `${relPath}.h`, 'thumbnail flags must use alternating 0/1 markers and base36 run lengths');
+        thumbnailFlags = requireString({ thumbnailFlags: data.h }, 'thumbnailFlags', `${relPath}.h`, {
+            maxLength: 4096,
+        });
+        assertCondition(
+            /^(?:[01][0-9a-z]+)(?:,(?:[01][0-9a-z]+))*$/.test(thumbnailFlags),
+            `${relPath}.h`,
+            'thumbnail flags must use alternating 0/1 markers and base36 run lengths'
+        );
     }
 
     let sourceFlags = null;
     if (data.s !== undefined) {
-        sourceFlags = requireString({ sourceFlags: data.s }, 'sourceFlags', `${relPath}.s`, { allowEmpty: true, maxLength: 4096 });
-        assertCondition(sourceFlags === '' || RUN_FLAGS.test(sourceFlags), `${relPath}.s`, 'source flags must use alternating 0/1 markers and base36 run lengths');
+        sourceFlags = requireString({ sourceFlags: data.s }, 'sourceFlags', `${relPath}.s`, {
+            allowEmpty: true,
+            maxLength: 4096,
+        });
+        assertCondition(
+            sourceFlags === '' || RUN_FLAGS.test(sourceFlags),
+            `${relPath}.s`,
+            'source flags must use alternating 0/1 markers and base36 run lengths'
+        );
     }
 
     const rows = requireArray(data.p, `${relPath}.p`, { maxLength: 1000 });
-    [[thumbnailFlags, 'h', 'thumbnail'], [sourceFlags, 's', 'source']].forEach(([flags, key, name]) => {
+    [
+        [thumbnailFlags, 'h', 'thumbnail'],
+        [sourceFlags, 's', 'source'],
+    ].forEach(([flags, key, name]) => {
         if (flags === null || !RUN_FLAGS.test(flags)) return;
         let flagCount = 0;
-        flags.split(',').forEach(run => { flagCount += parseInt(run.slice(1), 36); });
-        assertCondition(flagCount === rows.length, `${relPath}.${key}`, `${name} flags describe ${flagCount} posts, expected ${rows.length}`);
+        flags.split(',').forEach(run => {
+            flagCount += parseInt(run.slice(1), 36);
+        });
+        assertCondition(
+            flagCount === rows.length,
+            `${relPath}.${key}`,
+            `${name} flags describe ${flagCount} posts, expected ${rows.length}`
+        );
     });
     const seen = new Set();
     let previousDate = '';
@@ -269,7 +319,11 @@ function validateCompactBlogIndex() {
         const label = `${relPath}.p[${index}]`;
         assertCondition(Array.isArray(row), label, 'row must be an array');
         if (!Array.isArray(row)) return;
-        assertCondition(row.length === 10, label, 'row must contain 10 fields (public categories and separate internal search tags)');
+        assertCondition(
+            row.length === 10,
+            label,
+            'row must contain 10 fields (public categories and separate internal search tags)'
+        );
 
         const id = row[0];
         validatePostId(`${label}[0]`, id);
@@ -277,13 +331,25 @@ function validateCompactBlogIndex() {
         seen.add(id);
 
         requireString({ title: row[1] }, 'title', `${label}[1]`, { maxLength: 260 });
-        assertCondition(isInteger(row[2]) && row[2] >= 0 && row[2] < authors.length, `${label}[2]`, 'author index out of range');
+        assertCondition(
+            isInteger(row[2]) && row[2] >= 0 && row[2] < authors.length,
+            `${label}[2]`,
+            'author index out of range'
+        );
         validateDateString(`${label}[3]`, row[3]);
         if (previousDate) assertCondition(String(row[3]) <= previousDate, label, 'posts must be sorted newest first');
         previousDate = String(row[3] || '');
 
-        assertCondition(isInteger(row[4]) && row[4] >= 0 && row[4] <= 8000, `${label}[4]`, 'thumbnail width must be 0..8000');
-        assertCondition(isInteger(row[5]) && row[5] > 0 && row[5] <= 8000, `${label}[5]`, 'thumbnail height must be 1..8000');
+        assertCondition(
+            isInteger(row[4]) && row[4] >= 0 && row[4] <= 8000,
+            `${label}[4]`,
+            'thumbnail width must be 0..8000'
+        );
+        assertCondition(
+            isInteger(row[5]) && row[5] > 0 && row[5] <= 8000,
+            `${label}[5]`,
+            'thumbnail height must be 1..8000'
+        );
         requireString({ excerpt: row[6] }, 'excerpt', `${label}[6]`, { maxLength: 320 });
         validateReadingTime(`${label}[7]`, row[7]);
 
@@ -295,10 +361,23 @@ function validateCompactBlogIndex() {
                 'category index out of range'
             );
         });
-        assertCondition(new Set(categoryIndexes).size === categoryIndexes.length, label, 'category indexes must be unique');
+        assertCondition(
+            new Set(categoryIndexes).size === categoryIndexes.length,
+            label,
+            'category indexes must be unique'
+        );
         const tagIndexes = requireArray(row[9], `${label}[9]`, { allowEmpty: true, maxLength: 50 });
-        tagIndexes.forEach(tagIndex => assertCondition(isInteger(tagIndex) && tagIndex >= 0 && tagIndex < tags.length, `${label}[9]`, 'internal tag index out of range'));
-        validateTags(tagIndexes.map(tagIndex => tags[tagIndex]), `${label}.tags`);
+        tagIndexes.forEach(tagIndex =>
+            assertCondition(
+                isInteger(tagIndex) && tagIndex >= 0 && tagIndex < tags.length,
+                `${label}[9]`,
+                'internal tag index out of range'
+            )
+        );
+        validateTags(
+            tagIndexes.map(tagIndex => tags[tagIndex]),
+            `${label}.tags`
+        );
 
         validatePublicPath(`${label}.article`, `/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`);
     });
@@ -306,7 +385,7 @@ function validateCompactBlogIndex() {
 
 function validateIndexPost(post, label, options = {}) {
     requireObject(post, label);
-    const idValue = options.homeLatest ? (post.id || post.slug) : post.id;
+    const idValue = options.homeLatest ? post.id || post.slug : post.id;
     const id = requireString({ id: idValue }, 'id', label, { maxLength: 80 });
     validatePostId(`${label}.id`, id);
     if (options.homeLatest) requireString(post, 'slug', label, { maxLength: 80 });
@@ -355,7 +434,11 @@ function validateBlogSourceCache() {
         requireString(post, 'title', label, { maxLength: 260 });
         requireString(post, 'author', label, { maxLength: 120 });
         validateCategories(post.categories, `${label}.categories`);
-        assertCondition(Array.isArray(post.categories) && post.categories.includes(post.category), label, 'primary category must belong to public categories');
+        assertCondition(
+            Array.isArray(post.categories) && post.categories.includes(post.category),
+            label,
+            'primary category must belong to public categories'
+        );
         validateTags(post.tags, `${label}.tags`);
         validateDateString(`${label}.date`, requireString(post, 'date', label, { maxLength: 10 }));
         validateDateString(`${label}.dateISO`, requireString(post, 'dateISO', label, { maxLength: 10 }));
@@ -368,7 +451,8 @@ function validateBlogSourceCache() {
         validateReadingTime(`${label}.readingTime`, requireString(post, 'readingTime', label, { maxLength: 20 }));
         if (post.imageWidth != null) requireInteger(post, 'imageWidth', label, { min: 0, max: 8000 });
         if (post.imageHeight != null) requireInteger(post, 'imageHeight', label, { min: 0, max: 8000 });
-        if (post.inputDigest !== undefined) assertCondition(/^[0-9a-f]{64}$/.test(post.inputDigest), label, 'inputDigest must be a SHA-256 hex digest');
+        if (post.inputDigest !== undefined)
+            assertCondition(/^[0-9a-f]{64}$/.test(post.inputDigest), label, 'inputDigest must be a SHA-256 hex digest');
     });
 }
 
@@ -386,7 +470,11 @@ function validateStandingsCache() {
     validateDateTimeString(`${relPath}.generatedAt`, requireString(data, 'generatedAt', relPath, { maxLength: 40 }));
     const source = requireObject(data.source, `${relPath}.source`);
     assertCondition(isHttpsUrl(source.driverStandingsUrl), `${relPath}.source`, 'driverStandingsUrl must be HTTPS');
-    assertCondition(isHttpsUrl(source.constructorStandingsUrl), `${relPath}.source`, 'constructorStandingsUrl must be HTTPS');
+    assertCondition(
+        isHttpsUrl(source.constructorStandingsUrl),
+        `${relPath}.source`,
+        'constructorStandingsUrl must be HTTPS'
+    );
     validateJolpicaStandingsPayload(data.driverStandings, `${relPath}.driverStandings`);
     validateJolpicaStandingsPayload(data.constructorStandings, `${relPath}.constructorStandings`);
 }
@@ -394,38 +482,66 @@ function validateStandingsCache() {
 // standings/rounds/<season>-<round>.json: the immutable per-round snapshots that pinned embeds read.
 function validateRoundSnapshots() {
     const dir = 'standings/rounds';
-    if (!fs.existsSync(relAbs(dir))) { addError(dir, 'missing generated directory'); return; }
-    const files = fs.readdirSync(relAbs(dir)).filter(name => name.endsWith('.json')).sort();
+    if (!fs.existsSync(relAbs(dir))) {
+        addError(dir, 'missing generated directory');
+        return;
+    }
+    const files = fs
+        .readdirSync(relAbs(dir))
+        .filter(name => name.endsWith('.json'))
+        .sort();
     assertCondition(files.length > 0, dir, 'must contain at least one round snapshot');
     files.forEach(name => {
         const relPath = `${dir}/${name}`;
         const match = /^(\d{4})-(\d{1,2})\.json$/.exec(name);
-        if (!match) { addError(relPath, 'file name must be <season>-<round>.json'); return; }
+        if (!match) {
+            addError(relPath, 'file name must be <season>-<round>.json');
+            return;
+        }
         const [season, round] = [Number(match[1]), Number(match[2])];
         validateSeason(season, `${relPath} season`);
         assertCondition(round >= 1 && round <= 30, relPath, 'round out of range');
         FILE_LIMITS[relPath] = ROUND_SNAPSHOT_MAX_BYTES;
         const data = requireObject(readJson(relPath), relPath);
         if (!data) return;
-        validateDateTimeString(`${relPath}.generatedAt`, requireString(data, 'generatedAt', relPath, { maxLength: 40 }));
+        validateDateTimeString(
+            `${relPath}.generatedAt`,
+            requireString(data, 'generatedAt', relPath, { maxLength: 40 })
+        );
         requireString(data, 'raceName', relPath, { maxLength: 120 });
         const source = requireObject(data.source, `${relPath}.source`);
         assertCondition(isHttpsUrl(source.driverStandingsUrl), `${relPath}.source`, 'driverStandingsUrl must be HTTPS');
-        assertCondition(isHttpsUrl(source.constructorStandingsUrl), `${relPath}.source`, 'constructorStandingsUrl must be HTTPS');
+        assertCondition(
+            isHttpsUrl(source.constructorStandingsUrl),
+            `${relPath}.source`,
+            'constructorStandingsUrl must be HTTPS'
+        );
         ['driverStandings', 'constructorStandings'].forEach(key => {
             validateJolpicaStandingsPayload(data[key], `${relPath}.${key}`);
             const table = data[key] && data[key].MRData && data[key].MRData.StandingsTable;
-            assertCondition(table && String(table.season) === String(season) && String(table.round) === String(round), `${relPath}.${key}`, 'season/round must match the file name');
+            assertCondition(
+                table && String(table.season) === String(season) && String(table.round) === String(round),
+                `${relPath}.${key}`,
+                'season/round must match the file name'
+            );
         });
     });
 }
 
 function validateSeason(value, label) {
-    assertCondition(isInteger(value) && value >= 2024 && value <= CURRENT_YEAR + 1, label, 'season/year out of expected range');
+    assertCondition(
+        isInteger(value) && value >= 2024 && value <= CURRENT_YEAR + 1,
+        label,
+        'season/year out of expected range'
+    );
 }
 
 function validateTeamColor(value, label) {
-    assertCondition(/^[0-9a-f]{6}$/i.test(String(value || '')), label, 'teamColor must be a 6-digit hex value without #');
+    assertCondition(
+        /^[0-9a-f]{6}$/i.test(String(value || '')),
+        label,
+        'teamColor must be a 6-digit hex value without #'
+    );
 }
 
 function validateDirtyAirCache() {
@@ -448,12 +564,14 @@ function validateDirtyAirCache() {
         validateDateTimeString(`${label}.date_end`, requireString(session, 'date_end', label, { maxLength: 40 }));
         const maxLaps = requireInteger(session, 'maxLaps', label, { min: 0, max: 120 });
         const rows = requireArray(session.rows, `${label}.rows`, { allowEmpty: true, maxLength: 30 });
-        requireArray(session.safetyCarSpans, `${label}.safetyCarSpans`, { allowEmpty: true, maxLength: 30 }).forEach((span, spanIndex) => {
-            const spanLabel = `${label}.safetyCarSpans[${spanIndex}]`;
-            requireObject(span, spanLabel);
-            requireInteger(span, 'startLap', spanLabel, { min: 1, max: Math.max(maxLaps, 1) });
-            requireInteger(span, 'endLap', spanLabel, { min: 1, max: Math.max(maxLaps, 1) });
-        });
+        requireArray(session.safetyCarSpans, `${label}.safetyCarSpans`, { allowEmpty: true, maxLength: 30 }).forEach(
+            (span, spanIndex) => {
+                const spanLabel = `${label}.safetyCarSpans[${spanIndex}]`;
+                requireObject(span, spanLabel);
+                requireInteger(span, 'startLap', spanLabel, { min: 1, max: Math.max(maxLaps, 1) });
+                requireInteger(span, 'endLap', spanLabel, { min: 1, max: Math.max(maxLaps, 1) });
+            }
+        );
         rows.forEach((row, rowIndex) => {
             const rowLabel = `${label}.rows[${rowIndex}]`;
             requireObject(row, rowLabel);
@@ -469,14 +587,31 @@ function validateDirtyAirCache() {
             ['clean', 'low', 'heavy', 'drs'].forEach(key => {
                 if (counts[key] != null) requireInteger(counts, key, `${rowLabel}.counts`, { min: 0, max: 12000 });
             });
-            requireArray(row.timelineSegments, `${rowLabel}.timelineSegments`, { allowEmpty: true, maxLength: 5000 }).forEach((segment, segmentIndex) => {
+            requireArray(row.timelineSegments, `${rowLabel}.timelineSegments`, {
+                allowEmpty: true,
+                maxLength: 5000,
+            }).forEach((segment, segmentIndex) => {
                 const segmentLabel = `${rowLabel}.timelineSegments[${segmentIndex}]`;
                 requireObject(segment, segmentLabel);
-                assertCondition(['clean', 'low', 'heavy', 'drs'].includes(segment.key), segmentLabel, 'key must be a known dirty-air bucket');
-                requireInteger(segment, 'startIndex', segmentLabel, { min: 0, max: Math.max(maxLaps * data.minisectors, 1) });
-                requireInteger(segment, 'endIndex', segmentLabel, { min: 0, max: Math.max(maxLaps * data.minisectors, 1) });
+                assertCondition(
+                    ['clean', 'low', 'heavy', 'drs'].includes(segment.key),
+                    segmentLabel,
+                    'key must be a known dirty-air bucket'
+                );
+                requireInteger(segment, 'startIndex', segmentLabel, {
+                    min: 0,
+                    max: Math.max(maxLaps * data.minisectors, 1),
+                });
+                requireInteger(segment, 'endIndex', segmentLabel, {
+                    min: 0,
+                    max: Math.max(maxLaps * data.minisectors, 1),
+                });
                 if (isInteger(segment.startIndex) && isInteger(segment.endIndex)) {
-                    assertCondition(segment.endIndex > segment.startIndex, segmentLabel, 'endIndex must be greater than startIndex');
+                    assertCondition(
+                        segment.endIndex > segment.startIndex,
+                        segmentLabel,
+                        'endIndex must be greater than startIndex'
+                    );
                 }
             });
         });
@@ -494,14 +629,25 @@ function validateDirtyAirSplit() {
     });
     const expected = (bundle.sessions || []).filter(session => session && session.rows && session.rows.length);
     const listed = Array.isArray(index.sessions) ? index.sessions : [];
-    assertCondition(JSON.stringify(listed.map(s => s.session_key)) === JSON.stringify(expected.map(s => s.session_key)), `${label}/index.json.sessions`, 'must list the bundle sessions that have rows, in order');
+    assertCondition(
+        JSON.stringify(listed.map(s => s.session_key)) === JSON.stringify(expected.map(s => s.session_key)),
+        `${label}/index.json.sessions`,
+        'must list the bundle sessions that have rows, in order'
+    );
     const files = new Set(fs.readdirSync(relAbs(label)).filter(name => name !== 'index.json'));
     expected.forEach(session => {
         const name = `${session.session_key}.json`;
         files.delete(name);
         const relPath = `${label}/${name}`;
-        if (!fs.existsSync(relAbs(relPath))) { addError(relPath, 'missing session file'); return; }
-        assertCondition(fs.readFileSync(relAbs(relPath), 'utf8') === JSON.stringify(session), relPath, 'must equal the bundle session');
+        if (!fs.existsSync(relAbs(relPath))) {
+            addError(relPath, 'missing session file');
+            return;
+        }
+        assertCondition(
+            fs.readFileSync(relAbs(relPath), 'utf8') === JSON.stringify(session),
+            relPath,
+            'must equal the bundle session'
+        );
     });
     files.forEach(name => addError(`${label}/${name}`, 'stale session file not in dirty-air-cache.json'));
 }
@@ -541,10 +687,11 @@ function validateDebriefCache() {
             'compoundUsage',
             'teamIdealLap',
             'cornerPerformance',
-            'racePacePrediction'
+            'racePacePrediction',
         ].forEach(key => {
-            requireArray(round[key], `${label}.${key}`, { allowEmpty: true, maxLength: 40 })
-                .forEach((row, rowIndex) => validateDebriefDriverRow(row, `${label}.${key}[${rowIndex}]`));
+            requireArray(round[key], `${label}.${key}`, { allowEmpty: true, maxLength: 40 }).forEach((row, rowIndex) =>
+                validateDebriefDriverRow(row, `${label}.${key}[${rowIndex}]`)
+            );
         });
     });
 }
@@ -603,7 +750,10 @@ function validateFeed() {
     if (!validateFileSize(relPath)) return;
     const xml = fs.readFileSync(relAbs(relPath), 'utf8');
     const valid = XMLValidator.validate(xml);
-    if (valid !== true) { addError(relPath, `invalid XML: ${valid.err.msg}`); return; }
+    if (valid !== true) {
+        addError(relPath, `invalid XML: ${valid.err.msg}`);
+        return;
+    }
     const parsed = new XMLParser({ ignoreAttributes: false, isArray: name => name === 'item' }).parse(xml);
     assertCondition(parsed?.rss?.['@_version'] === '2.0', relPath, 'must be RSS 2.0');
     const channel = parsed?.rss?.channel;
@@ -617,11 +767,19 @@ function validateFeed() {
         requireString(item, 'description', label);
         const url = requireString(item, 'link', label);
         validateSameOriginPublicUrl(label, url);
-        assertCondition(item.guid?.['#text'] === url && String(item.guid?.['@_isPermaLink']) === 'true', label, 'GUID must be the canonical URL');
+        assertCondition(
+            item.guid?.['#text'] === url && String(item.guid?.['@_isPermaLink']) === 'true',
+            label,
+            'GUID must be the canonical URL'
+        );
         assertCondition(!seen.has(url), label, 'duplicate GUID');
         seen.add(url);
         const date = Date.parse(item.pubDate);
-        assertCondition(Number.isFinite(date) && date <= previousDate && date <= Date.now(), label, 'invalid, future or unordered publication date');
+        assertCondition(
+            Number.isFinite(date) && date <= previousDate && date <= Date.now(),
+            label,
+            'invalid, future or unordered publication date'
+        );
         previousDate = date;
     });
     const posts = JSON.parse(fs.readFileSync(relAbs(BLOG_SOURCE_CACHE_REL), 'utf8')).posts;
@@ -640,22 +798,51 @@ async function main() {
                 const sourceLock = JSON.parse(fs.readFileSync(relAbs('config/ecosystem-sources.json'), 'utf8'));
                 const { default: raceDeskLinks } = await import(pathToFileURL(relAbs(RACE_DESK_LINKS_REL)));
                 const expectedLinks = createRaceDeskProjection(registry, sourceLock, new Date().getUTCFullYear());
-                assertCondition(JSON.stringify(raceDeskLinks) === JSON.stringify(expectedLinks), 'standings/core/race-desk-links.generated.js', 'must match the reviewed registry and build year; run npm run build:race-desk-links');
-                const today = taxonomy.athensDay(), currentYear = Number(today.slice(0, 4));
+                assertCondition(
+                    JSON.stringify(raceDeskLinks) === JSON.stringify(expectedLinks),
+                    'standings/core/race-desk-links.generated.js',
+                    'must match the reviewed registry and build year; run node tools/build/race-desk-links.mjs'
+                );
+                const today = taxonomy.athensDay(),
+                    currentYear = Number(today.slice(0, 4));
                 const { models } = prepareHubModels(REPO_ROOT, { today, currentYear });
                 const gateways = readGatewaySelection(REPO_ROOT, registry, models, { today });
-                validateResultsOutput(RENDERED_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(error => addError('race-desk/results', error));
-                validateHubOutput(RENDERED_ROOT, registry, sourceLock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways, REPO_ROOT).forEach(error => addError('race-desk/gp', error));
+                validateResultsOutput(RENDERED_ROOT, readResultsContexts(REPO_ROOT, registry), gateways).forEach(
+                    error => addError('race-desk/results', error)
+                );
+                validateHubOutput(
+                    RENDERED_ROOT,
+                    registry,
+                    sourceLock,
+                    currentYear,
+                    readHubEvidence(REPO_ROOT),
+                    new Map(models.map(m => [m.raceId, m.stories])),
+                    new Map(models.map(m => [m.raceId, m.timeline])),
+                    new Map(models.map(m => [m.raceId, m.pace])),
+                    gateways,
+                    REPO_ROOT
+                ).forEach(error => addError('race-desk/gp', error));
             } catch (error) {
                 addError('standings/core/race-desk-links.generated.js', error.message);
             }
-            try { readTimelineContexts(REPO_ROOT, registry); } catch (error) { addError('data/race-desk/timeline.v1.json', error.message); }
-            try { readPaceContexts(REPO_ROOT, registry); } catch (error) { addError('data/race-desk/pace.v1.json', error.message); }
+            try {
+                readTimelineContexts(REPO_ROOT, registry);
+            } catch (error) {
+                addError('data/race-desk/timeline.v1.json', error.message);
+            }
+            try {
+                readPaceContexts(REPO_ROOT, registry);
+            } catch (error) {
+                addError('data/race-desk/pace.v1.json', error.message);
+            }
         }
     }
     validateCompactBlogIndex();
-    try { search.validateIndex(readJson('blog-module/search-destinations.json')); }
-    catch (error) { addError('blog-module/search-destinations.json', error.message); }
+    try {
+        search.validateIndex(readJson('blog-module/search-destinations.json'));
+    } catch (error) {
+        addError('blog-module/search-destinations.json', error.message);
+    }
     validateHomeLatest();
     validateBlogSourceCache();
     validateStandingsCache();
@@ -674,7 +861,9 @@ async function main() {
         process.exit(1);
     }
 
-    console.log('Data contracts validated: race desk registry, blog data, standings caches, asset manifest, sitemap, and RSS feed.');
+    console.log(
+        'Data contracts validated: race desk registry, blog data, standings caches, asset manifest, sitemap, and RSS feed.'
+    );
 }
 
 await main();

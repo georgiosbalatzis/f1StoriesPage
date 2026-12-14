@@ -15,8 +15,27 @@ export function stamperWorkspace(t, prefix = 'f1s-stamper-') {
         fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
         fs.copyFileSync(path.join(ROOT, rel), path.join(root, rel));
     };
-    for (const rel of ['asset-sources.mjs', 'artifact-paths.mjs', 'stamp-assets.mjs', 'stamp-styles.mjs', 'stamp-html.mjs', 'article-editorial.mjs', 'article-scope.mjs', 'remove-retired-comments.mjs', 'security-policy.mjs']) copy(`tools/build/${rel}`);
-    for (const rel of ['hub-files.mjs', 'hub-model.mjs', 'hub-publication.mjs', 'core/index.mjs', 'core/navigation.mjs', 'core/links.mjs']) copy(`tools/race-desk/${rel}`);
+    for (const rel of [
+        'asset-sources.mjs',
+        'artifact-paths.mjs',
+        'stamp-assets.mjs',
+        'stamp-styles.mjs',
+        'stamp-html.mjs',
+        'article-editorial.mjs',
+        'article-scope.mjs',
+        'remove-retired-comments.mjs',
+        'security-policy.mjs',
+    ])
+        copy(`tools/build/${rel}`);
+    for (const rel of [
+        'hub-files.mjs',
+        'hub-model.mjs',
+        'hub-publication.mjs',
+        'core/index.mjs',
+        'core/navigation.mjs',
+        'core/links.mjs',
+    ])
+        copy(`tools/race-desk/${rel}`);
     copy('tools/deploy/release.mjs');
     copy('data/race-desk/registry.v1.json');
     copy('data/race-desk/hub-evidence.v1.json');

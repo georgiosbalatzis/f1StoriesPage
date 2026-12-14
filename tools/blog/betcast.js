@@ -6,11 +6,20 @@ const BETCAST_RENDERER_VERSION = 1;
 const SAFE_SNAPSHOT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
 const EXPECTED_SOURCES = {
     current: { sheetId: '16cz7p-hZIs3PrvhL9JJ1q1tqyVEupXQ2k8kN8F9mexc', gid: '796888004' },
-    lastYear: { sheetId: '1nMytseR9C-GJNri0n5DAW25jijullNMVUcTj1mLEEYs', gid: null }
+    lastYear: { sheetId: '1nMytseR9C-GJNri0n5DAW25jijullNMVUcTj1mLEEYs', gid: null },
 };
 const ROW_FIELDS = [
-    'id', 'week', 'betNumber', 'betLabel', 'betType', 'company',
-    'odds', 'stake', 'result', 'profitLoss', 'cumulativeBudget'
+    'id',
+    'week',
+    'betNumber',
+    'betLabel',
+    'betType',
+    'company',
+    'odds',
+    'stake',
+    'result',
+    'profitLoss',
+    'cumulativeBudget',
 ];
 
 function snapshotError(message) {
@@ -61,16 +70,21 @@ function normalizeSelection(selection) {
         to: normalized.to,
         week: normalized.week,
         cmpA: normalized.cmpA,
-        cmpB: normalized.cmpB
+        cmpB: normalized.cmpB,
     };
 }
 
 function validateSnapshot(snapshot, expectedId) {
-    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw snapshotError('must be a JSON object');
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
+        throw snapshotError('must be a JSON object');
     if (snapshot.schemaVersion !== 1) throw snapshotError('schemaVersion must be 1');
     assertSafeSnapshotId(snapshot.id);
     if (snapshot.id !== expectedId) throw snapshotError(`file ID does not match snapshot ID "${snapshot.id}"`);
-    if (typeof snapshot.capturedAt !== 'string' || !/^\d{4}-\d\d-\d\dT/.test(snapshot.capturedAt) || !Number.isFinite(Date.parse(snapshot.capturedAt))) {
+    if (
+        typeof snapshot.capturedAt !== 'string' ||
+        !/^\d{4}-\d\d-\d\dT/.test(snapshot.capturedAt) ||
+        !Number.isFinite(Date.parse(snapshot.capturedAt))
+    ) {
         throw snapshotError('capturedAt must be an ISO-8601 timestamp');
     }
 
@@ -84,7 +98,8 @@ function validateSnapshot(snapshot, expectedId) {
         throw snapshotError('source.label must be a verified, non-empty label');
     }
     if (typeof source.sheetId !== 'string' || !source.sheetId.trim()) throw snapshotError('source.sheetId is missing');
-    if (source.gid !== null && typeof source.gid !== 'string') throw snapshotError('source.gid must be a string or null');
+    if (source.gid !== null && typeof source.gid !== 'string')
+        throw snapshotError('source.gid must be a string or null');
     if (!['verified-sheet', 'provided-csv'].includes(source.kind)) throw snapshotError('source.kind is invalid');
     if (typeof source.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(source.contentHash)) {
         throw snapshotError('source.contentHash must be a SHA-256 hex digest');
@@ -92,8 +107,10 @@ function validateSnapshot(snapshot, expectedId) {
 
     const normalizedSelection = normalizeSelection(selection);
     const selectionKeys = ['viz', 'season', 'from', 'to', 'week', 'cmpA', 'cmpB'];
-    if (Object.keys(selection).length !== selectionKeys.length
-        || selectionKeys.some(key => selection[key] !== normalizedSelection[key])) {
+    if (
+        Object.keys(selection).length !== selectionKeys.length ||
+        selectionKeys.some(key => selection[key] !== normalizedSelection[key])
+    ) {
         throw snapshotError('selection must use explicit nullable filter values');
     }
     if (source.alias !== selection.season) throw snapshotError('source.alias does not match selection.season');
@@ -101,22 +118,27 @@ function validateSnapshot(snapshot, expectedId) {
 
     let previousId = 0;
     for (const [index, row] of rows.entries()) {
-        if (!row || typeof row !== 'object' || Array.isArray(row)) throw snapshotError(`row ${index + 1} must be an object`);
+        if (!row || typeof row !== 'object' || Array.isArray(row))
+            throw snapshotError(`row ${index + 1} must be an object`);
         for (const field of ROW_FIELDS) {
             if (!(field in row)) throw snapshotError(`row ${index + 1} is missing ${field}`);
         }
         for (const field of ['id', 'week', 'betNumber']) {
-            if (!Number.isSafeInteger(row[field]) || row[field] < 1) throw snapshotError(`row ${index + 1} ${field} must be a positive integer`);
+            if (!Number.isSafeInteger(row[field]) || row[field] < 1)
+                throw snapshotError(`row ${index + 1} ${field} must be a positive integer`);
         }
         if (row.id <= previousId) throw snapshotError(`row ${index + 1} id is not in source order`);
         previousId = row.id;
-        if ((selection.from != null && row.week < selection.from)
-            || (selection.to != null && row.week > selection.to)
-            || (selection.week != null && row.week !== selection.week)) {
+        if (
+            (selection.from != null && row.week < selection.from) ||
+            (selection.to != null && row.week > selection.to) ||
+            (selection.week != null && row.week !== selection.week)
+        ) {
             throw snapshotError(`row ${index + 1} does not match the selection filters`);
         }
         for (const field of ['odds', 'stake', 'profitLoss', 'cumulativeBudget']) {
-            if (typeof row[field] !== 'number' || !Number.isFinite(row[field])) throw snapshotError(`row ${index + 1} ${field} must be a finite number`);
+            if (typeof row[field] !== 'number' || !Number.isFinite(row[field]))
+                throw snapshotError(`row ${index + 1} ${field} must be a finite number`);
         }
         for (const field of ['betLabel', 'betType', 'company', 'result']) {
             if (typeof row[field] !== 'string') throw snapshotError(`row ${index + 1} ${field} must be text`);
@@ -146,10 +168,16 @@ function readSnapshot(snapshotId) {
 
 function getAnalysisUrl(snapshot, baseUrl = CONFIG.BETCAST_BASE_URL) {
     let base;
-    try { base = new URL(baseUrl); } catch (_) { throw snapshotError('BETCAST_BASE_URL is not a valid absolute URL'); }
-    const approved = (base.protocol === 'https:' && base.hostname === 'georgiosbalatzis.github.io'
-            && base.pathname === '/BetCastVisualisation/')
-        || (base.protocol === 'https:' && base.hostname === 'f1-stories.gr' && base.pathname === '/betcast/');
+    try {
+        base = new URL(baseUrl);
+    } catch (_) {
+        throw snapshotError('BETCAST_BASE_URL is not a valid absolute URL');
+    }
+    const approved =
+        (base.protocol === 'https:' &&
+            base.hostname === 'georgiosbalatzis.github.io' &&
+            base.pathname === '/BetCastVisualisation/') ||
+        (base.protocol === 'https:' && base.hostname === 'f1-stories.gr' && base.pathname === '/betcast/');
     if (!approved || base.username || base.password || base.port || base.search || base.hash) {
         throw snapshotError('BETCAST_BASE_URL must be the approved GitHub Pages or /betcast/ URL');
     }
@@ -167,13 +195,13 @@ function getAnalysisUrl(snapshot, baseUrl = CONFIG.BETCAST_BASE_URL) {
 function formatNumber(value, fractionDigits) {
     return new Intl.NumberFormat('el-GR', {
         minimumFractionDigits: fractionDigits,
-        maximumFractionDigits: fractionDigits
+        maximumFractionDigits: fractionDigits,
     }).format(value);
 }
 
 function formatMoney(value, signed = false) {
     const prefix = signed && value > 0 ? '+' : '';
-    return `${prefix}${formatNumber(value, 2)} €`;
+    return `${prefix}${formatNumber(value, 2)}\u00a0€`;
 }
 
 function resultLabel(result) {
@@ -194,9 +222,10 @@ function selectionScope(selection) {
 }
 
 function renderRows(rows) {
-    return rows.map(row => {
-        const result = resultLabel(row.result);
-        return `<tr>
+    return rows
+        .map(row => {
+            const result = resultLabel(row.result);
+            return `<tr>
             <td class="betcast-article-block__number">${row.betNumber}</td>
             <td>${escapeHtml(row.betLabel || '—')}</td>
             <td>${escapeHtml(row.betType || '—')}</td>
@@ -207,12 +236,28 @@ function renderRows(rows) {
             <td class="betcast-article-block__numeric ${row.profitLoss >= 0 ? 'betcast-article-block__profit' : 'betcast-article-block__loss'}">${formatMoney(row.profitLoss, true)}</td>
             <td class="betcast-article-block__numeric">${formatMoney(row.cumulativeBudget)}</td>
         </tr>`;
-    }).join('\n');
+        })
+        .join('\n');
 }
 
 function renderTable(rows, caption, snapshotId) {
-    const headers = ['#', 'Στοίχημα', 'Τύπος', 'Εταιρία', 'Απόδοση', 'Ποντάρισμα', 'Αποτέλεσμα', 'Κέρδος/Ζημία', 'Budget'];
-    const headerHtml = headers.map((label, index) => `<th scope="col"${index === 0 ? ' class="betcast-article-block__number"' : ''}>${label}</th>`).join('');
+    const headers = [
+        '#',
+        'Στοίχημα',
+        'Τύπος',
+        'Εταιρία',
+        'Απόδοση',
+        'Ποντάρισμα',
+        'Αποτέλεσμα',
+        'Κέρδος/Ζημία',
+        'Budget',
+    ];
+    const headerHtml = headers
+        .map(
+            (label, index) =>
+                `<th scope="col"${index === 0 ? ' class="betcast-article-block__number"' : ''}>${label}</th>`
+        )
+        .join('');
     return `<div class="betcast-article-block__table-region" role="region" aria-label="Πίνακας επιλογών BetCast ${escapeHtml(snapshotId)}" tabindex="0">
         <p class="betcast-article-block__scroll-hint">Ο πίνακας συνεχίζεται οριζόντια όπου χρειάζεται.</p>
         <table>
@@ -226,7 +271,9 @@ function renderTable(rows, caption, snapshotId) {
 function renderBetcastSnapshot(snapshot, contentHash, baseUrl) {
     const scope = selectionScope(snapshot.selection);
     const timestamp = new Date(snapshot.capturedAt).toLocaleString('el-GR', {
-        dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Athens'
+        dateStyle: 'long',
+        timeStyle: 'short',
+        timeZone: 'Europe/Athens',
     });
     const firstRows = snapshot.rows.slice(0, 15);
     const remainingRows = snapshot.rows.slice(15);
@@ -259,19 +306,27 @@ function renderBetcastChartBlock(snapshotId, view = 'budget', options = {}) {
     const max = Math.max(0, ...series.map(point => point.value));
     const min = Math.min(0, ...series.map(point => point.value));
     const span = max - min || 1;
-    const plot = series.map((point, index) => {
-        const slot = 560 / Math.max(1, series.length);
-        const barWidth = Math.max(2, Math.min(24, slot * 0.68));
-        const x = 36 + index * slot + (slot - barWidth) / 2;
-        const zeroY = 150 - max / span * 120;
-        const valueY = 30 + (max - point.value) / span * 120;
-        const title = `${view === 'budget' ? 'Στοίχημα' : 'Εβδομάδα'} ${point.label}: ${point.value.toLocaleString('el-GR', { maximumFractionDigits: 2 })}`;
-        return `<g><title>${escapeHtml(title)}</title><rect x="${x.toFixed(2)}" y="${Math.min(valueY, zeroY).toFixed(2)}" width="${barWidth.toFixed(2)}" height="${Math.max(1, Math.abs(zeroY - valueY)).toFixed(2)}" rx="2" class="bar${point.value < 0 ? ' bar--negative' : ''}"/><text x="${(x + barWidth / 2).toFixed(2)}" y="169" text-anchor="middle">${escapeHtml(point.label)}</text></g>`;
-    }).join('');
+    const plot = series
+        .map((point, index) => {
+            const slot = 560 / Math.max(1, series.length);
+            const barWidth = Math.max(2, Math.min(24, slot * 0.68));
+            const x = 36 + index * slot + (slot - barWidth) / 2;
+            const zeroY = 150 - (max / span) * 120;
+            const valueY = 30 + ((max - point.value) / span) * 120;
+            const title = `${view === 'budget' ? 'Στοίχημα' : 'Εβδομάδα'} ${point.label}: ${point.value.toLocaleString('el-GR', { maximumFractionDigits: 2 })}`;
+            return `<g><title>${escapeHtml(title)}</title><rect x="${x.toFixed(2)}" y="${Math.min(valueY, zeroY).toFixed(2)}" width="${barWidth.toFixed(2)}" height="${Math.max(1, Math.abs(zeroY - valueY)).toFixed(2)}" rx="2" class="bar${point.value < 0 ? ' bar--negative' : ''}"/><text x="${(x + barWidth / 2).toFixed(2)}" y="169" text-anchor="middle">${escapeHtml(point.label)}</text></g>`;
+        })
+        .join('');
     const config = escapeHtmlAttribute(JSON.stringify({ rows: snapshot.rows, view }));
     const analysisUrl = escapeHtmlAttribute(getAnalysisUrl(snapshot, options.baseUrl));
-    const label = view === 'budget' ? 'Budget ανά στοίχημα' : view === 'weeklyProfit' ? 'Κέρδος ανά εβδομάδα'
-        : view === 'weeklyRoi' ? 'ROI ανά εβδομάδα' : 'Ποσοστό νικών ανά εβδομάδα';
+    const label =
+        view === 'budget'
+            ? 'Budget ανά στοίχημα'
+            : view === 'weeklyProfit'
+              ? 'Κέρδος ανά εβδομάδα'
+              : view === 'weeklyRoi'
+                ? 'ROI ανά εβδομάδα'
+                : 'Ποσοστό νικών ανά εβδομάδα';
     const marker = `<!-- betcast-widget:${snapshot.id}:${contentHash}:${view}:renderer-1 -->`;
     return `${marker}<figure class="betcast-chart-fallback" data-f1s-betcast-widget="1" data-f1s-betcast-config="${config}" aria-label="${escapeHtmlAttribute(label)}">
         <figcaption>${escapeHtml(label)} · Σεζόν ${escapeHtml(snapshot.source.label)}</figcaption>
@@ -285,7 +340,11 @@ function hasCurrentSnapshotMarkers(articleHtml) {
     let match;
     while ((match = markerRegex.exec(String(articleHtml || ''))) !== null) {
         let current;
-        try { current = readSnapshot(match[1]); } catch (_) { return false; }
+        try {
+            current = readSnapshot(match[1]);
+        } catch (_) {
+            return false;
+        }
         if (current.contentHash !== match[2] || Number(match[3]) !== BETCAST_RENDERER_VERSION) return false;
     }
     return true;
@@ -299,5 +358,5 @@ module.exports = {
     renderBetcastArticleBlock,
     renderBetcastChartBlock,
     renderBetcastSnapshot,
-    hasCurrentSnapshotMarkers
+    hasCurrentSnapshotMarkers,
 };

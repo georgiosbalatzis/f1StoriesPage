@@ -14,7 +14,7 @@ function loadArticleIndex() {
     context.window = context;
     vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'site', 'blog-module', 'taxonomy.js'), 'utf8'), context);
     vm.runInNewContext(fs.readFileSync(INDEX_PATH, 'utf8'), context, {
-        filename: INDEX_PATH
+        filename: INDEX_PATH,
     });
     return context.window.F1S_AUTHOR_ARTICLE_INDEX;
 }
@@ -33,8 +33,8 @@ const compact = {
     t: ['Lewis Hamilton', 'Ferrari F1', 'Strategy'],
     p: [
         ['20260623G', 'Race title', 1, '2026-06-23', 848, 400, 'Excerpt', '3 min', [0, 1], [0, 1]],
-        ['20260622', 'Strategy title', 0, '2026-06-22', 0, 0, '', '', [2], ['Strategy']]
-    ]
+        ['20260622', 'Strategy title', 0, '2026-06-22', 0, 0, '', '', [2], ['Strategy']],
+    ],
 };
 
 const expanded = articleIndex.expandCompactPosts(compact);
@@ -58,7 +58,7 @@ assert.equal(articleIndex.extractPosts([{ id: 'array' }])[0].id, 'array');
 const sorted = articleIndex.sortNewestFirst([
     { id: 'old', dateISO: '2026-01-01' },
     { id: 'new', date: '2026-03-01' },
-    { id: 'mid', dateISO: '2026-02-01' }
+    { id: 'mid', dateISO: '2026-02-01' },
 ]);
 assert.equal(sorted.map(post => post.id).join(','), 'new,mid,old');
 
@@ -66,7 +66,7 @@ const filtered = articleIndex.filterPosts(expanded, {
     query: 'georgios',
     tag: 'Lewis Hamilton',
     category: 'Analysis',
-    author: 'Georgios Balatzis'
+    author: 'Georgios Balatzis',
 });
 assert.equal(filtered.length, 1);
 assert.equal(filtered[0].id, '20260623G');
@@ -83,7 +83,9 @@ assert.equal(options.authors.join(','), 'F1 Stories Team,Georgios Balatzis');
 const noTags = articleIndex.expandCompactPosts({ v: 2, c: ['News'], p: [['id', 'Title', 0, '', 0, 0, '', '', [0]]] });
 assert.equal(noTags[0].tags.length, 0, 'Older compact rows must not invent internal tags from their categories');
 
-const enriched = articleIndex.mergeInternalMetadata(expanded, { posts: [{ id: '20260623G', category: 'Analysis', tags: ['Racecraft'] }] });
+const enriched = articleIndex.mergeInternalMetadata(expanded, {
+    posts: [{ id: '20260623G', category: 'Analysis', tags: ['Racecraft'] }],
+});
 assert.equal(enriched.length, expanded.length, 'An incomplete metadata cache must not remove current articles');
 assert.equal(enriched[0].category, expanded[0].category);
 assert.equal(enriched[0].tags.join(','), 'Racecraft');
@@ -105,16 +107,32 @@ const source = (() => {
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
     return context.window.F1S_AUTHOR_ARTICLE_SOURCE;
 })();
-const lanes = articleIndex.maintenanceLanes([
-    { id: '20260911W', title: '🏁 ΤΟ ΜΕΓΑΛΟ ΣΑΒΒΑΤΟΚΥΡΙΑΚΟ', tags: ['F1'] },
-    { id: '20250810WF', title: 'Gioacchino Colombo', tags: ['F1'] },
-    { id: '20260227\u03a4', title: 'Παλιά κοιμόμασταν', tags: [] },
-    { id: '20260222T', title: 'παλιά κοιμόμασταν', tags: ['F1'] }
-], source.titleIssues);
-assert.deepEqual(Array.from(lanes.emoji, post => post.id), ['20260911W']);
-assert.deepEqual(Array.from(lanes.caps, post => post.id), ['20260911W']);
-assert.deepEqual(Array.from(lanes.tags, post => post.id), ['20260227\u03a4']);
-assert.deepEqual(Array.from(lanes.folder, post => post.id), ['20250810WF', '20260227\u03a4'], 'Two-letter codes and a Greek Tau are non-standard');
+const lanes = articleIndex.maintenanceLanes(
+    [
+        { id: '20260911W', title: '🏁 ΤΟ ΜΕΓΑΛΟ ΣΑΒΒΑΤΟΚΥΡΙΑΚΟ', tags: ['F1'] },
+        { id: '20250810WF', title: 'Gioacchino Colombo', tags: ['F1'] },
+        { id: '20260227\u03a4', title: 'Παλιά κοιμόμασταν', tags: [] },
+        { id: '20260222T', title: 'παλιά κοιμόμασταν', tags: ['F1'] },
+    ],
+    source.titleIssues
+);
+assert.deepEqual(
+    Array.from(lanes.emoji, post => post.id),
+    ['20260911W']
+);
+assert.deepEqual(
+    Array.from(lanes.caps, post => post.id),
+    ['20260911W']
+);
+assert.deepEqual(
+    Array.from(lanes.tags, post => post.id),
+    ['20260227\u03a4']
+);
+assert.deepEqual(
+    Array.from(lanes.folder, post => post.id),
+    ['20250810WF', '20260227\u03a4'],
+    'Two-letter codes and a Greek Tau are non-standard'
+);
 assert.equal(lanes.duplicate.length, 1);
 assert.equal(lanes.duplicate[0].length, 2, 'Duplicate titles match case-insensitively');
 

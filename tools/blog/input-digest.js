@@ -5,14 +5,22 @@ const path = require('path');
 const { CONFIG } = require('./shared');
 
 function inputDigest(entryPath) {
-    const files = fs.readdirSync(entryPath).filter(name => !/^(?:\.|~\$)/.test(name)
-        && fs.statSync(path.join(entryPath, name)).isFile());
+    const files = fs
+        .readdirSync(entryPath)
+        .filter(name => !/^(?:\.|~\$)/.test(name) && fs.statSync(path.join(entryPath, name)).isFile());
     const embeds = path.join(entryPath, 'embeds');
     if (fs.existsSync(embeds)) {
-        files.push(...fs.readdirSync(embeds, { withFileTypes: true })
-            .filter(entry => !entry.isDirectory() && (/\.f1embed\.json$/i.test(entry.name)
-                || CONFIG.EMBED_EXTENSIONS.includes(path.extname(entry.name).toLowerCase())))
-            .map(entry => `embeds/${entry.name}`));
+        files.push(
+            ...fs
+                .readdirSync(embeds, { withFileTypes: true })
+                .filter(
+                    entry =>
+                        !entry.isDirectory() &&
+                        (/\.f1embed\.json$/i.test(entry.name) ||
+                            CONFIG.EMBED_EXTENSIONS.includes(path.extname(entry.name).toLowerCase()))
+                )
+                .map(entry => `embeds/${entry.name}`)
+        );
     }
     const hash = crypto.createHash('sha256');
     for (const rel of files.sort()) {

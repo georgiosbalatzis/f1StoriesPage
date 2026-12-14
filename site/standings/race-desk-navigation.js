@@ -23,9 +23,11 @@ if (projection.enabled === true) {
                     tab: document.querySelector('.standings-tab[aria-selected="true"]')?.dataset.tab,
                     embed: document.body.classList.contains('standings-embed'),
                     nativeYear: year,
-                    scopes
+                    scopes,
                 });
-            } catch { /* Leave the native links usable if the enhancement fails. */ }
+            } catch {
+                /* Leave the native links usable if the enhancement fails. */
+            }
         };
         subscribeRaceDesk(update);
         const observer = new MutationObserver(update);

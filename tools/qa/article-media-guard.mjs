@@ -19,7 +19,7 @@ const DEFAULT_LIMITS = {
     singleRawImageBytes: 3.25 * 1024 * 1024,
     // = ARTICLE_IMAGE_POLICY.maxBytes in scripts/author/image-tools.js, which the
     // author tools apply before a PR. Dist copies are capped at 300 KB separately.
-    singleOptimizedImageBytes: 1 * 1024 * 1024
+    singleOptimizedImageBytes: 1 * 1024 * 1024,
 };
 
 const MEDIA_RE = /\.(?:avif|webp|png|jpe?g|gif)$/i;
@@ -50,13 +50,9 @@ function fmtBytes(bytes) {
 function trackedArticleFiles() {
     const output = execFileSync('git', ['ls-files', '-z', '--', ARTICLE_ROOT], {
         cwd: REPO_ROOT,
-        encoding: 'buffer'
+        encoding: 'buffer',
     });
-    return output
-        .toString('utf8')
-        .split('\0')
-        .filter(Boolean)
-        .map(toPosix);
+    return output.toString('utf8').split('\0').filter(Boolean).map(toPosix);
 }
 
 function classify(relPath) {
@@ -80,7 +76,7 @@ function readRows() {
                 ext: path.extname(relPath).toLowerCase(),
                 kind: classify(relPath),
                 raw: RAW_RE.test(relPath),
-                optimized: OPTIMIZED_RE.test(relPath)
+                optimized: OPTIMIZED_RE.test(relPath),
             };
         })
         .sort((a, b) => a.relPath.localeCompare(b.relPath));
@@ -123,7 +119,7 @@ function buildInventory(rows) {
         smallBytes: sum(small),
         largestRawBytes: maxSize(raw),
         largestOptimizedBytes: maxSize(optimized),
-        byExtension: countByExt(rows)
+        byExtension: countByExt(rows),
     };
 }
 
@@ -150,8 +146,7 @@ function printInventory(inventory) {
 function printLargest(title, rows, limit = 12) {
     if (!rows.length) return;
     console.log(title);
-    rows
-        .slice()
+    rows.slice()
         .sort((a, b) => b.size - a.size || a.relPath.localeCompare(b.relPath))
         .slice(0, limit)
         .forEach(row => {
@@ -166,14 +161,18 @@ function allowedWithGrowth(base, thresholdPercent) {
 function checkGrowthMetric(name, current, base, thresholdPercent, errors) {
     const allowed = allowedWithGrowth(base, thresholdPercent);
     if (current > allowed) {
-        errors.push(`${name}: ${current} exceeds budget ${allowed} (baseline ${base}, threshold +${thresholdPercent}%)`);
+        errors.push(
+            `${name}: ${current} exceeds budget ${allowed} (baseline ${base}, threshold +${thresholdPercent}%)`
+        );
     }
 }
 
 function checkByteGrowthMetric(name, current, base, thresholdPercent, errors) {
     const allowed = allowedWithGrowth(base, thresholdPercent);
     if (current > allowed) {
-        errors.push(`${name}: ${fmtBytes(current)} exceeds budget ${fmtBytes(allowed)} (baseline ${fmtBytes(base)}, threshold +${thresholdPercent}%)`);
+        errors.push(
+            `${name}: ${fmtBytes(current)} exceeds budget ${fmtBytes(allowed)} (baseline ${fmtBytes(base)}, threshold +${thresholdPercent}%)`
+        );
     }
 }
 
@@ -190,10 +189,14 @@ function checkBudget(rows, inventory, budget) {
     checkByteGrowthMetric('optimizedBytes', inventory.optimizedBytes, baseline.optimizedBytes || 0, threshold, errors);
 
     if (inventory.rawFiles > (baseline.rawFiles || 0)) {
-        errors.push(`rawFiles: ${inventory.rawFiles} exceeds baseline ${baseline.rawFiles || 0}; new raw article images must be reviewed explicitly`);
+        errors.push(
+            `rawFiles: ${inventory.rawFiles} exceeds baseline ${baseline.rawFiles || 0}; new raw article images must be reviewed explicitly`
+        );
     }
     if (inventory.rawBytes > (baseline.rawBytes || 0)) {
-        errors.push(`rawBytes: ${fmtBytes(inventory.rawBytes)} exceeds baseline ${fmtBytes(baseline.rawBytes || 0)}; raw source media should not grow silently`);
+        errors.push(
+            `rawBytes: ${fmtBytes(inventory.rawBytes)} exceeds baseline ${fmtBytes(baseline.rawBytes || 0)}; raw source media should not grow silently`
+        );
     }
 
     rows.filter(row => row.raw && !rawPaths.has(row.relPath)).forEach(row => {
@@ -201,11 +204,15 @@ function checkBudget(rows, inventory, budget) {
     });
 
     rows.filter(row => row.raw && row.size > limits.singleRawImageBytes).forEach(row => {
-        errors.push(`${row.relPath}: raw image ${fmtBytes(row.size)} exceeds single-file limit ${fmtBytes(limits.singleRawImageBytes)}`);
+        errors.push(
+            `${row.relPath}: raw image ${fmtBytes(row.size)} exceeds single-file limit ${fmtBytes(limits.singleRawImageBytes)}`
+        );
     });
 
     rows.filter(row => row.optimized && row.size > limits.singleOptimizedImageBytes).forEach(row => {
-        errors.push(`${row.relPath}: optimized image ${fmtBytes(row.size)} exceeds single-file limit ${fmtBytes(limits.singleOptimizedImageBytes)}`);
+        errors.push(
+            `${row.relPath}: optimized image ${fmtBytes(row.size)} exceeds single-file limit ${fmtBytes(limits.singleOptimizedImageBytes)}`
+        );
     });
 
     return errors;
@@ -225,7 +232,7 @@ function main() {
             note: 'Repository-side article media budget. Public delivery size is checked separately by tools/qa/public-image-guard.mjs. New raw article images should not appear unless this baseline is intentionally updated in review.',
             limits: DEFAULT_LIMITS,
             metrics: inventory,
-            rawPaths: rawRows.map(row => row.relPath).sort()
+            rawPaths: rawRows.map(row => row.relPath).sort(),
         });
         console.log(`article media budget updated: ${BUDGET_PATH}`);
         printInventory(inventory);

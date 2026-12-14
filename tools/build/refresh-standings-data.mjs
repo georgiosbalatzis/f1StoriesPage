@@ -27,7 +27,7 @@ function parseOptions(argv) {
     const options = {
         force: false,
         roundsOnly: false,
-        year: new Date().getFullYear()
+        year: new Date().getFullYear(),
     };
 
     for (let i = 2; i < argv.length; i += 1) {
@@ -76,9 +76,9 @@ async function fetchJSON(url, attempt = 1) {
             cache: 'no-store',
             headers: {
                 accept: 'application/json',
-                'user-agent': USER_AGENT
+                'user-agent': USER_AGENT,
             },
-            signal: controller.signal
+            signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -117,7 +117,7 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
     const constructorStandingsUrl = `${JOLPICA}/${options.year}/constructorstandings.json?limit=30`;
     const [driverStandings, constructorStandings] = await Promise.all([
         fetchJSON(driverStandingsUrl),
-        fetchJSON(constructorStandingsUrl)
+        fetchJSON(constructorStandingsUrl),
     ]);
     const driverLists = getStandingsLists(driverStandings, 'Driver standings');
     const constructorLists = getStandingsLists(constructorStandings, 'Constructor standings');
@@ -129,10 +129,10 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
         raceName,
         source: {
             driverStandingsUrl,
-            constructorStandingsUrl
+            constructorStandingsUrl,
         },
         driverStandings,
-        constructorStandings
+        constructorStandings,
     };
 
     const drivers = (driverLists[0] || {}).DriverStandings;
@@ -145,9 +145,18 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
         const existing = await readCachedStandings();
         const retainedYear = options.scheduledRace || options.standingsOnly ? null : options.year;
         if ((!driverCount || !constructorCount) && hasCachedStandings(existing, retainedYear)) {
-            throw new Error(`Refusing to replace ${options.year} standings with empty standings (${driverCount} drivers, ${constructorCount} constructors)`);
+            throw new Error(
+                `Refusing to replace ${options.year} standings with empty standings (${driverCount} drivers, ${constructorCount} constructors)`
+            );
         }
-        if ((Array.isArray(drivers) && drivers.some(row => typeof row?.Driver?.driverId !== 'string' || !row.Driver.driverId.trim())) || (Array.isArray(constructors) && constructors.some(row => typeof row?.Constructor?.constructorId !== 'string' || !row.Constructor.constructorId.trim()))) {
+        if (
+            (Array.isArray(drivers) &&
+                drivers.some(row => typeof row?.Driver?.driverId !== 'string' || !row.Driver.driverId.trim())) ||
+            (Array.isArray(constructors) &&
+                constructors.some(
+                    row => typeof row?.Constructor?.constructorId !== 'string' || !row.Constructor.constructorId.trim()
+                ))
+        ) {
             throw new Error('Malformed primary standings rows');
         }
         // Rechecks with identical data should not create a commit or trigger a Pages release.
@@ -163,7 +172,7 @@ async function updateMainStandingsSnapshot(options, { write = true } = {}) {
         outputPath: STANDINGS_OUTPUT_PATH,
         driverCount,
         constructorCount,
-        round: (driverLists[0] && driverLists[0].round) || ''
+        round: (driverLists[0] && driverLists[0].round) || '',
     };
 }
 
@@ -177,11 +186,17 @@ async function readCachedStandings() {
 }
 
 function hasCachedStandings(cached, year) {
-    return [['driverStandings', 'DriverStandings'], ['constructorStandings', 'ConstructorStandings']].some(([table, rows]) => {
+    return [
+        ['driverStandings', 'DriverStandings'],
+        ['constructorStandings', 'ConstructorStandings'],
+    ].some(([table, rows]) => {
         const standings = cached?.[table]?.MRData?.StandingsTable;
         const list = standings?.StandingsLists?.[0];
-        return (year === null || String(standings?.season || list?.season) === String(year))
-            && Array.isArray(list?.[rows]) && list[rows].length > 0;
+        return (
+            (year === null || String(standings?.season || list?.season) === String(year)) &&
+            Array.isArray(list?.[rows]) &&
+            list[rows].length > 0
+        );
     });
 }
 
@@ -208,7 +223,10 @@ async function updateRoundSnapshots(options, mainResult) {
     await fs.mkdir(ROUND_SNAPSHOT_DIR, { recursive: true });
     for (let round = 1; round <= latestRound; round += 1) {
         const outputPath = path.join(ROUND_SNAPSHOT_DIR, `${options.year}-${round}.json`);
-        const exists = await fs.access(outputPath).then(() => true, () => false);
+        const exists = await fs.access(outputPath).then(
+            () => true,
+            () => false
+        );
         if (exists && !options.force) {
             result.kept += 1;
             continue;
@@ -217,17 +235,28 @@ async function updateRoundSnapshots(options, mainResult) {
             // A sprint can move the standings to this round before the Grand Prix results arrive.
             if (options.scheduledRace && round === latestRound) {
                 const results = await fetchJSON(`${JOLPICA}/${options.year}/${round}/results.json?limit=1`);
-                if (!results?.MRData?.RaceTable?.Races?.[0]?.Results?.length) throw new Error('Grand Prix results are not available');
+                if (!results?.MRData?.RaceTable?.Races?.[0]?.Results?.length)
+                    throw new Error('Grand Prix results are not available');
             }
             const driverStandingsUrl = `${JOLPICA}/${options.year}/${round}/driverstandings.json?limit=30`;
             const constructorStandingsUrl = `${JOLPICA}/${options.year}/${round}/constructorstandings.json?limit=30`;
-            const [driverStandings, constructorStandings, raceName] = round === latestRound
-                ? [mainResult.payload.driverStandings, mainResult.payload.constructorStandings, mainResult.payload.raceName || await fetchRaceName(options.year, round)]
-                : [await fetchJSON(driverStandingsUrl), await fetchJSON(constructorStandingsUrl), await fetchRaceName(options.year, round)];
+            const [driverStandings, constructorStandings, raceName] =
+                round === latestRound
+                    ? [
+                          mainResult.payload.driverStandings,
+                          mainResult.payload.constructorStandings,
+                          mainResult.payload.raceName || (await fetchRaceName(options.year, round)),
+                      ]
+                    : [
+                          await fetchJSON(driverStandingsUrl),
+                          await fetchJSON(constructorStandingsUrl),
+                          await fetchRaceName(options.year, round),
+                      ];
             // A snapshot is immutable once written, so don't write one that is missing its race name.
             if (!raceName) throw new Error('race name unavailable');
             const drivers = getStandingsLists(driverStandings, `Round ${round} driver standings`)[0]?.DriverStandings;
-            const constructors = getStandingsLists(constructorStandings, `Round ${round} constructor standings`)[0]?.ConstructorStandings;
+            const constructors = getStandingsLists(constructorStandings, `Round ${round} constructor standings`)[0]
+                ?.ConstructorStandings;
             if (!Array.isArray(drivers) || !drivers.length || !Array.isArray(constructors) || !constructors.length) {
                 throw new Error('empty standings');
             }
@@ -236,7 +265,7 @@ async function updateRoundSnapshots(options, mainResult) {
                 raceName,
                 source: { driverStandingsUrl, constructorStandingsUrl },
                 driverStandings,
-                constructorStandings
+                constructorStandings,
             };
             await fs.writeFile(outputPath, JSON.stringify(snapshot) + '\n', 'utf8');
             result.written += 1;
@@ -258,15 +287,17 @@ async function main() {
     if (options.roundsOnly) {
         const latest = await updateMainStandingsSnapshot(options, { write: false });
         const only = await updateRoundSnapshots(options, latest);
-        console.log(`Round snapshots in ${ROUND_SNAPSHOT_DIR} (${only.written} written, ${only.kept} kept, ${only.failed} failed, latest round ${only.latestRound})`);
+        console.log(
+            `Round snapshots in ${ROUND_SNAPSHOT_DIR} (${only.written} written, ${only.kept} kept, ${only.failed} failed, latest round ${only.latestRound})`
+        );
         return;
     }
     const mainResult = await updateMainStandingsSnapshot(options);
 
     console.log(
         `Standings snapshot saved to ${mainResult.outputPath} ` +
-        `(${mainResult.driverCount} drivers, ${mainResult.constructorCount} constructors` +
-        `${mainResult.round ? `, round ${mainResult.round}` : ''})`
+            `(${mainResult.driverCount} drivers, ${mainResult.constructorCount} constructors` +
+            `${mainResult.round ? `, round ${mainResult.round}` : ''})`
     );
 
     if (options.standingsOnly) return;
@@ -282,8 +313,8 @@ async function main() {
         const dirtyAirResult = await updateDirtyAirCache({ ...options, requirePopulated: options.scheduledRace });
         console.log(
             `Dirty air cache saved to ${dirtyAirResult.outputPath} ` +
-            `(${dirtyAirResult.sessionCount} sessions, ${dirtyAirResult.rebuiltCount} rebuilt, ` +
-            `${dirtyAirResult.reusedCount} reused, ${dirtyAirResult.failedCount} failed)`
+                `(${dirtyAirResult.sessionCount} sessions, ${dirtyAirResult.rebuiltCount} rebuilt, ` +
+                `${dirtyAirResult.reusedCount} reused, ${dirtyAirResult.failedCount} failed)`
         );
         if (dirtyAirResult.failedCount) problems.push(`dirty-air: ${dirtyAirResult.failedCount} session failed`);
     });
@@ -301,7 +332,10 @@ async function main() {
 }
 
 async function refreshDebrief(options) {
-    const result = await updateDebriefCache({ ...options, requireMetrics: options.debriefOnly || options.scheduledRace });
+    const result = await updateDebriefCache({
+        ...options,
+        requireMetrics: options.debriefOnly || options.scheduledRace,
+    });
     console.log(`Debrief cache saved to ${result.outputPath} (${result.roundCount} rounds, season ${result.season})`);
 }
 

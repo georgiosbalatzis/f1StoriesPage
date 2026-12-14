@@ -65,7 +65,7 @@ const ALLOWED_IFRAME_ATTRIBUTES = new Set([
     'web-share',
     'loading',
     'referrerpolicy',
-    'style'
+    'style',
 ]);
 
 const BOOLEAN_IFRAME_ATTRIBUTES = new Set([
@@ -75,7 +75,7 @@ const BOOLEAN_IFRAME_ATTRIBUTES = new Set([
     'xr-spatial-tracking',
     'execution-while-out-of-viewport',
     'execution-while-not-rendered',
-    'web-share'
+    'web-share',
 ]);
 
 const IFRAME_ATTRIBUTE_ORDER = [
@@ -93,7 +93,7 @@ const IFRAME_ATTRIBUTE_ORDER = [
     'execution-while-not-rendered',
     'web-share',
     'loading',
-    'referrerpolicy'
+    'referrerpolicy',
 ];
 
 function escapeHtml(value) {
@@ -112,14 +112,24 @@ function normalizeEmbedUrl(urlStr) {
 function getManagedBetCastUrl(input) {
     try {
         const url = new URL(input);
-        const approved = (url.origin === 'https://georgiosbalatzis.github.io'
-                && (url.pathname === '/BetCastVisualisation/' || url.pathname === '/BetCastVisualisation'))
-            || (url.origin === 'https://f1-stories.gr' && url.pathname === '/betcast/');
+        const approved =
+            (url.origin === 'https://georgiosbalatzis.github.io' &&
+                (url.pathname === '/BetCastVisualisation/' || url.pathname === '/BetCastVisualisation')) ||
+            (url.origin === 'https://f1-stories.gr' && url.pathname === '/betcast/');
         const embed = url.searchParams.get('embed');
-        if (!approved || url.username || url.password || url.port || embed == null
-            || ['0', 'false', 'no', 'off'].includes(embed.toLowerCase())) return null;
+        if (
+            !approved ||
+            url.username ||
+            url.password ||
+            url.port ||
+            embed == null ||
+            ['0', 'false', 'no', 'off'].includes(embed.toLowerCase())
+        )
+            return null;
         return url;
-    } catch (_) { return null; }
+    } catch (_) {
+        return null;
+    }
 }
 
 function renderManagedBetCastFrame(url, attrs) {
@@ -210,10 +220,12 @@ function renderIframe(src, attrs = {}) {
         orderedAttrs.push(`${name}="${escapeHtmlAttribute(value)}"`);
     });
 
-    Object.keys(remainingAttrs).sort().forEach(name => {
-        const value = remainingAttrs[name];
-        orderedAttrs.push(`${name}="${escapeHtmlAttribute(value)}"`);
-    });
+    Object.keys(remainingAttrs)
+        .sort()
+        .forEach(name => {
+            const value = remainingAttrs[name];
+            orderedAttrs.push(`${name}="${escapeHtmlAttribute(value)}"`);
+        });
 
     return `<iframe
                 ${orderedAttrs.join('\n                ')}>
@@ -254,7 +266,9 @@ function buildStandaloneEmbedHtml(info) {
 function isUrlWhitelisted(urlStr) {
     try {
         const parsed = new URL(normalizeEmbedUrl(urlStr));
-        return CONFIG.IFRAME_WHITELIST.some(domain => parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`));
+        return CONFIG.IFRAME_WHITELIST.some(
+            domain => parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)
+        );
     } catch (_) {
         return false;
     }
@@ -265,9 +279,7 @@ function normalizeWhitespace(str) {
 }
 
 function normalizeHtmlFragmentForMatching(fragment) {
-    const textWithBreaks = fragment
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<[^>]*>/g, ' ');
+    const textWithBreaks = fragment.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ');
     return normalizeWhitespace(decodeHtmlEntities(textWithBreaks));
 }
 
@@ -292,7 +304,7 @@ function buildEmbedHtml(info) {
             frameborder: '0',
             style: 'border-radius:12px;border:1px solid #E1060033;background:#15151e',
             allowfullscreen: true,
-            loading: 'lazy'
+            loading: 'lazy',
         };
         if (attrStr) {
             attrStr.split('&').forEach(pair => {
@@ -326,7 +338,10 @@ function buildEmbedHtml(info) {
 
         if (!CONFIG.EMBED_EXTENSIONS.includes(ext)) {
             console.warn(`⚠️  EMBED blocked (extension not allowed): ${fileName}`);
-            return buildEmbedError('Embed blocked', `${ext || '(none)'} files are not allowed. Use ${CONFIG.EMBED_EXTENSIONS.join(', ')}.`);
+            return buildEmbedError(
+                'Embed blocked',
+                `${ext || '(none)'} files are not allowed. Use ${CONFIG.EMBED_EXTENSIONS.join(', ')}.`
+            );
         }
 
         const candidates = [path.join(entryPath, fileName), path.join(entryPath, 'embeds', fileName)];
@@ -412,7 +427,7 @@ function processRawHtmlEmbeds(htmlContent, rawBlockMap) {
             pTags.push({
                 start: pMatch.index,
                 end: pMatch.index + pMatch[0].length,
-                decoded: normalizeHtmlFragmentForMatching(pMatch[1])
+                decoded: normalizeHtmlFragmentForMatching(pMatch[1]),
             });
         }
 
@@ -425,14 +440,18 @@ function processRawHtmlEmbeds(htmlContent, rawBlockMap) {
                 if (normalizedConcat !== normalizedRaw && !normalizedConcat.includes(normalizedRaw)) continue;
                 if (!pTags[i].decoded.trim().startsWith('<')) continue;
                 result = result.substring(0, pTags[i].start) + replacement + result.substring(pTags[j].end);
-                console.log(`  ✅ Replaced raw HTML block (${j - i + 1} <p> tags): ${normalizedRaw.substring(0, 60)}...`);
+                console.log(
+                    `  ✅ Replaced raw HTML block (${j - i + 1} <p> tags): ${normalizedRaw.substring(0, 60)}...`
+                );
                 found = true;
                 break;
             }
         }
 
         if (!found) {
-            console.warn(`  ⚠️  Could not locate raw HTML block in mammoth output: ${normalizedRaw.substring(0, 80)}...`);
+            console.warn(
+                `  ⚠️  Could not locate raw HTML block in mammoth output: ${normalizedRaw.substring(0, 80)}...`
+            );
         }
     });
 
@@ -463,7 +482,14 @@ function resolveEmbedPlaceholders(htmlContent, placeholders) {
     const markerMap = {};
     const rawBlockMap = {};
     Object.entries(placeholders).forEach(([key, info]) => {
-        if (info.type === 'iframe' || info.type === 'embed' || info.type === 'betcast' || info.type === 'betcast-chart' || info.type === 'telemetry') markerMap[key] = buildEmbedHtml(info);
+        if (
+            info.type === 'iframe' ||
+            info.type === 'embed' ||
+            info.type === 'betcast' ||
+            info.type === 'betcast-chart' ||
+            info.type === 'telemetry'
+        )
+            markerMap[key] = buildEmbedHtml(info);
         else rawBlockMap[key] = info;
     });
 
@@ -501,5 +527,5 @@ module.exports = {
     getManagedBetCastUrl,
     buildEmbedHtml,
     processRawHtmlEmbeds,
-    resolveEmbedPlaceholders
+    resolveEmbedPlaceholders,
 };

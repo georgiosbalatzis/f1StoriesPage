@@ -6,14 +6,21 @@ function journeyHtml(selected, articleId) {
     const { journey, steps } = selected;
     const current = steps.findIndex(step => step.id === articleId);
     if (current < 0) throw new Error(`Article is not a journey member: ${articleId}`);
-    const items = steps.map((step, i) => i === current
-        ? `<li aria-current="step"><strong>${esc(step.title)}</strong> <span>(αυτό το άρθρο)</span></li>`
-        : `<li><a href="${esc(new URL(articleUrl(step)).pathname)}">${esc(step.title)}</a></li>`);
-    const ending = current === steps.length - 1 ? 'Τέλος της σειράς.' : `<strong>Επόμενο:</strong> ${esc(steps[current].transition)}`;
-    return `<div class="rr-layout" data-article-end><nav class="rr-body" aria-labelledby="rr-journey-title">\n`
-        + `<p class="rr-label">Ανάγνωση με σειρά · Μέρος ${current + 1} από ${steps.length}</p>\n`
-        + `<h2 class="rr-subhead" id="rr-journey-title">${esc(journey.title)}</h2>\n`
-        + `<p>${esc(journey.description)}</p>\n<ol>\n${items.join('\n')}\n</ol>\n<p>${ending}</p>\n</nav></div>`;
+    const items = steps.map((step, i) =>
+        i === current
+            ? `<li aria-current="step"><strong>${esc(step.title)}</strong> <span>(αυτό το άρθρο)</span></li>`
+            : `<li><a href="${esc(new URL(articleUrl(step)).pathname)}">${esc(step.title)}</a></li>`
+    );
+    const ending =
+        current === steps.length - 1
+            ? 'Τέλος της σειράς.'
+            : `<strong>Επόμενο:</strong> ${esc(steps[current].transition)}`;
+    return (
+        `<div class="rr-layout" data-article-end><nav class="rr-body" aria-labelledby="rr-journey-title">\n` +
+        `<p class="rr-label">Ανάγνωση με σειρά · Μέρος ${current + 1} από ${steps.length}</p>\n` +
+        `<h2 class="rr-subhead" id="rr-journey-title">${esc(journey.title)}</h2>\n` +
+        `<p>${esc(journey.description)}</p>\n<ol>\n${items.join('\n')}\n</ol>\n<p>${ending}</p>\n</nav></div>`
+    );
 }
 
 const BEGIN = '<!-- f1s:journey:begin -->';
@@ -43,9 +50,12 @@ function journeyRegions(html) {
 // component directly before the single pit wall. Separators sit inside the markers: stripping restores the page bytes.
 function withJourney(html, component) {
     let stripped = html;
-    for (const [start, end] of journeyRegions(html).reverse()) stripped = stripped.slice(0, start) + stripped.slice(end);
+    for (const [start, end] of journeyRegions(html).reverse())
+        stripped = stripped.slice(0, start) + stripped.slice(end);
     if (!component) return stripped;
-    const pits = tags(stripped).filter(tag => !tag.close && tag.name === 'section' && (tag.attrs.class || '').split(/\s+/).includes('rr-pitwall'));
+    const pits = tags(stripped).filter(
+        tag => !tag.close && tag.name === 'section' && (tag.attrs.class || '').split(/\s+/).includes('rr-pitwall')
+    );
     if (pits.length !== 1) throw new Error('Journey requires exactly one rr-pitwall section');
     const head = stripped.slice(0, pits[0].start);
     const indent = /[\t ]*$/.exec(head)[0];

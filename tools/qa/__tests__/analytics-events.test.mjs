@@ -32,25 +32,35 @@ function boot(pathname = '/', search = '?email=private@example.com&utm_source=we
             timers.set(id, callback);
             return id;
         },
-        clearInterval(id) { timers.delete(id); }
+        clearInterval(id) {
+            timers.delete(id);
+        },
     };
     const document = {
         readyState: options.readyState || 'complete',
         cookie: '',
         documentElement: { scrollHeight: 2000, scrollTop: scrollY },
         visibilityState: 'visible',
-        head: { appendChild(script) { scripts.push(script); } },
-        createElement() { return {}; },
+        head: {
+            appendChild(script) {
+                scripts.push(script);
+            },
+        },
+        createElement() {
+            return {};
+        },
         addEventListener(name, callback) {
             (listeners.document[name] ||= []).push(callback);
-        }
+        },
     };
     const localStorage = {
         getItem(key) {
             if (options.storageUnavailable) throw new Error('Storage unavailable');
             return stored.has(key) ? stored.get(key) : null;
         },
-        setItem(key, value) { stored.set(key, String(value)); }
+        setItem(key, value) {
+            stored.set(key, String(value));
+        },
     };
 
     vm.runInNewContext(SOURCE, { window, document, localStorage, URL, URLSearchParams });
@@ -60,11 +70,23 @@ function boot(pathname = '/', search = '?email=private@example.com&utm_source=we
         const anchor = {
             href: url.href,
             textContent: options.label || 'Test link',
-            getAttribute(name) { return name === 'href' ? href : name === 'aria-label' ? null : null; },
-            hasAttribute(name) { return name === 'download' && options.download === true; },
-            matches() { return false; },
-            closest(selector) { return selector === '.share-buttons' && options.share ? anchor : null; },
-            relList: { contains(name) { return name === 'sponsored' && options.sponsored === true; } }
+            getAttribute(name) {
+                return name === 'href' ? href : name === 'aria-label' ? null : null;
+            },
+            hasAttribute(name) {
+                return name === 'download' && options.download === true;
+            },
+            matches() {
+                return false;
+            },
+            closest(selector) {
+                return selector === '.share-buttons' && options.share ? anchor : null;
+            },
+            relList: {
+                contains(name) {
+                    return name === 'sponsored' && options.sponsored === true;
+                },
+            },
         };
         const event = {
             defaultPrevented: false,
@@ -73,7 +95,11 @@ function boot(pathname = '/', search = '?email=private@example.com&utm_source=we
             ctrlKey: false,
             shiftKey: false,
             altKey: false,
-            target: { closest(selector) { return selector === 'a[href]' ? anchor : null; } }
+            target: {
+                closest(selector) {
+                    return selector === 'a[href]' ? anchor : null;
+                },
+            },
         };
         listeners.document.click.forEach(callback => callback(event));
     }
@@ -85,7 +111,8 @@ function boot(pathname = '/', search = '?email=private@example.com&utm_source=we
     }
 
     function events() {
-        return dataLayer.map(command => Array.from(command))
+        return dataLayer
+            .map(command => Array.from(command))
             .filter(command => command[0] === 'event')
             .map(command => ({ name: command[1], params: command[2] }));
     }
@@ -99,7 +126,10 @@ function boot(pathname = '/', search = '?email=private@example.com&utm_source=we
 }
 
 test('opted-in articles queue events while images load and inject analytics once after load', () => {
-    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { analytics: true, readyState: 'interactive' });
+    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, {
+        analytics: true,
+        readyState: 'interactive',
+    });
     assert.equal(page.scripts.length, 0);
     page.click('/blog-module/blog/');
     page.consent();
@@ -113,7 +143,10 @@ test('opted-in articles queue events while images load and inject analytics once
 });
 
 test('article load rechecks revoked consent and still allows a later opt-in', () => {
-    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { analytics: true, readyState: 'loading' });
+    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, {
+        analytics: true,
+        readyState: 'loading',
+    });
     page.consent(false);
     page.load();
     assert.equal(page.scripts.length, 0);
@@ -123,7 +156,10 @@ test('article load rechecks revoked consent and still allows a later opt-in', ()
 });
 
 test('explicit consent before article load still works when storage cannot be read', () => {
-    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { readyState: 'loading', storageUnavailable: true });
+    const page = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, {
+        readyState: 'loading',
+        storageUnavailable: true,
+    });
     page.consent();
     assert.equal(page.scripts.length, 0);
     page.load();
@@ -131,9 +167,15 @@ test('explicit consent before article load still works when storage cannot be re
 });
 
 test('loaded articles and other pages keep immediate opted-in analytics; declined articles never inject', () => {
-    assert.equal(boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { analytics: true }).scripts.length, 1);
+    assert.equal(
+        boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { analytics: true }).scripts.length,
+        1
+    );
     assert.equal(boot('/', '', 0, { analytics: true, readyState: 'loading' }).scripts.length, 1);
-    const declined = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, { analytics: false, readyState: 'loading' });
+    const declined = boot('/blog-module/blog-entries/20261007G/article.html', '', 0, {
+        analytics: false,
+        readyState: 'loading',
+    });
     declined.load();
     assert.equal(declined.scripts.length, 0);
 });

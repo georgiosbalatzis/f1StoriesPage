@@ -6,14 +6,13 @@ const read = file => fs.readFileSync(new URL(`../../../${file}`, import.meta.url
 const pages = read('.github/workflows/deploy-pages.yml');
 const maintenance = read('.github/workflows/publish-blog.yml');
 const preparation = read('.github/actions/build-pages/action.yml');
-const setup = read('.github/actions/setup/action.yml');
-const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z_]+:\n/)[0];
+const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n {2}[a-z_]+:\n/)[0];
 
 test('latest main always deploys: one queued Pages group, fresh main builds, no prebuilt hand-off', () => {
     // cancel-in-progress let a run that arrived late with an older prebuilt artifact cancel a newer build (2026-11-02).
-    assert.match(pages, /\nconcurrency:\n  group: pages\n  cancel-in-progress: false\n  queue: max\n/);
-    assert.doesNotMatch(pages, /^    concurrency:/m);
-    assert.match(job(pages, 'build'), /- name: Checkout main\n.*\n        with:\n          ref: main\n/);
+    assert.match(pages, /\nconcurrency:\n {2}group: pages\n {2}cancel-in-progress: false\n {2}queue: max\n/);
+    assert.doesNotMatch(pages, /^ {4}concurrency:/m);
+    assert.match(job(pages, 'build'), /- name: Checkout main\n.*\n {8}with:\n {10}ref: main\n/);
     // Every Pages artifact is built inside Deploy Pages, from main as it is when the build starts.
     for (const text of [pages, maintenance, read('.github/workflows/auto-publish-author-pr.yml')]) {
         assert.doesNotMatch(text, /artifact_ready|dependency_hash/);
@@ -25,10 +24,10 @@ test('latest main always deploys: one queued Pages group, fresh main builds, no 
 
 test('Pages builds with full history and only the standings publisher can write in maintenance', () => {
     assert.match(job(pages, 'build'), /fetch-depth: 0\n\s+filter: blob:none\n\s+persist-credentials: false/);
-    assert.match(pages, /^  workflow_call:$/m);
+    assert.match(pages, /^ {2}workflow_call:$/m);
     assert.doesNotMatch(pages, /contents: write/);
-    assert.match(maintenance, /^  schedule:$/m);
-    assert.match(maintenance, /^  workflow_dispatch:$/m);
+    assert.match(maintenance, /^ {2}schedule:$/m);
+    assert.match(maintenance, /^ {2}workflow_dispatch:$/m);
     assert.match(maintenance, /\npermissions: \{\}\n/);
     assert.doesNotMatch(maintenance, /publish_blog|chore\(blog\)|blog-processor\.js/);
     assert.match(job(maintenance, 'publish_data'), /contents: write/);
@@ -47,22 +46,43 @@ test('only Deploy Pages schedules use the refresh gate, and only successful buil
     assert.equal(gate({ event_name: 'workflow_dispatch', workflow: 'Deploy Pages' }), false);
     assert.equal(gate({ event_name: 'workflow_run', workflow: 'Publish Article' }), false);
     const needs = (result, shouldBuild) => ({ gate: { result, outputs: { should_build: shouldBuild } } });
-    assert.equal(build(needs('skipped'), () => false), true);
-    assert.equal(build(needs('skipped'), () => true), false);
-    assert.equal(build(needs('failure'), () => false), false);
+    assert.equal(
+        build(needs('skipped'), () => false),
+        true
+    );
+    assert.equal(
+        build(needs('skipped'), () => true),
+        false
+    );
+    assert.equal(
+        build(needs('failure'), () => false),
+        false
+    );
     for (const enabled of ['true', 'false', '']) {
-        assert.equal(build(needs('success', enabled), () => false), enabled === 'true');
+        assert.equal(
+            build(needs('success', enabled), () => false),
+            enabled === 'true'
+        );
     }
     for (const result of ['success', 'skipped', 'failure', 'cancelled']) {
-        assert.equal(deploy({ build: { result } }, () => false), result === 'success');
-        assert.equal(deploy({ build: { result } }, () => true), false);
+        assert.equal(
+            deploy({ build: { result } }, () => false),
+            result === 'success'
+        );
+        assert.equal(
+            deploy({ build: { result } }, () => true),
+            false
+        );
     }
 });
 
 test('both preparation modes retain validation and upload only validated dist', () => {
     assert.match(job(pages, 'build'), /uses: \.\/\.github\/actions\/build-pages/);
     assert.match(preparation, /- name: Reuse optimized article images\n\s+uses: actions\/cache@/);
-    assert.ok(preparation.indexOf('name: Reuse optimized article images') < preparation.indexOf('name: Build pinned aggregate artifact'));
+    assert.ok(
+        preparation.indexOf('name: Reuse optimized article images') <
+            preparation.indexOf('name: Build pinned aggregate artifact')
+    );
     assert.match(preparation, /run: npm run build:public/);
     assert.match(preparation, /run: npm run build:check/);
     assert.match(preparation, /run: npm run quality:static/);
@@ -73,8 +93,14 @@ test('both preparation modes retain validation and upload only validated dist', 
     assert.doesNotMatch(preparation, /\.build\/rendered\/|Set restored variant times/);
     assert.match(preparation, /run: npm run audit:runtime/);
     assert.match(preparation, /npm run test:integration -- --deploy --site dist/);
-    assert.match(preparation, /- name: Verify dashboard snapshot envelope\n\s+shell: bash\n\s+run: node tools\/intelligence\/snapshot\.mjs verify dist\/dashboard\/data\/snapshot\.json/);
-    assert.ok(preparation.indexOf('name: Verify dashboard snapshot envelope') < preparation.indexOf('name: Upload Pages artifact'));
+    assert.match(
+        preparation,
+        /- name: Verify dashboard snapshot envelope\n\s+shell: bash\n\s+run: node tools\/intelligence\/snapshot\.mjs verify dist\/dashboard\/data\/snapshot\.json/
+    );
+    assert.ok(
+        preparation.indexOf('name: Verify dashboard snapshot envelope') <
+            preparation.indexOf('name: Upload Pages artifact')
+    );
     assert.match(preparation, /path: dist/);
     assert.ok(preparation.indexOf('run: npm run audit:runtime') < preparation.indexOf('name: Upload Pages artifact'));
     assert.ok(preparation.indexOf('npm run test:integration') < preparation.indexOf('name: Upload Pages artifact'));

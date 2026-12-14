@@ -4,11 +4,17 @@ const path = require('node:path');
 const sharp = require('sharp');
 
 const cache = path.join(__dirname, '..', '..', '.build', 'article-variants');
-const recipe = createHash('sha256').update(fs.readFileSync(__filename)).update(JSON.stringify(sharp.versions)).digest('hex');
+const recipe = createHash('sha256')
+    .update(fs.readFileSync(__filename))
+    .update(JSON.stringify(sharp.versions))
+    .digest('hex');
 
 async function projectVariant(src, dest, { format, maxWidth, box, quality, keepXmp, force }) {
     const bytes = fs.readFileSync(src);
-    const key = createHash('sha256').update(JSON.stringify([recipe, format, maxWidth, box, quality, keepXmp])).update(bytes).digest('hex');
+    const key = createHash('sha256')
+        .update(JSON.stringify([recipe, format, maxWidth, box, quality, keepXmp]))
+        .update(bytes)
+        .digest('hex');
     const object = path.join(cache, `${key}.${format}`);
     if (force || !fs.existsSync(object)) {
         fs.mkdirSync(cache, { recursive: true });

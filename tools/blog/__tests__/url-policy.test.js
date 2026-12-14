@@ -17,13 +17,25 @@ const CASES = [
     ['Grand Prix Σιγκαπούρης', 'grand-prix-sigkapouris'],
     ['2026 Power Unit', '2026-power-unit'],
     ['Ο Βερστάπεν «κλέβει» τη νίκη!', 'o-verstapen-klevei-ti-niki'],
-    ["Hamilton's last lap", 'hamiltons-last-lap']
+    ["Hamilton's last lap", 'hamiltons-last-lap'],
 ];
 
 test('approved slugs are lowercase ASCII words joined by single hyphens', () => {
     for (const [headline, slug] of CASES) assert.deepEqual(P.slugIssues(slug), [], headline);
-    for (const slug of ['Formula-1', 'formula_1', 'formula--1', '-formula-1', 'formula-1-', 'formula 1',
-        'ferrari-sf-26/', 'ferrari.sf26', 'αρθρο', 'λιούις-χάμιλτον', 'lioúis', 'grand-prix-%CF%83']) {
+    for (const slug of [
+        'Formula-1',
+        'formula_1',
+        'formula--1',
+        '-formula-1',
+        'formula-1-',
+        'formula 1',
+        'ferrari-sf-26/',
+        'ferrari.sf26',
+        'αρθρο',
+        'λιούις-χάμιλτον',
+        'lioúis',
+        'grand-prix-%CF%83',
+    ]) {
         assert.ok(P.slugIssues(slug).includes('format'), slug);
     }
     assert.ok(P.slugIssues('f1').includes('length'));
@@ -44,8 +56,22 @@ test('a slug is identical in a URL, on disk and in the sitemap', () => {
 });
 
 test('reserved first path segments cannot become slugs', () => {
-    for (const name of ['telemetry', 'f1telemetry', 'ghostcar', 'tyres', 'betcast', 'authors', 'standings',
-        'privacy', 'blog-module', 'stories', 'sitemap', 'feed', 'dashboard', 'race-desk']) {
+    for (const name of [
+        'telemetry',
+        'f1telemetry',
+        'ghostcar',
+        'tyres',
+        'betcast',
+        'authors',
+        'standings',
+        'privacy',
+        'blog-module',
+        'stories',
+        'sitemap',
+        'feed',
+        'dashboard',
+        'race-desk',
+    ]) {
         assert.ok(P.slugIssues(name).includes('reserved'), name);
     }
 });
@@ -53,7 +79,9 @@ test('reserved first path segments cannot become slugs', () => {
 test('every top-level route of the built site is reserved', t => {
     const dist = path.resolve(__dirname, '../../../dist');
     if (!fs.existsSync(dist)) return t.skip('no dist/ (run npm run build:public)');
-    const names = fs.readdirSync(dist).filter(name => !name.startsWith('.') && !name.startsWith('_'))
+    const names = fs
+        .readdirSync(dist)
+        .filter(name => !name.startsWith('.') && !name.startsWith('_'))
         .map(name => name.replace(/\.(?:min\.)?(?:html|xml|txt|js|css)$/, '').toLowerCase());
     for (const name of names) {
         if (/^(?:home|styles|theme-overrides)$/.test(name) || P.slugIssues(name).includes('format')) continue;
@@ -63,11 +91,17 @@ test('every top-level route of the built site is reserved', t => {
 
 test('identity is the stored id and slug, never the headline', () => {
     const record = { id: '20261101G', slug: 'formula-1' };
-    assert.equal(P.canonicalUrl({ ...record, title: 'Formula 1' }), P.canonicalUrl({ ...record, title: 'F1: corrected' }));
+    assert.equal(
+        P.canonicalUrl({ ...record, title: 'Formula 1' }),
+        P.canonicalUrl({ ...record, title: 'F1: corrected' })
+    );
     assert.equal(P.canonicalUrl(record), `${SITE}/stories/formula-1/`);
     assert.equal(P.canonicalUrl({ id: record.id }), `${SITE}/blog-module/blog-entries/20261101G/article.html`);
     // Greek and Latin spellings of one name are different slugs, and so different identities.
-    assert.notEqual(P.canonicalUrl({ id: 'a', slug: 'liouis-chamilton' }), P.canonicalUrl({ id: 'a', slug: 'lewis-hamilton' }));
+    assert.notEqual(
+        P.canonicalUrl({ id: 'a', slug: 'liouis-chamilton' }),
+        P.canonicalUrl({ id: 'a', slug: 'lewis-hamilton' })
+    );
 });
 
 test('the Greek historical folder id keeps its percent-encoded legacy URL and is never a slug', () => {
@@ -78,16 +112,32 @@ test('the Greek historical folder id keeps its percent-encoded legacy URL and is
 });
 
 test('duplicate and reassigned slugs are refused; the same headline on two dates needs its own slug', () => {
-    const twoDates = [{ id: '20261024G', slug: 'mesa-apo-to-f1ltro-mou' }, { id: '20261031G', slug: 'mesa-apo-to-f1ltro-mou' }];
+    const twoDates = [
+        { id: '20261024G', slug: 'mesa-apo-to-f1ltro-mou' },
+        { id: '20261031G', slug: 'mesa-apo-to-f1ltro-mou' },
+    ];
     assert.deepEqual(P.registryIssues(twoDates), ['20261031G: slug "mesa-apo-to-f1ltro-mou" belongs to 20261024G']);
     assert.deepEqual(P.registryIssues([twoDates[0], { ...twoDates[1], slug: 'mesa-apo-to-f1ltro-mou-2' }]), []);
     // A deleted article's slug stays with it.
-    assert.deepEqual(P.registryIssues([{ id: '20261105J', slug: 'ferrari-sf-26' }], [{ id: '20260301G', slug: 'ferrari-sf-26' }]),
-        ['20261105J: slug "ferrari-sf-26" belongs to 20260301G']);
+    assert.deepEqual(
+        P.registryIssues([{ id: '20261105J', slug: 'ferrari-sf-26' }], [{ id: '20260301G', slug: 'ferrari-sf-26' }]),
+        ['20261105J: slug "ferrari-sf-26" belongs to 20260301G']
+    );
     // A published slug is not edited away, even when the headline changes.
-    assert.deepEqual(P.registryIssues([{ id: '20260301G', slug: 'ferrari-sf-26-launch' }], [{ id: '20260301G', slug: 'ferrari-sf-26' }]),
-        ['20260301G: published slug "ferrari-sf-26" changed']);
-    assert.deepEqual(P.registryIssues([{ id: 'x', slug: 'formula-1' }, { id: 'x', slug: 'formula-one' }]), ['x: more than one slug']);
+    assert.deepEqual(
+        P.registryIssues(
+            [{ id: '20260301G', slug: 'ferrari-sf-26-launch' }],
+            [{ id: '20260301G', slug: 'ferrari-sf-26' }]
+        ),
+        ['20260301G: published slug "ferrari-sf-26" changed']
+    );
+    assert.deepEqual(
+        P.registryIssues([
+            { id: 'x', slug: 'formula-1' },
+            { id: 'x', slug: 'formula-one' },
+        ]),
+        ['x: more than one slug']
+    );
     assert.deepEqual(P.registryIssues([{ id: 'x', slug: 'tyres' }]), ['x: slug "tyres" reserved']);
     assert.deepEqual(P.registryIssues([{ id: '20220101G' }, { id: '20220102G' }]), [], 'legacy articles have no slug');
 });
@@ -96,32 +146,70 @@ test('legacy-to-future mapping covers migrated history only, with encoded legacy
     const plan = P.redirectPlan([
         { id: GREEK_ID, slug: 'palia-koimomastan', legacy: true },
         { id: '20260222T', legacy: true },
-        { id: '20261101G', slug: 'formula-1' }
+        { id: '20261101G', slug: 'formula-1' },
     ]);
-    assert.deepEqual([...plan], [['/blog-module/blog-entries/20260227%CE%A4/article.html', '/stories/palia-koimomastan/']]);
+    assert.deepEqual(
+        [...plan],
+        [['/blog-module/blog-entries/20260227%CE%A4/article.html', '/stories/palia-koimomastan/']]
+    );
 });
 
 test('redirects take one hop to a served page and never loop', () => {
     const served = new Set(['/stories/a/', '/stories/b/']);
     assert.deepEqual(P.redirectIssues(new Map([['/old/a', '/stories/a/']]), served), []);
     assert.deepEqual(P.redirectIssues(new Map([['/old/a', '/old/a']]), served), ['/old/a: redirects to itself']);
-    assert.deepEqual(P.redirectIssues(new Map([['/x', '/y'], ['/y', '/x']]), served), ['/x: redirect loop', '/y: redirect loop']);
-    assert.deepEqual(P.redirectIssues(new Map([['/x', '/y'], ['/y', '/stories/a/']]), served), ['/x: redirect chain']);
-    assert.deepEqual(P.redirectIssues(new Map([['/x', '/stories/gone/']]), served), ['/x: target /stories/gone/ is not a published page']);
-    assert.deepEqual(P.redirectIssues(new Map([['/stories/b/', '/stories/a/']]), served), ['/stories/b/: served and redirected (double indexing)']);
+    assert.deepEqual(
+        P.redirectIssues(
+            new Map([
+                ['/x', '/y'],
+                ['/y', '/x'],
+            ]),
+            served
+        ),
+        ['/x: redirect loop', '/y: redirect loop']
+    );
+    assert.deepEqual(
+        P.redirectIssues(
+            new Map([
+                ['/x', '/y'],
+                ['/y', '/stories/a/'],
+            ]),
+            served
+        ),
+        ['/x: redirect chain']
+    );
+    assert.deepEqual(P.redirectIssues(new Map([['/x', '/stories/gone/']]), served), [
+        '/x: target /stories/gone/ is not a published page',
+    ]);
+    assert.deepEqual(P.redirectIssues(new Map([['/stories/b/', '/stories/a/']]), served), [
+        '/stories/b/: served and redirected (double indexing)',
+    ]);
 });
 
 test('canonical, Open Graph, JSON-LD, breadcrumb, sitemap, feed and links agree on one address', () => {
     const record = { id: '20261101G', slug: 'formula-1' };
     const url = `${SITE}/stories/formula-1/`;
-    const good = { canonical: url, ogUrl: url, jsonLdUrl: url, breadcrumb: url, feedLink: url, feedGuid: url,
-        sitemap: [`${SITE}/`, url], internal: ['/stories/formula-1/', url] };
+    const good = {
+        canonical: url,
+        ogUrl: url,
+        jsonLdUrl: url,
+        breadcrumb: url,
+        feedLink: url,
+        feedGuid: url,
+        sitemap: [`${SITE}/`, url],
+        internal: ['/stories/formula-1/', url],
+    };
     assert.deepEqual(P.surfaceIssues(record, good), []);
-    assert.deepEqual(P.surfaceIssues(record, { ...good, ogUrl: `${SITE}/stories/formula-1` }),
-        [`20261101G: ogUrl ${SITE}/stories/formula-1 ≠ ${url}`]);
-    assert.deepEqual(P.surfaceIssues(record, { ...good, sitemap: [url, url] }), [`20261101G: sitemap lists ${url} 2 times`]);
-    assert.deepEqual(P.surfaceIssues(record, { ...good, internal: ['/blog-module/blog-entries/20261101G/article.html'] }),
-        ['20261101G: internal link /blog-module/blog-entries/20261101G/article.html is not the canonical']);
+    assert.deepEqual(P.surfaceIssues(record, { ...good, ogUrl: `${SITE}/stories/formula-1` }), [
+        `20261101G: ogUrl ${SITE}/stories/formula-1 ≠ ${url}`,
+    ]);
+    assert.deepEqual(P.surfaceIssues(record, { ...good, sitemap: [url, url] }), [
+        `20261101G: sitemap lists ${url} 2 times`,
+    ]);
+    assert.deepEqual(
+        P.surfaceIssues(record, { ...good, internal: ['/blog-module/blog-entries/20261101G/article.html'] }),
+        ['20261101G: internal link /blog-module/blog-entries/20261101G/article.html is not the canonical']
+    );
 
     // A migrated story keeps its original GUID, and its old URL leaves the sitemap.
     const legacy = `${SITE}/blog-module/blog-entries/20260227%CE%A4/article.html`;
@@ -130,12 +218,18 @@ test('canonical, Open Graph, JSON-LD, breadcrumb, sitemap, feed and links agree 
     const surfaces = { canonical: newUrl, feedLink: newUrl, feedGuid: legacy, sitemap: [newUrl] };
     const redirected = new Set(P.redirectPlan([{ ...migrated, legacy: true }]).keys());
     assert.deepEqual(P.surfaceIssues(migrated, surfaces, { guid: legacy, redirected }), []);
-    assert.deepEqual(P.surfaceIssues(migrated, { ...surfaces, feedGuid: newUrl }, { guid: legacy, redirected }), [`${GREEK_ID}: GUID changed`]);
-    assert.deepEqual(P.surfaceIssues(migrated, { ...surfaces, sitemap: [newUrl, legacy] }, { guid: legacy, redirected }),
-        [`${GREEK_ID}: sitemap lists redirected ${legacy}`]);
+    assert.deepEqual(P.surfaceIssues(migrated, { ...surfaces, feedGuid: newUrl }, { guid: legacy, redirected }), [
+        `${GREEK_ID}: GUID changed`,
+    ]);
+    assert.deepEqual(
+        P.surfaceIssues(migrated, { ...surfaces, sitemap: [newUrl, legacy] }, { guid: legacy, redirected }),
+        [`${GREEK_ID}: sitemap lists redirected ${legacy}`]
+    );
     // The sitemap carries the encoded form: a raw-Unicode loc is a different string.
-    assert.deepEqual(P.surfaceIssues({ id: GREEK_ID }, { sitemap: [`${SITE}/blog-module/blog-entries/${GREEK_ID}/article.html`] }),
-        [`${GREEK_ID}: sitemap lists ${legacy} 0 times`]);
+    assert.deepEqual(
+        P.surfaceIssues({ id: GREEK_ID }, { sitemap: [`${SITE}/blog-module/blog-entries/${GREEK_ID}/article.html`] }),
+        [`${GREEK_ID}: sitemap lists ${legacy} 0 times`]
+    );
 });
 
 test('the policy helper is not wired into the build', () => {

@@ -6,60 +6,123 @@ import { renderPaceSection } from './pace-render.mjs';
 import taxonomy from '../../site/blog-module/taxonomy.js';
 import dates from '../blog/article-dates.js';
 
-const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const escape = value =>
+    String(value ?? '').replace(
+        /[&<>"']/g,
+        char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+    );
 const safeUrl = value => {
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? value : null;
-  } catch { return null; }
+    try {
+        const url = new URL(value);
+        return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? value : null;
+    } catch {
+        return null;
+    }
 };
-const kinds = { fp1: 'Ελεύθερες δοκιμές 1', fp2: 'Ελεύθερες δοκιμές 2', fp3: 'Ελεύθερες δοκιμές 3', qualifying: 'Κατατακτήριες', 'sprint-qualifying': 'Κατατακτήριες Sprint', sprint: 'Sprint', race: 'Αγώνας' };
-const clock = value => value ? `${escape(value.date)} · ${escape(value.time)}<small>${escape(value.zone)} · ${escape(value.offset)}</small>` : 'Μη διαθέσιμο';
-const sessionNote = result => result?.status === 'available' ? 'Καταγεγραμμένη κατάταξη Jolpica στον πίνακα αποτελεσμάτων παρακάτω.' : ({ 'provider-empty': 'Η καταγεγραμμένη απόκριση της πηγής δεν περιέχει αποτελέσματα.', 'unmapped-race': 'Δεν υπάρχει αντιστοίχιση αποτελεσμάτων για αυτό το Grand Prix.', 'uncaptured-session': 'Δεν υπάρχει καταγεγραμμένη απόκριση για αυτή την περίοδο.' }[result?.reason] ?? 'Δεδομένα περιόδου: μη συνδεδεμένα σε αυτή τη σελίδα.');
-const sessionRow = (session, results) => `<tr><th scope="row">${escape(kinds[session.kind] ?? session.kind)}<small>${sessionNote(results?.classifications?.[session.kind])}</small></th><td>${session.startUtc && session.utcTime ? `<time datetime="${escape(session.startUtc)}">${clock(session.utcTime)}</time>` : 'Μη διαθέσιμο'}</td><td>${clock(session.venueTime)}</td><td>${clock(session.athensTime)}</td></tr>`;
+const kinds = {
+    fp1: 'Ελεύθερες δοκιμές 1',
+    fp2: 'Ελεύθερες δοκιμές 2',
+    fp3: 'Ελεύθερες δοκιμές 3',
+    qualifying: 'Κατατακτήριες',
+    'sprint-qualifying': 'Κατατακτήριες Sprint',
+    sprint: 'Sprint',
+    race: 'Αγώνας',
+};
+const clock = value =>
+    value
+        ? `${escape(value.date)} · ${escape(value.time)}<small>${escape(value.zone)} · ${escape(value.offset)}</small>`
+        : 'Μη διαθέσιμο';
+const sessionNote = result =>
+    result?.status === 'available'
+        ? 'Καταγεγραμμένη κατάταξη Jolpica στον πίνακα αποτελεσμάτων παρακάτω.'
+        : ({
+              'provider-empty': 'Η καταγεγραμμένη απόκριση της πηγής δεν περιέχει αποτελέσματα.',
+              'unmapped-race': 'Δεν υπάρχει αντιστοίχιση αποτελεσμάτων για αυτό το Grand Prix.',
+              'uncaptured-session': 'Δεν υπάρχει καταγεγραμμένη απόκριση για αυτή την περίοδο.',
+          }[result?.reason] ?? 'Δεδομένα περιόδου: μη συνδεδεμένα σε αυτή τη σελίδα.');
+const sessionRow = (session, results) =>
+    `<tr><th scope="row">${escape(kinds[session.kind] ?? session.kind)}<small>${sessionNote(results?.classifications?.[session.kind])}</small></th><td>${session.startUtc && session.utcTime ? `<time datetime="${escape(session.startUtc)}">${clock(session.utcTime)}</time>` : 'Μη διαθέσιμο'}</td><td>${clock(session.venueTime)}</td><td>${clock(session.athensTime)}</td></tr>`;
 const toolRow = tool => {
-  const url = safeUrl(tool.url);
-  return `<li><div><h3>${url ? `<a href="${escape(url)}">${escape(tool.label)} <span aria-hidden="true">↗</span></a>` : escape(tool.label)}</h3><p>${url ? escape(toolNote(tool)) : 'Σύνδεσμος μη διαθέσιμος.'}</p></div></li>`;
+    const url = safeUrl(tool.url);
+    return `<li><div><h3>${url ? `<a href="${escape(url)}">${escape(tool.label)} <span aria-hidden="true">↗</span></a>` : escape(tool.label)}</h3><p>${url ? escape(toolNote(tool)) : 'Σύνδεσμος μη διαθέσιμος.'}</p></div></li>`;
 };
 const sourceRow = source => {
-  const url = safeUrl(source.url);
-  const label = source.path.startsWith('data/weekends/') ? 'Πρόγραμμα στο TYRES' : source.repository === 'georgiosbalatzis/Tyres' ? 'Εγγραφή αγώνα στο TYRES' : source.path.startsWith('standings/rounds/') ? 'Στιγμιότυπο THE GRID' : source.path === 'docs/race-desk-r06-openf1-identity.md' ? 'Τεκμηρίωση ταυτότητας OpenF1' : 'Εγγραφή πηγής';
-  return `<li><div>${url ? `<a href="${escape(url)}">${label}</a>` : '<span>Σύνδεσμος πηγής μη διαθέσιμος.</span>'}<span>Έλεγχος πηγής: <time datetime="${escape(source.reviewedAt)}">${escape(source.reviewedAt.slice(0, 10))}</time></span><details><summary>Στοιχεία τεκμηρίου</summary><span>${escape(source.id)}</span><span>Αναθεώρηση: ${escape(source.revision)}</span><span>${escape(source.path)}</span></details></div></li>`;
+    const url = safeUrl(source.url);
+    const label = source.path.startsWith('data/weekends/')
+        ? 'Πρόγραμμα στο TYRES'
+        : source.repository === 'georgiosbalatzis/Tyres'
+          ? 'Εγγραφή αγώνα στο TYRES'
+          : source.path.startsWith('standings/rounds/')
+            ? 'Στιγμιότυπο THE GRID'
+            : source.path === 'docs/race-desk-r06-openf1-identity.md'
+              ? 'Τεκμηρίωση ταυτότητας OpenF1'
+              : 'Εγγραφή πηγής';
+    return `<li><div>${url ? `<a href="${escape(url)}">${label}</a>` : '<span>Σύνδεσμος πηγής μη διαθέσιμος.</span>'}<span>Έλεγχος πηγής: <time datetime="${escape(source.reviewedAt)}">${escape(source.reviewedAt.slice(0, 10))}</time></span><details><summary>Στοιχεία τεκμηρίου</summary><span>${escape(source.id)}</span><span>Αναθεώρηση: ${escape(source.revision)}</span><span>${escape(source.path)}</span></details></div></li>`;
 };
 
 /** Render a static editorial GP page; includes are expanded by the build. */
 export function renderHub(model, { origin = 'https://f1-stories.gr' } = {}) {
-  const base = safeUrl(origin);
-  if (!base || !/^\/[a-z0-9/-]+\/$/.test(model.path)) throw new TypeError('Invalid hub origin or path');
-  if (!Array.isArray(model.stories)) throw new TypeError('Invalid stories');
-  // Sections are numbered in page order; 01 is the schedule and results (when present) render their own 02.
-  let section = model.results ? 2 : 1;
-  const next = () => String(++section).padStart(2, '0');
-  for (const story of model.stories) {
-    try {
-      const url = new URL(story.url);
-      const path = `/blog-module/blog-entries/${encodeURIComponent(story.articleId)}/article.html`;
-      if (typeof story.articleId !== 'string' || !/^[\p{L}\p{N}-]+$/u.test(story.articleId) || typeof story.url !== 'string'
-        || url.protocol !== 'https:' || url.origin !== new URL(base).origin || url.username || url.password
-        || url.pathname !== path || !story.url.endsWith(path) || url.search || url.hash
-        || typeof story.title !== 'string' || !story.title.trim() || typeof story.date !== 'string' || !dates.isCalendarDay(story.date)) throw new Error();
-    } catch { throw new TypeError('Invalid story'); }
-  }
-  const canonical = new URL(model.path, base).href;
-  const name = model.displayName ?? model.eventName;
-  const title = `${name} ${model.season} | F1 Stories`;
-  const description = model.scheduleEvidence ? `Καταγεγραμμένο πρόγραμμα Formula 1, ζώνες ώρας και σύνδεσμοι εργαλείων για το ${name} ${model.season}.` : `Μη επιβεβαιωμένο πρόγραμμα, ζώνες ώρας και σύνδεσμοι εργαλείων για το ${name} ${model.season}.`;
-  const evidence = model.scheduleEvidence;
-  const officialUrl = safeUrl(evidence?.url);
-  const officialLink = officialUrl ? `<a href="${escape(officialUrl)}">Formula 1 / Επίσημη σελίδα αγώνα</a>` : 'Επίσημη πηγή μη διαθέσιμη';
-  const officialDate = evidence?.observedAt ? `<time datetime="${escape(evidence.observedAt)}">${escape(evidence.observedAt.slice(0, 10))} UTC</time>` : 'Μη διαθέσιμη';
-  const attribution = evidence ? `Πρόγραμμα και ονομασία από ${officialLink} · ανάγνωση πηγής: ${officialDate}.` : 'Δεν υπάρχει επιβεβαιωμένη επίσημη πηγή σε αυτή την προβολή.';
-  const officialDetails = evidence ? `<details><summary>Στοιχεία επίσημου τεκμηρίου</summary><span>Τίτλος: ${escape(evidence.title)}</span><span>SHA-256: ${escape(evidence.sha256)} · ${escape(evidence.bytes)} bytes</span><span>Αναφορές ταυτότητας: ${escape(evidence.titleReference)} · ${escape(evidence.meetingReference)} · ${escape(evidence.circuitReference)}</span><span>Απόκλιση ώρας πηγής: UTC${escape(evidence.gmtOffset)}</span>${(evidence.sessions ?? []).map(session => `<span>${escape(session.kind)}: ${escape(session.nameReference)} · ${escape(session.startReference)}</span>`).join('')}</details>` : '';
-  const local = model.localIdentity;
-  const localDetails = local ? `<details><summary>Ονομασίες στο τοπικό μητρώο</summary><span>Αγώνας: ${escape(local.eventName)}</span><span>Ονομασία προβολής: ${escape(local.displayName)}</span><span>Πίστα: ${escape(local.venue?.name)}</span><span>Ζώνη: ${escape(local.venue?.timeZone)}</span></details>` : '';
-  const sessions = model.sessions.length ? model.sessions.map(session => sessionRow(session, model.results)).join('\n') : '<tr><td colspan="4">Δεν υπάρχουν καταγεγραμμένες περίοδοι διαθέσιμες σε αυτή τη σελίδα.</td></tr>';
-  const gateway = model.gateway ? renderGatewaySection(model.gateway) : '';
-  const html = `<!doctype html>
+    const base = safeUrl(origin);
+    if (!base || !/^\/[a-z0-9/-]+\/$/.test(model.path)) throw new TypeError('Invalid hub origin or path');
+    if (!Array.isArray(model.stories)) throw new TypeError('Invalid stories');
+    // Sections are numbered in page order; 01 is the schedule and results (when present) render their own 02.
+    let section = model.results ? 2 : 1;
+    const next = () => String(++section).padStart(2, '0');
+    for (const story of model.stories) {
+        try {
+            const url = new URL(story.url);
+            const path = `/blog-module/blog-entries/${encodeURIComponent(story.articleId)}/article.html`;
+            if (
+                typeof story.articleId !== 'string' ||
+                !/^[\p{L}\p{N}-]+$/u.test(story.articleId) ||
+                typeof story.url !== 'string' ||
+                url.protocol !== 'https:' ||
+                url.origin !== new URL(base).origin ||
+                url.username ||
+                url.password ||
+                url.pathname !== path ||
+                !story.url.endsWith(path) ||
+                url.search ||
+                url.hash ||
+                typeof story.title !== 'string' ||
+                !story.title.trim() ||
+                typeof story.date !== 'string' ||
+                !dates.isCalendarDay(story.date)
+            )
+                throw new Error();
+        } catch {
+            throw new TypeError('Invalid story');
+        }
+    }
+    const canonical = new URL(model.path, base).href;
+    const name = model.displayName ?? model.eventName;
+    const title = `${name} ${model.season} | F1 Stories`;
+    const description = model.scheduleEvidence
+        ? `Καταγεγραμμένο πρόγραμμα Formula 1, ζώνες ώρας και σύνδεσμοι εργαλείων για το ${name} ${model.season}.`
+        : `Μη επιβεβαιωμένο πρόγραμμα, ζώνες ώρας και σύνδεσμοι εργαλείων για το ${name} ${model.season}.`;
+    const evidence = model.scheduleEvidence;
+    const officialUrl = safeUrl(evidence?.url);
+    const officialLink = officialUrl
+        ? `<a href="${escape(officialUrl)}">Formula 1 / Επίσημη σελίδα αγώνα</a>`
+        : 'Επίσημη πηγή μη διαθέσιμη';
+    const officialDate = evidence?.observedAt
+        ? `<time datetime="${escape(evidence.observedAt)}">${escape(evidence.observedAt.slice(0, 10))} UTC</time>`
+        : 'Μη διαθέσιμη';
+    const attribution = evidence
+        ? `Πρόγραμμα και ονομασία από ${officialLink} · ανάγνωση πηγής: ${officialDate}.`
+        : 'Δεν υπάρχει επιβεβαιωμένη επίσημη πηγή σε αυτή την προβολή.';
+    const officialDetails = evidence
+        ? `<details><summary>Στοιχεία επίσημου τεκμηρίου</summary><span>Τίτλος: ${escape(evidence.title)}</span><span>SHA-256: ${escape(evidence.sha256)} · ${escape(evidence.bytes)} bytes</span><span>Αναφορές ταυτότητας: ${escape(evidence.titleReference)} · ${escape(evidence.meetingReference)} · ${escape(evidence.circuitReference)}</span><span>Απόκλιση ώρας πηγής: UTC${escape(evidence.gmtOffset)}</span>${(evidence.sessions ?? []).map(session => `<span>${escape(session.kind)}: ${escape(session.nameReference)} · ${escape(session.startReference)}</span>`).join('')}</details>`
+        : '';
+    const local = model.localIdentity;
+    const localDetails = local
+        ? `<details><summary>Ονομασίες στο τοπικό μητρώο</summary><span>Αγώνας: ${escape(local.eventName)}</span><span>Ονομασία προβολής: ${escape(local.displayName)}</span><span>Πίστα: ${escape(local.venue?.name)}</span><span>Ζώνη: ${escape(local.venue?.timeZone)}</span></details>`
+        : '';
+    const sessions = model.sessions.length
+        ? model.sessions.map(session => sessionRow(session, model.results)).join('\n')
+        : '<tr><td colspan="4">Δεν υπάρχουν καταγεγραμμένες περίοδοι διαθέσιμες σε αυτή τη σελίδα.</td></tr>';
+    const gateway = model.gateway ? renderGatewaySection(model.gateway) : '';
+    const html = `<!doctype html>
 <html lang="el">
 <head>
   <!-- @include partials/head-meta.html -->
@@ -117,5 +180,5 @@ export function renderHub(model, { origin = 'https://f1-stories.gr' } = {}) {
   <script src="/scripts/sw-cleanup.js" defer></script>
 </body>
 </html>`;
-  return model.gateway ? applyGatewayTargets(html, model.gateway) : html;
+    return model.gateway ? applyGatewayTargets(html, model.gateway) : html;
 }

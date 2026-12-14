@@ -43,8 +43,12 @@ function escapeHtml(value) {
 
 function sanitizeRichCell(value) {
     // Only attribute-free inline formatting and text entities may pass through.
-    const allowed = /(<\/?(?:abbr|b|code|del|em|i|ins|mark|s|small|strong|sub|sup|u)\s*>|<br\s*\/?>|&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi;
-    return value.split(allowed).map((part, index) => index % 2 ? part : escapeHtml(part)).join('');
+    const allowed =
+        /(<\/?(?:abbr|b|code|del|em|i|ins|mark|s|small|strong|sub|sup|u)\s*>|<br\s*\/?>|&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi;
+    return value
+        .split(allowed)
+        .map((part, index) => (index % 2 ? part : escapeHtml(part)))
+        .join('');
 }
 
 function stripCellParagraphs(html) {
@@ -82,7 +86,7 @@ function buildResponsiveDocTable(headers, rows, tableId) {
         const cleaned = stripCellParagraphs(header);
         return {
             html: cleaned || `Column ${index + 1}`,
-            label: htmlToPlainText(cleaned) || `Column ${index + 1}`
+            label: htmlToPlainText(cleaned) || `Column ${index + 1}`,
         };
     });
 
@@ -174,8 +178,15 @@ function findCSVFile(csvFileName, entryPath) {
             const root = path.join(fs.realpathSync(path.dirname(dir)), path.basename(dir));
             const filePath = fs.realpathSync(candidate);
             const relative = path.relative(root, filePath);
-            if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)
-                || !/\.csv$/i.test(filePath) || !fs.statSync(filePath).isFile()) return null;
+            if (
+                !relative ||
+                relative === '..' ||
+                relative.startsWith(`..${path.sep}`) ||
+                path.isAbsolute(relative) ||
+                !/\.csv$/i.test(filePath) ||
+                !fs.statSync(filePath).isFile()
+            )
+                return null;
             return { filePath, content: fs.readFileSync(filePath, 'utf8') };
         } catch (error) {
             console.error(`Error reading ${candidate}: ${error.message}`);
@@ -210,7 +221,9 @@ function createResponsiveTableFromCSV(csvContent, csvFileName, options = {}) {
         // Title and source are authored (CSV_TABLE:file.csv|Τίτλος|Πηγή); a filename is never page copy.
         const caption = String(options.caption || '').trim();
         const source = String(options.source || '').trim();
-        const dataRowCount = rows.slice(1).filter(row => parseCSVRow(row).some(cell => String(cell || '').trim())).length;
+        const dataRowCount = rows
+            .slice(1)
+            .filter(row => parseCSVRow(row).some(cell => String(cell || '').trim())).length;
         const tableId = `csv-table-${sanitizeId(csvFileName)}`;
         const headerMeta = headers.map((header, index) => {
             const raw = String(header || '').trim() || `Column ${index + 1}`;
@@ -218,7 +231,7 @@ function createResponsiveTableFromCSV(csvContent, csvFileName, options = {}) {
             return {
                 html: renderCell(raw),
                 label,
-                cardLabel: escapeHtml(label)
+                cardLabel: escapeHtml(label),
             };
         });
 
@@ -293,9 +306,13 @@ function createResponsiveTableFromCSV(csvContent, csvFileName, options = {}) {
         html += `
                 </div>
             </div>
-            ${source ? `<div class="table-footer">
+            ${
+                source
+                    ? `<div class="table-footer">
                 <div class="table-source">Πηγή: ${escapeHtml(source)}</div>
-            </div>` : ''}
+            </div>`
+                    : ''
+            }
         </div>`;
 
         return html;
@@ -311,7 +328,7 @@ function enhancedExtractCSVTags(htmlContent) {
         /<p[^>]*>CSV_TABLE(_HTML)?:([^<]+)<\/p>/g,
         /CSV_TABLE(_HTML)?:([^\s<]+)/g,
         /<div[^>]*>CSV_TABLE(_HTML)?:([^<]+)<\/div>/g,
-        /<span[^>]*>CSV_TABLE(_HTML)?:([^<]+)<\/span>/g
+        /<span[^>]*>CSV_TABLE(_HTML)?:([^<]+)<\/span>/g,
     ];
     const allMatches = [];
     const seen = new Set();
@@ -329,7 +346,7 @@ function enhancedExtractCSVTags(htmlContent) {
                 allowHtml: match[1] === '_HTML',
                 fileName,
                 caption,
-                source
+                source,
             });
         }
     });
@@ -346,7 +363,11 @@ function processEmbeddedCSV(htmlContent, entryPath) {
         try {
             const { content } = findCSVFile(tag.fileName, entryPath);
             const replacement = content
-                ? createResponsiveTableFromCSV(content, tag.fileName, { allowHtml: tag.allowHtml, caption: tag.caption, source: tag.source })
+                ? createResponsiveTableFromCSV(content, tag.fileName, {
+                      allowHtml: tag.allowHtml,
+                      caption: tag.caption,
+                      source: tag.source,
+                  })
                 : createCSVErrorMessage(tag.fileName);
             const escapedMatch = tag.fullMatch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             processedContent = processedContent.replace(new RegExp(escapedMatch, 'g'), () => replacement);
@@ -375,5 +396,5 @@ module.exports = {
     findCSVFile,
     createResponsiveTableFromCSV,
     enhancedExtractCSVTags,
-    processEmbeddedCSV
+    processEmbeddedCSV,
 };

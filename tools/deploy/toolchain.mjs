@@ -7,11 +7,14 @@ export function extraNode(config, main = '22', { rehearsal = false, mainOnly = f
     if (mainOnly && !rehearsal) return '';
     if (!rehearsal && !config.enabled && !config.releaseReady) return '';
     const majors = [...new Set(config.applications.map(app => app.node).filter(node => node !== main))];
-    if (majors.length > 1) throw new Error(`One extra Node toolchain is supported; the lock declares ${majors.join(', ')}`);
+    if (majors.length > 1)
+        throw new Error(`One extra Node toolchain is supported; the lock declares ${majors.join(', ')}`);
     return majors[0] || '';
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const config = JSON.parse(fs.readFileSync(new URL('../../config/ecosystem-sources.json', import.meta.url)));
-    console.log(`extra=${extraNode(config, '22', { rehearsal: process.argv.includes('--rehearsal'), mainOnly: process.argv.includes('--main-only') })}`);
+    console.log(
+        `extra=${extraNode(config, '22', { rehearsal: process.argv.includes('--rehearsal'), mainOnly: process.argv.includes('--main-only') })}`
+    );
 }

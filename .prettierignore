@@ -9,3 +9,4 @@ package-lock.json
 **/*.generated.*
 **/fixtures/
 **/vendor/
+site/blog-module/widgets/betcast/widget.js

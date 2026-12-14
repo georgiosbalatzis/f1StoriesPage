@@ -3,38 +3,99 @@
 
     var INDEX_PATH = '/blog-module/blog-index-data.json';
     var ARTICLE_PATH = /^\/blog-module\/blog-entries\/[^/?#]+\/article\.html$/;
-    var FIELDS = [['title', 'Τίτλος', 6], ['tags', 'Ετικέτες', 3], ['excerpt', 'Περίληψη', 2], ['author', 'Συντάκτης', 1]];
-    var GENERIC_TAGS = new Set(['f1', 'formula 1', 'formula1', 'racing', 'news', 'misc', 'random', 'gp', 'grand prix', 'historical', 'history', 'analysis', 'αναλυση']);
-    var STOP_WORDS = new Set('ο η το οι τα του τησ των τον την τη στο στη στην στον στα στισ στουσ και σε με για απο να θα δεν που ωσ ενα ενασ μια μιασ the a an of in on at and for to vs'.split(' '));
+    var FIELDS = [
+        ['title', 'Τίτλος', 6],
+        ['tags', 'Ετικέτες', 3],
+        ['excerpt', 'Περίληψη', 2],
+        ['author', 'Συντάκτης', 1],
+    ];
+    var GENERIC_TAGS = new Set([
+        'f1',
+        'formula 1',
+        'formula1',
+        'racing',
+        'news',
+        'misc',
+        'random',
+        'gp',
+        'grand prix',
+        'historical',
+        'history',
+        'analysis',
+        'αναλυση',
+    ]);
+    var STOP_WORDS = new Set(
+        'ο η το οι τα του τησ των τον την τη στο στη στην στον στα στισ στουσ και σε με για απο να θα δεν που ωσ ενα ενασ μια μιασ the a an of in on at and for to vs'.split(
+            ' '
+        )
+    );
     var fieldCache = new WeakMap();
 
     function normal(value) {
-        return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+        return String(value || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/ς/g, 'σ');
     }
 
     function isoDate(value) {
-        return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)
-            && Number.isFinite(Date.parse(value)) && new Date(value.slice(0, 10)).toISOString().slice(0, 10) === value.slice(0, 10);
+        return (
+            typeof value === 'string' &&
+            /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value) &&
+            Number.isFinite(Date.parse(value)) &&
+            new Date(value.slice(0, 10)).toISOString().slice(0, 10) === value.slice(0, 10)
+        );
     }
 
     function decodeIndex(data) {
-        if (!data || data.v !== 2 || !Array.isArray(data.p) || !Array.isArray(data.a) || !Array.isArray(data.c)
-            || !data.a.every(function (value) { return typeof value === 'string'; })
-            || !data.c.every(global.F1S_TAXONOMY.isPublicCategory)
-            || (data.t !== undefined && (!Array.isArray(data.t) || !data.t.every(function (value) { return typeof value === 'string'; })))
-            || data.p.length > 10000 || !data.p.every(function (row) {
-                return Array.isArray(row) && /^[\p{L}\p{N}_-]+$/u.test(row[0]) && typeof row[1] === 'string' && isoDate(row[3])
-                    && Number.isInteger(row[2]) && typeof data.a[row[2]] === 'string'
-                    && Array.isArray(row[8]) && row[8].every(function (i) { return Number.isInteger(i) && global.F1S_TAXONOMY.isPublicCategory(data.c[i]); })
-                    && (row[9] === undefined || (Array.isArray(row[9]) && row[9].every(function (tag) {
-                        return typeof tag === 'string' || (Number.isInteger(tag) && data.t && typeof data.t[tag] === 'string');
-                    })));
-            })) throw new Error('Ο δημόσιος κατάλογος άρθρων δεν έχει έγκυρο σχήμα v2.');
+        if (
+            !data ||
+            data.v !== 2 ||
+            !Array.isArray(data.p) ||
+            !Array.isArray(data.a) ||
+            !Array.isArray(data.c) ||
+            !data.a.every(function (value) {
+                return typeof value === 'string';
+            }) ||
+            !data.c.every(global.F1S_TAXONOMY.isPublicCategory) ||
+            (data.t !== undefined &&
+                (!Array.isArray(data.t) ||
+                    !data.t.every(function (value) {
+                        return typeof value === 'string';
+                    }))) ||
+            data.p.length > 10000 ||
+            !data.p.every(function (row) {
+                return (
+                    Array.isArray(row) &&
+                    /^[\p{L}\p{N}_-]+$/u.test(row[0]) &&
+                    typeof row[1] === 'string' &&
+                    isoDate(row[3]) &&
+                    Number.isInteger(row[2]) &&
+                    typeof data.a[row[2]] === 'string' &&
+                    Array.isArray(row[8]) &&
+                    row[8].every(function (i) {
+                        return Number.isInteger(i) && global.F1S_TAXONOMY.isPublicCategory(data.c[i]);
+                    }) &&
+                    (row[9] === undefined ||
+                        (Array.isArray(row[9]) &&
+                            row[9].every(function (tag) {
+                                return (
+                                    typeof tag === 'string' ||
+                                    (Number.isInteger(tag) && data.t && typeof data.t[tag] === 'string')
+                                );
+                            })))
+                );
+            })
+        )
+            throw new Error('Ο δημόσιος κατάλογος άρθρων δεν έχει έγκυρο σχήμα v2.');
         return global.F1S_AUTHOR_ARTICLE_INDEX.expandCompactPosts(data);
     }
 
     function words(text) {
-        return normal(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        return normal(text)
+            .split(/[^\p{L}\p{N}]+/u)
+            .filter(Boolean);
     }
 
     function generic(tag) {
@@ -48,9 +109,16 @@
                 title: words(post.title),
                 excerpt: words(post.excerpt),
                 author: words(post.author),
-                tags: [].concat.apply([], (post.tags || []).filter(function (tag) { return !generic(tag); }).map(words)),
+                tags: [].concat.apply(
+                    [],
+                    (post.tags || [])
+                        .filter(function (tag) {
+                            return !generic(tag);
+                        })
+                        .map(words)
+                ),
                 titleText: words(post.title).join(' '),
-                excerptText: words(post.excerpt).join(' ')
+                excerptText: words(post.excerpt).join(' '),
             });
         }
         return fieldCache.get(post);
@@ -62,22 +130,30 @@
 
     function wordMatch(list, token) {
         if (list.includes(token)) return 1;
-        return stemmable(token) && list.some(function (word) {
-            return stemmable(word) && (word.startsWith(token) || token.startsWith(word));
-        }) ? 0.5 : 0;
+        return stemmable(token) &&
+            list.some(function (word) {
+                return stemmable(word) && (word.startsWith(token) || token.startsWith(word));
+            })
+            ? 0.5
+            : 0;
     }
 
     function eligible(posts, today) {
         return posts.filter(function (post) {
-            return global.F1S_TAXONOMY.isDay(post.date) && post.date <= today && ARTICLE_PATH.test(post.url)
-                && post.url === '/blog-module/blog-entries/' + encodeURIComponent(post.id) + '/article.html';
+            return (
+                global.F1S_TAXONOMY.isDay(post.date) &&
+                post.date <= today &&
+                ARTICLE_PATH.test(post.url) &&
+                post.url === '/blog-module/blog-entries/' + encodeURIComponent(post.id) + '/article.html'
+            );
         });
     }
 
     function search(posts, query) {
         var raw = String(query || '').trim();
         var original = raw.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-        var tokens = [], shown = {};
+        var tokens = [],
+            shown = {};
         original.forEach(function (word) {
             var token = normal(word);
             if (!STOP_WORDS.has(token) && !tokens.includes(token)) {
@@ -89,19 +165,29 @@
         var phrase = tokens.length > 1 ? tokens.join(' ') : '';
         var results = [];
         posts.forEach(function (post) {
-            var f = postFields(post), terms = {}, score = 0;
-            var exactReason = normal(raw) === normal(post.id) ? 'Ακριβές ID'
-                : words(raw).join(' ') === f.titleText ? 'Ακριβής τίτλος' : '';
+            var f = postFields(post),
+                terms = {},
+                score = 0;
+            var exactReason =
+                normal(raw) === normal(post.id)
+                    ? 'Ακριβές ID'
+                    : words(raw).join(' ') === f.titleText
+                      ? 'Ακριβής τίτλος'
+                      : '';
             if (exactReason) {
                 results.push({ post: post, matched: tokens.length + 1, score: 1000, terms: {}, reason: exactReason });
                 return;
             }
             var matched = 0;
             tokens.forEach(function (token) {
-                var best = 0, where = '';
+                var best = 0,
+                    where = '';
                 FIELDS.forEach(function (field) {
                     var value = wordMatch(f[field[0]], token) * field[2];
-                    if (value > best) { best = value; where = field[1]; }
+                    if (value > best) {
+                        best = value;
+                        where = field[1];
+                    }
                 });
                 if (best) {
                     matched++;
@@ -112,31 +198,46 @@
             if (phrase && (' ' + f.titleText + ' ').includes(' ' + phrase + ' ')) score += 10;
             else if (phrase && (' ' + f.excerptText + ' ').includes(' ' + phrase + ' ')) score += 4;
             if (score <= 0) return;
-            var reason = FIELDS.map(function (field) { return field[1]; })
-                .filter(function (label) { return terms[label]; })
-                .map(function (label) { return label + ': ' + terms[label].join(', '); })
+            var reason = FIELDS.map(function (field) {
+                return field[1];
+            })
+                .filter(function (label) {
+                    return terms[label];
+                })
+                .map(function (label) {
+                    return label + ': ' + terms[label].join(', ');
+                })
                 .join(' · ');
             results.push({ post: post, matched: matched, score: score, terms: terms, reason: reason });
         });
-        return results.sort(function (a, b) {
-            return b.matched - a.matched || b.score - a.score
-                || String(b.post.date).localeCompare(String(a.post.date))
-                || String(a.post.id).localeCompare(String(b.post.id));
-        }).slice(0, 24);
+        return results
+            .sort(function (a, b) {
+                return (
+                    b.matched - a.matched ||
+                    b.score - a.score ||
+                    String(b.post.date).localeCompare(String(a.post.date)) ||
+                    String(a.post.id).localeCompare(String(b.post.id))
+                );
+            })
+            .slice(0, 24);
     }
 
     function markdownLink(anchor, post) {
         var text = String(anchor || '').trim();
         if (!text) throw new Error('Επίλεξε φράση στο κείμενο ή γράψε τη στο πεδίο «Φράση συνδέσμου».');
-        if (/[\[\]\n\r]/.test(text) || text.length > 200) throw new Error('Η φράση συνδέσμου πρέπει να είναι μία γραμμή, έως 200 χαρακτήρες, χωρίς αγκύλες [ ].');
+        if (/[[\]\n\r]/.test(text) || text.length > 200)
+            throw new Error('Η φράση συνδέσμου πρέπει να είναι μία γραμμή, έως 200 χαρακτήρες, χωρίς αγκύλες [ ].');
         if (!ARTICLE_PATH.test(post.url)) throw new Error('Το άρθρο δεν έχει έγκυρη διεύθυνση.');
         return '[' + text + '](' + post.url + ')';
     }
 
     function attach(panel, toggle) {
         if (!toggle) return;
-        var initialized = false, cachedPosts = null, indexPromise = null;
-        var searchRevision = 0, hits = [];
+        var initialized = false,
+            cachedPosts = null,
+            indexPromise = null;
+        var searchRevision = 0,
+            hits = [];
         var question, anchor, status, resultsList, moreBtn, fallback;
 
         function el(tag, text, cls) {
@@ -160,7 +261,8 @@
         function editorSelection() {
             var body = document.getElementById('gen-content');
             return body && body.selectionEnd > body.selectionStart
-                ? body.value.slice(body.selectionStart, body.selectionEnd).trim() : '';
+                ? body.value.slice(body.selectionStart, body.selectionEnd).trim()
+                : '';
         }
 
         async function copy(text, doneText, inlineTarget) {
@@ -185,12 +287,16 @@
             if (!indexPromise) {
                 indexPromise = (async function () {
                     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-                    var timer = controller && setTimeout(function () { controller.abort(); }, 15000);
+                    var timer =
+                        controller &&
+                        setTimeout(function () {
+                            controller.abort();
+                        }, 15000);
                     try {
                         var response = await fetch(INDEX_PATH, {
                             credentials: 'omit',
                             redirect: 'error',
-                            signal: controller ? controller.signal : undefined
+                            signal: controller ? controller.signal : undefined,
                         });
                         if (!response.ok) throw new Error('HTTP ' + response.status);
                         var raw = await response.json();
@@ -268,9 +374,13 @@
                 if (revision !== searchRevision) return;
                 hits = search(posts, query);
                 renderMore();
-                message(hits.length
-                    ? (hits.length === 1 ? '1 σχετικό άρθρο.' : hits.length + ' σχετικά άρθρα.')
-                    : 'Δεν βρέθηκαν άρθρα. Δοκίμασε λιγότερες ή διαφορετικές λέξεις.');
+                message(
+                    hits.length
+                        ? hits.length === 1
+                            ? '1 σχετικό άρθρο.'
+                            : hits.length + ' σχετικά άρθρα.'
+                        : 'Δεν βρέθηκαν άρθρα. Δοκίμασε λιγότερες ή διαφορετικές λέξεις.'
+                );
             } catch (error) {
                 if (revision === searchRevision) {
                     message('Ο κατάλογος άρθρων δεν φορτώθηκε. ' + error.message);
@@ -369,7 +479,7 @@
         decodeIndex: decodeIndex,
         eligible: eligible,
         search: search,
-        markdownLink: markdownLink
+        markdownLink: markdownLink,
     };
 
     var panel = typeof document !== 'undefined' && document.getElementById('research-notebook');

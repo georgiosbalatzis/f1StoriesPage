@@ -26,10 +26,24 @@ const MIME_TYPES = new Map([
     ['.webmanifest', 'application/manifest+json; charset=utf-8'],
     ['.webp', 'image/webp'],
     ['.xml', 'application/xml; charset=utf-8'],
-    ['.woff2', 'font/woff2']
+    ['.woff2', 'font/woff2'],
 ]);
 
-const BLOCKED_ROOTS = new Set(['.build', '.git', '.github', '.idea', 'content', 'dist', 'node_modules', 'site', 'tools', 'config', 'data', 'docs', 'experiments']);
+const BLOCKED_ROOTS = new Set([
+    '.build',
+    '.git',
+    '.github',
+    '.idea',
+    'content',
+    'dist',
+    'node_modules',
+    'site',
+    'tools',
+    'config',
+    'data',
+    'docs',
+    'experiments',
+]);
 
 function normalizeUrlPath(rawPath) {
     let decoded;
@@ -45,7 +59,7 @@ function sendText(res, status, body) {
     res.writeHead(status, {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
+        'X-Content-Type-Options': 'nosniff',
     });
     res.end(body);
 }
@@ -87,7 +101,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
         'Content-Type': MIME_TYPES.get(ext) || 'application/octet-stream',
         'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
+        'X-Content-Type-Options': 'nosniff',
     });
     if (req.method === 'HEAD') {
         res.end();

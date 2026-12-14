@@ -9,7 +9,7 @@ var OUTPUT_PATH = path.join(__dirname, 'debrief-cache.json');
 var REQUEST_TIMEOUT_MS = 15000;
 
 function sleep(ms) {
-    return new Promise(function(resolve) {
+    return new Promise(function (resolve) {
         setTimeout(resolve, ms);
     });
 }
@@ -43,16 +43,22 @@ function writeAtomic(file, data) {
 }
 
 var metricFields = {
-    singleLap: ['lapTime'], longRun: ['avgLap'], tyreDeg: ['deg'],
-    compoundUsage: ['soft', 'medium', 'hard'], teamIdealLap: ['idealLap'],
+    singleLap: ['lapTime'],
+    longRun: ['avgLap'],
+    tyreDeg: ['deg'],
+    compoundUsage: ['soft', 'medium', 'hard'],
+    teamIdealLap: ['idealLap'],
     cornerPerformance: ['slowCorners', 'mediumCorners', 'fastCorners', 'overall'],
-    racePacePrediction: ['predictedLap']
+    racePacePrediction: ['predictedLap'],
 };
 function hasMetric(round, metric) {
-    return ((round && round[metric]) || []).some(function(row) {
-        return row && metricFields[metric].some(function(field) {
-            return row[field] !== null && row[field] !== undefined && row[field] !== '';
-        });
+    return ((round && round[metric]) || []).some(function (row) {
+        return (
+            row &&
+            metricFields[metric].some(function (field) {
+                return row[field] !== null && row[field] !== undefined && row[field] !== '';
+            })
+        );
     });
 }
 
@@ -87,15 +93,15 @@ async function fetchJSON(url, attempt) {
     try {
         if (typeof AbortController === 'function') {
             controller = new AbortController();
-            timeoutId = setTimeout(function() {
+            timeoutId = setTimeout(function () {
                 controller.abort();
             }, REQUEST_TIMEOUT_MS);
         }
         response = await fetch(url, {
             headers: {
-                'user-agent': 'f1stories-debrief-cache/1.0'
+                'user-agent': 'f1stories-debrief-cache/1.0',
             },
-            signal: controller ? controller.signal : undefined
+            signal: controller ? controller.signal : undefined,
         });
     } catch (error) {
         if (tries < 3) {
@@ -130,7 +136,7 @@ function buildMeetings(sessions) {
     var keys;
     var meetings = [];
 
-    (sessions || []).forEach(function(session) {
+    (sessions || []).forEach(function (session) {
         if (!session || session.meeting_key == null || !isCompletedSession(session)) return;
         var key = String(session.meeting_key);
         if (!grouped[key]) grouped[key] = [];
@@ -138,9 +144,12 @@ function buildMeetings(sessions) {
     });
 
     keys = Object.keys(grouped);
-    keys.forEach(function(key) {
-        var list = grouped[key].slice().sort(function(a, b) {
-            return parseDateValue(a.date_start || a.date_end || a.date) - parseDateValue(b.date_start || b.date_end || b.date);
+    keys.forEach(function (key) {
+        var list = grouped[key].slice().sort(function (a, b) {
+            return (
+                parseDateValue(a.date_start || a.date_end || a.date) -
+                parseDateValue(b.date_start || b.date_end || b.date)
+            );
         });
         var raceSession = null;
         var i;
@@ -157,13 +166,15 @@ function buildMeetings(sessions) {
         meetings.push({
             meetingKey: key,
             sessions: list,
-            raceSession: raceSession
+            raceSession: raceSession,
         });
     });
 
-    meetings.sort(function(a, b) {
-        return parseDateValue(a.raceSession.date_start || a.raceSession.date_end || a.raceSession.date)
-            - parseDateValue(b.raceSession.date_start || b.raceSession.date_end || b.raceSession.date);
+    meetings.sort(function (a, b) {
+        return (
+            parseDateValue(a.raceSession.date_start || a.raceSession.date_end || a.raceSession.date) -
+            parseDateValue(b.raceSession.date_start || b.raceSession.date_end || b.raceSession.date)
+        );
     });
 
     return meetings;
@@ -194,7 +205,7 @@ function chooseDebriefSessions(meeting) {
 
     return {
         singleLapSession: singleLapSession,
-        longRunSession: longRunSession
+        longRunSession: longRunSession,
     };
 }
 
@@ -214,8 +225,8 @@ function buildSingleLapSessionList(meeting, primarySession) {
     var preferred = ['Practice 2', 'Sprint Qualifying', 'Practice 1', 'Practice 3', 'Qualifying'];
 
     pushUniqueSession(sessions, primarySession);
-    preferred.forEach(function(name) {
-        (meeting.sessions || []).forEach(function(session) {
+    preferred.forEach(function (name) {
+        (meeting.sessions || []).forEach(function (session) {
             if (session && session.session_name === name) pushUniqueSession(sessions, session);
         });
     });
@@ -228,8 +239,8 @@ function buildLongRunSessionList(meeting, primarySession) {
     var preferred = ['Practice 2', 'Practice 1', 'Practice 3'];
 
     pushUniqueSession(sessions, primarySession);
-    preferred.forEach(function(name) {
-        (meeting.sessions || []).forEach(function(session) {
+    preferred.forEach(function (name) {
+        (meeting.sessions || []).forEach(function (session) {
             if (session && session.session_name === name) pushUniqueSession(sessions, session);
         });
     });
@@ -252,7 +263,7 @@ async function getSessionBundle(session, cache) {
         session: session,
         drivers: Array.isArray(drivers) ? drivers : [],
         laps: Array.isArray(laps) ? laps : [],
-        stints: Array.isArray(stints) ? stints : []
+        stints: Array.isArray(stints) ? stints : [],
     };
 
     return cache[key];
@@ -307,9 +318,13 @@ async function updateDebriefCache(options) {
         rounds.push(await buildRound(meetings[i], i + 1, cache));
     }
 
-    if (options && options.requireMetrics && !rounds.some(function(round) {
-        return hasMetric(round, 'singleLap') || hasMetric(round, 'longRun');
-    })) {
+    if (
+        options &&
+        options.requireMetrics &&
+        !rounds.some(function (round) {
+            return hasMetric(round, 'singleLap') || hasMetric(round, 'longRun');
+        })
+    ) {
         throw new Error('debrief: practice and sprint qualifying data are not available');
     }
     var payload = {
@@ -319,9 +334,9 @@ async function updateDebriefCache(options) {
         source: {
             label: 'OpenF1 Friday Debrief cache',
             upstream: 'https://api.openf1.org/v1',
-            note: 'Derived from completed OpenF1 Friday sessions. Single Lap and Team Ideal use Practice 2 or Sprint Qualifying; Long Run, Tyre Deg and Race Pace use Practice 2 or Practice 1 on sprint weekends.'
+            note: 'Derived from completed OpenF1 Friday sessions. Single Lap and Team Ideal use Practice 2 or Sprint Qualifying; Long Run, Tyre Deg and Race Pace use Practice 2 or Practice 1 on sprint weekends.',
         },
-        rounds: rounds
+        rounds: rounds,
     };
     if (sameJsonExceptKey(existing, payload, 'generatedAt') && existing.generatedAt) {
         payload.generatedAt = existing.generatedAt;
@@ -329,11 +344,11 @@ async function updateDebriefCache(options) {
 
     // Every round is rebuilt on each run, so an upstream gap would otherwise blank rounds already published.
     var missing = [];
-    ((existing && existing.rounds) || []).forEach(function(oldRound) {
-        var newRound = rounds.find(function(round) {
+    ((existing && existing.rounds) || []).forEach(function (oldRound) {
+        var newRound = rounds.find(function (round) {
             return oldRound.grandPrix ? round.grandPrix === oldRound.grandPrix : round.round === oldRound.round;
         });
-        Object.keys(metricFields).forEach(function(metric) {
+        Object.keys(metricFields).forEach(function (metric) {
             if (hasMetric(oldRound, metric) && !hasMetric(newRound, metric)) {
                 missing.push((oldRound.grandPrix || oldRound.round) + ' ' + metric);
             }
@@ -351,7 +366,7 @@ async function updateDebriefCache(options) {
     return {
         outputPath: OUTPUT_PATH,
         season: year,
-        roundCount: rounds.length
+        roundCount: rounds.length,
     };
 }
 
@@ -361,13 +376,13 @@ async function main() {
 }
 
 if (require.main === module) {
-    main().catch(function(error) {
-        process.stderr.write((error && error.stack) ? error.stack + '\n' : String(error) + '\n');
+    main().catch(function (error) {
+        process.stderr.write(error && error.stack ? error.stack + '\n' : String(error) + '\n');
         process.exit(1);
     });
 }
 
 module.exports = {
     DEBRIEF_CACHE_OUTPUT_PATH: OUTPUT_PATH,
-    updateDebriefCache: updateDebriefCache
+    updateDebriefCache: updateDebriefCache,
 };

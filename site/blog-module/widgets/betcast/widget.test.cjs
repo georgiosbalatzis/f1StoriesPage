@@ -12,21 +12,26 @@ const { seriesFor } = require('./widget-entry.cjs');
 const rows = [
     { id: 1, betNumber: 1, week: 2, cumulativeBudget: 108, profitLoss: 8, stake: 10, result: 'Win' },
     { id: 2, betNumber: 2, week: 2, cumulativeBudget: 98, profitLoss: -10, stake: 10, result: 'Lose' },
-    { id: 3, betNumber: 3, week: 3, cumulativeBudget: 103, profitLoss: 5, stake: 10, result: 'Win' }
+    { id: 3, betNumber: 3, week: 3, cumulativeBudget: 103, profitLoss: 5, stake: 10, result: 'Win' },
 ];
 
 test('pinned widget chart metrics use the BetCast snapshot arithmetic', () => {
     assert.deepEqual(seriesFor(rows, 'budget'), [
-        { label: '1', value: 108 }, { label: '2', value: 98 }, { label: '3', value: 103 }
+        { label: '1', value: 108 },
+        { label: '2', value: 98 },
+        { label: '3', value: 103 },
     ]);
     assert.deepEqual(seriesFor(rows, 'weeklyProfit'), [
-        { label: '2', value: -2 }, { label: '3', value: 5 }
+        { label: '2', value: -2 },
+        { label: '3', value: 5 },
     ]);
     assert.deepEqual(seriesFor(rows, 'weeklyRoi'), [
-        { label: '2', value: -10 }, { label: '3', value: 50 }
+        { label: '2', value: -10 },
+        { label: '3', value: 50 },
     ]);
     assert.deepEqual(seriesFor(rows, 'winRate'), [
-        { label: '2', value: 50 }, { label: '3', value: 100 }
+        { label: '2', value: 50 },
+        { label: '3', value: 100 },
     ]);
 });
 
@@ -37,15 +42,50 @@ test('widget rejects unsupported views and malformed row data', () => {
 
 function createDom() {
     class Element {
-        constructor(tag, ownerDocument) { this.tagName = tag; this.ownerDocument = ownerDocument; this.children = []; this.listeners = new Map(); this.attributes = {}; this.classList = { add: value => { this.className = `${this.className || ''} ${value}`.trim(); } }; }
-        append(...nodes) { nodes.forEach(node => { node.parentNode = this; this.children.push(node); }); }
-        replaceChildren(...nodes) { this.children.forEach(node => { node.parentNode = null; }); this.children = []; this.append(...nodes); }
-        removeChild(node) { this.children = this.children.filter(item => item !== node); node.parentNode = null; }
-        setAttribute(key, value) { this.attributes[key] = value; }
-        addEventListener(key, fn) { this.listeners.set(key, fn); }
-        removeEventListener(key, fn) { if (this.listeners.get(key) === fn) this.listeners.delete(key); }
-        get parentNode() { return this._parentNode; }
-        set parentNode(value) { this._parentNode = value; }
+        constructor(tag, ownerDocument) {
+            this.tagName = tag;
+            this.ownerDocument = ownerDocument;
+            this.children = [];
+            this.listeners = new Map();
+            this.attributes = {};
+            this.classList = {
+                add: value => {
+                    this.className = `${this.className || ''} ${value}`.trim();
+                },
+            };
+        }
+        append(...nodes) {
+            nodes.forEach(node => {
+                node.parentNode = this;
+                this.children.push(node);
+            });
+        }
+        replaceChildren(...nodes) {
+            this.children.forEach(node => {
+                node.parentNode = null;
+            });
+            this.children = [];
+            this.append(...nodes);
+        }
+        removeChild(node) {
+            this.children = this.children.filter(item => item !== node);
+            node.parentNode = null;
+        }
+        setAttribute(key, value) {
+            this.attributes[key] = value;
+        }
+        addEventListener(key, fn) {
+            this.listeners.set(key, fn);
+        }
+        removeEventListener(key, fn) {
+            if (this.listeners.get(key) === fn) this.listeners.delete(key);
+        }
+        get parentNode() {
+            return this._parentNode;
+        }
+        set parentNode(value) {
+            this._parentNode = value;
+        }
     }
     const document = {};
     document.createElement = tag => new Element(tag, document);

@@ -16,7 +16,8 @@ const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const DEFAULT_ROOT = path.join(REPO_ROOT, 'dist');
 const STORAGE_KEY = 'f1stories-cookie-consent-v1';
-const ANALYTICS_HOST_RE = /(?:^|\.)googletagmanager\.com$|(?:^|\.)google-analytics\.com$|^analytics\.google\.com$|^region1\.google-analytics\.com$|(?:^|\.)stats\.g\.doubleclick\.net$/i;
+const ANALYTICS_HOST_RE =
+    /(?:^|\.)googletagmanager\.com$|(?:^|\.)google-analytics\.com$|^analytics\.google\.com$|^region1\.google-analytics\.com$|(?:^|\.)stats\.g\.doubleclick\.net$/i;
 const CORE_ROUTES = ['/', '/blog-module/blog/index.html', '/standings/'];
 const MIME_TYPES = new Map([
     ['.avif', 'image/avif'],
@@ -30,7 +31,7 @@ const MIME_TYPES = new Map([
     ['.webmanifest', 'application/manifest+json; charset=utf-8'],
     ['.webp', 'image/webp'],
     ['.woff2', 'font/woff2'],
-    ['.xml', 'application/xml; charset=utf-8']
+    ['.xml', 'application/xml; charset=utf-8'],
 ]);
 
 function parseArgs(argv) {
@@ -67,14 +68,16 @@ function sendFile(res, filePath) {
     const type = MIME_TYPES.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream';
     res.writeHead(200, {
         'cache-control': 'no-store',
-        'content-type': type
+        'content-type': type,
     });
     fs.createReadStream(filePath).pipe(res);
 }
 
 function startServer(root) {
     if (!fs.existsSync(path.join(root, 'index.html'))) {
-        throw new Error(`Public artifact missing at ${path.relative(REPO_ROOT, root)}. Run npm run build:public first.`);
+        throw new Error(
+            `Public artifact missing at ${path.relative(REPO_ROOT, root)}. Run npm run build:public first.`
+        );
     }
 
     const server = http.createServer((req, res) => {
@@ -138,7 +141,7 @@ async function closeBrowser(browser) {
             browser.close(),
             sleep(3000).then(() => {
                 throw new Error('browser close timeout');
-            })
+            }),
         ]);
     } catch (_) {
         if (proc && !proc.killed) proc.kill('SIGKILL');
@@ -148,10 +151,7 @@ async function closeBrowser(browser) {
 async function closeServer(server) {
     if (!server) return;
     if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
-    await Promise.race([
-        new Promise(resolve => server.close(resolve)),
-        sleep(2000)
-    ]);
+    await Promise.race([new Promise(resolve => server.close(resolve)), sleep(2000)]);
 }
 
 function getChromePath() {
@@ -258,21 +258,34 @@ async function assertHubAccessibility(browser, origin) {
         const page = await context.newPage();
         try {
             await page.goto(new URL(route, origin).toString(), { waitUntil: 'domcontentloaded' });
-            const initiallyHidden = await page.$eval('#cookie-consent', el => el.hidden && el.getAttribute('aria-hidden') === 'true');
+            const initiallyHidden = await page.$eval(
+                '#cookie-consent',
+                el => el.hidden && el.getAttribute('aria-hidden') === 'true'
+            );
             if (!initiallyHidden) throw new Error('Hub consent is focusable before it is revealed');
             await page.waitForSelector('#cookie-consent.show.is-ready', { visible: true, timeout: 10000 });
             const position = await page.$eval('#cookie-consent', el => getComputedStyle(el).position);
             if (position !== 'fixed') throw new Error('Hub consent is not styled as a fixed banner');
             await page.focus('#' + choice);
             await page.keyboard.press('Enter');
-            const state = await page.evaluate(key => ({ hidden: document.querySelector('#cookie-consent').hidden, consent: JSON.parse(localStorage.getItem(key)) }), STORAGE_KEY);
-            if (!state.hidden || state.consent?.analytics !== (choice === 'accept-all')) throw new Error('Hub consent choice was not saved or hidden');
+            const state = await page.evaluate(
+                key => ({
+                    hidden: document.querySelector('#cookie-consent').hidden,
+                    consent: JSON.parse(localStorage.getItem(key)),
+                }),
+                STORAGE_KEY
+            );
+            if (!state.hidden || state.consent?.analytics !== (choice === 'accept-all'))
+                throw new Error('Hub consent choice was not saved or hidden');
             await page.reload({ waitUntil: 'domcontentloaded' });
-            if (!await page.$eval('#cookie-consent', el => el.hidden)) throw new Error('Saved hub consent was not retained');
+            if (!(await page.$eval('#cookie-consent', el => el.hidden)))
+                throw new Error('Saved hub consent was not retained');
             await page.evaluate(key => localStorage.removeItem(key), STORAGE_KEY);
             await page.reload({ waitUntil: 'domcontentloaded' });
             await page.waitForSelector('#cookie-consent.show.is-ready', { visible: true, timeout: 10000 });
-        } finally { await context.close(); }
+        } finally {
+            await context.close();
+        }
     }
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
@@ -283,10 +296,17 @@ async function assertHubAccessibility(browser, origin) {
             const banner = document.querySelector('#cookie-consent');
             banner.querySelector('button').focus();
             const notice = document.querySelector('noscript p');
-            return banner.hidden && !banner.contains(document.activeElement) && !!notice && getComputedStyle(notice).display !== 'none';
+            return (
+                banner.hidden &&
+                !banner.contains(document.activeElement) &&
+                !!notice &&
+                getComputedStyle(notice).display !== 'none'
+            );
         });
         if (!fallback) throw new Error('Hub no-JavaScript consent fallback is inaccessible');
-    } finally { await context.close(); }
+    } finally {
+        await context.close();
+    }
     return { route, status: 'accessible consent controls and fallback' };
 }
 
@@ -305,7 +325,7 @@ async function main() {
             executablePath: chromePath,
             headless: 'new',
             userDataDir,
-            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
         });
 
         const rows = [];

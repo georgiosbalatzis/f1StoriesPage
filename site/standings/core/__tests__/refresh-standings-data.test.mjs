@@ -9,7 +9,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
 const STUB = path.join(HERE, 'fixtures', 'refresh-fetch-stub.mjs');
-const SOURCES = ['tools/build/refresh-standings-data.mjs', 'tools/standings/dirty-air-cache.js', 'site/standings/debrief-cache.js', 'tools/standings/debrief-metrics.js'];
+const SOURCES = [
+    'tools/build/refresh-standings-data.mjs',
+    'tools/standings/dirty-air-cache.js',
+    'site/standings/debrief-cache.js',
+    'tools/standings/debrief-metrics.js',
+];
 
 const STANDINGS = 'site/standings/standings-cache.json';
 const DIRTY_AIR = 'site/standings/dirty-air-cache.json';
@@ -23,7 +28,7 @@ const cachedSession = key => ({
     date_start: '2026-03-01T14:00:00Z',
     maxLaps: 50,
     safetyCarSpans: [],
-    rows: [{ driverNumber: '1', completedLaps: 50 }]
+    rows: [{ driverNumber: '1', completedLaps: 50 }],
 });
 
 // The scripts resolve every output from their own location, so a copy keeps the checkout untouched.
@@ -37,14 +42,37 @@ function sandbox(t, extraDirtyAirSessions = []) {
     SOURCES.forEach(file => write(file, fs.readFileSync(path.join(REPO_ROOT, file), 'utf8')));
 
     const table = (key, code) => ({
-        MRData: { StandingsTable: { season: '2026', StandingsLists: [{ season: '2026', round: '1', [key]: [{ code }] }] } }
+        MRData: {
+            StandingsTable: { season: '2026', StandingsLists: [{ season: '2026', round: '1', [key]: [{ code }] }] },
+        },
     });
-    write(STANDINGS, { generatedAt: 'seed', driverStandings: table('DriverStandings', 'OLD'), constructorStandings: table('ConstructorStandings', 'OLD') });
+    write(STANDINGS, {
+        generatedAt: 'seed',
+        driverStandings: table('DriverStandings', 'OLD'),
+        constructorStandings: table('ConstructorStandings', 'OLD'),
+    });
     write('site/standings/rounds/2026-1.json', { seed: true });
-    write(DIRTY_AIR, { version: 1, year: 2026, generatedAt: 'seed', minisectors: 30, sessions: [cachedSession(9001), ...extraDirtyAirSessions] });
+    write(DIRTY_AIR, {
+        version: 1,
+        year: 2026,
+        generatedAt: 'seed',
+        minisectors: 30,
+        sessions: [cachedSession(9001), ...extraDirtyAirSessions],
+    });
     write(DIRTY_AIR_SPLIT, cachedSession(9001));
-    write(DIRTY_AIR_INDEX, { version: 1, year: 2026, generatedAt: 'seed', minisectors: 30, sessions: [{ session_key: 9001, date_start: '2026-03-01T14:00:00Z', maxLaps: 50 }] });
-    write(DEBRIEF, { version: 2, season: 2026, generatedAt: 'seed', rounds: [{ round: 1, singleLap: [{ code: 'OLD', lapTime: '1:30.000' }] }] });
+    write(DIRTY_AIR_INDEX, {
+        version: 1,
+        year: 2026,
+        generatedAt: 'seed',
+        minisectors: 30,
+        sessions: [{ session_key: 9001, date_start: '2026-03-01T14:00:00Z', maxLaps: 50 }],
+    });
+    write(DEBRIEF, {
+        version: 2,
+        season: 2026,
+        generatedAt: 'seed',
+        rounds: [{ round: 1, singleLap: [{ code: 'OLD', lapTime: '1:30.000' }] }],
+    });
     return root;
 }
 
@@ -56,7 +84,11 @@ function refresh(root, stub = {}, args = []) {
         { encoding: 'utf8', env: { ...process.env, STUB_DIRTY_AIR_KEYS: '9001', STUB_CALLS: calls, ...stub } }
     );
     const lines = result.stdout.trim().split('\n');
-    return { ...result, finalLine: lines[lines.length - 1], calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '' };
+    return {
+        ...result,
+        finalLine: lines[lines.length - 1],
+        calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '',
+    };
 }
 
 const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -216,7 +248,6 @@ test('repeated runs are safe after success and after partial failure', t => {
     }
 });
 
-
 test('sprint rechecks preserve optional caches and do not write a Grand Prix round', t => {
     const root = sandbox(t);
     const round = 'site/standings/rounds/2026-1.json';
@@ -261,7 +292,8 @@ test('a scheduled debrief with no metrics leaves earlier data available', t => {
 test('empty new season replaces previous season standings', t => {
     const root = sandbox(t);
     const cache = JSON.parse(read(root, STANDINGS));
-    for (const table of [cache.driverStandings, cache.constructorStandings]) table.MRData.StandingsTable.season = '2025';
+    for (const table of [cache.driverStandings, cache.constructorStandings])
+        table.MRData.StandingsTable.season = '2025';
     fs.writeFileSync(path.join(root, STANDINGS), JSON.stringify(cache));
     const result = refresh(root, { STUB_EMPTY: 'primary' });
     assert.equal(result.status, 0, result.stderr);
@@ -269,19 +301,28 @@ test('empty new season replaces previous season standings', t => {
 });
 
 test('optional cache write failures preserve targets and clean temporary files', t => {
-    for (const [target, stage] of [[DIRTY_AIR_SPLIT, 'dirty-air'], [DIRTY_AIR_INDEX, 'dirty-air'], [DIRTY_AIR, 'dirty-air'], [DEBRIEF, 'debrief']]) {
+    for (const [target, stage] of [
+        [DIRTY_AIR_SPLIT, 'dirty-air'],
+        [DIRTY_AIR_INDEX, 'dirty-air'],
+        [DIRTY_AIR, 'dirty-air'],
+        [DEBRIEF, 'debrief'],
+    ]) {
         const root = sandbox(t);
         const files = stage === 'dirty-air' ? [DIRTY_AIR, DIRTY_AIR_SPLIT, DIRTY_AIR_INDEX] : [target];
         const before = snapshot(root, files);
         const result = refresh(root, { STUB_WRITE_FAIL: path.basename(target) });
         assertPartial(result, stage);
         assert.deepEqual(snapshot(root, files), before);
-        for (const file of files) assert.ok(!fs.readdirSync(path.dirname(path.join(root, file))).some(name => name.endsWith('.tmp')));
+        for (const file of files)
+            assert.ok(!fs.readdirSync(path.dirname(path.join(root, file))).some(name => name.endsWith('.tmp')));
     }
 });
 
 test('Debrief retains each populated metric when stints disappear', t => {
-    for (const [metric, row] of [['longRun', { avgLap: '1:30.000' }], ['tyreDeg', { deg: '0.000' }]]) {
+    for (const [metric, row] of [
+        ['longRun', { avgLap: '1:30.000' }],
+        ['tyreDeg', { deg: '0.000' }],
+    ]) {
         const root = sandbox(t);
         const cache = JSON.parse(read(root, DEBRIEF));
         cache.rounds[0][metric] = [row];
@@ -322,7 +363,10 @@ test('a newly completed empty Dirty Air session reports PARTIAL', t => {
     const root = sandbox(t);
     const result = refresh(root, { STUB_DIRTY_AIR_KEYS: '9001,9002' });
     assertPartial(result, 'dirty-air: 1 session failed');
-    assert.deepEqual(JSON.parse(read(root, DIRTY_AIR)).sessions.find(session => String(session.session_key) === '9002').rows, []);
+    assert.deepEqual(
+        JSON.parse(read(root, DIRTY_AIR)).sessions.find(session => String(session.session_key) === '9002').rows,
+        []
+    );
 });
 
 test('force accepts withdrawn Dirty Air sessions and Debrief rounds with warnings', t => {

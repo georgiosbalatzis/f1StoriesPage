@@ -7,9 +7,15 @@ const { selectCastArticles, renderOnAir, splitEpisodeTitle, injectHomePanels } =
 const { comparePosts } = require('../publish-order');
 
 const article = (id, title, date = '2026-10-10', categories = ['Analysis']) => ({
-    id, title, date, categories, author: 'Giannis Poulikidis',
+    id,
+    title,
+    date,
+    categories,
+    author: 'Giannis Poulikidis',
     url: `/blog-module/blog-entries/${id}/article.html`,
-    image: `/blog-module/blog-entries/${id}/1.webp`, imageWidth: 1600, imageHeight: 900
+    image: `/blog-module/blog-entries/${id}/1.webp`,
+    imageWidth: 1600,
+    imageHeight: 900,
 });
 
 test.before(() => require('../image-sizes').primeImageDimensions());
@@ -28,7 +34,7 @@ test('explicit Cast prefixes match case insensitively with current and legacy nu
         ['AnalystCast – 4 | GP', 'AnalystCast #4', 'GP'],
         ['BetCast#270 Hungaroring', 'BetCast #270', 'Hungaroring'],
         ['AnalystCast: Season review', 'AnalystCast', 'Season review'],
-        ['GridCast #05', 'GridCast #05', '']
+        ['GridCast #05', 'GridCast #05', ''],
     ];
     for (const [title, series, name] of titles) {
         const post = article('test', title);
@@ -38,8 +44,19 @@ test('explicit Cast prefixes match case insensitively with current and legacy nu
 });
 
 test('only article title prefixes qualify; mentions, tags, categories, body and videos do not', () => {
-    const unrelated = ['A BetCast #276 review', 'GridCaster #2', 'AnalystCasting #1', 'CoolDownRoom #263', 'GP analysis', ''];
-    const posts = unrelated.map((title, i) => ({ ...article(`x${i}`, title, '2026-10-11', ['Betting']), tags: ['BetCast', 'GridCast', 'AnalystCast'], content: 'BetCast #1' }));
+    const unrelated = [
+        'A BetCast #276 review',
+        'GridCaster #2',
+        'AnalystCasting #1',
+        'CoolDownRoom #263',
+        'GP analysis',
+        '',
+    ];
+    const posts = unrelated.map((title, i) => ({
+        ...article(`x${i}`, title, '2026-10-11', ['Betting']),
+        tags: ['BetCast', 'GridCast', 'AnalystCast'],
+        content: 'BetCast #1',
+    }));
     posts.push({ ...article('invalid', 'GridCast #1'), date: 'invalid' });
     posts.push({ ...article('missing-url', 'GridCast #2'), url: undefined });
     posts.push({ ...article('wrong-url', 'GridCast #3'), url: '/blog-module/blog-entries/other/article.html' });
@@ -53,25 +70,47 @@ test('the newest three published records retain their categories, metadata and o
         article('20260930J', 'GridCast #01: Bahrain', '2026-09-30'),
         article('20261002J', 'BetCast #275: GP', '2026-10-02', ['Betting']),
         article('20261008J', 'GRIDCAST #02 : Singapore', '2026-10-08'),
-        article('20261010J', 'Betcast #276 - Singapore', '2026-10-10', ['Betting'])
+        article('20261010J', 'Betcast #276 - Singapore', '2026-10-10', ['Betting']),
     ].sort(comparePosts);
     const before = JSON.stringify(posts);
     const selected = selectCastArticles(posts);
-    assert.deepEqual(selected.map(post => post.id), ['20261010J', '20261008J', '20261002J']);
+    assert.deepEqual(
+        selected.map(post => post.id),
+        ['20261010J', '20261008J', '20261002J']
+    );
     selected.forEach((post, i) => assert.equal(post, posts[i]));
     assert.equal(JSON.stringify(posts), before);
-    assert.deepEqual(selected.map(post => post.categories), [['Betting'], ['Analysis'], ['Betting']]);
-    assert.deepEqual(selected.map(post => post.url), selected.map(post => `/blog-module/blog-entries/${post.id}/article.html`));
+    assert.deepEqual(
+        selected.map(post => post.categories),
+        [['Betting'], ['Analysis'], ['Betting']]
+    );
+    assert.deepEqual(
+        selected.map(post => post.url),
+        selected.map(post => `/blog-module/blog-entries/${post.id}/article.html`)
+    );
 });
 
 test('the selector preserves main-line same-day ordering and the folder fallback', () => {
     const posts = ['A', 'Z', 'M', 'B'].map((id, i) => article(id, `GridCast #${i + 1}: GP`));
     for (const [options, expected] of [
-        [{ publishTimes: new Map([['A', 400], ['M', 300], ['Z', 200], ['B', 100]]) }, ['A', 'M', 'Z']],
-        [{}, ['Z', 'M', 'B']]
+        [
+            {
+                publishTimes: new Map([
+                    ['A', 400],
+                    ['M', 300],
+                    ['Z', 200],
+                    ['B', 100],
+                ]),
+            },
+            ['A', 'M', 'Z'],
+        ],
+        [{}, ['Z', 'M', 'B']],
     ]) {
         const ordered = [...posts].sort((a, b) => comparePosts(a, b, options));
-        assert.deepEqual(selectCastArticles(ordered).map(post => post.id), expected);
+        assert.deepEqual(
+            selectCastArticles(ordered).map(post => post.id),
+            expected
+        );
         assert.equal(renderOnAir(ordered), renderOnAir(ordered));
     }
 });
@@ -83,9 +122,12 @@ test('IDs and genuine editions deduplicate across punctuation, case and leading 
         article('grid', 'GridCast #3: repeated ID'),
         article('bet', 'BetCast #2: GP', '2026-10-09', ['Betting']),
         article('analyst', 'AnalystCast #02: GP', '2026-10-08', ['Technical']),
-        article('older', 'BetCast #1: GP', '2026-10-07', ['Betting'])
+        article('older', 'BetCast #1: GP', '2026-10-07', ['Betting']),
     ];
-    assert.deepEqual(selectCastArticles(posts).map(post => post.id), ['grid', 'bet', 'analyst']);
+    assert.deepEqual(
+        selectCastArticles(posts).map(post => post.id),
+        ['grid', 'bet', 'analyst']
+    );
 });
 
 test('historical and newer YouTube snapshots cannot displace article records', () => {
@@ -99,7 +141,10 @@ test('historical and newer YouTube snapshots cannot displace article records', (
 });
 
 test('future AnalystCast publications enter automatically without placeholders or category assumptions', () => {
-    const posts = [article('bet', 'BetCast #276: GP', '2026-10-10', ['Betting']), article('grid', 'GridCast #2: GP', '2026-10-08')];
+    const posts = [
+        article('bet', 'BetCast #276: GP', '2026-10-10', ['Betting']),
+        article('grid', 'GridCast #2: GP', '2026-10-08'),
+    ];
     const html = renderOnAir(posts);
     assert.doesNotMatch(html, /ANALYSTCAST/);
     assert.equal((html.match(/episode--small/g) || []).length, 1);
@@ -112,7 +157,10 @@ test('future AnalystCast publications enter automatically without placeholders o
 });
 
 test('article rendering preserves image variants, dates, author and verified excerpt, with article labels', () => {
-    const posts = [article('20261010J', 'Betcast #276 - Singapore', '2026-10-10', ['Betting']), article('20261008J', 'GRIDCAST #02 : Singapore - Ανάλυση', '2026-10-08')];
+    const posts = [
+        article('20261010J', 'Betcast #276 - Singapore', '2026-10-10', ['Betting']),
+        article('20261008J', 'GRIDCAST #02 : Singapore - Ανάλυση', '2026-10-08'),
+    ];
     posts[0].excerpt = 'Verified <summary> & details';
     const html = renderOnAir(posts);
     assert.match(html, /aria-label="Διαβάστε: Betcast #276: Singapore"/);
@@ -135,8 +183,12 @@ test('an empty article pool clears previously rendered content', async () => {
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-cast-'));
     const file = path.join(temp, 'index.html');
     try {
-        fs.writeFileSync(file, ['home-onair', 'home-numbers', 'home-numbers-stamp', 'home-edition-round', 'home-season']
-            .map(name => `<!-- f1s:${name}:begin -->stale<!-- f1s:${name}:end -->`).join(''));
+        fs.writeFileSync(
+            file,
+            ['home-onair', 'home-numbers', 'home-numbers-stamp', 'home-edition-round', 'home-season']
+                .map(name => `<!-- f1s:${name}:begin -->stale<!-- f1s:${name}:end -->`)
+                .join('')
+        );
         await injectHomePanels(file, []);
         assert.match(fs.readFileSync(file, 'utf8'), /<!-- f1s:home-onair:begin -->\s*<!-- f1s:home-onair:end -->/);
     } finally {

@@ -43,17 +43,17 @@ const fakeDocument = {
     },
     createTextNode(text) {
         return new FakeNode('#text', String(text));
-    }
+    },
 };
 
 function loadDomTools() {
     const context = {
         console,
         document: fakeDocument,
-        window: {}
+        window: {},
     };
     vm.runInNewContext(fs.readFileSync(DOM_TOOLS_PATH, 'utf8'), context, {
-        filename: DOM_TOOLS_PATH
+        filename: DOM_TOOLS_PATH,
     });
     return context.window.F1S_AUTHOR_DOM_TOOLS;
 }
@@ -87,10 +87,7 @@ assert.equal(action.title, 'Preview');
 assert.equal(action.children[1].textContent, ' Preview');
 
 const trusted = fakeDocument.createElement('div');
-assert.throws(
-    () => domTools.setTrustedHtml(trusted, '<p>Preview</p>'),
-    /requires a short reason/
-);
+assert.throws(() => domTools.setTrustedHtml(trusted, '<p>Preview</p>'), /requires a short reason/);
 domTools.setTrustedHtml(trusted, '<p>Preview</p>', 'tested trusted preview HTML');
 assert.equal(trusted.innerHTML, '<p>Preview</p>');
 

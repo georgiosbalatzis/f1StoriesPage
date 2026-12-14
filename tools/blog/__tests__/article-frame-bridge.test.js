@@ -1,8 +1,14 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setupBetCastFrameBridge, setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../site/blog-module/blog/article-script');
+const {
+    setupBetCastFrameBridge,
+    setupStandingsFrameBridge,
+    setupTelemetryFrameBridge,
+} = require('../../../site/blog-module/blog/article-script');
 
-function fixture(src = 'https://georgiosbalatzis.github.io/BetCastVisualisation/?embed=1&presentation=article&theme=host') {
+function fixture(
+    src = 'https://georgiosbalatzis.github.io/BetCastVisualisation/?embed=1&presentation=article&theme=host'
+) {
     const listeners = new Map();
     const observers = [];
     const fallbackLinks = [];
@@ -10,27 +16,62 @@ function fixture(src = 'https://georgiosbalatzis.github.io/BetCastVisualisation/
     const frame = {
         src,
         dataset: {},
-        style: { height: '', removed: [], removeProperty(name) { this.removed.push(name); } },
-        contentWindow: { messages: [], postMessage(data, origin) { this.messages.push({ data, origin }); } },
+        style: {
+            height: '',
+            removed: [],
+            removeProperty(name) {
+                this.removed.push(name);
+            },
+        },
+        contentWindow: {
+            messages: [],
+            postMessage(data, origin) {
+                this.messages.push({ data, origin });
+            },
+        },
         parentElement: parent,
-        getAttribute(name) { return name === 'src' ? this.src : null; },
-        addEventListener(type, listener) { listeners.set(type, listener); },
-        insertAdjacentElement(_, link) { fallbackLinks.push(link); },
+        getAttribute(name) {
+            return name === 'src' ? this.src : null;
+        },
+        addEventListener(type, listener) {
+            listeners.set(type, listener);
+        },
+        insertAdjacentElement(_, link) {
+            fallbackLinks.push(link);
+        },
     };
     class MutationObserver {
-        constructor(callback) { this.callback = callback; observers.push(this); }
+        constructor(callback) {
+            this.callback = callback;
+            observers.push(this);
+        }
         observe() {}
-        disconnect() { this.disconnected = true; }
+        disconnect() {
+            this.disconnected = true;
+        }
     }
-    const documentElement = { theme: 'dark', getAttribute() { return this.theme; } };
+    const documentElement = {
+        theme: 'dark',
+        getAttribute() {
+            return this.theme;
+        },
+    };
     const doc = { documentElement, querySelectorAll: () => [frame], createElement: () => ({}) };
     const win = {
         location: { href: 'https://f1-stories.gr/blog-module/blog-entries/example/article.html' },
         MutationObserver,
-        addEventListener(type, listener) { listeners.set(type, listener); },
-        removeEventListener(type) { listeners.delete(type); },
-        setTimeout(callback, _delay, ...args) { return setTimeout(() => callback(...args), 100000); },
-        clearTimeout(timer) { clearTimeout(timer); },
+        addEventListener(type, listener) {
+            listeners.set(type, listener);
+        },
+        removeEventListener(type) {
+            listeners.delete(type);
+        },
+        setTimeout(callback, _delay, ...args) {
+            return setTimeout(() => callback(...args), 100000);
+        },
+        clearTimeout(timer) {
+            clearTimeout(timer);
+        },
     };
     const cleanup = setupBetCastFrameBridge({ querySelectorAll: () => [frame] }, doc, win);
     return { cleanup, doc, fallbackLinks, frame, listeners, observers };
@@ -49,7 +90,8 @@ test('managed BetCast frames request measurement and keep fallback analysis link
 test('host accepts only a matching frame, origin, message shape, and sane integer height', () => {
     const { cleanup, doc, frame, listeners, observers } = fixture();
     const onMessage = listeners.get('message');
-    const message = (data, source = frame.contentWindow, origin = 'https://georgiosbalatzis.github.io') => onMessage({ data, source, origin });
+    const message = (data, source = frame.contentWindow, origin = 'https://georgiosbalatzis.github.io') =>
+        onMessage({ data, source, origin });
     for (const height of [99, 12001, Infinity, 120.5]) message({ type: 'betcast:resize', height });
     message({ type: 'betcast:resize', height: 500, extra: true });
     message({ type: 'betcast:resize', height: 500 }, {}, 'https://georgiosbalatzis.github.io');
@@ -81,29 +123,60 @@ test('unapproved iframe URLs are left outside the managed adapter', () => {
     cleanup();
 });
 
-function standingsFixture(src = 'https://f1-stories.gr/standings/?tab=drivers&focus=drivers-chart&embed=1', bridge = setupStandingsFrameBridge) {
+function standingsFixture(
+    src = 'https://f1-stories.gr/standings/?tab=drivers&focus=drivers-chart&embed=1',
+    bridge = setupStandingsFrameBridge
+) {
     const listeners = new Map();
     const attrs = {};
     const frame = {
         src,
         dataset: {},
-        style: { height: '', removed: [], removeProperty(name) { this.removed.push(name); } },
-        contentWindow: { messages: [], postMessage(data, origin) { this.messages.push({ data, origin }); } },
-        getAttribute(name) { return name === 'src' ? this.src : attrs[name] ?? null; },
-        setAttribute(name, value) { attrs[name] = value; },
-        addEventListener(type, listener) { listeners.set(type, listener); },
+        style: {
+            height: '',
+            removed: [],
+            removeProperty(name) {
+                this.removed.push(name);
+            },
+        },
+        contentWindow: {
+            messages: [],
+            postMessage(data, origin) {
+                this.messages.push({ data, origin });
+            },
+        },
+        getAttribute(name) {
+            return name === 'src' ? this.src : (attrs[name] ?? null);
+        },
+        setAttribute(name, value) {
+            attrs[name] = value;
+        },
+        addEventListener(type, listener) {
+            listeners.set(type, listener);
+        },
     };
     class MutationObserver {
         observe() {}
         disconnect() {}
     }
     const win = {
-        location: { href: 'https://f1-stories.gr/blog-module/blog-entries/example/article.html', origin: 'https://f1-stories.gr' },
+        location: {
+            href: 'https://f1-stories.gr/blog-module/blog-entries/example/article.html',
+            origin: 'https://f1-stories.gr',
+        },
         MutationObserver,
-        addEventListener(type, listener) { listeners.set(type, listener); },
-        removeEventListener(type) { listeners.delete(type); },
-        setTimeout(callback, _delay, ...args) { return setTimeout(() => callback(...args), 100000); },
-        clearTimeout(timer) { clearTimeout(timer); },
+        addEventListener(type, listener) {
+            listeners.set(type, listener);
+        },
+        removeEventListener(type) {
+            listeners.delete(type);
+        },
+        setTimeout(callback, _delay, ...args) {
+            return setTimeout(() => callback(...args), 100000);
+        },
+        clearTimeout(timer) {
+            clearTimeout(timer);
+        },
     };
     const cleanup = bridge({ querySelectorAll: () => [frame] }, { documentElement: { getAttribute: () => null } }, win);
     return { cleanup, frame, listeners, attrs };
@@ -112,14 +185,18 @@ function standingsFixture(src = 'https://f1-stories.gr/standings/?tab=drivers&fo
 test('standings frames request measurement from their own origin', () => {
     const { cleanup, frame } = standingsFixture();
     assert.equal(frame.dataset.f1sStandingsManaged, 'true');
-    assert.deepEqual(frame.contentWindow.messages[0], { data: { type: 'f1s-standings:measure' }, origin: 'https://f1-stories.gr' });
+    assert.deepEqual(frame.contentWindow.messages[0], {
+        data: { type: 'f1s-standings:measure' },
+        origin: 'https://f1-stories.gr',
+    });
     cleanup();
 });
 
 test('standings host accepts only a matching frame, origin, message shape, and sane integer height', () => {
     const { cleanup, frame, listeners, attrs } = standingsFixture();
     const onMessage = listeners.get('message');
-    const message = (data, source = frame.contentWindow, origin = 'https://f1-stories.gr') => onMessage({ data, source, origin });
+    const message = (data, source = frame.contentWindow, origin = 'https://f1-stories.gr') =>
+        onMessage({ data, source, origin });
     for (const height of [99, 12001, Infinity, 120.5, '500']) message({ type: 'f1s-standings:resize', height });
     message({ type: 'f1s-standings:resize', height: 500, extra: true });
     message({ type: 'f1s-standings:resize', height: 500 }, {});
@@ -151,13 +228,20 @@ test('standings bridge ignores non-standings, non-embed and foreign-origin frame
 });
 
 test('telemetry frames grow and shrink while rejecting spoofed or invalid measurements', () => {
-    for (const src of ['https://georgiosbalatzis.github.io/f1-telemetry-dashboard/?embed=1', 'https://f1-stories.gr/telemetry/?embed=1']) {
+    for (const src of [
+        'https://georgiosbalatzis.github.io/f1-telemetry-dashboard/?embed=1',
+        'https://f1-stories.gr/telemetry/?embed=1',
+    ]) {
         const { cleanup, frame, listeners, attrs } = standingsFixture(src, setupTelemetryFrameBridge);
         const origin = new URL(src).origin;
         assert.equal(frame.dataset.f1sTelemetryManaged, 'true');
         assert.deepEqual(frame.contentWindow.messages[0], { data: { type: 'f1s-telemetry:measure' }, origin });
-        assert.deepEqual(frame.contentWindow.messages[1], { data: { type: 'f1s-telemetry:theme', theme: 'dark' }, origin });
-        const message = (data, source = frame.contentWindow, eventOrigin = origin) => listeners.get('message')({ data, source, origin: eventOrigin });
+        assert.deepEqual(frame.contentWindow.messages[1], {
+            data: { type: 'f1s-telemetry:theme', theme: 'dark' },
+            origin,
+        });
+        const message = (data, source = frame.contentWindow, eventOrigin = origin) =>
+            listeners.get('message')({ data, source, origin: eventOrigin });
         message({ type: 'f1s-telemetry:resize', height: 500 }, {}, origin);
         message({ type: 'f1s-telemetry:resize', height: 500 }, frame.contentWindow, 'https://evil.example');
         for (const height of [99, 12001, Infinity, 120.5, '500']) message({ type: 'f1s-telemetry:resize', height });
@@ -174,7 +258,12 @@ test('telemetry frames grow and shrink while rejecting spoofed or invalid measur
 });
 
 test('telemetry bridge ignores foreign hosts, other applications and full dashboard pages', () => {
-    for (const src of ['https://evil.example/f1-telemetry-dashboard/?embed=1', 'https://georgiosbalatzis.github.io/other/?embed=1', 'https://f1-stories.gr/telemetry/', 'https://user:pass@f1-stories.gr/telemetry/?embed=1']) {
+    for (const src of [
+        'https://evil.example/f1-telemetry-dashboard/?embed=1',
+        'https://georgiosbalatzis.github.io/other/?embed=1',
+        'https://f1-stories.gr/telemetry/',
+        'https://user:pass@f1-stories.gr/telemetry/?embed=1',
+    ]) {
         const { cleanup, frame } = standingsFixture(src, setupTelemetryFrameBridge);
         assert.equal(frame.dataset.f1sTelemetryManaged, undefined, src);
         cleanup();
@@ -189,22 +278,57 @@ test('standalone and assembled TYRES and Ghost Car embeds follow theme changes',
     const { prepareMain } = await import('../../deploy/assemble.mjs');
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'p08-theme-'));
     try {
-        const original = fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog/article-script.js'), 'utf8');
+        const original = fs.readFileSync(
+            path.join(__dirname, '../../../site/blog-module/blog/article-script.js'),
+            'utf8'
+        );
         fs.writeFileSync(path.join(root, 'article.js'), original);
         fs.writeFileSync(path.join(root, 'sitemap.xml'), '<urlset></urlset>');
         prepareMain(root);
-        for (const [source, urls] of [[original, ['https://georgiosbalatzis.github.io/Tyres/embed/el/', 'https://georgiosbalatzis.github.io/ghostcar/?embed=1']], [fs.readFileSync(path.join(root, 'article.js'), 'utf8'), ['/tyres/embed/el/', '/ghostcar/?embed=1']]]) {
+        for (const [source, urls] of [
+            [
+                original,
+                [
+                    'https://georgiosbalatzis.github.io/Tyres/embed/el/',
+                    'https://georgiosbalatzis.github.io/ghostcar/?embed=1',
+                ],
+            ],
+            [fs.readFileSync(path.join(root, 'article.js'), 'utf8'), ['/tyres/embed/el/', '/ghostcar/?embed=1']],
+        ]) {
             const frames = urls.map(src => ({ src, closest: () => false }));
             let changed;
-            const document = { documentElement: { theme: 'light', getAttribute() { return this.theme; } } };
-            const articleContent = { querySelectorAll(selector) { return frames.filter(frame => [...selector.matchAll(/src\^="([^"]+)"/g)].some(match => frame.src.startsWith(match[1]))); } };
-            class MutationObserver { constructor(callback) { changed = callback; } observe() {} }
-            const body = source.slice(source.indexOf('    function setupTyreEmbeds()'), source.indexOf('    function setupSocialEmbeds()'));
+            const document = {
+                documentElement: {
+                    theme: 'light',
+                    getAttribute() {
+                        return this.theme;
+                    },
+                },
+            };
+            const articleContent = {
+                querySelectorAll(selector) {
+                    return frames.filter(frame =>
+                        [...selector.matchAll(/src\^="([^"]+)"/g)].some(match => frame.src.startsWith(match[1]))
+                    );
+                },
+            };
+            class MutationObserver {
+                constructor(callback) {
+                    changed = callback;
+                }
+                observe() {}
+            }
+            const body = source.slice(
+                source.indexOf('    function setupTyreEmbeds()'),
+                source.indexOf('    function setupSocialEmbeds()')
+            );
             vm.runInNewContext(`${body}\nsetupTyreEmbeds();`, { articleContent, document, MutationObserver });
             assert.ok(frames.every(frame => frame.src.endsWith('#light')));
             document.documentElement.theme = 'dark';
             changed();
             assert.ok(frames.every(frame => frame.src.endsWith('#dark')));
         }
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
 });

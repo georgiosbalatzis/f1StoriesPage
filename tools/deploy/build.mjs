@@ -7,20 +7,37 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assemble, prepareMain } from './assemble.mjs';
-import { assertReleasable, buildMode, checkLock, checkScript, checkSource, copyArticleVariantCache, nodeEnvironment, restoreChildCache, saveChildCache, seedImageCache, treeDigest } from './release.mjs';
+import {
+    assertReleasable,
+    buildMode,
+    checkLock,
+    checkScript,
+    checkSource,
+    copyArticleVariantCache,
+    nodeEnvironment,
+    restoreChildCache,
+    saveChildCache,
+    seedImageCache,
+    treeDigest,
+} from './release.mjs';
 import { BLOG_SOURCE_CACHE_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath } from '../build/asset-sources.mjs';
 import { changedPaths, retiredOutputState } from '../build/derived-source-paths.mjs';
 
 const mainRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
-const option = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
-const config = checkLock(JSON.parse(fs.readFileSync(path.resolve(option('--sources') || path.join(mainRoot, 'config/ecosystem-sources.json')))));
+const option = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const config = checkLock(
+    JSON.parse(
+        fs.readFileSync(path.resolve(option('--sources') || path.join(mainRoot, 'config/ecosystem-sources.json')))
+    )
+);
 const local = args.includes('--local');
 // --rehearsal: the full pinned release build for the Ecosystem acceptance, allowed before releaseReady.
 const rehearsal = args.includes('--rehearsal');
 const mode = buildMode({ local, rehearsal });
 const allowDirty = local && args.includes('--allow-dirty');
-if (allowDirty && process.env.GITHUB_ACTIONS === 'true') throw new Error('Dirty local rehearsals are prohibited in GitHub Actions');
+if (allowDirty && process.env.GITHUB_ACTIONS === 'true')
+    throw new Error('Dirty local rehearsals are prohibited in GitHub Actions');
 const workspace = path.resolve(option('--workspace') || path.join(mainRoot, '..'));
 const destination = path.resolve(option('--output') || path.join(mainRoot, '.build/priority6/site'));
 const reports = path.resolve(option('--reports') || path.join(destination, '..', 'reports'));
@@ -31,18 +48,33 @@ const childCacheArg = option('--child-cache');
 const childCache = childCacheArg ? path.resolve(childCacheArg) : null;
 const refreshData = args.includes('--refresh-data') || process.env.GITHUB_EVENT_NAME === 'schedule';
 // --node-bin 24=/opt/node24/bin: a directory holding the Node major an application declares.
-const nodeBins = Object.fromEntries(args.flatMap((arg, i) => arg === '--node-bin' ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : []));
+const nodeBins = Object.fromEntries(
+    args.flatMap((arg, i) => (arg === '--node-bin' ? [args[i + 1].split(/=(.*)/s).slice(0, 2)] : []))
+);
 assertReleasable(config, { local, rehearsal });
 const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'f1stories-assembly-'));
 const command = (cmd, argv, cwd, capture = false, env = process.env) => {
-    const result = spawnSync(cmd, argv, { cwd, env: { ...env, CI: 'true' }, encoding: 'utf8', stdio: capture ? 'pipe' : 'inherit', maxBuffer: 64 * 1024 * 1024 });
+    const result = spawnSync(cmd, argv, {
+        cwd,
+        env: { ...env, CI: 'true' },
+        encoding: 'utf8',
+        stdio: capture ? 'pipe' : 'inherit',
+        maxBuffer: 64 * 1024 * 1024,
+    });
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`${cmd} ${argv.join(' ')} failed (${result.status})${capture ? ': ' + result.stderr : ''}`);
+    if (result.status !== 0)
+        throw new Error(`${cmd} ${argv.join(' ')} failed (${result.status})${capture ? ': ' + result.stderr : ''}`);
     return result.stdout?.trim();
 };
 const git = (cwd, ...argv) => command('git', argv, cwd, true);
 // Anonymous, read-only public Git; never persist a token or assume cross-repo permissions.
-const fetchCommit = (cwd, repository, ref) => command('git', ['-c', 'credential.helper=', 'fetch', '--quiet', '--depth=1', `https://github.com/${repository}.git`, ref], cwd, true);
+const fetchCommit = (cwd, repository, ref) =>
+    command(
+        'git',
+        ['-c', 'credential.helper=', 'fetch', '--quiet', '--depth=1', `https://github.com/${repository}.git`, ref],
+        cwd,
+        true
+    );
 const snapshots = [];
 const baseline = option('--baseline');
 const builtAt = new Date().toISOString();
@@ -55,33 +87,60 @@ try {
         if (!local && !baseline && childCache && app.application !== 'main' && !(app.data && refreshData)) {
             let remoteDataSha = null;
             if (app.data) {
-                const head = git(staging, '-c', 'credential.helper=', 'ls-remote', `https://github.com/${app.repository}.git`, `refs/heads/${app.data.ref}`).split('\t')[0];
-                if (!/^[a-f0-9]{40}$/.test(head)) throw new Error(`${app.application}: cannot resolve reviewed data branch ${app.data.ref}`);
+                const head = git(
+                    staging,
+                    '-c',
+                    'credential.helper=',
+                    'ls-remote',
+                    `https://github.com/${app.repository}.git`,
+                    `refs/heads/${app.data.ref}`
+                ).split('\t')[0];
+                if (!/^[a-f0-9]{40}$/.test(head))
+                    throw new Error(`${app.application}: cannot resolve reviewed data branch ${app.data.ref}`);
                 remoteDataSha = head;
             }
             const targetOut = path.join(snapshot, app.output);
-            const restored = restoreChildCache(childCache, app, targetOut, { nodeMajor: app.node, dataSha: remoteDataSha, builtAt });
+            const restored = restoreChildCache(childCache, app, targetOut, {
+                nodeMajor: app.node,
+                dataSha: remoteDataSha,
+                builtAt,
+            });
             if (restored) {
                 stageTimings[app.application] = { ms: Date.now() - appStarted, cached: true };
                 snapshots.push(restored);
                 continue;
             }
         }
-        const source = local ? path.join(workspace, app.repository.split('/')[1]) : app.application === 'main' ? mainRoot : path.join(staging, 'checkout-' + app.application);
+        const source = local
+            ? path.join(workspace, app.repository.split('/')[1])
+            : app.application === 'main'
+              ? mainRoot
+              : path.join(staging, 'checkout-' + app.application);
         if (!local && app.application !== 'main') {
             fs.mkdirSync(source);
             command('git', ['init', '--quiet'], source);
-            try { fetchCommit(source, app.repository, app.sha); } catch (error) { throw new Error(`${app.application}: pinned commit ${app.sha} is unavailable from ${app.repository}; refusing to substitute another version (${error.message})`); }
+            try {
+                fetchCommit(source, app.repository, app.sha);
+            } catch (error) {
+                throw new Error(
+                    `${app.application}: pinned commit ${app.sha} is unavailable from ${app.repository}; refusing to substitute another version (${error.message})`,
+                    { cause: error }
+                );
+            }
             command('git', ['checkout', '--quiet', '--detach', 'FETCH_HEAD'], source);
         }
-        if (!fs.existsSync(path.join(source, 'package.json'))) throw new Error(`${app.application}: source checkout missing at ${source}`);
+        if (!fs.existsSync(path.join(source, 'package.json')))
+            throw new Error(`${app.application}: source checkout missing at ${source}`);
         const sha = git(source, 'rev-parse', 'HEAD');
         const dirty = !!git(source, 'status', '--porcelain');
         checkSource(app, { sha, dirty }, { allowDirty });
         const node = nodeEnvironment(app, nodeBins);
         fs.mkdirSync(snapshot, { recursive: true });
         // Only tracked/nonignored source, no node_modules/dist/scratch or environment-local secrets.
-        const sourceNames = git(source, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean).sort();
+        const sourceNames = git(source, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+            .split('\0')
+            .filter(Boolean)
+            .sort();
         const digest = createHash('sha256');
         for (const name of sourceNames) {
             const src = path.join(source, name);
@@ -96,17 +155,34 @@ try {
         }
         const pkg = JSON.parse(fs.readFileSync(path.join(snapshot, 'package.json')));
         checkScript(app, pkg);
-        const metadata = { ...app, sourceSha: sha, sourceDigest: digest.digest('hex'), dirty, version: pkg.version, nodeVersion: node.version };
+        const metadata = {
+            ...app,
+            sourceSha: sha,
+            sourceDigest: digest.digest('hex'),
+            dirty,
+            version: pkg.version,
+            nodeVersion: node.version,
+        };
         if (app.data) {
             // Code stays pinned; reviewed data follows the default branch, recorded by commit and digest.
             metadata.data = { ref: app.data.ref, paths: app.data.paths, sha };
             if (!local) {
-                const head = git(source, 'ls-remote', `https://github.com/${app.repository}.git`, `refs/heads/${app.data.ref}`).split('\t')[0];
-                if (!/^[a-f0-9]{40}$/.test(head)) throw new Error(`${app.application}: cannot resolve reviewed data branch ${app.data.ref}`);
+                const head = git(
+                    source,
+                    'ls-remote',
+                    `https://github.com/${app.repository}.git`,
+                    `refs/heads/${app.data.ref}`
+                ).split('\t')[0];
+                if (!/^[a-f0-9]{40}$/.test(head))
+                    throw new Error(`${app.application}: cannot resolve reviewed data branch ${app.data.ref}`);
                 if (head !== sha) {
                     fetchCommit(source, app.repository, head);
-                    for (const rel of app.data.paths) fs.rmSync(path.join(snapshot, rel), { recursive: true, force: true });
-                    const archive = spawnSync('git', ['archive', '--format=tar', head, ...app.data.paths], { cwd: source, maxBuffer: 512 * 1024 * 1024 });
+                    for (const rel of app.data.paths)
+                        fs.rmSync(path.join(snapshot, rel), { recursive: true, force: true });
+                    const archive = spawnSync('git', ['archive', '--format=tar', head, ...app.data.paths], {
+                        cwd: source,
+                        maxBuffer: 512 * 1024 * 1024,
+                    });
                     if (archive.status !== 0) throw new Error(`${app.application}: data paths missing at ${head}`);
                     const extract = spawnSync('tar', ['-x', '-C', snapshot], { input: archive.stdout });
                     if (extract.status !== 0) throw new Error(`${app.application}: data extraction failed`);
@@ -125,7 +201,13 @@ try {
             }
             if (app.data?.refresh) {
                 if (app.application === 'tyres') {
-                    command('node_modules/.bin/playwright-core', ['install', '--with-deps', 'chromium'], snapshot, false, node.env);
+                    command(
+                        'node_modules/.bin/playwright-core',
+                        ['install', '--with-deps', 'chromium'],
+                        snapshot,
+                        false,
+                        node.env
+                    );
                 }
                 metadata.data.refresh = { script: app.data.refresh, at: new Date().toISOString() };
                 command('npm', ['run', app.data.refresh], snapshot, false, node.env);
@@ -135,7 +217,10 @@ try {
             const variantCache = path.join(snapshot, '.build/article-variants');
             const reusableVariantCache = path.join(mainRoot, '.build/article-variants');
             if (isMain) {
-                seedImageCache(path.join(mainRoot, '.build/public-images'), path.join(snapshot, '.build/public-images'));
+                seedImageCache(
+                    path.join(mainRoot, '.build/public-images'),
+                    path.join(snapshot, '.build/public-images')
+                );
                 if (!local) copyArticleVariantCache(reusableVariantCache, variantCache);
             }
             const buildEnv = isMain ? { ...node.env, F1S_PUBLISH_HISTORY_ROOT: source } : node.env;
@@ -153,7 +238,7 @@ try {
                 const renderedArticles = renderedPath(snapshot, PUBLIC_BLOG_ENTRIES_DIR);
                 fs.cpSync(renderedArticles, renderedPath(mainRoot, PUBLIC_BLOG_ENTRIES_DIR), {
                     recursive: true,
-                    filter: file => path.basename(file) === 'article.html' || fs.statSync(file).isDirectory()
+                    filter: file => path.basename(file) === 'article.html' || fs.statSync(file).isDirectory(),
                 });
                 if (!local) copyArticleVariantCache(variantCache, reusableVariantCache);
             }
@@ -176,8 +261,27 @@ try {
     }
     const assembleStarted = Date.now();
     const sourcesClean = !allowDirty && snapshots.every(app => !app.dirty);
-    const run = process.env.GITHUB_RUN_ID ? { buildId: process.env.GITHUB_RUN_ID, runUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`, runner: `${process.env.RUNNER_OS}/${process.env.RUNNER_ARCH} ${process.env.ImageOS || ''} ${process.env.ImageVersion || ''}`.trim() } : { buildId: 'local' };
-    const result = assemble(snapshots, destination, { mode, releaseEligible: mode === 'release' && sourcesClean, sourcesClean, lock: { enabled: config.enabled, releaseReady: config.releaseReady }, ...run, builtAt, nodeVersion: process.version }, reports);
+    const run = process.env.GITHUB_RUN_ID
+        ? {
+              buildId: process.env.GITHUB_RUN_ID,
+              runUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+              runner: `${process.env.RUNNER_OS}/${process.env.RUNNER_ARCH} ${process.env.ImageOS || ''} ${process.env.ImageVersion || ''}`.trim(),
+          }
+        : { buildId: 'local' };
+    const result = assemble(
+        snapshots,
+        destination,
+        {
+            mode,
+            releaseEligible: mode === 'release' && sourcesClean,
+            sourcesClean,
+            lock: { enabled: config.enabled, releaseReady: config.releaseReady },
+            ...run,
+            builtAt,
+            nodeVersion: process.version,
+        },
+        reports
+    );
     stageTimings.assemble = { ms: Date.now() - assembleStarted };
     const fullResult = { ...result, timings: stageTimings };
     fs.writeFileSync(path.join(reports, 'build-report.json'), JSON.stringify(fullResult, null, 2) + '\n');

@@ -6,7 +6,10 @@ test('one photograph remains viewable without carousel navigation', async () => 
     const html = await buildImageCarousel('20261007W', [3]);
     assert.match(html, /gallery-slide active/);
     assert.match(html, /3\.webp/);
-    assert.doesNotMatch(html, /gallery-carousel-prev|gallery-carousel-next|gallery-carousel-counter|gallery-carousel-thumbs|aria-roledescription/);
+    assert.doesNotMatch(
+        html,
+        /gallery-carousel-prev|gallery-carousel-next|gallery-carousel-counter|gallery-carousel-thumbs|aria-roledescription/
+    );
 });
 
 test('multiple photographs retain arrows, counter and thumbnail navigation', async () => {

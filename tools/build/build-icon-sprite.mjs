@@ -45,7 +45,7 @@ const PREFIX_DIR = { fas: 'solid', fab: 'brands', far: 'regular', fa: 'solid' };
 //      Prefix is unknown here, so we route it to 'fa' (solid default with
 //      alias-map fallback to brands/regular).
 //   2. Font Awesome webfont markup such as `<i class="fas fa-home">`.
-const USE_RE   = /<use\s+href="#fa-([a-z0-9][a-z0-9-]*)"\s*\/?>/g;
+const USE_RE = /<use\s+href="#fa-([a-z0-9][a-z0-9-]*)"\s*\/?>/g;
 const CLASS_RE = /\b(fas|fab|far|fa)\s+fa-([a-z0-9][a-z0-9-]*)\b/g;
 // DOM icon factories also take a quoted name without <use> markup.
 const JS_ICON_RE = /["'`](fa-[a-z0-9]+(?:-[a-z0-9]+)*)["'`]/g;
@@ -100,10 +100,17 @@ function loadAliasMap() {
             inNames = false;
             continue;
         }
-        if (/^  aliases:\s*$/.test(line)) { inAliases = true; inNames = false; continue; }
-        if (inAliases && /^    names:\s*$/.test(line)) { inNames = true; continue; }
+        if (/^ {2}aliases:\s*$/.test(line)) {
+            inAliases = true;
+            inNames = false;
+            continue;
+        }
+        if (inAliases && /^ {4}names:\s*$/.test(line)) {
+            inNames = true;
+            continue;
+        }
         if (inNames) {
-            const item = line.match(/^      - (.+)$/);
+            const item = line.match(/^ {6}- (.+)$/);
             if (item) {
                 const alias = item[1].trim().replace(/^['"]|['"]$/g, '');
                 if (canonical && !map.has(alias)) map.set(alias, canonical);
@@ -184,7 +191,7 @@ async function build(dry) {
             viewBox,
             inner,
             sources,
-            prefix
+            prefix,
         });
     }
 

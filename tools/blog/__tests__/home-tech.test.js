@@ -16,13 +16,27 @@ const { CONFIG } = require('../shared');
 
 // Newest first, as the build orders them. c0 is the cover; t1, t3 and t9 are Technical.
 const post = (id, date, category, extra = {}) => ({
-    id, title: `Story ${id}`, author: 'Georgios Balatzis', date, categories: [category], excerpt: 'Excerpt.', readingTime: '4 min', ...extra
+    id,
+    title: `Story ${id}`,
+    author: 'Georgios Balatzis',
+    date,
+    categories: [category],
+    excerpt: 'Excerpt.',
+    readingTime: '4 min',
+    ...extra,
 });
 const posts = [
-    post('c0', '2026-10-09', 'News'), post('t1', '2026-10-08', 'Technical'), post('n2', '2026-10-07', 'Analysis'),
-    post('t3', '2026-10-06', 'Technical'), post('n4', '2026-10-05', 'News'), post('n5', '2026-10-04', 'Opinion'),
-    post('n6', '2026-10-03', 'News'), post('n7', '2026-10-02', 'News'), post('n8', '2026-10-01', 'News'),
-    post('t9', '2026-09-30', 'Technical'), post('n10', '2026-09-29', 'News')
+    post('c0', '2026-10-09', 'News'),
+    post('t1', '2026-10-08', 'Technical'),
+    post('n2', '2026-10-07', 'Analysis'),
+    post('t3', '2026-10-06', 'Technical'),
+    post('n4', '2026-10-05', 'News'),
+    post('n5', '2026-10-04', 'Opinion'),
+    post('n6', '2026-10-03', 'News'),
+    post('n7', '2026-10-02', 'News'),
+    post('n8', '2026-10-01', 'News'),
+    post('t9', '2026-09-30', 'Technical'),
+    post('n10', '2026-09-29', 'News'),
 ];
 const ids = list => list.map(item => item.id);
 const FALLBACK = 't1';
@@ -92,8 +106,10 @@ test('a Technical cover never doubles as the spread', () => {
 
 test('same-day Technical stories resolve by the build order, the same way on every run', () => {
     const sameDay = [
-        post('c0', '2026-10-09', 'News'), post('tB', '2026-10-08', 'Technical'), post('tA', '2026-10-08', 'Technical'),
-        post('n1', '2026-10-07', 'News')
+        post('c0', '2026-10-09', 'News'),
+        post('tB', '2026-10-08', 'Technical'),
+        post('tA', '2026-10-08', 'Technical'),
+        post('n1', '2026-10-07', 'News'),
     ];
     const first = selectHomeStories(sameDay, {});
     assert.equal(first.tech.id, 'tB');
@@ -116,16 +132,47 @@ test('the Journal pool skips the spread story and keeps every other story, newes
     assert.ok(!ids(fallback.journal).includes(fallback.tech.id));
     assert.equal(fallback.journal.length, posts.length - 2);
     // The pick leaves the pool wherever it sat; the fallback Technical story returns to it in date order.
-    assert.deepEqual(ids(selectHomeStories(posts, { homeTech: 't3' }).journal), ['t1', 'n2', 'n4', 'n5', 'n6', 'n7', 'n8', 't9', 'n10']);
-    assert.deepEqual(ids(selectHomeStories(posts, { homeTech: 't9' }).journal), ['t1', 'n2', 't3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n10']);
+    assert.deepEqual(ids(selectHomeStories(posts, { homeTech: 't3' }).journal), [
+        't1',
+        'n2',
+        'n4',
+        'n5',
+        'n6',
+        'n7',
+        'n8',
+        't9',
+        'n10',
+    ]);
+    assert.deepEqual(ids(selectHomeStories(posts, { homeTech: 't9' }).journal), [
+        't1',
+        'n2',
+        't3',
+        'n4',
+        'n5',
+        'n6',
+        'n7',
+        'n8',
+        'n10',
+    ]);
 });
 
 test('THE PADDOCK places each story once: frames need a picture, then the feature, voices, archive and wire by desk', () => {
     // Two stories whose card images ship in the repo; the rest have none.
-    const pictured = (id, date, category) => ({ ...post(id, date, category), thumbnail: `/blog-module/blog-entries/${id}/1-card.webp` });
-    const pool = [post('a', '2026-10-08', 'Opinion'), pictured('20261007G', '2026-10-07', 'Teams'), post('b', '2026-10-07', 'News'),
-        pictured('20261006F', '2026-10-06', 'History'), post('c', '2026-10-06', 'Opinion'), post('d', '2026-10-05', 'History'),
-        post('e', '2026-10-04', 'Teams'), post('f', '2026-10-03', 'Betting'), post('g', '2026-10-02', 'Technical')];
+    const pictured = (id, date, category) => ({
+        ...post(id, date, category),
+        thumbnail: `/blog-module/blog-entries/${id}/1-card.webp`,
+    });
+    const pool = [
+        post('a', '2026-10-08', 'Opinion'),
+        pictured('20261007G', '2026-10-07', 'Teams'),
+        post('b', '2026-10-07', 'News'),
+        pictured('20261006F', '2026-10-06', 'History'),
+        post('c', '2026-10-06', 'Opinion'),
+        post('d', '2026-10-05', 'History'),
+        post('e', '2026-10-04', 'Teams'),
+        post('f', '2026-10-03', 'Betting'),
+        post('g', '2026-10-02', 'Technical'),
+    ];
     const placed = selectPaddock(pool);
     // The frames take the newest pictured stories, whatever their desk; the feature then falls back to a text story.
     assert.deepEqual(ids(placed.frames), ['20261007G', '20261006F']);
@@ -169,7 +216,17 @@ test('the rendered Journal does not contain the spread story', () => {
 });
 
 // A story whose card image ships in the repo, so storyImage() renders the figure.
-const techStory = { id: '20261006F', title: 'Γιατί το νέο πάτωμα', author: 'F1 Stories', date: '2026-10-06', categories: ['Technical'], readingTime: '5 min', thumbnail: '/blog-module/blog-entries/20261006F/1-card.webp', thumbnailWidth: 400, thumbnailHeight: 267 };
+const techStory = {
+    id: '20261006F',
+    title: 'Γιατί το νέο πάτωμα',
+    author: 'F1 Stories',
+    date: '2026-10-06',
+    categories: ['Technical'],
+    readingTime: '5 min',
+    thumbnail: '/blog-module/blog-entries/20261006F/1-card.webp',
+    thumbnailWidth: 400,
+    thumbnailHeight: 267,
+};
 
 test('the spread keeps the photograph composition unless the story is flagged as graphic', () => {
     const photo = renderHomeTech(techStory, 'Dek.', '', 'Mercedes');
@@ -185,9 +242,9 @@ test('the spread keeps the photograph composition unless the story is flagged as
 
 test('the spread keeps number and unit together in its reading time', () => {
     const html = renderHomeTech(techStory, 'Dek.', '', 'Mercedes');
-    assert.match(html, /<span>5 ΛΕΠΤΑ<\/span>/);
+    assert.match(html, /<span>5\u00a0ΛΕΠΤΑ<\/span>/);
     assert.doesNotMatch(html, /\d ΛΕΠΤΑ/);
-    assert.match(renderHomeTech({ ...techStory, readingTime: '1 min' }, '', '', ''), /<span>1 ΛΕΠΤΟ<\/span>/);
+    assert.match(renderHomeTech({ ...techStory, readingTime: '1 min' }, '', '', ''), /<span>1\u00a0ΛΕΠΤΟ<\/span>/);
     // No reading time, no empty span.
     assert.doesNotMatch(renderHomeTech({ ...techStory, readingTime: '' }, '', '', ''), /<span>\s*<\/span>/);
 });
@@ -198,15 +255,32 @@ test('front matter `homeImage: graphic` reaches the post, and only that value do
     const built = async (slug, line) => {
         const entryDir = path.join(tempDir, slug);
         fs.mkdirSync(entryDir, { recursive: true });
-        fs.writeFileSync(path.join(entryDir, 'source.txt'), ['---', 'category: Technical', 'title: A technical story', ...(line ? [line] : []), '---', '', 'Body paragraph for the home image contract.'].join('\n'), 'utf8');
+        fs.writeFileSync(
+            path.join(entryDir, 'source.txt'),
+            [
+                '---',
+                'category: Technical',
+                'title: A technical story',
+                ...(line ? [line] : []),
+                '---',
+                '',
+                'Body paragraph for the home image contract.',
+            ].join('\n'),
+            'utf8'
+        );
         return processBlogEntry(entryDir);
     };
     try {
         CONFIG.BLOG_DIR = tempDir;
         assert.equal((await built('20261101W', 'homeImage: graphic')).homeImage, 'graphic');
         assert.equal((await built('20261102W', 'homeImage: Graphic')).homeImage, 'graphic');
-        for (const [slug, line] of [['20261103W', ''], ['20261104W', 'homeImage: photo'], ['20261105W', 'homeImage: true'], ['20261106W', 'homeimage: graphic']]) {
-            assert.ok(!('homeImage' in await built(slug, line)), line || 'no flag');
+        for (const [slug, line] of [
+            ['20261103W', ''],
+            ['20261104W', 'homeImage: photo'],
+            ['20261105W', 'homeImage: true'],
+            ['20261106W', 'homeimage: graphic'],
+        ]) {
+            assert.ok(!('homeImage' in (await built(slug, line))), line || 'no flag');
         }
     } finally {
         CONFIG.BLOG_DIR = originalBlogDir;
@@ -221,7 +295,10 @@ test('an empty eligible Technical pool clears the previous spread, and a later b
     try {
         CONFIG.BLOG_DIR = path.join(tempDir, 'blog-module', 'blog-entries');
         fs.mkdirSync(path.join(tempDir, 'site'), { recursive: true });
-        fs.writeFileSync(homepage, '<!-- f1s:home-journal:begin -->old Journal<!-- f1s:home-journal:end -->\n<section id="tech" class="home-tech" aria-labelledby="tech-heading"><!-- f1s:home-tech:begin -->stale feature<!-- f1s:home-tech:end --></section>');
+        fs.writeFileSync(
+            homepage,
+            '<!-- f1s:home-journal:begin -->old Journal<!-- f1s:home-journal:end -->\n<section id="tech" class="home-tech" aria-labelledby="tech-heading"><!-- f1s:home-tech:begin -->stale feature<!-- f1s:home-tech:end --></section>'
+        );
         const none = posts.filter(item => item.categories[0] !== 'Technical');
         assert.equal(injectHomeJournal(none, none, {}, homepage), true);
         const empty = fs.readFileSync(homepage, 'utf8');

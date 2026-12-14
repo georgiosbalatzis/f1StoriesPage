@@ -10,7 +10,7 @@
     function getDefaultConsent() {
         return {
             essential: true,
-            analytics: false
+            analytics: false,
         };
     }
 
@@ -19,7 +19,7 @@
         return {
             ts: Number(value.ts) || 0,
             essential: true,
-            analytics: value.analytics === true
+            analytics: value.analytics === true,
         };
     }
 
@@ -105,16 +105,18 @@
         var nextConsent = {
             ts: Date.now(),
             essential: true,
-            analytics: consent.analytics === true
+            analytics: consent.analytics === true,
         };
         writeConsent(nextConsent);
-        window.dispatchEvent(new CustomEvent('f1stories:cookie-consent-changed', {
-            detail: nextConsent
-        }));
+        window.dispatchEvent(
+            new CustomEvent('f1stories:cookie-consent-changed', {
+                detail: nextConsent,
+            })
+        );
         hideBanner();
     }
 
-    function updateBannerCopy(existingConsent) {
+    function updateBannerCopy() {
         var accept = document.getElementById('cookie-accept');
         var decline = document.getElementById('cookie-decline');
 
@@ -126,7 +128,9 @@
                 privacyLink.href = '/privacy/privacy.html';
                 privacyLink.textContent = 'Πολιτική Απορρήτου';
                 text.replaceChildren(
-                    document.createTextNode('Η επιλογή σου αποθηκεύεται τοπικά. Το Google Analytics ενεργοποιείται μόνο με αποδοχή. Δεν χρησιμοποιούμε δικά μας cookies διαφήμισης. '),
+                    document.createTextNode(
+                        'Η επιλογή σου αποθηκεύεται τοπικά. Το Google Analytics ενεργοποιείται μόνο με αποδοχή. Δεν χρησιμοποιούμε δικά μας cookies διαφήμισης. '
+                    ),
                     privacyLink
                 );
             }
@@ -145,13 +149,15 @@
         var closeBtn = document.getElementById('close-cookie');
 
         if (intro) {
-            intro.textContent = 'Η επιλογή σου αποθηκεύεται τοπικά. Το Google Analytics είναι προαιρετικό και ενεργοποιείται μόνο με αποδοχή. Δεν χρησιμοποιούμε δικά μας cookies διαφήμισης.';
+            intro.textContent =
+                'Η επιλογή σου αποθηκεύεται τοπικά. Το Google Analytics είναι προαιρετικό και ενεργοποιείται μόνο με αποδοχή. Δεν χρησιμοποιούμε δικά μας cookies διαφήμισης.';
         }
         if (analyticsTitle) {
             analyticsTitle.textContent = 'Google Analytics';
         }
         if (analyticsDescription) {
-            analyticsDescription.textContent = 'Μόνο με αποδοχή φορτώνουμε GA4 για μέτρηση επισκεψιμότητας. Χωρίς αποδοχή δεν φορτώνεται κανένα Google Analytics script.';
+            analyticsDescription.textContent =
+                'Μόνο με αποδοχή φορτώνουμε GA4 για μέτρηση επισκεψιμότητας. Χωρίς αποδοχή δεν φορτώνεται κανένα Google Analytics script.';
         }
         if (acceptSelected) {
             acceptSelected.textContent = 'Αποθήκευση';
@@ -229,9 +235,7 @@
             });
         }
         document.addEventListener('click', function (event) {
-            var trigger = event.target && event.target.closest
-                ? event.target.closest('[data-cookie-settings]')
-                : null;
+            var trigger = event.target && event.target.closest ? event.target.closest('[data-cookie-settings]') : null;
             if (!trigger) return;
             event.preventDefault();
             showBanner(true);
@@ -255,6 +259,8 @@
     window.f1storiesCookieConsent = {
         key: STORAGE_KEY,
         get: readConsent,
-        openSettings: function () { showBanner(true); }
+        openSettings: function () {
+            showBanner(true);
+        },
     };
 })();

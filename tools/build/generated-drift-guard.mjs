@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { changedPaths, fileState, retiredOutputState } from './derived-source-paths.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024
-});
+const git = (...args) =>
+    execFileSync('git', ['--no-optional-locks', ...args], {
+        cwd: root,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+    });
 const entries = output => output.split('\0').filter(Boolean);
 
 const usage = `Usage:
@@ -29,16 +30,18 @@ function snapshot() {
         index,
         untracked,
         files: Object.fromEntries([...files].sort().map(file => [file, fileState(root, file)])),
-        retired: retiredOutputState(root)
+        retired: retiredOutputState(root),
     };
 }
 
 function compare(before, after) {
-    const changes = [...new Set([...changedPaths(before.files, after.files), ...changedPaths(before.retired ?? {}, after.retired)])]
-        .map(file => JSON.stringify(file));
+    const changes = [
+        ...new Set([...changedPaths(before.files, after.files), ...changedPaths(before.retired ?? {}, after.retired)]),
+    ].map(file => JSON.stringify(file));
     if (before.head !== after.head) changes.push('HEAD changed');
     if (JSON.stringify(before.index) !== JSON.stringify(after.index)) changes.push('Git index entries changed');
-    if (JSON.stringify(before.untracked) !== JSON.stringify(after.untracked)) changes.push('Non-ignored untracked paths changed');
+    if (JSON.stringify(before.untracked) !== JSON.stringify(after.untracked))
+        changes.push('Non-ignored untracked paths changed');
     return changes;
 }
 
@@ -56,9 +59,12 @@ function main(args) {
 
     let changes;
     if (args.length === 0) {
-        changes = entries(git('status', '--porcelain=v1', '-z', '--no-renames',
-            '--untracked-files=all', '--ignore-submodules=none'));
-        changes.push(...Object.keys(retiredOutputState(root)).map(file => `Retired build output: ${JSON.stringify(file)}`));
+        changes = entries(
+            git('status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', '--ignore-submodules=none')
+        );
+        changes.push(
+            ...Object.keys(retiredOutputState(root)).map(file => `Retired build output: ${JSON.stringify(file)}`)
+        );
     } else if (args.length === 2 && option === '--compare' && file) {
         changes = compare(JSON.parse(fs.readFileSync(file, 'utf8')), snapshot());
     } else {

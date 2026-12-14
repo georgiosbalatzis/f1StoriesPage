@@ -21,7 +21,11 @@ export function parseTimeSeconds(value) {
         return nested.length ? Math.min.apply(null, nested) : NaN;
     }
     if (typeof value === 'object') {
-        const values = Object.keys(value).map(function(key) { return parseTimeSeconds(value[key]); }).filter(isFiniteNumber);
+        const values = Object.keys(value)
+            .map(function (key) {
+                return parseTimeSeconds(value[key]);
+            })
+            .filter(isFiniteNumber);
         return values.length ? Math.min.apply(null, values) : NaN;
     }
 

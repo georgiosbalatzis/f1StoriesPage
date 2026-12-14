@@ -9,31 +9,58 @@ test('warm tyre tabs retain the chart; changed sessions, retry and replaced cont
     const target = {
         firstElementChild: null,
         addEventListener() {},
-        set innerHTML(html) { writes++; this.firstElementChild = { html }; }
+        set innerHTML(html) {
+            writes++;
+            this.firstElementChild = { html };
+        },
     };
-    globalThis.document = { getElementById: id => id === 'tyre-pace-table' ? target : null };
-    globalThis.window = { setTimeout, clearTimeout, sessionStorage: {
-        getItem: key => storage.get(key) ?? null,
-        setItem: (key, value) => storage.set(key, value),
-        removeItem: key => storage.delete(key)
-    } };
-    const sessions = [1, 2].map(session_key => ({ session_key, session_type: 'Race', session_name: 'Race',
-        date_start: '2026-01-01T12:00:00Z', date_end: '2026-01-01T14:00:00Z', location: `Circuit ${session_key}` }));
+    globalThis.document = { getElementById: id => (id === 'tyre-pace-table' ? target : null) };
+    globalThis.window = {
+        setTimeout,
+        clearTimeout,
+        sessionStorage: {
+            getItem: key => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, value),
+            removeItem: key => storage.delete(key),
+        },
+    };
+    const sessions = [1, 2].map(session_key => ({
+        session_key,
+        session_type: 'Race',
+        session_name: 'Race',
+        date_start: '2026-01-01T12:00:00Z',
+        date_end: '2026-01-01T14:00:00Z',
+        location: `Circuit ${session_key}`,
+    }));
     globalThis.fetch = async value => {
         const url = new URL(value, 'https://test.invalid/standings/');
         requests.push(url.href);
         const session_key = Number(url.searchParams.get('session_key'));
         let data;
         if (url.pathname.endsWith('/sessions')) data = sessions;
-        else if (url.pathname.endsWith('/drivers')) data = [{ session_key, driver_number: 4, full_name: 'Lando NORRIS', name_acronym: 'NOR', team_name: 'McLaren' }];
-        else if (url.pathname.endsWith('/laps')) data = [2, 3, 4].map(lap_number => ({ session_key, driver_number: 4, lap_number, lap_duration: 90 + lap_number }));
-        else if (url.pathname.endsWith('/stints')) data = [{ session_key, driver_number: 4, stint_number: 1, lap_start: 1, lap_end: 5, compound: 'MEDIUM' }];
+        else if (url.pathname.endsWith('/drivers'))
+            data = [
+                { session_key, driver_number: 4, full_name: 'Lando NORRIS', name_acronym: 'NOR', team_name: 'McLaren' },
+            ];
+        else if (url.pathname.endsWith('/laps'))
+            data = [2, 3, 4].map(lap_number => ({
+                session_key,
+                driver_number: 4,
+                lap_number,
+                lap_duration: 90 + lap_number,
+            }));
+        else if (url.pathname.endsWith('/stints'))
+            data = [{ session_key, driver_number: 4, stint_number: 1, lap_start: 1, lap_end: 5, compound: 'MEDIUM' }];
         else data = {};
         return { ok: true, json: async () => data };
     };
     const mod = await import('../../tabs/tyre-pace.js');
     let renders = 0;
-    mod.initTyrePace({ onRendered: () => { renders++; } });
+    mod.initTyrePace({
+        onRendered: () => {
+            renders++;
+        },
+    });
     const settle = async expected => {
         for (let i = 0; i < 100 && renders < expected; i++) await new Promise(resolve => setTimeout(resolve, 1));
         assert.equal(renders, expected);
@@ -43,7 +70,9 @@ test('warm tyre tabs retain the chart; changed sessions, retry and replaced cont
     await settle(1);
     assert.equal(mod.getSelectedSession(), '2');
     assert.match(target.firstElementChild.html, /Circuit 2/);
-    const first = target.firstElementChild, initialWrites = writes, initialRequests = requests.length;
+    const first = target.firstElementChild,
+        initialWrites = writes,
+        initialRequests = requests.length;
     mod.ensureLoaded();
     assert.equal(renders, 2, 'onRendered still runs to synchronize URL and embeds');
     assert.equal(target.firstElementChild, first, 'keep the actual chart and its scroll state');

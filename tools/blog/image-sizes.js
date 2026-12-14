@@ -12,10 +12,17 @@ async function primeImageDimensions(dir = CONFIG.BLOG_DIR) {
         }
     }
     measuredDimensions.clear();
-    await Promise.all(files.map(async file => {
-        const meta = await sharp(file).metadata().catch(() => null);
-        measuredDimensions.set(file, meta && meta.width && meta.height ? { width: meta.width, height: meta.height } : null);
-    }));
+    await Promise.all(
+        files.map(async file => {
+            const meta = await sharp(file)
+                .metadata()
+                .catch(() => null);
+            measuredDimensions.set(
+                file,
+                meta && meta.width && meta.height ? { width: meta.width, height: meta.height } : null
+            );
+        })
+    );
     return measuredDimensions.size;
 }
 
@@ -43,7 +50,11 @@ function cardSrcset(cardUrl, includeFull) {
     const match = /^\/blog-module\/(blog-entries\/[^/]+)\/(.+)-card\.webp$/.exec(String(cardUrl || ''));
     if (!match) return '';
     const names = [`${match[2]}-card.webp`, `${match[2]}-mobile.webp`].concat(includeFull ? [`${match[2]}.webp`] : []);
-    return truthfulSrcset(path.join(CONFIG.BLOG_DIR, path.basename(match[1])), names, name => `/blog-module/${match[1]}/${name}`);
+    return truthfulSrcset(
+        path.join(CONFIG.BLOG_DIR, path.basename(match[1])),
+        names,
+        name => `/blog-module/${match[1]}/${name}`
+    );
 }
 
 module.exports = { primeImageDimensions, imageDimensionsSync, truthfulSrcset, cardSrcset };

@@ -21,14 +21,19 @@ export function inlineHeadStylesheets(html, relPath, readCss) {
     const end = html.indexOf('</head>');
     if (end < 0) return html;
     const inlined = new Set();
-    const head = html.slice(0, end).replace(LINK, (match, indent, href) => {
-        if (/^(?:[a-z]+:)?\/\//i.test(href)) return match;
-        const file = href.split(/[?#]/)[0];
-        const publicPath = path.posix.normalize(file.startsWith('/') ? file.slice(1) : path.posix.join(path.posix.dirname(relPath), file));
-        const css = readCss(publicPath).trim();
-        assertInlineable(css, publicPath);
-        inlined.add(href);
-        return `${indent}<style>${css}</style>`;
-    }).replace(NOSCRIPT_LINK, (match, href) => (inlined.has(href) ? '' : match));
+    const head = html
+        .slice(0, end)
+        .replace(LINK, (match, indent, href) => {
+            if (/^(?:[a-z]+:)?\/\//i.test(href)) return match;
+            const file = href.split(/[?#]/)[0];
+            const publicPath = path.posix.normalize(
+                file.startsWith('/') ? file.slice(1) : path.posix.join(path.posix.dirname(relPath), file)
+            );
+            const css = readCss(publicPath).trim();
+            assertInlineable(css, publicPath);
+            inlined.add(href);
+            return `${indent}<style>${css}</style>`;
+        })
+        .replace(NOSCRIPT_LINK, (match, href) => (inlined.has(href) ? '' : match));
     return head + html.slice(end);
 }

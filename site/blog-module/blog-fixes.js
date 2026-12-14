@@ -12,11 +12,14 @@
     // ── 1. CLIPBOARD HELPER (iOS-safe) ──────────
     function copyToClipboard(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            return navigator.clipboard.writeText(text).then(function () {
-                return true;
-            }).catch(function () {
-                return fallbackCopy(text);
-            });
+            return navigator.clipboard
+                .writeText(text)
+                .then(function () {
+                    return true;
+                })
+                .catch(function () {
+                    return fallbackCopy(text);
+                });
         }
         return Promise.resolve(fallbackCopy(text));
     }
@@ -33,7 +36,9 @@
             var success = document.execCommand('copy');
             document.body.removeChild(input);
             return success;
-        } catch (e) { return false; }
+        } catch (e) {
+            return false;
+        }
     }
 
     function trackArticleShare(method) {
@@ -42,7 +47,7 @@
         var match = window.location.pathname.match(/\/blog-entries\/([^/]+)\/article\.html/);
         analytics.trackEvent('article_share', {
             method: method,
-            article_id: match ? match[1] : ''
+            article_id: match ? match[1] : '',
         });
     }
 
@@ -74,19 +79,21 @@
                 webBtn.style.display = '';
                 webBtn.addEventListener('click', function (e) {
                     e.preventDefault();
-                    navigator.share({
-                        title: document.title,
-                        text: document.querySelector('meta[property="og:description"]')?.content || '',
-                        url: window.location.href
-                    }).then(function () {
-                        trackArticleShare('native_share');
-                    }).catch(function () {});
+                    navigator
+                        .share({
+                            title: document.title,
+                            text: document.querySelector('meta[property="og:description"]')?.content || '',
+                            url: window.location.href,
+                        })
+                        .then(function () {
+                            trackArticleShare('native_share');
+                        })
+                        .catch(function () {});
                 });
             } else {
                 webBtn.style.display = 'none';
             }
         }
-
     }
 
     // ═════════════════════════════════════════════
@@ -117,5 +124,4 @@
     } else {
         init();
     }
-
 })();

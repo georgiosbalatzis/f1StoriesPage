@@ -1,29 +1,29 @@
 var MIN_LONG_RUN_LAPS = 5;
 var TEAM_CODES = {
-    'mclaren': 'MCL',
-    'red_bull': 'RBR',
-    'ferrari': 'FER',
-    'mercedes': 'MER',
-    'aston_martin': 'AMR',
-    'alpine': 'ALP',
-    'haas': 'HAA',
-    'rb': 'RB',
-    'williams': 'WIL',
-    'audi': 'AUD',
-    'cadillac': 'CAD'
+    mclaren: 'MCL',
+    red_bull: 'RBR',
+    ferrari: 'FER',
+    mercedes: 'MER',
+    aston_martin: 'AMR',
+    alpine: 'ALP',
+    haas: 'HAA',
+    rb: 'RB',
+    williams: 'WIL',
+    audi: 'AUD',
+    cadillac: 'CAD',
 };
 var TEAM_NAMES = {
-    'mclaren': 'McLaren',
-    'red_bull': 'Red Bull Racing',
-    'ferrari': 'Ferrari',
-    'mercedes': 'Mercedes',
-    'aston_martin': 'Aston Martin',
-    'alpine': 'Alpine',
-    'haas': 'Haas F1 Team',
-    'rb': 'Racing Bulls',
-    'williams': 'Williams',
-    'audi': 'Audi',
-    'cadillac': 'Cadillac'
+    mclaren: 'McLaren',
+    red_bull: 'Red Bull Racing',
+    ferrari: 'Ferrari',
+    mercedes: 'Mercedes',
+    aston_martin: 'Aston Martin',
+    alpine: 'Alpine',
+    haas: 'Haas F1 Team',
+    rb: 'Racing Bulls',
+    williams: 'Williams',
+    audi: 'Audi',
+    cadillac: 'Cadillac',
 };
 
 function isFiniteNumber(value) {
@@ -46,13 +46,17 @@ function normalizeKey(value) {
 }
 
 function normalizeTeamName(value) {
-    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return String(value || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
 }
 
 function resolveTeamKey(teamName) {
     var normalized = normalizeTeamName(teamName);
     if (!normalized) return '';
-    if (normalized.indexOf('audi') !== -1 || normalized.indexOf('sauber') !== -1 || normalized.indexOf('stake') !== -1) return 'audi';
+    if (normalized.indexOf('audi') !== -1 || normalized.indexOf('sauber') !== -1 || normalized.indexOf('stake') !== -1)
+        return 'audi';
     if (normalized.indexOf('mercedes') !== -1) return 'mercedes';
     if (normalized.indexOf('red bull') !== -1) return 'red_bull';
     if (normalized.indexOf('ferrari') !== -1) return 'ferrari';
@@ -60,7 +64,8 @@ function resolveTeamKey(teamName) {
     if (normalized.indexOf('aston') !== -1) return 'aston_martin';
     if (normalized.indexOf('alpine') !== -1) return 'alpine';
     if (normalized.indexOf('haas') !== -1) return 'haas';
-    if (normalized.indexOf('racing bulls') !== -1 || normalized === 'rb' || normalized.indexOf('visa cash app') !== -1) return 'rb';
+    if (normalized.indexOf('racing bulls') !== -1 || normalized === 'rb' || normalized.indexOf('visa cash app') !== -1)
+        return 'rb';
     if (normalized.indexOf('williams') !== -1) return 'williams';
     if (normalized.indexOf('cadillac') !== -1) return 'cadillac';
     return '';
@@ -71,7 +76,7 @@ function formatPersonName(value) {
         .trim()
         .split(/\s+/)
         .filter(Boolean)
-        .map(function(part) {
+        .map(function (part) {
             return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
         })
         .join(' ');
@@ -89,7 +94,7 @@ function formatLapTime(seconds) {
     var value = parseFloat(seconds);
     if (!isFiniteNumber(value) || value <= 0) return '';
     var minutes = Math.floor(value / 60);
-    var remain = value - (minutes * 60);
+    var remain = value - minutes * 60;
     var whole = Math.floor(remain);
     var millis = Math.round((remain - whole) * 1000);
 
@@ -122,7 +127,7 @@ function formatDeg(secondsPerLap) {
 function mean(values) {
     if (!values.length) return NaN;
     var sum = 0;
-    values.forEach(function(value) {
+    values.forEach(function (value) {
         sum += value;
     });
     return sum / values.length;
@@ -146,14 +151,14 @@ function linearSlope(values) {
         sumXX += x * x;
     }
 
-    var denom = (count * sumXX) - (sumX * sumX);
+    var denom = count * sumXX - sumX * sumX;
     if (!denom) return NaN;
-    return ((count * sumXY) - (sumX * sumY)) / denom;
+    return (count * sumXY - sumX * sumY) / denom;
 }
 
 function buildDriverMap(drivers) {
     var map = {};
-    (drivers || []).forEach(function(driver) {
+    (drivers || []).forEach(function (driver) {
         if (!driver || driver.driver_number == null) return;
         var key = String(driver.driver_number);
         var teamKey = resolveTeamKey(driver.team_name || '');
@@ -170,7 +175,7 @@ function buildDriverMap(drivers) {
             teamKey: teamKey,
             teamName: teamName,
             teamColor: String(driver.team_colour || '').toUpperCase(),
-            headshot: headshot
+            headshot: headshot,
         };
     });
     return map;
@@ -178,7 +183,7 @@ function buildDriverMap(drivers) {
 
 function groupByDriver(rows) {
     var grouped = {};
-    (rows || []).forEach(function(row) {
+    (rows || []).forEach(function (row) {
         if (!row || row.driver_number == null) return;
         var key = String(row.driver_number);
         if (!grouped[key]) grouped[key] = [];
@@ -193,8 +198,8 @@ function sortByLapNumber(a, b) {
 
 function buildStintLookup(stintsByDriver) {
     var lookup = {};
-    Object.keys(stintsByDriver || {}).forEach(function(driverNumber) {
-        lookup[driverNumber] = (stintsByDriver[driverNumber] || []).slice().sort(function(a, b) {
+    Object.keys(stintsByDriver || {}).forEach(function (driverNumber) {
+        lookup[driverNumber] = (stintsByDriver[driverNumber] || []).slice().sort(function (a, b) {
             return (parseInt(a.lap_start, 10) || 0) - (parseInt(b.lap_start, 10) || 0);
         });
     });
@@ -218,7 +223,7 @@ function buildSessionData(bundle) {
     var lapsByDriver = groupByDriver(bundle.laps);
     var stintsByDriver = buildStintLookup(groupByDriver(bundle.stints));
 
-    Object.keys(lapsByDriver).forEach(function(driverNumber) {
+    Object.keys(lapsByDriver).forEach(function (driverNumber) {
         lapsByDriver[driverNumber].sort(sortByLapNumber);
     });
 
@@ -226,7 +231,7 @@ function buildSessionData(bundle) {
         session: bundle.session,
         drivers: drivers,
         lapsByDriver: lapsByDriver,
-        stintsByDriver: stintsByDriver
+        stintsByDriver: stintsByDriver,
     };
 }
 
@@ -257,7 +262,7 @@ function buildSingleLapCandidate(sessionData, driverNumber) {
         if (!bestLap || lapSeconds < bestLap.seconds) {
             bestLap = {
                 seconds: lapSeconds,
-                lapNumber: parseInt(lap.lap_number, 10) || 0
+                lapNumber: parseInt(lap.lap_number, 10) || 0,
             };
         }
     }
@@ -269,7 +274,10 @@ function buildSingleLapCandidate(sessionData, driverNumber) {
     var idealSeconds = NaN;
 
     if (stint) {
-        tyreLaps = ((parseInt(stint.tyre_age_at_start, 10) || 0) + Math.max(0, bestLap.lapNumber - (parseInt(stint.lap_start, 10) || bestLap.lapNumber)) + 1);
+        tyreLaps =
+            (parseInt(stint.tyre_age_at_start, 10) || 0) +
+            Math.max(0, bestLap.lapNumber - (parseInt(stint.lap_start, 10) || bestLap.lapNumber)) +
+            1;
     }
     if (isFiniteNumber(bestS1) && isFiniteNumber(bestS2) && isFiniteNumber(bestS3)) {
         idealSeconds = bestS1 + bestS2 + bestS3;
@@ -295,7 +303,7 @@ function buildSingleLapCandidate(sessionData, driverNumber) {
         s3: isFiniteNumber(bestS3) ? formatLapTime(bestS3) : '',
         idealSeconds: idealSeconds,
         idealLap: isFiniteNumber(idealSeconds) ? formatLapTime(idealSeconds) : '',
-        sourceSession: String(sessionData.session && sessionData.session.session_name || '')
+        sourceSession: String((sessionData.session && sessionData.session.session_name) || ''),
     };
 }
 
@@ -316,8 +324,8 @@ function buildSingleLapRows(sessionDataList, rosterMap) {
     var finiteRows;
     var leaderSeconds;
 
-    (sessionDataList || []).forEach(function(sessionData) {
-        Object.keys(sessionData.drivers || {}).forEach(function(driverNumber) {
+    (sessionDataList || []).forEach(function (sessionData) {
+        Object.keys(sessionData.drivers || {}).forEach(function (driverNumber) {
             if (rosterMap && !rosterMap[driverNumber]) return;
             if (selectedByDriver[driverNumber]) return;
             var candidate = buildSingleLapCandidate(sessionData, driverNumber);
@@ -325,7 +333,7 @@ function buildSingleLapRows(sessionDataList, rosterMap) {
         });
     });
 
-    Object.keys(rosterMap || {}).forEach(function(driverNumber) {
+    Object.keys(rosterMap || {}).forEach(function (driverNumber) {
         if (selectedByDriver[driverNumber]) return;
         var driver = rosterMap[driverNumber];
         selectedByDriver[driverNumber] = {
@@ -348,23 +356,26 @@ function buildSingleLapRows(sessionDataList, rosterMap) {
             s3: '',
             idealSeconds: NaN,
             idealLap: '',
-            sourceSession: ''
+            sourceSession: '',
         };
     });
 
-    rows = Object.keys(selectedByDriver).map(function(driverNumber) {
-        return selectedByDriver[driverNumber];
-    }).sort(function(a, b) {
-        return sortFiniteRows(a, b, 'seconds');
-    });
+    rows = Object.keys(selectedByDriver)
+        .map(function (driverNumber) {
+            return selectedByDriver[driverNumber];
+        })
+        .sort(function (a, b) {
+            return sortFiniteRows(a, b, 'seconds');
+        });
 
-    finiteRows = rows.filter(function(row) {
+    finiteRows = rows.filter(function (row) {
         return isFiniteNumber(row.seconds);
     });
     leaderSeconds = finiteRows.length ? finiteRows[0].seconds : NaN;
 
-    rows.forEach(function(row) {
-        row.gap = isFiniteNumber(row.seconds) && isFiniteNumber(leaderSeconds) ? formatGap(row.seconds - leaderSeconds) : '';
+    rows.forEach(function (row) {
+        row.gap =
+            isFiniteNumber(row.seconds) && isFiniteNumber(leaderSeconds) ? formatGap(row.seconds - leaderSeconds) : '';
     });
 
     return rows;
@@ -372,13 +383,16 @@ function buildSingleLapRows(sessionDataList, rosterMap) {
 
 function trimUsableLongRunLaps(laps, minLaps) {
     if (!laps || !laps.length) return [];
-    var sortedDurations = laps.map(function(lap) {
-        return lap.seconds;
-    }).slice().sort(function(a, b) {
-        return a - b;
-    });
+    var sortedDurations = laps
+        .map(function (lap) {
+            return lap.seconds;
+        })
+        .slice()
+        .sort(function (a, b) {
+            return a - b;
+        });
     var median = sortedDurations[Math.floor(sortedDurations.length / 2)];
-    var filtered = laps.filter(function(lap) {
+    var filtered = laps.filter(function (lap) {
         return lap.seconds <= median + 3.5 && lap.seconds >= median - 2;
     });
     if (filtered.length >= 10) filtered = filtered.slice(1, filtered.length - 1);
@@ -390,37 +404,44 @@ function trimUsableLongRunLaps(laps, minLaps) {
 function buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, minLaps) {
     var bestByDriver = {};
 
-    (sessionDataList || []).forEach(function(sessionData, sessionIndex) {
-        Object.keys(sessionData.stintsByDriver).forEach(function(driverNumber) {
+    (sessionDataList || []).forEach(function (sessionData, sessionIndex) {
+        Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
             var driver = sessionData.drivers[driverNumber];
             var driverLaps = sessionData.lapsByDriver[driverNumber] || [];
             if (rosterMap && !rosterMap[driverNumber]) return;
             if (!driver) return;
 
-            sessionData.stintsByDriver[driverNumber].forEach(function(stint) {
+            sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
                 var start = parseInt(stint.lap_start, 10) || 0;
                 var end = parseInt(stint.lap_end, 10) || 0;
-                var valid = driverLaps.filter(function(lap) {
-                    var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
-                    var lapSeconds = parseNumber(lap && lap.lap_duration);
-                    return lapNumber >= start
-                        && lapNumber <= end
-                        && isFiniteNumber(lapSeconds)
-                        && lapSeconds > 0
-                        && !(lap && lap.is_pit_out_lap);
-                }).map(function(lap) {
-                    return {
-                        lapNumber: parseInt(lap.lap_number, 10) || 0,
-                        seconds: parseNumber(lap.lap_duration)
-                    };
-                }).sort(function(a, b) {
-                    return a.lapNumber - b.lapNumber;
-                });
+                var valid = driverLaps
+                    .filter(function (lap) {
+                        var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
+                        var lapSeconds = parseNumber(lap && lap.lap_duration);
+                        return (
+                            lapNumber >= start &&
+                            lapNumber <= end &&
+                            isFiniteNumber(lapSeconds) &&
+                            lapSeconds > 0 &&
+                            !(lap && lap.is_pit_out_lap)
+                        );
+                    })
+                    .map(function (lap) {
+                        return {
+                            lapNumber: parseInt(lap.lap_number, 10) || 0,
+                            seconds: parseNumber(lap.lap_duration),
+                        };
+                    })
+                    .sort(function (a, b) {
+                        return a.lapNumber - b.lapNumber;
+                    });
 
                 var usable = trimUsableLongRunLaps(valid, minLaps);
                 if (usable.length < minLaps) return;
 
-                var durations = usable.map(function(lap) { return lap.seconds; });
+                var durations = usable.map(function (lap) {
+                    return lap.seconds;
+                });
                 var average = mean(durations);
                 var deg = linearSlope(durations);
                 var candidate = {
@@ -438,20 +459,25 @@ function buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, minLaps)
                     window: 'Laps ' + usable[0].lapNumber + '-' + usable[usable.length - 1].lapNumber,
                     degSeconds: deg,
                     sessionIndex: sessionIndex,
-                    sourceSession: String(sessionData.session && sessionData.session.session_name || '')
+                    sourceSession: String((sessionData.session && sessionData.session.session_name) || ''),
                 };
 
-                if (!bestByDriver[driverNumber]
-                    || candidate.stintLaps > bestByDriver[driverNumber].stintLaps
-                    || (candidate.stintLaps === bestByDriver[driverNumber].stintLaps && candidate.sessionIndex < bestByDriver[driverNumber].sessionIndex)
-                    || (candidate.stintLaps === bestByDriver[driverNumber].stintLaps && candidate.sessionIndex === bestByDriver[driverNumber].sessionIndex && candidate.avgSeconds < bestByDriver[driverNumber].avgSeconds)) {
+                if (
+                    !bestByDriver[driverNumber] ||
+                    candidate.stintLaps > bestByDriver[driverNumber].stintLaps ||
+                    (candidate.stintLaps === bestByDriver[driverNumber].stintLaps &&
+                        candidate.sessionIndex < bestByDriver[driverNumber].sessionIndex) ||
+                    (candidate.stintLaps === bestByDriver[driverNumber].stintLaps &&
+                        candidate.sessionIndex === bestByDriver[driverNumber].sessionIndex &&
+                        candidate.avgSeconds < bestByDriver[driverNumber].avgSeconds)
+                ) {
                     bestByDriver[driverNumber] = candidate;
                 }
             });
         });
     });
 
-    return Object.keys(bestByDriver).map(function(driverNumber) {
+    return Object.keys(bestByDriver).map(function (driverNumber) {
         return bestByDriver[driverNumber];
     });
 }
@@ -472,11 +498,11 @@ function buildBestLongRunCandidates(sessionDataList, rosterMap) {
     }
 
     var byDriver = {};
-    best.forEach(function(candidate) {
+    best.forEach(function (candidate) {
         byDriver[candidate.driverId] = candidate;
     });
 
-    Object.keys(rosterMap || {}).forEach(function(driverNumber) {
+    Object.keys(rosterMap || {}).forEach(function (driverNumber) {
         var driver = rosterMap[driverNumber];
         if (byDriver[driver.driverId]) return;
         best.push({
@@ -494,7 +520,7 @@ function buildBestLongRunCandidates(sessionDataList, rosterMap) {
             window: '',
             degSeconds: NaN,
             sessionIndex: 999,
-            sourceSession: ''
+            sourceSession: '',
         });
     });
 
@@ -502,17 +528,17 @@ function buildBestLongRunCandidates(sessionDataList, rosterMap) {
 }
 
 function buildLongRunRows(candidates) {
-    var rows = (candidates || []).slice().sort(function(a, b) {
+    var rows = (candidates || []).slice().sort(function (a, b) {
         return sortFiniteRows(a, b, 'avgSeconds');
     });
-    var finite = rows.filter(function(row) {
+    var finite = rows.filter(function (row) {
         return isFiniteNumber(row.avgSeconds);
     });
     var leader = finite.length ? finite[0].avgSeconds : NaN;
-    rows.forEach(function(row) {
+    rows.forEach(function (row) {
         row.delta = isFiniteNumber(row.avgSeconds) && isFiniteNumber(leader) ? formatGap(row.avgSeconds - leader) : '';
     });
-    return rows.map(function(row) {
+    return rows.map(function (row) {
         return {
             driverId: row.driverId,
             code: row.code,
@@ -524,20 +550,20 @@ function buildLongRunRows(candidates) {
             delta: row.delta,
             compound: row.compound,
             stintLaps: row.stintLaps,
-            sourceSession: row.sourceSession
+            sourceSession: row.sourceSession,
         };
     });
 }
 
 function buildTyreDegRows(candidates) {
-    var rows = (candidates || []).slice().sort(function(a, b) {
+    var rows = (candidates || []).slice().sort(function (a, b) {
         return sortFiniteRows(a, b, 'degSeconds');
     });
-    var finite = rows.filter(function(row) {
+    var finite = rows.filter(function (row) {
         return isFiniteNumber(row.degSeconds);
     });
     var leader = finite.length ? finite[0].degSeconds : NaN;
-    return rows.map(function(row) {
+    return rows.map(function (row) {
         return {
             driverId: row.driverId,
             code: row.code,
@@ -550,7 +576,7 @@ function buildTyreDegRows(candidates) {
             delta: isFiniteNumber(row.degSeconds) && isFiniteNumber(leader) ? formatGap(row.degSeconds - leader) : '',
             stintLaps: row.stintLaps,
             window: row.window,
-            sourceSession: row.sourceSession
+            sourceSession: row.sourceSession,
         };
     });
 }
@@ -559,11 +585,11 @@ function buildCompoundUsageRows(sessionData, singleLapRows) {
     var usageByDriver = {};
     var orderMap = {};
 
-    (singleLapRows || []).forEach(function(row, index) {
+    (singleLapRows || []).forEach(function (row, index) {
         orderMap[row.driverId] = index;
     });
 
-    Object.keys(sessionData.drivers).forEach(function(driverNumber) {
+    Object.keys(sessionData.drivers).forEach(function (driverNumber) {
         var driver = sessionData.drivers[driverNumber];
         usageByDriver[driverNumber] = {
             driverId: driver.driverId,
@@ -575,15 +601,18 @@ function buildCompoundUsageRows(sessionData, singleLapRows) {
             soft: 0,
             medium: 0,
             hard: 0,
-            order: typeof orderMap[driver.driverId] === 'number' ? orderMap[driver.driverId] : 999 + Object.keys(usageByDriver).length
+            order:
+                typeof orderMap[driver.driverId] === 'number'
+                    ? orderMap[driver.driverId]
+                    : 999 + Object.keys(usageByDriver).length,
         };
     });
 
-    Object.keys(sessionData.stintsByDriver).forEach(function(driverNumber) {
+    Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
         var usage = usageByDriver[driverNumber];
         if (!usage) return;
 
-        sessionData.stintsByDriver[driverNumber].forEach(function(stint) {
+        sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
             var laps = Math.max(0, (parseInt(stint.lap_end, 10) || 0) - (parseInt(stint.lap_start, 10) || 0) + 1);
             var compound = String(stint.compound || '').toUpperCase();
             if (!laps) return;
@@ -593,22 +622,26 @@ function buildCompoundUsageRows(sessionData, singleLapRows) {
         });
     });
 
-    return Object.keys(usageByDriver).map(function(driverNumber) {
-        return usageByDriver[driverNumber];
-    }).filter(function(row) {
-        return row.soft || row.medium || row.hard;
-    }).sort(function(a, b) {
-        return a.order - b.order;
-    }).map(function(row) {
-        delete row.order;
-        return row;
-    });
+    return Object.keys(usageByDriver)
+        .map(function (driverNumber) {
+            return usageByDriver[driverNumber];
+        })
+        .filter(function (row) {
+            return row.soft || row.medium || row.hard;
+        })
+        .sort(function (a, b) {
+            return a.order - b.order;
+        })
+        .map(function (row) {
+            delete row.order;
+            return row;
+        });
 }
 
 function buildTeamIdealRows(singleLapRows) {
     var teamMap = {};
 
-    (singleLapRows || []).forEach(function(row) {
+    (singleLapRows || []).forEach(function (row) {
         var lapSeconds = row.seconds;
         var s1 = row.sector1Seconds;
         var s2 = row.sector2Seconds;
@@ -628,7 +661,7 @@ function buildTeamIdealRows(singleLapRows) {
                 lapSeconds: Infinity,
                 s1: Infinity,
                 s2: Infinity,
-                s3: Infinity
+                s3: Infinity,
             };
         }
 
@@ -638,17 +671,27 @@ function buildTeamIdealRows(singleLapRows) {
         if (s3 < team.s3) team.s3 = s3;
     });
 
-    var rows = Object.keys(teamMap).map(function(teamKey) {
-        var row = teamMap[teamKey];
-        row.idealSeconds = row.s1 + row.s2 + row.s3;
-        return row;
-    }).sort(function(a, b) {
-        return a.lapSeconds - b.lapSeconds;
-    });
+    var rows = Object.keys(teamMap)
+        .map(function (teamKey) {
+            var row = teamMap[teamKey];
+            row.idealSeconds = row.s1 + row.s2 + row.s3;
+            return row;
+        })
+        .sort(function (a, b) {
+            return a.lapSeconds - b.lapSeconds;
+        });
 
-    var bestIdeal = rows.length ? rows.map(function(row) { return row.idealSeconds; }).sort(function(a, b) { return a - b; })[0] : NaN;
+    var bestIdeal = rows.length
+        ? rows
+              .map(function (row) {
+                  return row.idealSeconds;
+              })
+              .sort(function (a, b) {
+                  return a - b;
+              })[0]
+        : NaN;
 
-    return rows.map(function(row, index) {
+    return rows.map(function (row, index) {
         return {
             pos: index + 1,
             teamKey: row.teamKey,
@@ -665,77 +708,123 @@ function buildTeamIdealRows(singleLapRows) {
             s2: formatLapTime(row.s2),
             s3: formatLapTime(row.s3),
             idealLap: formatLapTime(row.idealSeconds),
-            gapToFirst: formatGap(row.idealSeconds - bestIdeal)
+            gapToFirst: formatGap(row.idealSeconds - bestIdeal),
         };
     });
 }
 
 function buildCornerPerformanceRows(teamIdealRows) {
-    var rows = (teamIdealRows || []).map(function(row) {
-        return {
-            teamKey: row.teamKey,
-            teamName: row.teamName,
-            teamColor: row.teamColor,
-            code: row.code,
-            s1Seconds: parseNumber(row.sector1Seconds),
-            s2Seconds: parseNumber(row.sector2Seconds),
-            s3Seconds: parseNumber(row.sector3Seconds),
-            idealSeconds: parseNumber(row.idealSeconds)
-        };
-    }).filter(function(row) {
-        return isFiniteNumber(row.s1Seconds) && isFiniteNumber(row.s2Seconds) && isFiniteNumber(row.s3Seconds) && isFiniteNumber(row.idealSeconds);
-    });
+    var rows = (teamIdealRows || [])
+        .map(function (row) {
+            return {
+                teamKey: row.teamKey,
+                teamName: row.teamName,
+                teamColor: row.teamColor,
+                code: row.code,
+                s1Seconds: parseNumber(row.sector1Seconds),
+                s2Seconds: parseNumber(row.sector2Seconds),
+                s3Seconds: parseNumber(row.sector3Seconds),
+                idealSeconds: parseNumber(row.idealSeconds),
+            };
+        })
+        .filter(function (row) {
+            return (
+                isFiniteNumber(row.s1Seconds) &&
+                isFiniteNumber(row.s2Seconds) &&
+                isFiniteNumber(row.s3Seconds) &&
+                isFiniteNumber(row.idealSeconds)
+            );
+        });
 
-    var bestS1 = rows.length ? rows.map(function(row) { return row.s1Seconds; }).sort(function(a, b) { return a - b; })[0] : NaN;
-    var bestS2 = rows.length ? rows.map(function(row) { return row.s2Seconds; }).sort(function(a, b) { return a - b; })[0] : NaN;
-    var bestS3 = rows.length ? rows.map(function(row) { return row.s3Seconds; }).sort(function(a, b) { return a - b; })[0] : NaN;
-    var bestOverall = rows.length ? rows.map(function(row) { return row.idealSeconds; }).sort(function(a, b) { return a - b; })[0] : NaN;
+    var bestS1 = rows.length
+        ? rows
+              .map(function (row) {
+                  return row.s1Seconds;
+              })
+              .sort(function (a, b) {
+                  return a - b;
+              })[0]
+        : NaN;
+    var bestS2 = rows.length
+        ? rows
+              .map(function (row) {
+                  return row.s2Seconds;
+              })
+              .sort(function (a, b) {
+                  return a - b;
+              })[0]
+        : NaN;
+    var bestS3 = rows.length
+        ? rows
+              .map(function (row) {
+                  return row.s3Seconds;
+              })
+              .sort(function (a, b) {
+                  return a - b;
+              })[0]
+        : NaN;
+    var bestOverall = rows.length
+        ? rows
+              .map(function (row) {
+                  return row.idealSeconds;
+              })
+              .sort(function (a, b) {
+                  return a - b;
+              })[0]
+        : NaN;
 
-    return rows.sort(function(a, b) {
-        return a.idealSeconds - b.idealSeconds;
-    }).map(function(row) {
-        return {
-            teamKey: row.teamKey,
-            teamName: row.teamName,
-            teamColor: row.teamColor,
-            code: row.code,
-            slowCorners: formatGap(row.s1Seconds - bestS1),
-            mediumCorners: formatGap(row.s2Seconds - bestS2),
-            fastCorners: formatGap(row.s3Seconds - bestS3),
-            overall: formatGap(row.idealSeconds - bestOverall)
-        };
-    });
+    return rows
+        .sort(function (a, b) {
+            return a.idealSeconds - b.idealSeconds;
+        })
+        .map(function (row) {
+            return {
+                teamKey: row.teamKey,
+                teamName: row.teamName,
+                teamColor: row.teamColor,
+                code: row.code,
+                slowCorners: formatGap(row.s1Seconds - bestS1),
+                mediumCorners: formatGap(row.s2Seconds - bestS2),
+                fastCorners: formatGap(row.s3Seconds - bestS3),
+                overall: formatGap(row.idealSeconds - bestOverall),
+            };
+        });
 }
 
 function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
     var teamMap = {};
 
-    Object.keys(sessionData.stintsByDriver).forEach(function(driverNumber) {
+    Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
         var driver = sessionData.drivers[driverNumber];
         var driverLaps = sessionData.lapsByDriver[driverNumber] || [];
 
         if (rosterMap && !rosterMap[driverNumber]) return;
         if (!driver || !driver.teamKey) return;
 
-        sessionData.stintsByDriver[driverNumber].forEach(function(stint) {
+        sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
             var start = parseInt(stint.lap_start, 10) || 0;
             var end = parseInt(stint.lap_end, 10) || 0;
-            var valid = driverLaps.filter(function(lap) {
-                var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
-                var lapSeconds = parseNumber(lap && lap.lap_duration);
-                return lapNumber >= start
-                    && lapNumber <= end
-                    && isFiniteNumber(lapSeconds)
-                    && lapSeconds > 0
-                    && !(lap && lap.is_pit_out_lap);
-            }).map(function(lap) {
-                return {
-                    lapNumber: parseInt(lap.lap_number, 10) || 0,
-                    seconds: parseNumber(lap.lap_duration)
-                };
-            }).sort(function(a, b) {
-                return a.lapNumber - b.lapNumber;
-            });
+            var valid = driverLaps
+                .filter(function (lap) {
+                    var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
+                    var lapSeconds = parseNumber(lap && lap.lap_duration);
+                    return (
+                        lapNumber >= start &&
+                        lapNumber <= end &&
+                        isFiniteNumber(lapSeconds) &&
+                        lapSeconds > 0 &&
+                        !(lap && lap.is_pit_out_lap)
+                    );
+                })
+                .map(function (lap) {
+                    return {
+                        lapNumber: parseInt(lap.lap_number, 10) || 0,
+                        seconds: parseNumber(lap.lap_duration),
+                    };
+                })
+                .sort(function (a, b) {
+                    return a.lapNumber - b.lapNumber;
+                });
             var usable = trimUsableLongRunLaps(valid, minLaps);
             var durations;
             var average;
@@ -744,7 +833,9 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
 
             if (usable.length < minLaps) return;
 
-            durations = usable.map(function(lap) { return lap.seconds; });
+            durations = usable.map(function (lap) {
+                return lap.seconds;
+            });
             average = mean(durations);
             candidate = {
                 teamKey: driver.teamKey,
@@ -753,28 +844,33 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
                 avgSeconds: average,
                 compound: formatCompound(stint.compound),
                 stintLaps: usable.length,
-                sourceSession: String(sessionData.session && sessionData.session.session_name || '')
+                sourceSession: String((sessionData.session && sessionData.session.session_name) || ''),
             };
             current = teamMap[driver.teamKey];
 
-            if (!current
-                || candidate.avgSeconds < current.avgSeconds
-                || (candidate.avgSeconds === current.avgSeconds && candidate.stintLaps > current.stintLaps)) {
+            if (
+                !current ||
+                candidate.avgSeconds < current.avgSeconds ||
+                (candidate.avgSeconds === current.avgSeconds && candidate.stintLaps > current.stintLaps)
+            ) {
                 teamMap[driver.teamKey] = candidate;
             }
         });
     });
 
-    var rows = Object.keys(teamMap).map(function(teamKey) {
-        return teamMap[teamKey];
-    }).filter(function(row) {
-        return isFiniteNumber(row.avgSeconds);
-    }).sort(function(a, b) {
-        return a.avgSeconds - b.avgSeconds;
-    });
+    var rows = Object.keys(teamMap)
+        .map(function (teamKey) {
+            return teamMap[teamKey];
+        })
+        .filter(function (row) {
+            return isFiniteNumber(row.avgSeconds);
+        })
+        .sort(function (a, b) {
+            return a.avgSeconds - b.avgSeconds;
+        });
     var leader = rows.length ? rows[0].avgSeconds : NaN;
 
-    return rows.map(function(row) {
+    return rows.map(function (row) {
         row.sessionGap = isFiniteNumber(leader) ? Math.max(0, row.avgSeconds - leader) : NaN;
         return row;
     });
@@ -785,14 +881,14 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
     var primaryLeader = NaN;
     var sessionPenalty = 0.2;
 
-    (sessionDataList || []).forEach(function(sessionData, sessionIndex) {
+    (sessionDataList || []).forEach(function (sessionData, sessionIndex) {
         var candidates = buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps);
 
         if (!candidates.length) return;
         if (!isFiniteNumber(primaryLeader)) primaryLeader = candidates[0].avgSeconds;
 
-        candidates.forEach(function(candidate) {
-            var score = candidate.sessionGap + (sessionIndex * sessionPenalty);
+        candidates.forEach(function (candidate) {
+            var score = candidate.sessionGap + sessionIndex * sessionPenalty;
             var existing = selectedByTeam[candidate.teamKey];
             var next = {
                 teamKey: candidate.teamKey,
@@ -804,7 +900,7 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
                 sourceSession: candidate.sourceSession,
                 sessionGap: candidate.sessionGap,
                 sessionIndex: sessionIndex,
-                score: score
+                score: score,
             };
             var existingPrimaryUsable;
 
@@ -813,14 +909,20 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
                 return;
             }
 
-            existingPrimaryUsable = existing.sessionIndex === 0 && isFiniteNumber(existing.sessionGap) && existing.sessionGap <= 12;
+            existingPrimaryUsable =
+                existing.sessionIndex === 0 && isFiniteNumber(existing.sessionGap) && existing.sessionGap <= 12;
             if (existingPrimaryUsable && sessionIndex > 0) return;
 
-            if ((next.score + 0.001) < existing.score
-                || (((next.score - 0.001) <= existing.score && (next.score + 0.001) >= existing.score)
-                    && (next.sessionIndex < existing.sessionIndex
-                        || (next.sessionIndex === existing.sessionIndex && next.avgSeconds < existing.avgSeconds)
-                        || (next.sessionIndex === existing.sessionIndex && next.avgSeconds === existing.avgSeconds && next.stintLaps > existing.stintLaps)))) {
+            if (
+                next.score + 0.001 < existing.score ||
+                (next.score - 0.001 <= existing.score &&
+                    next.score + 0.001 >= existing.score &&
+                    (next.sessionIndex < existing.sessionIndex ||
+                        (next.sessionIndex === existing.sessionIndex && next.avgSeconds < existing.avgSeconds) ||
+                        (next.sessionIndex === existing.sessionIndex &&
+                            next.avgSeconds === existing.avgSeconds &&
+                            next.stintLaps > existing.stintLaps)))
+            ) {
                 selectedByTeam[candidate.teamKey] = next;
             }
         });
@@ -828,16 +930,18 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
 
     if (!isFiniteNumber(primaryLeader)) return [];
 
-    var rows = Object.keys(selectedByTeam).map(function(teamKey) {
-        var row = selectedByTeam[teamKey];
-        row.normalizedSeconds = primaryLeader + row.score;
-        return row;
-    }).sort(function(a, b) {
-        return a.normalizedSeconds - b.normalizedSeconds;
-    });
+    var rows = Object.keys(selectedByTeam)
+        .map(function (teamKey) {
+            var row = selectedByTeam[teamKey];
+            row.normalizedSeconds = primaryLeader + row.score;
+            return row;
+        })
+        .sort(function (a, b) {
+            return a.normalizedSeconds - b.normalizedSeconds;
+        });
     var leader = rows.length ? rows[0].normalizedSeconds : NaN;
 
-    return rows.map(function(row, index) {
+    return rows.map(function (row, index) {
         return {
             pos: index + 1,
             teamKey: row.teamKey,
@@ -846,7 +950,7 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
             code: TEAM_CODES[row.teamKey] || row.teamName.substring(0, 3).toUpperCase(),
             predictedLap: formatLapTime(row.normalizedSeconds),
             strategy: String(row.compound || '').toUpperCase(),
-            gapToFirst: formatGap(row.normalizedSeconds - leader)
+            gapToFirst: formatGap(row.normalizedSeconds - leader),
         };
     });
 }
@@ -858,7 +962,7 @@ function buildRacePaceRows(sessionDataList, rosterMap) {
     var bestRows = [];
     var i;
 
-    Object.keys(rosterMap || {}).forEach(function(driverNumber) {
+    Object.keys(rosterMap || {}).forEach(function (driverNumber) {
         var driver = rosterMap[driverNumber];
         if (!driver || !driver.teamKey) return;
         teamMap[driver.teamKey] = true;
@@ -889,7 +993,7 @@ function summarizeRound({ meeting, roundNumber, selection, singleLapBundles, lon
         session: meeting.raceSession,
         drivers: raceRosterBundle.drivers,
         laps: [],
-        stints: []
+        stints: [],
     }).drivers;
     var singleLapRows = buildSingleLapRows(singleLapData, rosterMap);
     var longRunCandidates = buildBestLongRunCandidates(longRunData, rosterMap);
@@ -899,7 +1003,12 @@ function summarizeRound({ meeting, roundNumber, selection, singleLapBundles, lon
         round: roundNumber,
         grandPrix: buildRoundLabel(meeting.raceSession),
         location: String(meeting.raceSession.location || meeting.raceSession.circuit_short_name || ''),
-        date: String(selection.singleLapSession.date_start || selection.longRunSession.date_start || meeting.raceSession.date_start || '').slice(0, 10),
+        date: String(
+            selection.singleLapSession.date_start ||
+                selection.longRunSession.date_start ||
+                meeting.raceSession.date_start ||
+                ''
+        ).slice(0, 10),
         singleLapSession: String(selection.singleLapSession.session_name || ''),
         longRunSession: String(selection.longRunSession.session_name || ''),
         singleLap: singleLapRows,
@@ -908,7 +1017,7 @@ function summarizeRound({ meeting, roundNumber, selection, singleLapBundles, lon
         compoundUsage: buildCompoundUsageRows(longRunData[0], singleLapRows),
         teamIdealLap: teamIdealRows,
         cornerPerformance: buildCornerPerformanceRows(teamIdealRows),
-        racePacePrediction: buildRacePaceRows(longRunData, rosterMap)
+        racePacePrediction: buildRacePaceRows(longRunData, rosterMap),
     };
 }
 

@@ -64,7 +64,9 @@
             jszipPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
                 script.src = '/node_modules/jszip/dist/jszip.min.js';
-                script.onload = function () { resolve(global.JSZip); };
+                script.onload = function () {
+                    resolve(global.JSZip);
+                };
                 script.onerror = function () {
                     jszipPromise = null;
                     reject(new Error('Η βιβλιοθήκη ZIP δεν φορτώθηκε. Δοκίμασε ξανά.'));
@@ -83,6 +85,6 @@
         createSvgIcon: createSvgIcon,
         setBusyText: setBusyText,
         setIconText: setIconText,
-        setTrustedHtml: setTrustedHtml
+        setTrustedHtml: setTrustedHtml,
     };
 })(window);

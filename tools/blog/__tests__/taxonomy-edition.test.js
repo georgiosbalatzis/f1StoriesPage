@@ -5,7 +5,18 @@ const T = require('../../../site/blog-module/taxonomy');
 test('isDay accepts only real calendar days', () => {
     assert.equal(T.isDay('2026-10-12'), true);
     assert.equal(T.isDay('2028-02-29'), true);
-    for (const bad of ['', null, undefined, '2026-13-01', '2026-02-30', '2027-02-29', '2026-1-1', '20261012', '2026-10-12T00:00:00', 'soon']) {
+    for (const bad of [
+        '',
+        null,
+        undefined,
+        '2026-13-01',
+        '2026-02-30',
+        '2027-02-29',
+        '2026-1-1',
+        '20261012',
+        '2026-10-12T00:00:00',
+        'soon',
+    ]) {
         assert.equal(T.isDay(bad), false, String(bad));
     }
 });
@@ -46,11 +57,16 @@ test('athensDay is the calendar day in Athens, not the machine time zone', () =>
 
 test('Athens midnight and both DST transitions use calendar days, not elapsed hours', () => {
     for (const [instant, day] of [
-        ['2026-10-12T20:59:59Z', '2026-10-12'], ['2026-10-12T21:00:00Z', '2026-10-13'],
-        ['2027-01-12T21:59:59Z', '2027-01-12'], ['2027-01-12T22:00:00Z', '2027-01-13'],
-        ['2026-03-29T00:59:59Z', '2026-03-29'], ['2026-03-29T01:00:00Z', '2026-03-29'],
-        ['2026-10-25T00:59:59Z', '2026-10-25'], ['2026-10-25T01:00:00Z', '2026-10-25']
-    ]) assert.equal(T.athensDay(new Date(instant)), day, instant);
+        ['2026-10-12T20:59:59Z', '2026-10-12'],
+        ['2026-10-12T21:00:00Z', '2026-10-13'],
+        ['2027-01-12T21:59:59Z', '2027-01-12'],
+        ['2027-01-12T22:00:00Z', '2027-01-13'],
+        ['2026-03-29T00:59:59Z', '2026-03-29'],
+        ['2026-03-29T01:00:00Z', '2026-03-29'],
+        ['2026-10-25T00:59:59Z', '2026-10-25'],
+        ['2026-10-25T01:00:00Z', '2026-10-25'],
+    ])
+        assert.equal(T.athensDay(new Date(instant)), day, instant);
     for (const publication of ['2026-03-26', '2026-10-22']) {
         assert.equal(T.isNewStory(publication, T.addDays(publication, 6)), true);
         assert.equal(T.isNewStory(publication, T.addDays(publication, 7)), false);
@@ -71,6 +87,15 @@ test('month names and pagination windows', () => {
 
 test('section identifiers stay the stable category kinds', () => {
     // These identifiers are public URLs (/blog-module/blog/section/<kind>/): changing one breaks shared links.
-    assert.deepEqual(T.PUBLIC_CATEGORIES.map(T.categoryKind), ['news', 'analysis', 'technical', 'history', 'opinion', 'betting', 'drivers', 'teams']);
+    assert.deepEqual(T.PUBLIC_CATEGORIES.map(T.categoryKind), [
+        'news',
+        'analysis',
+        'technical',
+        'history',
+        'opinion',
+        'betting',
+        'drivers',
+        'teams',
+    ]);
     assert.equal(T.PUBLIC_CATEGORIES.includes('2026'), false, '2026 is a tag, never a section');
 });

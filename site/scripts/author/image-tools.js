@@ -8,11 +8,13 @@
     var ARTICLE_IMAGE_POLICY = {
         maxWidth: 1600,
         maxBytes: 300 * 1024,
-        qualities: [0.9, 0.82, 0.74, 0.66, 0.58, 0.5]
+        qualities: [0.9, 0.82, 0.74, 0.66, 0.58, 0.5],
     };
 
     function sanitizeImageExtension(name) {
-        var match = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+        var match = String(name || '')
+            .toLowerCase()
+            .match(/\.([a-z0-9]+)$/);
         if (!match) return 'jpg';
         return match[1] === 'jpeg' ? 'jpg' : match[1];
     }
@@ -24,29 +26,37 @@
 
     function mimeTypeForExtension(ext) {
         switch (String(ext || '').toLowerCase()) {
-            case 'webp': return 'image/webp';
+            case 'webp':
+                return 'image/webp';
             case 'jpg':
-            case 'jpeg': return 'image/jpeg';
-            case 'png': return 'image/png';
-            case 'gif': return 'image/gif';
-            case 'avif': return 'image/avif';
-            case 'svg': return 'image/svg+xml';
-            case 'txt': return 'text/plain';
-            default: return 'application/octet-stream';
+            case 'jpeg':
+                return 'image/jpeg';
+            case 'png':
+                return 'image/png';
+            case 'gif':
+                return 'image/gif';
+            case 'avif':
+                return 'image/avif';
+            case 'svg':
+                return 'image/svg+xml';
+            case 'txt':
+                return 'text/plain';
+            default:
+                return 'application/octet-stream';
         }
     }
 
     function isWebpFile(file) {
-        return Boolean(file) && (
-            sanitizeImageExtension(file.name) === 'webp' ||
-            String(file.type || '').toLowerCase() === 'image/webp'
+        return (
+            Boolean(file) &&
+            (sanitizeImageExtension(file.name) === 'webp' || String(file.type || '').toLowerCase() === 'image/webp')
         );
     }
 
     // Width-capped size with the aspect ratio kept (height rounds, min 1 px).
     function scaledSize(width, height, maxWidth) {
         if (!(width > maxWidth)) return { width: width, height: height };
-        return { width: maxWidth, height: Math.max(1, Math.round(height * maxWidth / width)) };
+        return { width: maxWidth, height: Math.max(1, Math.round((height * maxWidth) / width)) };
     }
 
     // What the ingestion does with an image: keep a WebP that already fits,
@@ -77,19 +87,28 @@
 
     function canvasToWebpBlob(canvas, quality, label) {
         return new Promise(function (resolve, reject) {
-            canvas.toBlob(function (blob) {
-                if (!blob) {
-                    reject(new Error((label || 'Image') + ' could not be converted to WebP.'));
-                    return;
-                }
-                // Unsupported canvas encoders fall back to PNG. Never upload
-                // those bytes with a WebP filename or MIME type.
-                if (blob.type !== 'image/webp') {
-                    reject(new Error((label || 'Image') + ': this browser cannot encode WebP. Please use a browser with WebP encoding support.'));
-                    return;
-                }
-                resolve(blob);
-            }, 'image/webp', quality == null ? 0.9 : quality);
+            canvas.toBlob(
+                function (blob) {
+                    if (!blob) {
+                        reject(new Error((label || 'Image') + ' could not be converted to WebP.'));
+                        return;
+                    }
+                    // Unsupported canvas encoders fall back to PNG. Never upload
+                    // those bytes with a WebP filename or MIME type.
+                    if (blob.type !== 'image/webp') {
+                        reject(
+                            new Error(
+                                (label || 'Image') +
+                                    ': this browser cannot encode WebP. Please use a browser with WebP encoding support.'
+                            )
+                        );
+                        return;
+                    }
+                    resolve(blob);
+                },
+                'image/webp',
+                quality == null ? 0.9 : quality
+            );
         });
     }
 
@@ -119,7 +138,8 @@
         // Filename/MIME alone can misidentify imported files. Check the actual
         // container before allowing an unchanged upload.
         var signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-        var webp = isWebpFile(file) &&
+        var webp =
+            isWebpFile(file) &&
             String.fromCharCode.apply(null, signature.subarray(0, 4)) === 'RIFF' &&
             String.fromCharCode.apply(null, signature.subarray(8, 12)) === 'WEBP';
         var plan = planArticleImage({ webp: webp, width: width, height: height, bytes: file.size }, policy);
@@ -127,18 +147,17 @@
 
         var targetWidth = plan.width;
         while (true) {
-            var targetHeight = Math.max(1, Math.round(height * targetWidth / width));
+            var targetHeight = Math.max(1, Math.round((height * targetWidth) / width));
             var canvas = drawToCanvas(img, targetWidth, targetHeight);
             var best = null;
             for (var i = 0; i < policy.qualities.length; i++) {
                 var blob = await canvasToWebpBlob(canvas, policy.qualities[i], label);
                 if (!best || blob.size < best.size) best = blob;
                 if (blob.size <= policy.maxBytes) {
-                    return new File(
-                        [blob],
-                        replaceFileExtension(file.name, 'webp'),
-                        { type: 'image/webp', lastModified: file.lastModified || Date.now() }
-                    );
+                    return new File([blob], replaceFileExtension(file.name, 'webp'), {
+                        type: 'image/webp',
+                        lastModified: file.lastModified || Date.now(),
+                    });
                 }
             }
             // No quality fits: redraw from the original, preserving the aspect
@@ -163,6 +182,6 @@
         prepareArticleImage: prepareArticleImage,
         replaceFileExtension: replaceFileExtension,
         sanitizeImageExtension: sanitizeImageExtension,
-        scaledSize: scaledSize
+        scaledSize: scaledSize,
     };
 })(window);

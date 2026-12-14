@@ -2,8 +2,14 @@
 // exists only when an editor records it (`publishedAtISO`, `updatedDateISO` front matter). Nothing here reads the
 // clock or the machine's time zone, so the same source yields the same dates on every build.
 const ATHENS = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Athens', hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    timeZone: 'Europe/Athens',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
 });
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INSTANT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/;
@@ -34,14 +40,20 @@ function formatOffset(minutes) {
 // summer offset in winter is rejected instead of silently becoming a different instant.
 function parseInstant(value, label) {
     const match = INSTANT.exec(String(value || ''));
-    if (!match) throw new Error(`${label}: "${value}" is not an ISO 8601 date-time with a UTC offset (e.g. 2026-10-24T10:30:00+03:00)`);
+    if (!match)
+        throw new Error(
+            `${label}: "${value}" is not an ISO 8601 date-time with a UTC offset (e.g. 2026-10-24T10:30:00+03:00)`
+        );
     const [, day, hour, minute, second = '00', zone] = match;
-    if (!isCalendarDay(day) || +hour > 23 || +minute > 59 || +second > 59) throw new Error(`${label}: "${value}" is not a real calendar date and time`);
+    if (!isCalendarDay(day) || +hour > 23 || +minute > 59 || +second > 59)
+        throw new Error(`${label}: "${value}" is not a real calendar date and time`);
     const ms = Date.parse(`${day}T${hour}:${minute}:${second}${zone}`);
     const athens = athensWallTime(ms);
     const utc = zone === 'Z' || zone === '+00:00';
     if (!utc && zone !== formatOffset(athens.offset)) {
-        throw new Error(`${label}: "${value}" uses UTC${zone}, but Athens was at UTC${formatOffset(athens.offset)} at that moment`);
+        throw new Error(
+            `${label}: "${value}" uses UTC${zone}, but Athens was at UTC${formatOffset(athens.offset)} at that moment`
+        );
     }
     return { iso: `${athens.day}T${athens.time}${formatOffset(athens.offset)}`, day: athens.day, ms };
 }
@@ -52,7 +64,9 @@ function articleDates({ id, dateISO, publishedAtISO, updatedDateISO }) {
     if (publishedAtISO) {
         published = parseInstant(publishedAtISO, `${id}: publishedAtISO`);
         if (published.day !== dateISO) {
-            throw new Error(`${id}: publishedAtISO "${publishedAtISO}" falls on ${published.day} in Athens, but the article is dated ${dateISO}`);
+            throw new Error(
+                `${id}: publishedAtISO "${publishedAtISO}" falls on ${published.day} in Athens, but the article is dated ${dateISO}`
+            );
         }
     }
     let modified = null;
@@ -60,8 +74,12 @@ function articleDates({ id, dateISO, publishedAtISO, updatedDateISO }) {
         modified = isCalendarDay(updatedDateISO)
             ? { iso: updatedDateISO, day: updatedDateISO }
             : parseInstant(updatedDateISO, `${id}: updatedDateISO`);
-        const precedes = modified.ms !== undefined && published.ms !== undefined ? modified.ms < published.ms : modified.day < published.day;
-        if (precedes) throw new Error(`${id}: updatedDateISO "${updatedDateISO}" precedes the publication date ${published.iso}`);
+        const precedes =
+            modified.ms !== undefined && published.ms !== undefined
+                ? modified.ms < published.ms
+                : modified.day < published.day;
+        if (precedes)
+            throw new Error(`${id}: updatedDateISO "${updatedDateISO}" precedes the publication date ${published.iso}`);
     }
     return { published, modified };
 }

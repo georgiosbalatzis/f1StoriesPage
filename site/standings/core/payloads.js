@@ -27,7 +27,7 @@ export function requireArray(value, label, options) {
 }
 
 export function getPath(value, path) {
-    return (path || []).reduce(function(current, key) {
+    return (path || []).reduce(function (current, key) {
         return current == null ? undefined : current[key];
     }, value);
 }
@@ -43,10 +43,14 @@ function isUnclassifiedPosition(value) {
 
 function requireFiniteFields(row, fields, label, optionalPositionFields) {
     requireObject(row, label);
-    fields.forEach(function(field) {
+    fields.forEach(function (field) {
         const value = row[field];
-        if (optionalPositionFields && optionalPositionFields.indexOf(field) !== -1 && isUnclassifiedPosition(value)) return;
-        if (!(typeof value === 'number' || (typeof value === 'string' && value.trim())) || !Number.isFinite(Number(value))) {
+        if (optionalPositionFields && optionalPositionFields.indexOf(field) !== -1 && isUnclassifiedPosition(value))
+            return;
+        if (
+            !(typeof value === 'number' || (typeof value === 'string' && value.trim())) ||
+            !Number.isFinite(Number(value))
+        ) {
             throw new Error(label + ' ' + field + ' must be a finite number.');
         }
     });
@@ -61,12 +65,16 @@ export function validateStandingsSnapshotPayload(payload) {
 
 export function validateJolpicaStandingsPayload(payload, label) {
     requireObject(payload, label || 'Jolpica standings payload');
-    const lists = requireArrayPath(payload, ['MRData', 'StandingsTable', 'StandingsLists'], label || 'Jolpica standings lists');
-    lists.forEach(function(list) {
+    const lists = requireArrayPath(
+        payload,
+        ['MRData', 'StandingsTable', 'StandingsLists'],
+        label || 'Jolpica standings lists'
+    );
+    lists.forEach(function (list) {
         requireObject(list, 'Jolpica standings list');
-        ['DriverStandings', 'ConstructorStandings'].forEach(function(key) {
+        ['DriverStandings', 'ConstructorStandings'].forEach(function (key) {
             if (list[key] === undefined) return;
-            requireArray(list[key], key, { allowEmpty: true }).forEach(function(row) {
+            requireArray(list[key], key, { allowEmpty: true }).forEach(function (row) {
                 requireFiniteFields(row, ['position', 'points'], label || key, ['position']);
             });
         });
@@ -76,8 +84,10 @@ export function validateJolpicaStandingsPayload(payload, label) {
 
 export function validateJolpicaRaceListPayload(payload, label) {
     requireObject(payload, label || 'Jolpica race list payload');
-    const races = requireArrayPath(payload, ['MRData', 'RaceTable', 'Races'], label || 'Jolpica races', { allowEmpty: true });
-    races.forEach(function(race) {
+    const races = requireArrayPath(payload, ['MRData', 'RaceTable', 'Races'], label || 'Jolpica races', {
+        allowEmpty: true,
+    });
+    races.forEach(function (race) {
         requireFiniteFields(race, ['round'], label || 'Jolpica race');
     });
     return payload;
@@ -92,7 +102,7 @@ export function validateJolpicaRacePayload(payload, label) {
 export function validateOpenF1ArrayPayload(payload, label, options) {
     requireArray(payload, label || 'OpenF1 payload', options);
     if (options && options.numericFields) {
-        payload.forEach(function(row) {
+        payload.forEach(function (row) {
             requireFiniteFields(row, options.numericFields, label || 'OpenF1 payload', options.optionalPositionFields);
         });
     }

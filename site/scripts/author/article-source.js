@@ -11,7 +11,9 @@
         var paths = Object.keys(entries);
         if (!paths.length) throw new Error('Το ZIP είναι κενό.');
 
-        var source = paths.find(function (path) { return /(?:^|\/)source\.txt$/i.test(path); });
+        var source = paths.find(function (path) {
+            return /(?:^|\/)source\.txt$/i.test(path);
+        });
         if (!source && options && options.allowLegacyText) {
             source = paths.find(function (path) {
                 var name = path.split('/').pop();
@@ -28,7 +30,9 @@
             if (!match || !Number(match[1])) return;
             images.push({ slot: Number(match[1]), name: name, entry: entries[path] });
         });
-        images.sort(function (a, b) { return a.slot - b.slot; });
+        images.sort(function (a, b) {
+            return a.slot - b.slot;
+        });
 
         return { folderName: folder, sourceName: source.split('/').pop(), source: entries[source], images: images };
     }
@@ -41,7 +45,9 @@
     }
 
     function parseSourceText(text, options) {
-        var raw = String(text || '').replace(/\r\n?/g, '\n').trimStart();
+        var raw = String(text || '')
+            .replace(/\r\n?/g, '\n')
+            .trimStart();
         var frontmatter = raw.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
         var metadata = {};
         if (frontmatter) {
@@ -49,13 +55,18 @@
                 var separator = line.indexOf(':');
                 if (separator !== -1) {
                     var key = line.slice(0, separator).trim();
-                    if (key === 'corrections' && Object.prototype.hasOwnProperty.call(metadata, key)) throw new Error('Duplicate corrections field');
+                    if (key === 'corrections' && Object.prototype.hasOwnProperty.call(metadata, key))
+                        throw new Error('Duplicate corrections field');
                     metadata[key] = line.slice(separator + 1).trim();
                 }
             });
-            if (Object.prototype.hasOwnProperty.call(metadata, 'corrections')) global.F1S_ARTICLE_CORRECTIONS.parse(metadata.corrections);
+            if (Object.prototype.hasOwnProperty.call(metadata, 'corrections'))
+                global.F1S_ARTICLE_CORRECTIONS.parse(metadata.corrections);
             var record = Object.assign({}, metadata, { id: options && options.id });
-            if (Object.prototype.hasOwnProperty.call(metadata, 'categories') || global.F1S_TAXONOMY.isPublicCategory(metadata.category)) {
+            if (
+                Object.prototype.hasOwnProperty.call(metadata, 'categories') ||
+                global.F1S_TAXONOMY.isPublicCategory(metadata.category)
+            ) {
                 record.categories = global.F1S_TAXONOMY.normalizeCategories(metadata.categories || metadata.category);
             }
             var taxonomy = global.F1S_TAXONOMY.getPostTaxonomy(record);
@@ -66,7 +77,7 @@
                 categories: taxonomy.categories,
                 metadata: metadata,
                 title: metadata.title || '',
-                body: raw.slice(frontmatter[0].length).replace(/^\n+/, '').replace(/\s+$/, '')
+                body: raw.slice(frontmatter[0].length).replace(/^\n+/, '').replace(/\s+$/, ''),
             };
         }
 
@@ -93,7 +104,7 @@
             id: options && options.id,
             tag: first[1] || '',
             category: first[2] || '',
-            title: title
+            title: title,
         });
         return {
             tag: legacyTaxonomy.tags.join(', '),
@@ -102,7 +113,7 @@
             categories: legacyTaxonomy.categories,
             metadata: {},
             title: title,
-            body: body
+            body: body,
         };
     }
 
@@ -113,14 +124,21 @@
         var safeTags = global.F1S_TAXONOMY.normalizeTags(tag).join(', ');
         var safeTitle = String(title || 'Untitled').replace(/[\r\n]+/g, ' ');
         var safeBody = (body || '').replace(/\r/g, '');
-        if (metadata && Object.prototype.hasOwnProperty.call(metadata, 'corrections')) global.F1S_ARTICLE_CORRECTIONS.parse(metadata.corrections);
-        var extraFields = Object.keys(metadata || {}).filter(function (key) {
-            return ['tag', 'tags', 'category', 'categories', 'title'].indexOf(key) === -1 && /^[a-zA-Z][\w-]*$/.test(key);
-        }).map(function (key) {
-            return key + ': ' + String(metadata[key]).replace(/[\r\n]+/g, ' ');
-        });
+        if (metadata && Object.prototype.hasOwnProperty.call(metadata, 'corrections'))
+            global.F1S_ARTICLE_CORRECTIONS.parse(metadata.corrections);
+        var extraFields = Object.keys(metadata || {})
+            .filter(function (key) {
+                return (
+                    ['tag', 'tags', 'category', 'categories', 'title'].indexOf(key) === -1 &&
+                    /^[a-zA-Z][\w-]*$/.test(key)
+                );
+            })
+            .map(function (key) {
+                return key + ': ' + String(metadata[key]).replace(/[\r\n]+/g, ' ');
+            });
         return ['---', 'category: ' + category, 'tags: ' + safeTags, 'title: ' + safeTitle]
-            .concat(extraFields, ['---', '', safeBody, '']).join('\n');
+            .concat(extraFields, ['---', '', safeBody, ''])
+            .join('\n');
     }
 
     // Non-blocking checks for headline hygiene: a repeated adjacent word, a
@@ -136,20 +154,39 @@
         var upper = letters.replace(/[^\p{Lu}]/gu, '');
         if (letters.length >= 8 && upper.length / letters.length > 0.6) issues.push({ code: 'caps' });
         if (EMOJI.test(text)) issues.push({ code: 'emoji' });
-        var headings = String(body || '').split('\n').filter(function (line) { return /^#{1,6}\s/.test(line.trim()); });
-        if (headings.some(function (line) { return EMOJI.test(line); })) issues.push({ code: 'heading-emoji' });
+        var headings = String(body || '')
+            .split('\n')
+            .filter(function (line) {
+                return /^#{1,6}\s/.test(line.trim());
+            });
+        if (
+            headings.some(function (line) {
+                return EMOJI.test(line);
+            })
+        )
+            issues.push({ code: 'heading-emoji' });
         return issues;
     }
 
     var TITLE_MESSAGES = {
-        repeat: function (issue) { return 'Ο τίτλος επαναλαμβάνει τη λέξη «' + issue.word + '».'; },
-        caps: function () { return 'Ο τίτλος είναι κυρίως κεφαλαία.'; },
-        emoji: function () { return 'Ο τίτλος περιέχει emoji.'; },
-        'heading-emoji': function () { return 'Κάποιοι υπότιτλοι περιέχουν emoji.'; }
+        repeat: function (issue) {
+            return 'Ο τίτλος επαναλαμβάνει τη λέξη «' + issue.word + '».';
+        },
+        caps: function () {
+            return 'Ο τίτλος είναι κυρίως κεφαλαία.';
+        },
+        emoji: function () {
+            return 'Ο τίτλος περιέχει emoji.';
+        },
+        'heading-emoji': function () {
+            return 'Κάποιοι υπότιτλοι περιέχουν emoji.';
+        },
     };
 
     function titleWarnings(title, body) {
-        return titleIssues(title, body).map(function (issue) { return TITLE_MESSAGES[issue.code](issue); });
+        return titleIssues(title, body).map(function (issue) {
+            return TITLE_MESSAGES[issue.code](issue);
+        });
     }
 
     // Distinct F1 Stories destinations the body links to with [text](url): site paths and f1-stories.gr URLs, never
@@ -170,15 +207,22 @@
     function linkWarnings(body) {
         var count = internalLinkCount(body);
         if (!String(body || '').trim() || count >= 2) return [];
-        return [(count ? 'Ένας μόνο εσωτερικός σύνδεσμος' : 'Κανένας εσωτερικός σύνδεσμος') + ' στο κείμενο. Προτείνονται 2–3 όπου βοηθούν τον αναγνώστη: προς προηγούμενα άρθρα, ενότητες ή θέματα του F1 Stories, π.χ. [Τεχνικά](/blog-module/blog/section/technical/).'];
+        return [
+            (count ? 'Ένας μόνο εσωτερικός σύνδεσμος' : 'Κανένας εσωτερικός σύνδεσμος') +
+                ' στο κείμενο. Προτείνονται 2–3 όπου βοηθούν τον αναγνώστη: προς προηγούμενα άρθρα, ενότητες ή θέματα του F1 Stories, π.χ. [Τεχνικά](/blog-module/blog/section/technical/).',
+        ];
     }
 
     // The article description (`excerpt:`) contract of tools/blog/description.js: the same normalisation,
     // grapheme count, issue codes and messages, so the tools block exactly what the build rejects (parity is tested).
     var DESCRIPTION_MAX = 155;
-    var segmenter = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('el', { granularity: 'grapheme' }) : null;
+    var segmenter =
+        typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('el', { granularity: 'grapheme' }) : null;
     function normalizeExcerpt(value) {
-        return String(value == null ? '' : value).replace(/[­​-‍⁠﻿]/g, '').replace(/\s+/g, ' ').trim();
+        return String(value == null ? '' : value)
+            .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
     }
     function descriptionLength(value) {
         var text = normalizeExcerpt(value);
@@ -195,10 +239,30 @@
         return issues;
     }
     var EXCERPT_MESSAGES = {
-        missing: function () { return 'Λείπει η περιγραφή άρθρου (excerpt). Γράψε μια σύντομη περιγραφή έως ' + DESCRIPTION_MAX + ' χαρακτήρες.'; },
-        markup: function () { return 'Η περιγραφή περιέχει HTML ή κωδικούς χαρακτήρων (π.χ. &amp;). Γράψε απλό κείμενο, με τους χαρακτήρες όπως είναι.'; },
-        short: function () { return 'Η περιγραφή είναι πολύ σύντομη. Γράψε τουλάχιστον μία πρόταση για το περιεχόμενο του άρθρου.'; },
-        long: function (issue) { return 'Η περιγραφή έχει ' + issue.length + ' χαρακτήρες· το όριο είναι ' + DESCRIPTION_MAX + '. Συντόμευσέ τη κατά ' + (issue.length - DESCRIPTION_MAX) + '.'; }
+        missing: function () {
+            return (
+                'Λείπει η περιγραφή άρθρου (excerpt). Γράψε μια σύντομη περιγραφή έως ' +
+                DESCRIPTION_MAX +
+                ' χαρακτήρες.'
+            );
+        },
+        markup: function () {
+            return 'Η περιγραφή περιέχει HTML ή κωδικούς χαρακτήρων (π.χ. &amp;). Γράψε απλό κείμενο, με τους χαρακτήρες όπως είναι.';
+        },
+        short: function () {
+            return 'Η περιγραφή είναι πολύ σύντομη. Γράψε τουλάχιστον μία πρόταση για το περιεχόμενο του άρθρου.';
+        },
+        long: function (issue) {
+            return (
+                'Η περιγραφή έχει ' +
+                issue.length +
+                ' χαρακτήρες· το όριο είναι ' +
+                DESCRIPTION_MAX +
+                '. Συντόμευσέ τη κατά ' +
+                (issue.length - DESCRIPTION_MAX) +
+                '.'
+            );
+        },
     };
     function excerptMessage(issue) {
         return EXCERPT_MESSAGES[issue.code](issue);
@@ -207,7 +271,7 @@
     // Removes emoji (and flag/variation-selector/ZWJ residue) from a title.
     function stripEmoji(title) {
         return String(title || '')
-            .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, '')
+            .replace(/(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]|\uFE0F|\u200D)/gu, '')
             .replace(/\s{2,}/g, ' ')
             .replace(/\s+([!?.;:,])/g, '$1')
             .trim();
@@ -227,6 +291,6 @@
         buildSourceText: buildSourceText,
         readArchive: readArchive,
         normalizeZipPath: normalizeZipPath,
-        parseSourceText: parseSourceText
+        parseSourceText: parseSourceText,
     };
 })(window);

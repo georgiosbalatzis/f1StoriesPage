@@ -16,10 +16,24 @@ import taxonomy from '../../site/blog-module/taxonomy.js';
 import { cspProfileForPath, injectSecurityMeta, securityHeadersText } from './security-policy.mjs';
 import { inlineHeadStylesheets } from './inline-head-css.mjs';
 import { optimizePublicArticleImage } from './public-article-images.mjs';
-import { preservedPublicMedia, assertPreservedPublicMedia, rewriteOptimizedImageWidths } from './public-media-integrity.mjs';
+import {
+    preservedPublicMedia,
+    assertPreservedPublicMedia,
+    rewriteOptimizedImageWidths,
+} from './public-media-integrity.mjs';
 import { buildSocialCards } from './social-cards.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
-import { CONTENT_ARTICLES_DIR, GENERATED_ASSETS_DIR, GENERATED_RENDERED_DIR, BLOG_INDEX_REL, renderedPath, PUBLIC_BLOG_ENTRIES_DIR, SITE_DIR, repoSourcePath, resolvePublicPath } from './asset-sources.mjs';
+import {
+    CONTENT_ARTICLES_DIR,
+    GENERATED_ASSETS_DIR,
+    GENERATED_RENDERED_DIR,
+    BLOG_INDEX_REL,
+    renderedPath,
+    PUBLIC_BLOG_ENTRIES_DIR,
+    SITE_DIR,
+    repoSourcePath,
+    resolvePublicPath,
+} from './asset-sources.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
@@ -44,7 +58,7 @@ const ROOT_FILES = new Set([
     'sw.js',
     'home.min.css',
     'styles.min.css',
-    'theme-overrides.min.css'
+    'theme-overrides.min.css',
 ]);
 
 const AUTHOR_TOOL_FILES = new Set([
@@ -63,7 +77,7 @@ const AUTHOR_TOOL_FILES = new Set([
     'scripts/author/image-tools.js',
     'scripts/author/session-token.js',
     'styles/author/generate.css',
-    'styles/author/housekeeping.css'
+    'styles/author/housekeeping.css',
 ]);
 
 const BLOG_PUBLIC_FILES = new Set([
@@ -82,13 +96,13 @@ const BLOG_PUBLIC_FILES = new Set([
     'blog-module/taxonomy.min.js',
     'blog-module/inline-markup.min.js',
     'blog-module/home-latest.json',
-    'blog-module/images/default-blog.jpg'
+    'blog-module/images/default-blog.jpg',
 ]);
 
 // The directory and one static page per AUTHORS record (tools/blog/authors-page.js).
 const AUTHORS_PUBLIC_FILES = new Set([
     'authors/index.html',
-    ...taxonomy.AUTHORS.map(author => taxonomy.authorPath(author).slice(1) + 'index.html')
+    ...taxonomy.AUTHORS.map(author => taxonomy.authorPath(author).slice(1) + 'index.html'),
 ]);
 
 const STANDINGS_ROOT_FILES = new Set([
@@ -100,7 +114,7 @@ const STANDINGS_ROOT_FILES = new Set([
     'standings/standings-polish.min.css',
     'standings/standings-polish.min.js',
     'standings/standings.min.js',
-    'standings/race-desk-navigation.min.js'
+    'standings/race-desk-navigation.min.js',
 ]);
 
 const today = taxonomy.athensDay();
@@ -120,13 +134,28 @@ const SMALL_ORIGINALS = await collectSmallOriginals();
 async function collectSmallOriginals() {
     const root = CONTENT_ARTICLES_ROOT;
     const found = new Set();
-    await Promise.all(fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry =>
-        fs.readdirSync(path.join(root, entry.name)).map(name => /^(\d+)-mobile\.(webp|avif)$/.exec(name)).filter(Boolean).map(async ([, base, ext]) => {
-            const dir = path.join(root, entry.name);
-            if (!fs.existsSync(path.join(dir, `${base}.${ext}`))) return;
-            const [original, mobile] = await Promise.all([`${base}.${ext}`, `${base}-mobile.${ext}`].map(name => sharp(path.join(dir, name)).metadata()));
-            if (original.width <= mobile.width) found.add(`${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/${base}.${ext}`);
-        })));
+    await Promise.all(
+        fs
+            .readdirSync(root, { withFileTypes: true })
+            .filter(entry => entry.isDirectory())
+            .flatMap(entry =>
+                fs
+                    .readdirSync(path.join(root, entry.name))
+                    .map(name => /^(\d+)-mobile\.(webp|avif)$/.exec(name))
+                    .filter(Boolean)
+                    .map(async ([, base, ext]) => {
+                        const dir = path.join(root, entry.name);
+                        if (!fs.existsSync(path.join(dir, `${base}.${ext}`))) return;
+                        const [original, mobile] = await Promise.all(
+                            [`${base}.${ext}`, `${base}-mobile.${ext}`].map(name =>
+                                sharp(path.join(dir, name)).metadata()
+                            )
+                        );
+                        if (original.width <= mobile.width)
+                            found.add(`${PUBLIC_BLOG_ENTRIES_DIR}/${entry.name}/${base}.${ext}`);
+                    })
+            )
+    );
     return found;
 }
 
@@ -140,7 +169,16 @@ function ensureDir(dir) {
 
 function walk(absDir, visitor, baseDir = REPO_ROOT) {
     for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-        if (baseDir === REPO_ROOT && (entry.name === '.git' || entry.name === '.build' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === SITE_DIR || entry.name === 'content')) continue;
+        if (
+            baseDir === REPO_ROOT &&
+            (entry.name === '.git' ||
+                entry.name === '.build' ||
+                entry.name === 'node_modules' ||
+                entry.name === 'dist' ||
+                entry.name === SITE_DIR ||
+                entry.name === 'content')
+        )
+            continue;
         const abs = path.join(absDir, entry.name);
         if (entry.isDirectory()) {
             walk(abs, visitor, baseDir);
@@ -155,7 +193,10 @@ function isOptimizedImage(relPath) {
 }
 
 function cleanPublicRef(ref) {
-    let clean = String(ref || '').split('#')[0].split('?')[0].trim();
+    let clean = String(ref || '')
+        .split('#')[0]
+        .split('?')[0]
+        .trim();
     if (!clean || clean.startsWith('#')) return '';
     if (/^(?:mailto|tel|javascript|data):/i.test(clean)) return '';
     if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(clean)) {
@@ -174,7 +215,7 @@ function addBlogEntryRef(refs, ref, fromRelPath = '') {
     const clean = cleanPublicRef(ref);
     if (!clean) return;
 
-    let relPath = '';
+    let relPath;
     if (clean.startsWith('/')) {
         relPath = clean.slice(1);
     } else if (fromRelPath) {
@@ -183,7 +224,12 @@ function addBlogEntryRef(refs, ref, fromRelPath = '') {
         relPath = path.posix.normalize(clean);
     }
 
-    if (!/^blog-module\/blog-entries\/[^/]+\/(?:[^/]+|embeds\/telemetry-[a-f\d]{20}-(?:narrowLight|wideLight|narrowDark|wideDark)\.svg|embeds\/telemetry-[a-f\d]{20}-data\.json)$/i.test(relPath)) return;
+    if (
+        !/^blog-module\/blog-entries\/[^/]+\/(?:[^/]+|embeds\/telemetry-[a-f\d]{20}-(?:narrowLight|wideLight|narrowDark|wideDark)\.svg|embeds\/telemetry-[a-f\d]{20}-data\.json)$/i.test(
+            relPath
+        )
+    )
+        return;
     refs.add(relPath);
 }
 
@@ -194,8 +240,8 @@ function addPublicImageRef(refs, ref, fromRelPath = '') {
     const relPath = clean.startsWith('/')
         ? clean.slice(1)
         : fromRelPath
-            ? path.posix.normalize(path.posix.join(path.posix.dirname(fromRelPath), clean))
-            : path.posix.normalize(clean);
+          ? path.posix.normalize(path.posix.join(path.posix.dirname(fromRelPath), clean))
+          : path.posix.normalize(clean);
 
     if (!/^images\/[^?#]+/i.test(relPath)) return;
     if (!/\.(?:avif|webp|png|jpe?g|svg)$/i.test(relPath)) return;
@@ -266,7 +312,7 @@ function collectBlogEntryPublicRefs() {
         'index.html',
         'blog-module/blog/index.html',
         'blog-module/blog-index-data.json',
-        'blog-module/home-latest.json'
+        'blog-module/home-latest.json',
     ];
 
     dataSources.forEach(relPath => {
@@ -296,11 +342,7 @@ function collectBlogEntryPublicRefs() {
 
 function collectPublicImageRefs() {
     const refs = new Set();
-    const sourceFiles = new Set([
-        ...ROOT_FILES,
-        ...BLOG_PUBLIC_FILES,
-        ...STANDINGS_ROOT_FILES
-    ]);
+    const sourceFiles = new Set([...ROOT_FILES, ...BLOG_PUBLIC_FILES, ...STANDINGS_ROOT_FILES]);
 
     const entriesRoot = CONTENT_ARTICLES_ROOT;
     if (fs.existsSync(entriesRoot)) {
@@ -333,7 +375,9 @@ function collectPublicImageRefs() {
 const LEAD_CARD_REFS = (() => {
     try {
         const posts = JSON.parse(fs.readFileSync(resolvePublicPath(REPO_ROOT, 'blog-module/home-latest.json'), 'utf8'));
-        return new Set(posts.map(post => String(post.thumbnail || '').replace(/^\//, '')).filter(ref => /-card\.webp$/.test(ref)));
+        return new Set(
+            posts.map(post => String(post.thumbnail || '').replace(/^\//, '')).filter(ref => /-card\.webp$/.test(ref))
+        );
     } catch (_) {
         return new Set();
     }
@@ -345,7 +389,11 @@ function shouldCopyBlogEntry(relPath) {
     const entry = relPath.split('/')[2];
     const article = `${PUBLIC_BLOG_ENTRIES_DIR}/${entry}/article.html`;
     if (!fs.existsSync(renderedPath(REPO_ROOT, article))) return false;
-    if (/^blog-module\/blog-entries\/[^/]+\/embeds\/telemetry-[a-f\d]{20}-(?:narrowLight|wideLight|narrowDark|wideDark)\.svg$/i.test(relPath)) {
+    if (
+        /^blog-module\/blog-entries\/[^/]+\/embeds\/telemetry-[a-f\d]{20}-(?:narrowLight|wideLight|narrowDark|wideDark)\.svg$/i.test(
+            relPath
+        )
+    ) {
         return BLOG_ENTRY_PUBLIC_REFS.has(relPath);
     }
     if (/^blog-module\/blog-entries\/[^/]+\/embeds\/telemetry-[a-f\d]{20}-data\.json$/i.test(relPath)) {
@@ -361,15 +409,18 @@ function shouldCopyBlogEntry(relPath) {
         const cardShips = fs.existsSync(resolvePublicPath(REPO_ROOT, cardRel)) && shouldCopyBlogEntry(cardRel);
         if (cardShips && (sibling[2] || LEAD_CARD_REFS.has(cardRel))) return true;
     }
-    if (SMALL_ORIGINALS.has(relPath) && shouldCopyBlogEntry(relPath.replace(/\.(webp|avif)$/, '-mobile.$1'))) return true;
+    if (SMALL_ORIGINALS.has(relPath) && shouldCopyBlogEntry(relPath.replace(/\.(webp|avif)$/, '-mobile.$1')))
+        return true;
     // Compact archive cards advertise the smaller variant through their
     // thumbnail run map. Entries without that variant still need their first
     // source image available when the archive reconstructs the card. Article
     // pages may also use 1.webp as their hero, so retain explicitly referenced
     // originals even when a card variant exists.
     if (name === '1.webp') {
-        return BLOG_ENTRY_PUBLIC_REFS.has(relPath)
-            || !fs.existsSync(resolvePublicPath(REPO_ROOT, path.posix.join(path.posix.dirname(relPath), '1-card.webp')));
+        return (
+            BLOG_ENTRY_PUBLIC_REFS.has(relPath) ||
+            !fs.existsSync(resolvePublicPath(REPO_ROOT, path.posix.join(path.posix.dirname(relPath), '1-card.webp')))
+        );
     }
     if (name === '1-card.webp') return true;
     return isOptimizedImage(relPath) && BLOG_ENTRY_PUBLIC_REFS.has(relPath);
@@ -413,7 +464,8 @@ function shouldCopy(relPath) {
     if (shouldCopyBlogEntry(relPath)) return true;
     if (shouldCopyStandings(relPath)) return true;
     // The dashboard page and its one encrypted snapshot; nothing else under dashboard/ is published.
-    if (/^dashboard\/(?:index\.html|dashboard\.(?:css|js)|snapshot-crypto\.js|data\/snapshot\.json)$/.test(relPath)) return true;
+    if (/^dashboard\/(?:index\.html|dashboard\.(?:css|js)|snapshot-crypto\.js|data\/snapshot\.json)$/.test(relPath))
+        return true;
 
     if (/^(?:ghostcar|f1telemetry|tyres|privacy)\//.test(relPath)) {
         return /\.html$/i.test(relPath);
@@ -434,9 +486,7 @@ function shouldCopy(relPath) {
     }
 
     if (relPath.startsWith('styles/')) {
-        return /\.min\.css$/i.test(relPath)
-            || relPath === 'styles/legal.css'
-            || relPath === 'styles/layers.css';
+        return /\.min\.css$/i.test(relPath) || relPath === 'styles/legal.css' || relPath === 'styles/layers.css';
     }
 
     return false;
@@ -449,7 +499,10 @@ function writeSecurityHeadersFile() {
 }
 
 function rewritePublicLogoRefs(html) {
-    return String(html || '').replace(/https:\/\/f1-stories\.gr\/images\/logo\.png/g, `https://f1-stories.gr/${PUBLIC_LOGO_IMAGE}`);
+    return String(html || '').replace(
+        /https:\/\/f1-stories\.gr\/images\/logo\.png/g,
+        `https://f1-stories.gr/${PUBLIC_LOGO_IMAGE}`
+    );
 }
 
 async function copyFile(relPath) {
@@ -459,11 +512,16 @@ async function copyFile(relPath) {
     if (/\.html$/i.test(relPath)) {
         // Each page gets the CSP of its profile (public or an author tool); public pages inline their head CSS.
         let html = rewritePublicLogoRefs(fs.readFileSync(src, 'utf8'));
-        if (cspProfileForPath(relPath) === 'public') html = inlineHeadStylesheets(html, relPath, rel => fs.readFileSync(resolvePublicPath(REPO_ROOT, rel), 'utf8'));
+        if (cspProfileForPath(relPath) === 'public')
+            html = inlineHeadStylesheets(html, relPath, rel =>
+                fs.readFileSync(resolvePublicPath(REPO_ROOT, rel), 'utf8')
+            );
         fs.writeFileSync(dest, injectSecurityMeta(html, relPath), 'utf8');
         return null;
     }
-    const optimized = Object.hasOwn(preservedPublicMedia, relPath) ? null : await optimizePublicArticleImage(src, dest, relPath);
+    const optimized = Object.hasOwn(preservedPublicMedia, relPath)
+        ? null
+        : await optimizePublicArticleImage(src, dest, relPath);
     if (optimized) return optimized;
     fs.copyFileSync(src, dest);
     return null;
@@ -471,14 +529,31 @@ async function copyFile(relPath) {
 
 async function main() {
     const renderedFiles = [
-        'index.html', '404.html', 'generate.html', 'housekeeping.html', 'feed.xml', 'sitemap.xml',
-        BLOG_INDEX_REL, 'blog-module/home-latest.json', 'blog-module/search-destinations.json', 'blog-module/blog/index.html',
-        'standings/index.html', 'ghostcar/index.html', 'f1telemetry/index.html', 'tyres/index.html',
-        'privacy/privacy.html', 'privacy/terms.html', ...AUTHORS_PUBLIC_FILES, ...GP_PUBLIC_FILES,
-        ...ENTITY_PUBLIC_FILES, ...COLLECTION_PUBLIC_FILES, ...BRIEFING_PUBLIC_FILES
+        'index.html',
+        '404.html',
+        'generate.html',
+        'housekeeping.html',
+        'feed.xml',
+        'sitemap.xml',
+        BLOG_INDEX_REL,
+        'blog-module/home-latest.json',
+        'blog-module/search-destinations.json',
+        'blog-module/blog/index.html',
+        'standings/index.html',
+        'ghostcar/index.html',
+        'f1telemetry/index.html',
+        'tyres/index.html',
+        'privacy/privacy.html',
+        'privacy/terms.html',
+        ...AUTHORS_PUBLIC_FILES,
+        ...GP_PUBLIC_FILES,
+        ...ENTITY_PUBLIC_FILES,
+        ...COLLECTION_PUBLIC_FILES,
+        ...BRIEFING_PUBLIC_FILES,
     ];
     for (const rel of renderedFiles) {
-        if (!fs.existsSync(renderedPath(REPO_ROOT, rel))) throw new Error(`${rel}: missing rendered output; run npm run build`);
+        if (!fs.existsSync(renderedPath(REPO_ROOT, rel)))
+            throw new Error(`${rel}: missing rendered output; run npm run build`);
     }
     assertPreservedPublicMedia(REPO_ROOT);
     fs.rmSync(DIST_ROOT, { recursive: true, force: true });
@@ -489,8 +564,11 @@ async function main() {
     const optimizedImages = [];
     const addCopied = relPath => {
         if (copiedSet.has(relPath) || !shouldCopy(relPath)) return;
-        if (/^blog-module\/blog\/(?:section|archive)\//.test(relPath)
-            && !fs.existsSync(renderedPath(REPO_ROOT, relPath))) return;
+        if (
+            /^blog-module\/blog\/(?:section|archive)\//.test(relPath) &&
+            !fs.existsSync(renderedPath(REPO_ROOT, relPath))
+        )
+            return;
         copiedSet.add(relPath);
         copied.push(relPath);
     };
@@ -498,14 +576,22 @@ async function main() {
         addCopied(relPath);
     });
     if (fs.existsSync(SITE_ROOT)) {
-        walk(SITE_ROOT, function (_, relPath) {
-            addCopied(relPath);
-        }, SITE_ROOT);
+        walk(
+            SITE_ROOT,
+            function (_, relPath) {
+                addCopied(relPath);
+            },
+            SITE_ROOT
+        );
     }
     if (fs.existsSync(CONTENT_ARTICLES_ROOT)) {
-        walk(CONTENT_ARTICLES_ROOT, function (_, relPath) {
-            addCopied(`${PUBLIC_BLOG_ENTRIES_DIR}/${relPath}`);
-        }, CONTENT_ARTICLES_ROOT);
+        walk(
+            CONTENT_ARTICLES_ROOT,
+            function (_, relPath) {
+                addCopied(`${PUBLIC_BLOG_ENTRIES_DIR}/${relPath}`);
+            },
+            CONTENT_ARTICLES_ROOT
+        );
     }
     for (const layer of [GENERATED_ASSETS_DIR, GENERATED_RENDERED_DIR]) {
         const root = path.join(REPO_ROOT, layer);
@@ -524,10 +610,14 @@ async function main() {
         if (optimized) optimizedImages.push(optimized);
     }
 
-    const optimizedWidths = new Map(await Promise.all(optimizedImages.map(async image => {
-        const meta = await sharp(path.join(DIST_ROOT, image.relPath)).metadata();
-        return [image.relPath, meta.width];
-    })));
+    const optimizedWidths = new Map(
+        await Promise.all(
+            optimizedImages.map(async image => {
+                const meta = await sharp(path.join(DIST_ROOT, image.relPath)).metadata();
+                return [image.relPath, meta.width];
+            })
+        )
+    );
     for (const relPath of copied.filter(file => /\.html$/i.test(file))) {
         const dest = path.join(DIST_ROOT, relPath);
         const html = fs.readFileSync(dest, 'utf8');
@@ -536,11 +626,17 @@ async function main() {
     }
     assertPreservedPublicMedia(DIST_ROOT);
 
-    const social = await buildSocialCards({ repoRoot: REPO_ROOT, distRoot: DIST_ROOT, htmlFiles: copied, maxBytes: PUBLIC_IMAGE_MAX_BYTES });
+    const social = await buildSocialCards({
+        repoRoot: REPO_ROOT,
+        distRoot: DIST_ROOT,
+        htmlFiles: copied,
+        maxBytes: PUBLIC_IMAGE_MAX_BYTES,
+    });
     // A retired duplicate keeps its URL as a hand-over page to the surviving article (tools/blog/retired.js).
     const retiredPages = retired.loadRetired().map(entry => {
         const relPath = retired.articlePath(entry.id);
-        if (fs.existsSync(repoSourcePath(REPO_ROOT, path.dirname(relPath)))) throw new Error(`${path.dirname(relPath)}: a retired article must not have a folder`);
+        if (fs.existsSync(repoSourcePath(REPO_ROOT, path.dirname(relPath))))
+            throw new Error(`${path.dirname(relPath)}: a retired article must not have a folder`);
         ensureDir(path.dirname(path.join(DIST_ROOT, relPath)));
         fs.writeFileSync(path.join(DIST_ROOT, relPath), injectSecurityMeta(retired.stubHtml(entry), relPath), 'utf8');
         return relPath;
@@ -551,19 +647,29 @@ async function main() {
         if (record.fallback) counts[record.fallback] = (counts[record.fallback] || 0) + 1;
         return counts;
     }, {});
-    const fallbackSummary = Object.entries(fallbackCounts).sort(([a], [b]) => a.localeCompare(b)).map(([reason, count]) => `${reason}: ${count}`).join(', ') || 'none';
-    console.log(`✓ social cards: ${articleCards.filter(record => record.file).length} article cards, fallbacks (${fallbackSummary}), ${articleCards.filter(record => record.cacheHit).length} cache hits, ${articleCards.filter(record => record.truncated).length} truncated, ${social.elapsedMs}ms`);
+    const fallbackSummary =
+        Object.entries(fallbackCounts)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([reason, count]) => `${reason}: ${count}`)
+            .join(', ') || 'none';
+    console.log(
+        `✓ social cards: ${articleCards.filter(record => record.file).length} article cards, fallbacks (${fallbackSummary}), ${articleCards.filter(record => record.cacheHit).length} cache hits, ${articleCards.filter(record => record.truncated).length} truncated, ${social.elapsedMs}ms`
+    );
     const bytes = publicFiles.reduce((sum, relPath) => sum + fs.statSync(path.join(DIST_ROOT, relPath)).size, 0);
     const savings = optimizedImages.reduce((sum, image) => sum + image.originalSize - image.outputSize, 0);
     const reused = optimizedImages.filter(image => image.cacheHit).length;
     const suffix = optimizedImages.length
         ? `; optimized ${optimizedImages.length} article image(s) (${reused} reused, ${optimizedImages.length - reused} encoded), saved ${(savings / 1024 / 1024).toFixed(2)} MB`
         : '';
-    console.log(`✓ public artifact: ${publicFiles.length} files, ${(bytes / 1024 / 1024).toFixed(2)} MB → dist/${suffix}`);
+    console.log(
+        `✓ public artifact: ${publicFiles.length} files, ${(bytes / 1024 / 1024).toFixed(2)} MB → dist/${suffix}`
+    );
 
     const misses = optimizedImages.filter(image => !image.withinBudget);
     if (misses.length) {
-        console.warn(`⚠ ${misses.length} optimized article image(s) still exceed ${(PUBLIC_IMAGE_MAX_BYTES / 1024).toFixed(0)} KB`);
+        console.warn(
+            `⚠ ${misses.length} optimized article image(s) still exceed ${(PUBLIC_IMAGE_MAX_BYTES / 1024).toFixed(0)} KB`
+        );
     }
 }
 

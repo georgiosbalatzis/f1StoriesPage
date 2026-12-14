@@ -12,15 +12,19 @@ function buildYouTubeFacade(videoId, indent = '      ') {
         `${indent}    <span class="youtube-facade__play" aria-hidden="true"><svg class="icon"><use href="#fa-play"/></svg></span>`,
         `${indent}  </a>`,
         `${indent}  <div class="video-caption">Video: YouTube</div>`,
-        `${indent}</div>`
+        `${indent}</div>`,
     ].join('\n');
 }
 
 // Rewrites rendered iframe embeds (the old buildYouTubeEmbed output) into facades. Idempotent.
-const YOUTUBE_IFRAME_BLOCK_RE = /([ \t]*)<div class="youtube-embed-container">\s*<iframe\s+src="https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})[^"]*"[\s\S]*?<\/iframe>\s*<div class="video-caption">[^<]*<\/div>\s*<\/div>/g;
+const YOUTUBE_IFRAME_BLOCK_RE =
+    /([ \t]*)<div class="youtube-embed-container">\s*<iframe\s+src="https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})[^"]*"[\s\S]*?<\/iframe>\s*<div class="video-caption">[^<]*<\/div>\s*<\/div>/g;
 
 function replaceYouTubeIframes(html) {
-    return String(html || '').replace(YOUTUBE_IFRAME_BLOCK_RE, (block, indent, id) => buildYouTubeFacade(id, indent) || block);
+    return String(html || '').replace(
+        YOUTUBE_IFRAME_BLOCK_RE,
+        (block, indent, id) => buildYouTubeFacade(id, indent) || block
+    );
 }
 
 module.exports = { buildYouTubeFacade, replaceYouTubeIframes };

@@ -15,7 +15,12 @@ const forbidden = /disqus|disquscdn|article-comments|rr-comments|comments-load-b
 test('all maintained articles and the production artifact exclude retired UI, assets and permissions', () => {
     assert.doesNotMatch(CONTENT_SECURITY_POLICY + securityHeadersText(), /disqus/i);
     assert.ok(!JS_INPUTS.some(file => /article-comments/.test(file)));
-    for (const rel of ['site/blog-module/blog/template.html', 'site/blog-module/blog/article-styles.css', 'site/blog-module/blog/article-editorial.css', 'site/styles/editorial.css']) {
+    for (const rel of [
+        'site/blog-module/blog/template.html',
+        'site/blog-module/blog/article-styles.css',
+        'site/blog-module/blog/article-editorial.css',
+        'site/styles/editorial.css',
+    ]) {
         assert.doesNotMatch(fs.readFileSync(path.join(ROOT, rel), 'utf8'), forbidden, rel);
     }
     const dist = path.join(ROOT, 'dist');
@@ -31,6 +36,7 @@ test('all maintained articles and the production artifact exclude retired UI, as
     }
     for (const rel of fs.readdirSync(dist, { recursive: true })) {
         assert.doesNotMatch(rel, /article-comments|disqus/i);
-        if (/\.(?:html|js|css)$|^_headers$/.test(rel)) assert.doesNotMatch(fs.readFileSync(path.join(dist, rel), 'utf8'), forbidden, rel);
+        if (/\.(?:html|js|css)$|^_headers$/.test(rel))
+            assert.doesNotMatch(fs.readFileSync(path.join(dist, rel), 'utf8'), forbidden, rel);
     }
 });

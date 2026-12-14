@@ -89,7 +89,7 @@ const SOURCE_FILES = [
     'tools/blog/__tests__/golden.js',
     'tools/blog/__tests__/run-golden.js',
     'sw.js',
-    'images/icons/sprite.svg'
+    'images/icons/sprite.svg',
 ];
 
 const MINIFIED_JS_SOURCES = new Set([
@@ -111,17 +111,14 @@ const MINIFIED_JS_SOURCES = new Set([
     'blog-module/blog-index.js',
     'blog-module/blog/article-embeds.js',
     'blog-module/blog/article-script.js',
-    'blog-module/blog-fixes.js'
+    'blog-module/blog-fixes.js',
 ]);
 
 // Every browser CSS source in SOURCE_FILES is emitted by tools/build/minify.mjs.
 // JS is explicit because SOURCE_FILES also budgets Node-only build/test scripts.
 function deriveMinSiblings(files) {
     return files
-        .filter(f =>
-            f.endsWith('.css')
-            || MINIFIED_JS_SOURCES.has(f)
-        )
+        .filter(f => f.endsWith('.css') || MINIFIED_JS_SOURCES.has(f))
         .map(f => f.replace(/\.(css|js)$/, '.min.$1'));
 }
 
@@ -130,7 +127,7 @@ const TRACKED_GLOBS = [...SOURCE_FILES, ...deriveMinSiblings(SOURCE_FILES)];
 // Files that split one feature: their combined size has its own budget (`groups` in the budget file), so code moved
 // between them cannot leave the size accounting.
 const SOURCE_GROUPS = {
-    'NEXT UP (related.js + related-score.js)': ['tools/blog/related.js', 'tools/blog/related-score.js']
+    'NEXT UP (related.js + related-score.js)': ['tools/blog/related.js', 'tools/blog/related-score.js'],
 };
 const groupSize = files => files.reduce((sum, rel) => sum + (fileSize(rel) ?? 0), 0);
 
@@ -148,8 +145,11 @@ const resolveAsset = relPath => resolvePublicPath(REPO_ROOT, relPath);
 
 function fileSize(relPath) {
     const abs = resolveAsset(relPath);
-    try { return fs.statSync(abs).size; }
-    catch { return null; }
+    try {
+        return fs.statSync(abs).size;
+    } catch {
+        return null;
+    }
 }
 
 function fmtBytes(b) {
@@ -174,7 +174,7 @@ const STANDINGS_BUNDLE_BUDGET = {
     initialGraphBytes: 70 * 1024,
     lazyEntryBytes: 34 * 1024,
     sharedChunkBytes: 12 * 1024,
-    lazyTotalBytes: 190 * 1024
+    lazyTotalBytes: 190 * 1024,
 };
 
 function checkStandingsBundleBudgets() {
@@ -182,42 +182,57 @@ function checkStandingsBundleBudgets() {
     const siteStandingsDir = path.join(REPO_ROOT, 'site', 'standings');
     const standingsDir = fs.existsSync(path.join(generatedStandingsDir, 'standings.min.js'))
         ? generatedStandingsDir
-        : (fs.existsSync(path.join(siteStandingsDir, 'standings.min.js')) ? siteStandingsDir : path.join(REPO_ROOT, 'standings'));
+        : fs.existsSync(path.join(siteStandingsDir, 'standings.min.js'))
+          ? siteStandingsDir
+          : path.join(REPO_ROOT, 'standings');
     const shellRel = 'standings/standings.min.js';
     const shell = fileSize(shellRel);
     if (shell == null) return [];
     const tabsDir = path.join(standingsDir, 'tabs');
     const files = fs.existsSync(tabsDir)
-        ? fs.readdirSync(tabsDir, { withFileTypes: true })
-            .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
-            .map(entry => `standings/tabs/${entry.name}`)
+        ? fs
+              .readdirSync(tabsDir, { withFileTypes: true })
+              .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
+              .map(entry => `standings/tabs/${entry.name}`)
         : [];
     const optionalNavigation = 'standings/race-desk-navigation.min.js';
     if (fileSize(optionalNavigation) != null) files.push(optionalNavigation);
     const chunksDir = path.join(standingsDir, 'chunks');
     const chunks = fs.existsSync(chunksDir)
-        ? fs.readdirSync(chunksDir, { withFileTypes: true })
-            .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
-            .map(entry => `standings/chunks/${entry.name}`)
+        ? fs
+              .readdirSync(chunksDir, { withFileTypes: true })
+              .filter(entry => entry.isFile() && entry.name.endsWith('.min.js'))
+              .map(entry => `standings/chunks/${entry.name}`)
         : [];
-    const directImports = fs.readFileSync(resolveAsset(shellRel), 'utf8')
-        .match(/(?:\.\/)?chunks\/[^"']+\.min\.js/g) || [];
-    const initialGraph = shell + [...new Set(directImports)].reduce((sum, spec) => {
-        return sum + fileSize(`standings/${spec.replace(/^\.\//, '')}`);
-    }, 0);
+    const directImports =
+        fs.readFileSync(resolveAsset(shellRel), 'utf8').match(/(?:\.\/)?chunks\/[^"']+\.min\.js/g) || [];
+    const initialGraph =
+        shell +
+        [...new Set(directImports)].reduce((sum, spec) => {
+            return sum + fileSize(`standings/${spec.replace(/^\.\//, '')}`);
+        }, 0);
     const violations = [];
-    if (shell > STANDINGS_BUNDLE_BUDGET.shellBytes) violations.push(`${shellRel} ${fmtBytes(shell)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.shellBytes)}`);
-    if (initialGraph > STANDINGS_BUNDLE_BUDGET.initialGraphBytes) violations.push(`standings initial graph ${fmtBytes(initialGraph)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.initialGraphBytes)}`);
+    if (shell > STANDINGS_BUNDLE_BUDGET.shellBytes)
+        violations.push(`${shellRel} ${fmtBytes(shell)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.shellBytes)}`);
+    if (initialGraph > STANDINGS_BUNDLE_BUDGET.initialGraphBytes)
+        violations.push(
+            `standings initial graph ${fmtBytes(initialGraph)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.initialGraphBytes)}`
+        );
     for (const rel of files) {
         const bytes = fileSize(rel);
-        if (bytes > STANDINGS_BUNDLE_BUDGET.lazyEntryBytes) violations.push(`${rel} ${fmtBytes(bytes)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.lazyEntryBytes)}`);
+        if (bytes > STANDINGS_BUNDLE_BUDGET.lazyEntryBytes)
+            violations.push(`${rel} ${fmtBytes(bytes)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.lazyEntryBytes)}`);
     }
     for (const rel of chunks) {
         const bytes = fileSize(rel);
-        if (bytes > STANDINGS_BUNDLE_BUDGET.sharedChunkBytes) violations.push(`${rel} ${fmtBytes(bytes)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.sharedChunkBytes)}`);
+        if (bytes > STANDINGS_BUNDLE_BUDGET.sharedChunkBytes)
+            violations.push(`${rel} ${fmtBytes(bytes)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.sharedChunkBytes)}`);
     }
     const lazyTotal = [...files, ...chunks].reduce((sum, rel) => sum + fileSize(rel), 0);
-    if (lazyTotal > STANDINGS_BUNDLE_BUDGET.lazyTotalBytes) violations.push(`standings lazy total ${fmtBytes(lazyTotal)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.lazyTotalBytes)}`);
+    if (lazyTotal > STANDINGS_BUNDLE_BUDGET.lazyTotalBytes)
+        violations.push(
+            `standings lazy total ${fmtBytes(lazyTotal)} > ${fmtBytes(STANDINGS_BUNDLE_BUDGET.lazyTotalBytes)}`
+        );
     return violations;
 }
 
@@ -238,9 +253,9 @@ function main() {
         const budget = {
             updatedAt: new Date().toISOString(),
             thresholdPercent: args.threshold,
-            note: 'Byte budgets for tracked JS/CSS/HTML assets. Run `npm run perf:budget` to check, `npm run perf:budget:update` to rewrite this file with current sizes. Threshold is the max % growth allowed before the check fails.',
+            note: 'Byte budgets for tracked JS/CSS/HTML assets. Run `npm run perf:budget` to check, `node tools/qa/size-guard.mjs --update` to rewrite this file with current sizes. Threshold is the max % growth allowed before the check fails.',
             files: current,
-            groups: Object.fromEntries(Object.entries(SOURCE_GROUPS).map(([name, files]) => [name, groupSize(files)]))
+            groups: Object.fromEntries(Object.entries(SOURCE_GROUPS).map(([name, files]) => [name, groupSize(files)])),
         };
         writeBudget(budget);
         console.log(`✓ budget updated: ${Object.keys(current).length} files, ${BUDGET_PATH}`);
@@ -298,7 +313,9 @@ function main() {
 
     const nameW = Math.max(...rows.map(r => r.rel.length), 10);
     console.log(`\nPerformance budget (threshold +${threshold}%):\n`);
-    console.log(`${'file'.padEnd(nameW)}  ${'baseline'.padStart(10)}  ${'current'.padStart(10)}  ${'Δ'.padStart(8)}  ${'Δ%'.padStart(7)}  status`);
+    console.log(
+        `${'file'.padEnd(nameW)}  ${'baseline'.padStart(10)}  ${'current'.padStart(10)}  ${'Δ'.padStart(8)}  ${'Δ%'.padStart(7)}  status`
+    );
     console.log('-'.repeat(nameW + 46));
     for (const r of rows) {
         const pctStr = r.pct == null ? '   —  ' : `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%`;
@@ -311,11 +328,11 @@ function main() {
 
     if (violations > 0) {
         console.error(`✗ ${violations} file(s) exceeded the +${threshold}% budget.`);
-        console.error('  Investigate or run: npm run perf:budget:update');
+        console.error('  Investigate or run: node tools/qa/size-guard.mjs --update');
         process.exit(1);
     }
     if (newFiles > 0) {
-        console.log(`ℹ ${newFiles} new file(s) not in budget yet. Run: npm run perf:budget:update`);
+        console.log(`ℹ ${newFiles} new file(s) not in budget yet. Run: node tools/qa/size-guard.mjs --update`);
     }
     // Independent hard caps: these new files cannot borrow the original runtime's allowance.
     const searchFiles = ['blog-module/search-destinations.json', 'blog-module/search-destinations.min.js'];
@@ -323,7 +340,10 @@ function main() {
     const searchCaps = [4096, 5632];
     // Count positive growth of initial assets too; archive CSS is inlined in public HTML.
     // These are audited asset measurements, not replacements for existing budget baselines.
-    const initial = [['blog-module/blog-index.min.js', 15205, 5516], ['blog-module/blog/archive-editorial.min.css', 21830, 4366]];
+    const initial = [
+        ['blog-module/blog-index.min.js', 15205, 5516],
+        ['blog-module/blog/archive-editorial.min.css', 21830, 4366],
+    ];
     let raw = searchSizes.reduce((n, b) => n + b.length, 0);
     let gzip = searchSizes.reduce((n, b) => n + gzipSync(b).length, 0);
     for (const [rel, baselineRaw, baselineGzip] of initial) {
@@ -336,7 +356,9 @@ function main() {
         console.error('✗ destination search exceeds JSON 4096 B / helper 5632 B / combined 7168 B raw or 3072 B gzip');
         process.exit(1);
     }
-    console.log(`✓ destination search: JSON ${searchSizes[0].length} B, helper ${searchSizes[1].length} B, combined ${raw} B raw / ${gzip} B gzip`);
+    console.log(
+        `✓ destination search: JSON ${searchSizes[0].length} B, helper ${searchSizes[1].length} B, combined ${raw} B raw / ${gzip} B gzip`
+    );
     const standingsViolations = checkStandingsBundleBudgets();
     if (standingsViolations.length) {
         console.error('✗ standings bundle budget exceeded:');

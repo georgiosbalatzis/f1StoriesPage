@@ -13,7 +13,10 @@ test('[words](url) becomes a link; external links open in a new tab safely', () 
 });
 
 test('links to f1-stories.gr, site paths, anchors and mailto stay in the same tab', () => {
-    assert.equal(formatInline('[x](https://f1-stories.gr/standings/)'), '<a href="https://f1-stories.gr/standings/">x</a>');
+    assert.equal(
+        formatInline('[x](https://f1-stories.gr/standings/)'),
+        '<a href="https://f1-stories.gr/standings/">x</a>'
+    );
     assert.equal(formatInline('[x](https://www.f1-stories.gr/)'), '<a href="https://www.f1-stories.gr/">x</a>');
     assert.equal(formatInline('[x](/standings/?tab=drivers)'), '<a href="/standings/?tab=drivers">x</a>');
     assert.equal(formatInline('[x](#sources)'), '<a href="#sources">x</a>');
@@ -27,21 +30,35 @@ test('underscores and asterisks inside a URL are not treated as emphasis', () =>
 });
 
 test('emphasis works inside the link text and around the link', () => {
-    assert.equal(formatInline('[**bold** and _it_](https://example.com)'),
-        '<a href="https://example.com" target="_blank" rel="noopener noreferrer"><strong>bold</strong> and <em>it</em></a>');
-    assert.equal(formatInline('**see [this](https://example.com) now**'),
-        '<strong>see <a href="https://example.com" target="_blank" rel="noopener noreferrer">this</a> now</strong>');
+    assert.equal(
+        formatInline('[**bold** and _it_](https://example.com)'),
+        '<a href="https://example.com" target="_blank" rel="noopener noreferrer"><strong>bold</strong> and <em>it</em></a>'
+    );
+    assert.equal(
+        formatInline('**see [this](https://example.com) now**'),
+        '<strong>see <a href="https://example.com" target="_blank" rel="noopener noreferrer">this</a> now</strong>'
+    );
 });
 
 test('several links in one line, and one level of parentheses in a URL', () => {
-    const html = formatInline('[a](https://a.example) και [b](https://en.wikipedia.org/wiki/Formula_One_(disambiguation))');
+    const html = formatInline(
+        '[a](https://a.example) και [b](https://en.wikipedia.org/wiki/Formula_One_(disambiguation))'
+    );
     assert.equal((html.match(/<a /g) || []).length, 2);
     assert.ok(html.includes('href="https://en.wikipedia.org/wiki/Formula_One_(disambiguation)"'), html);
 });
 
 test('unsafe or unsupported targets are never linked and stay escaped text', () => {
-    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<b>x</b>', '//evil.example/x', 'ftp://example.com/x',
-        'https://user:pass@example.com/', 'vbscript:x', 'example.com/no-scheme']) {
+    for (const url of [
+        'javascript:alert(1)',
+        'JaVaScRiPt:alert(1)',
+        'data:text/html,<b>x</b>',
+        '//evil.example/x',
+        'ftp://example.com/x',
+        'https://user:pass@example.com/',
+        'vbscript:x',
+        'example.com/no-scheme',
+    ]) {
         const html = formatInline(`[click](${url})`);
         assert.ok(!html.includes('<a '), `${url} -> ${html}`);
         assert.ok(!/href=/.test(html), `${url} -> ${html}`);
@@ -63,7 +80,10 @@ test('malformed or non-link brackets are left as text; image syntax is not a lin
 });
 
 test('existing bold/italic behaviour is unchanged', () => {
-    assert.equal(formatInline('**b** __b2__ *i* _i2_ a & b'), '<strong>b</strong> <strong>b2</strong> <em>i</em> <em>i2</em> a &amp; b');
+    assert.equal(
+        formatInline('**b** __b2__ *i* _i2_ a & b'),
+        '<strong>b</strong> <strong>b2</strong> <em>i</em> <em>i2</em> a &amp; b'
+    );
     assert.equal(formatInline(null), '');
 });
 
@@ -71,15 +91,33 @@ test('the txt build turns links into anchors in paragraphs, headings, lists and 
     const { convertTxtToHtml } = require('../parse-txt');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-links-'));
     const file = path.join(dir, 'source.txt');
-    fs.writeFileSync(file, [
-        '---', 'category: News', 'title: T', '---', '',
-        'Διάβασε [το άρθρο](https://example.com/a_b) εδώ.', '',
-        '# Τίτλος με [link](https://example.com/h)', '',
-        '- στοιχείο [λίστας](https://example.com/l)', '',
-        '| Στήλη | Τιμή |', '|---|---|', '| [κελί](https://example.com/c) | 1 |', ''
-    ].join('\n'));
+    fs.writeFileSync(
+        file,
+        [
+            '---',
+            'category: News',
+            'title: T',
+            '---',
+            '',
+            'Διάβασε [το άρθρο](https://example.com/a_b) εδώ.',
+            '',
+            '# Τίτλος με [link](https://example.com/h)',
+            '',
+            '- στοιχείο [λίστας](https://example.com/l)',
+            '',
+            '| Στήλη | Τιμή |',
+            '|---|---|',
+            '| [κελί](https://example.com/c) | 1 |',
+            '',
+        ].join('\n')
+    );
     const html = await convertTxtToHtml(file);
-    for (const href of ['https://example.com/a_b', 'https://example.com/h', 'https://example.com/l', 'https://example.com/c']) {
+    for (const href of [
+        'https://example.com/a_b',
+        'https://example.com/h',
+        'https://example.com/l',
+        'https://example.com/c',
+    ]) {
         assert.ok(html.includes(`<a href="${href}" target="_blank" rel="noopener noreferrer">`), href);
     }
     fs.rmSync(dir, { recursive: true, force: true });

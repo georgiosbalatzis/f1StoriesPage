@@ -1,5 +1,11 @@
 const {
-    fs, path, CONFIG, articleAssetPath, escapeHtmlAttribute, getCardThumbnailPath, getImageDimensionsForPublicPath
+    fs,
+    path,
+    CONFIG,
+    articleAssetPath,
+    escapeHtmlAttribute,
+    getCardThumbnailPath,
+    getImageDimensionsForPublicPath,
 } = require('./shared');
 const { truthfulSrcset } = require('./image-sizes');
 const { mediaFor, slotOf, cardDisclosureHtml } = require('./media-meta');
@@ -24,9 +30,7 @@ function escapeRegExp(value) {
 function setHtmlAttribute(attributes, name, value) {
     const pattern = new RegExp(`\\s${escapeRegExp(name)}\\s*=\\s*"[^"]*"`, 'i');
     const replacement = ` ${name}="${escapeHtmlAttribute(value)}"`;
-    return pattern.test(attributes)
-        ? attributes.replace(pattern, replacement)
-        : attributes + replacement;
+    return pattern.test(attributes) ? attributes.replace(pattern, replacement) : attributes + replacement;
 }
 
 function removeHtmlAttribute(attributes, name) {
@@ -35,10 +39,7 @@ function removeHtmlAttribute(attributes, name) {
 
 function updateElementById(html, id, update) {
     const idPattern = escapeRegExp(id);
-    const elementPattern = new RegExp(
-        `(<(?:img|source|link)\\b(?=[^>]*\\bid="${idPattern}"[^>]*>)[^>]*)(\\/?>)`,
-        'i'
-    );
+    const elementPattern = new RegExp(`(<(?:img|source|link)\\b(?=[^>]*\\bid="${idPattern}"[^>]*>)[^>]*)(\\/?>)`, 'i');
     return html.replace(elementPattern, (match, attributes, closing) => update(attributes) + closing);
 }
 
@@ -57,13 +58,13 @@ function getHomepageHeroVariant(image, extension) {
 }
 
 async function buildHomepageHeroData(post) {
-    const image = post && (post.backgroundImage || post.image) || CONFIG.DEFAULT_BLOG_IMAGE;
+    const image = (post && (post.backgroundImage || post.image)) || CONFIG.DEFAULT_BLOG_IMAGE;
     const dimensions = await getImageDimensionsForPublicPath(image);
     return {
         image,
         avif: getHomepageHeroVariant(image, 'avif'),
         width: dimensions && dimensions.width ? dimensions.width : 1920,
-        height: dimensions && dimensions.height ? dimensions.height : 1080
+        height: dimensions && dimensions.height ? dimensions.height : 1080,
     };
 }
 
@@ -73,10 +74,7 @@ function replaceHomepageTextSlot(html, id, begin, end, value) {
     if (hasMarkers) return updated;
     const idPattern = escapeRegExp(id);
     const tagName = id === 'hero-title' ? 'h2' : id === 'hero-category' ? 'span' : 'p';
-    const elementPattern = new RegExp(
-        `(<${tagName}\\b[^>]*\\bid="${idPattern}"[^>]*>)[\\s\\S]*?(</${tagName}>)`,
-        'i'
-    );
+    const elementPattern = new RegExp(`(<${tagName}\\b[^>]*\\bid="${idPattern}"[^>]*>)[\\s\\S]*?(</${tagName}>)`, 'i');
     return html.replace(elementPattern, (match, open, close) => open + value + close);
 }
 
@@ -127,7 +125,9 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
     const category = escapeHtmlAttribute(greekUpper(categoryLabel(hero.category || 'News')));
     const deck = escapeHtmlAttribute(hero.deck || '');
     const lede = escapeHtmlAttribute(hero.lede || '');
-    const byline = escapeHtmlAttribute(`${authorLabel(hero.author || 'F1 Stories')} · ${formatDate(hero.date || '', 'long')}`);
+    const byline = escapeHtmlAttribute(
+        `${authorLabel(hero.author || 'F1 Stories')} · ${formatDate(hero.date || '', 'long')}`
+    );
     const storyId = hero.slug || hero.id || '';
     const href = `/blog-module/blog-entries/${encodeURIComponent(storyId)}/article.html`;
     const width = parseInt(hero.heroImageWidth, 10) || 1920;
@@ -135,7 +135,9 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
     // The cover renders up to ~1,100 CSS px wide (1920 viewport). An unmeasured image (no width) is not flagged.
     const measuredWidth = parseInt(hero.heroImageWidth, 10);
     if (measuredWidth > 0 && measuredWidth < HOME_COVER_MIN_WIDTH) {
-        console.warn(`⚠️  Cover image ${image} (story ${storyId}) is ${measuredWidth}px wide; the homepage cover renders up to ~${HOME_COVER_RENDER_WIDTH}px, so it is upscaled ${(HOME_COVER_RENDER_WIDTH / measuredWidth).toFixed(2)}× at 1920 (double on 2× displays). Supply a ≥1,600px master (D8).`);
+        console.warn(
+            `⚠️  Cover image ${image} (story ${storyId}) is ${measuredWidth}px wide; the homepage cover renders up to ~${HOME_COVER_RENDER_WIDTH}px, so it is upscaled ${(HOME_COVER_RENDER_WIDTH / measuredWidth).toFixed(2)}× at 1920 (double on 2× displays). Supply a ≥1,600px master (D8).`
+        );
     }
     // The lead frame is the full width up to 1099px and half the page above it (the cover strip).
     const imageSizes = '(max-width: 1099px) 100vw, 50vw';
@@ -143,11 +145,18 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
     // cover is the story's 1.webp or its separate 2.webp cover; AVIF only as a complete set (mobile copy and master).
     const base = (/\/blog-module\/blog-entries\/[^/]+\/([12])\.webp$/.exec(image) || [])[1];
     const heroDir = path.join(CONFIG.BLOG_DIR, storyId);
-    const heroSet = names => (width > 800 && base
-        ? truthfulSrcset(heroDir, names, name => `/blog-module/blog-entries/${storyId}/${name}`).split(', ').filter(Boolean) : []);
+    const heroSet = names =>
+        width > 800 && base
+            ? truthfulSrcset(heroDir, names, name => `/blog-module/blog-entries/${storyId}/${name}`)
+                  .split(', ')
+                  .filter(Boolean)
+            : [];
     const widths = {
         webp: heroSet([`${base}-card.webp`, `${base}-mobile.webp`, `${base}.webp`]),
-        avif: avif.endsWith(`/${base}.avif`) && fs.existsSync(articleAssetPath(heroDir, `${base}-mobile.avif`)) ? heroSet([`${base}-mobile.avif`, `${base}.avif`]) : []
+        avif:
+            avif.endsWith(`/${base}.avif`) && fs.existsSync(articleAssetPath(heroDir, `${base}-mobile.avif`))
+                ? heroSet([`${base}-mobile.avif`, `${base}.avif`])
+                : [],
     };
     // Widest first: validate-public-artifact reads the first candidate as the story image.
     const avifSet = widths.avif.length > 1 ? [...widths.avif].reverse().join(', ') : '';
@@ -172,7 +181,8 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
     html = updateHomepageHeroPeriod(html, titlePresentation);
     html = html.replace(
         /(<h2\b[^>]*\bid="hero-title"[^>]*)(>)/i,
-        (match, attributes, closing) => setHtmlAttribute(attributes, 'class', heroTitleSizeClass(titlePresentation.text)) + closing
+        (match, attributes, closing) =>
+            setHtmlAttribute(attributes, 'class', heroTitleSizeClass(titlePresentation.text)) + closing
     );
     html = replaceHomepageTextSlot(
         html,
@@ -202,11 +212,15 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
         `$1${escapeHtmlAttribute(href)}$2`
     );
     html = updateElementById(html, 'hero-source-avif', attributes => {
-        const updated = avif ? setHtmlAttribute(attributes, 'srcset', avifSet || avif) : removeHtmlAttribute(attributes, 'srcset');
+        const updated = avif
+            ? setHtmlAttribute(attributes, 'srcset', avifSet || avif)
+            : removeHtmlAttribute(attributes, 'srcset');
         return avifSet ? setHtmlAttribute(updated, 'sizes', imageSizes) : removeHtmlAttribute(updated, 'sizes');
     });
     html = updateElementById(html, 'hero-source-webp', attributes => {
-        const updated = webp ? setHtmlAttribute(attributes, 'srcset', webpSet || webp) : removeHtmlAttribute(attributes, 'srcset');
+        const updated = webp
+            ? setHtmlAttribute(attributes, 'srcset', webpSet || webp)
+            : removeHtmlAttribute(attributes, 'srcset');
         return webpSet ? setHtmlAttribute(updated, 'sizes', imageSizes) : removeHtmlAttribute(updated, 'sizes');
     });
     // The editors' record for the cover picture: its focal point drives the lead's crop (home.css reads
@@ -219,12 +233,19 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
         updated = setHtmlAttribute(updated, 'width', width);
         updated = setHtmlAttribute(updated, 'height', height);
         updated = setHtmlAttribute(updated, 'sizes', imageSizes);
-        updated = heroMeta && heroMeta.type && heroMeta.type !== 'photo' ? setHtmlAttribute(updated, 'data-media', heroMeta.type) : removeHtmlAttribute(updated, 'data-media');
-        updated = heroMeta && heroMeta.focus ? setHtmlAttribute(updated, 'style', `--f1s-hero-position: ${heroMeta.focus}`) : removeHtmlAttribute(updated, 'style');
+        updated =
+            heroMeta && heroMeta.type && heroMeta.type !== 'photo'
+                ? setHtmlAttribute(updated, 'data-media', heroMeta.type)
+                : removeHtmlAttribute(updated, 'data-media');
+        updated =
+            heroMeta && heroMeta.focus
+                ? setHtmlAttribute(updated, 'style', `--f1s-hero-position: ${heroMeta.focus}`)
+                : removeHtmlAttribute(updated, 'style');
         return updated;
     });
     const heroLabel = cardDisclosureHtml(storyId, image).replace('<span class=', '<span id="hero-ai-label" class=');
-    html = html.replace(/<span id="hero-ai-label"[^>]*>[^<]*<\/span>/, '')
+    html = html
+        .replace(/<span id="hero-ai-label"[^>]*>[^<]*<\/span>/, '')
         .replace(/(<picture id="hero-picture">[\s\S]*?<\/picture>)/, `$1${heroLabel}`);
     html = updateElementById(html, 'hero-image-preload', attributes => {
         // Typed when it is the AVIF, so a browser without AVIF skips it instead of fetching a file it will not show;
@@ -232,7 +253,9 @@ function injectHomepageHero(hero, indexHtmlPath = renderedPath(REPO_ROOT, 'index
         let updated = setHtmlAttribute(attributes, 'href', avif || image);
         updated = avif ? setHtmlAttribute(updated, 'type', 'image/avif') : removeHtmlAttribute(updated, 'type');
         const preloadSet = avif ? avifSet : webpSet;
-        updated = preloadSet ? setHtmlAttribute(updated, 'imagesrcset', preloadSet) : removeHtmlAttribute(updated, 'imagesrcset');
+        updated = preloadSet
+            ? setHtmlAttribute(updated, 'imagesrcset', preloadSet)
+            : removeHtmlAttribute(updated, 'imagesrcset');
         updated = setHtmlAttribute(updated, 'imagesizes', imageSizes);
         return updated;
     });
@@ -253,13 +276,21 @@ function heroCopy(post) {
     let html = typeof post.content === 'string' ? post.content : '';
     if (!html) {
         try {
-            html = articleBodyHtml(fs.readFileSync(resolvePublicPath(REPO_ROOT, `blog-module/blog-entries/${post.id}/article.html`), 'utf8'))
-                .replace(/<header class="rr-data__head">[\s\S]*?<\/header>/g, '');
-        } catch (_) { html = ''; }
+            html = articleBodyHtml(
+                fs.readFileSync(
+                    resolvePublicPath(REPO_ROOT, `blog-module/blog-entries/${post.id}/article.html`),
+                    'utf8'
+                )
+            ).replace(/<header class="rr-data__head">[\s\S]*?<\/header>/g, '');
+        } catch (_) {
+            html = '';
+        }
     }
     const paragraph = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(html);
     const sentences = htmlToPlainText(paragraph ? paragraph[1] : '').match(/[^.!;;?…]+[.!;;?…]+(?=\s|$)/g) || [];
-    const clean = sentences.map(sentence => sentence.trim()).filter(sentence => sentence && !/(\.\.\.|…)$/.test(sentence));
+    const clean = sentences
+        .map(sentence => sentence.trim())
+        .filter(sentence => sentence && !/(\.\.\.|…)$/.test(sentence));
     let deck = '';
     let next = 0;
     while (next < clean.length && (deck ? deck.length + 1 : 0) + clean[next].length <= 160) {
@@ -276,30 +307,32 @@ function heroCopy(post) {
 
 async function buildHomeLatest(blogPosts) {
     // [0] is the homepage cover; [1..3] fill the journal so the cover story is not repeated.
-    return Promise.all(blogPosts.slice(0, 4).map(async post => {
-        const thumbnail = getCardThumbnailPath(post.image);
-        const thumbnailDimensions = await getImageDimensionsForPublicPath(thumbnail);
-        const hero = await buildHomepageHeroData(post);
-        const copy = heroCopy(post);
-        return {
-            title: post.title,
-            slug: post.id,
-            date: post.date,
-            author: post.author || 'F1 Stories',
-            category: (post.categories && post.categories[0]) || 'News',
-            categories: post.categories || ['News'],
-            excerpt: post.excerpt,
-            ...(copy.deck ? { deck: copy.deck } : {}),
-            ...(copy.lede ? { lede: copy.lede } : {}),
-            thumbnail,
-            thumbnailWidth: thumbnailDimensions && thumbnailDimensions.width ? thumbnailDimensions.width : 400,
-            thumbnailHeight: thumbnailDimensions && thumbnailDimensions.height ? thumbnailDimensions.height : 188,
-            heroImage: hero.image,
-            ...(hero.avif ? { heroAvif: hero.avif } : {}),
-            heroImageWidth: hero.width,
-            heroImageHeight: hero.height
-        };
-    }));
+    return Promise.all(
+        blogPosts.slice(0, 4).map(async post => {
+            const thumbnail = getCardThumbnailPath(post.image);
+            const thumbnailDimensions = await getImageDimensionsForPublicPath(thumbnail);
+            const hero = await buildHomepageHeroData(post);
+            const copy = heroCopy(post);
+            return {
+                title: post.title,
+                slug: post.id,
+                date: post.date,
+                author: post.author || 'F1 Stories',
+                category: (post.categories && post.categories[0]) || 'News',
+                categories: post.categories || ['News'],
+                excerpt: post.excerpt,
+                ...(copy.deck ? { deck: copy.deck } : {}),
+                ...(copy.lede ? { lede: copy.lede } : {}),
+                thumbnail,
+                thumbnailWidth: thumbnailDimensions && thumbnailDimensions.width ? thumbnailDimensions.width : 400,
+                thumbnailHeight: thumbnailDimensions && thumbnailDimensions.height ? thumbnailDimensions.height : 188,
+                heroImage: hero.image,
+                ...(hero.avif ? { heroAvif: hero.avif } : {}),
+                heroImageWidth: hero.width,
+                heroImageHeight: hero.height,
+            };
+        })
+    );
 }
 
 module.exports = { injectHomepageHero, buildHomeLatest };

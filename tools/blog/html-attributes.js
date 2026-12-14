@@ -8,16 +8,22 @@ const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title']);
 
 function decode(value) {
     let ambiguous = false;
-    const text = value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]*))(;?)/gi, (match, dec, hex, name, semi, offset, all) => {
-        try {
-            if (dec || hex) return String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16));
-        } catch (_) { ambiguous = true; return match; }
-        // In an attribute, `&name` without `;` before `=` or an alphanumeric stays literal (`?x=1&foo=2`).
-        if (!semi && /[=a-z0-9]/i.test(all[offset + match.length] || '')) return match;
-        if (Object.hasOwn(ENTITIES, name)) return ENTITIES[name];
-        ambiguous = true; // a named reference outside the table (e.g. &sol;, &Tab;): never guess
-        return match;
-    });
+    const text = value.replace(
+        /&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]*))(;?)/gi,
+        (match, dec, hex, name, semi, offset, all) => {
+            try {
+                if (dec || hex) return String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16));
+            } catch (_) {
+                ambiguous = true;
+                return match;
+            }
+            // In an attribute, `&name` without `;` before `=` or an alphanumeric stays literal (`?x=1&foo=2`).
+            if (!semi && /[=a-z0-9]/i.test(all[offset + match.length] || '')) return match;
+            if (Object.hasOwn(ENTITIES, name)) return ENTITIES[name];
+            ambiguous = true; // a named reference outside the table (e.g. &sol;, &Tab;): never guess
+            return match;
+        }
+    );
     return { text, ambiguous };
 }
 const decodeEntities = value => decode(value).text;
@@ -32,7 +38,9 @@ function readAttributes(html, i) {
         while (i < n && /[\s/]/.test(html[i])) i++;
         if (i >= n || html[i] === '>') break;
         let name = '';
-        do { name += html[i++]; } while (i < n && !/[\s/>=]/.test(html[i]));
+        do {
+            name += html[i++];
+        } while (i < n && !/[\s/>=]/.test(html[i]));
         while (i < n && /\s/.test(html[i])) i++;
         let value = '';
         if (html[i] === '=') {
@@ -69,7 +77,8 @@ function tags(html, { comments = false } = {}) {
             const abrupt = /^<!---?>/.exec(html.slice(i, i + 6));
             const end = abrupt ? -1 : html.indexOf('-->', i + 4);
             const next = abrupt ? i + abrupt[0].length : end < 0 ? n : end + 3;
-            if (comments) out.push({ comment: abrupt ? '' : html.slice(i + 4, end < 0 ? n : end), start: i, end: next });
+            if (comments)
+                out.push({ comment: abrupt ? '' : html.slice(i + 4, end < 0 ? n : end), start: i, end: next });
             i = next;
         } else if (/^<[!?]/.test(html.slice(i, i + 2)) || /^<\/[^a-z]/i.test(html.slice(i, i + 3))) {
             const end = html.indexOf('>', i); // doctype and bogus comments
@@ -100,23 +109,33 @@ function tags(html, { comments = false } = {}) {
 }
 
 // Each <name ...> opening tag in `html` as a lowercase-keyed attribute map (comments and raw text excluded).
-const tagAttributes = (html, name) => tags(html).filter(tag => !tag.close && tag.name === name).map(tag => tag.attrs);
+const tagAttributes = (html, name) =>
+    tags(html)
+        .filter(tag => !tag.close && tag.name === name)
+        .map(tag => tag.attrs);
 
 const ROBOTS = ['robots', 'googlebot'];
 // An undecodable value that could change the decision: a link's rel/href, a meta's name/http-equiv, a robots meta's content.
-const undecidable = tag => (tag.name === 'link' && tag.unresolved.some(key => ['rel', 'href'].includes(key)))
-    || (tag.name === 'meta' && (tag.unresolved.some(key => ['name', 'http-equiv'].includes(key))
-        || (tag.unresolved.includes('content') && ROBOTS.includes(tag.attrs.name?.toLowerCase()))));
+const undecidable = tag =>
+    (tag.name === 'link' && tag.unresolved.some(key => ['rel', 'href'].includes(key))) ||
+    (tag.name === 'meta' &&
+        (tag.unresolved.some(key => ['name', 'http-equiv'].includes(key)) ||
+            (tag.unresolved.includes('content') && ROBOTS.includes(tag.attrs.name?.toLowerCase()))));
 
 // One canonical equal to `canonical`, no robots/googlebot noindex; `direct` also forbids a meta refresh. A <base> or an
 // undecidable link/meta is never accepted.
 function pageIsIndexable(html, canonical, { direct = false } = {}) {
     const all = tags(html).filter(tag => !tag.close);
     if (all.some(tag => tag.name === 'base' || undecidable(tag))) return false;
-    const canonicals = all.filter(tag => tag.name === 'link' && tag.attrs.rel?.toLowerCase().split(/\s+/).includes('canonical'));
+    const canonicals = all.filter(
+        tag => tag.name === 'link' && tag.attrs.rel?.toLowerCase().split(/\s+/).includes('canonical')
+    );
     const metas = all.filter(tag => tag.name === 'meta').map(tag => tag.attrs);
-    const blocked = metas.some(tag =>
-        ROBOTS.includes(tag.name?.toLowerCase()) && /(?:^|[,\s])(?:noindex|none)(?:$|[,\s])/i.test(tag.content || ''));
+    const blocked = metas.some(
+        tag =>
+            ROBOTS.includes(tag.name?.toLowerCase()) &&
+            /(?:^|[,\s])(?:noindex|none)(?:$|[,\s])/i.test(tag.content || '')
+    );
     const refresh = direct && metas.some(tag => tag['http-equiv']?.toLowerCase() === 'refresh');
     return canonicals.length === 1 && canonicals[0].attrs.href === canonical && !blocked && !refresh;
 }

@@ -34,7 +34,7 @@ test('pruneStaleMinifiedOutputs removes orphaned .min.* and .map files while pre
         const expected = new Set([
             'styles.min.css',
             'blog-module/blog/article-script.min.js',
-            'blog-module/blog/article-script.min.js.map'
+            'blog-module/blog/article-script.min.js.map',
         ]);
         const removed = pruneStaleMinifiedOutputs(expected, { repoRoot: root });
 
@@ -42,7 +42,7 @@ test('pruneStaleMinifiedOutputs removes orphaned .min.* and .map files while pre
             'blog-module/blog/article-comments.min.js',
             'blog-module/blog/article-comments.min.js.map',
             'blog-module/blog/article-rail.min.css',
-            'legacy.min.css'
+            'legacy.min.css',
         ]);
         assert.ok(fs.existsSync(path.join(root, 'styles.css')));
         assert.ok(fs.existsSync(path.join(root, '.build/assets/styles.min.css')));

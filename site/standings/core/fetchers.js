@@ -14,15 +14,17 @@ function performNoCacheFetch(url, timeoutMs) {
 }
 
 export function readCachedResponse(url) {
-    return cacheGet(FETCH_CACHE_PREFIX + url, FETCH_CACHE_TTL).then(function(cached) {
-        return cached == null ? null : cached;
-    }).catch(function() {
-        return null;
-    });
+    return cacheGet(FETCH_CACHE_PREFIX + url, FETCH_CACHE_TTL)
+        .then(function (cached) {
+            return cached == null ? null : cached;
+        })
+        .catch(function () {
+            return null;
+        });
 }
 
 export function writeCachedResponse(url, data) {
-    return cacheSet(FETCH_CACHE_PREFIX + url, data).catch(function() {});
+    return cacheSet(FETCH_CACHE_PREFIX + url, data).catch(function () {});
 }
 
 export function fetchJSONWithTimeout(url, timeoutMs, fetchOptions) {
@@ -30,21 +32,28 @@ export function fetchJSONWithTimeout(url, timeoutMs, fetchOptions) {
     let timer = null;
     const options = fetchOptions ? Object.assign({}, fetchOptions) : {};
     if (controller) {
-        timer = window.setTimeout(function() { controller.abort(); }, typeof timeoutMs === 'number' ? timeoutMs : 8000);
+        timer = window.setTimeout(
+            function () {
+                controller.abort();
+            },
+            typeof timeoutMs === 'number' ? timeoutMs : 8000
+        );
         if (!options.signal) options.signal = controller.signal;
     }
 
-    return fetch(url, options).then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-    }).finally(function() {
-        if (timer) window.clearTimeout(timer);
-    });
+    return fetch(url, options)
+        .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .finally(function () {
+            if (timer) window.clearTimeout(timer);
+        });
 }
 
 export function fetchJSONNoCache(url, timeoutMs) {
     if (inFlight.has(url)) return inFlight.get(url);
-    const request = performNoCacheFetch(url, timeoutMs).finally(function() {
+    const request = performNoCacheFetch(url, timeoutMs).finally(function () {
         inFlight.delete(url);
     });
     inFlight.set(url, request);
@@ -53,31 +62,37 @@ export function fetchJSONNoCache(url, timeoutMs) {
 
 export function fetchJSON(url) {
     if (inFlight.has(url)) return inFlight.get(url);
-    const request = readCachedResponse(url).then(function(cached) {
-        if (cached != null) return cached;
+    const request = readCachedResponse(url)
+        .then(function (cached) {
+            if (cached != null) return cached;
 
-        return performNoCacheFetch(url).then(function(data) {
-            return writeCachedResponse(url, data).then(function() {
-                return data;
+            return performNoCacheFetch(url).then(function (data) {
+                return writeCachedResponse(url, data).then(function () {
+                    return data;
+                });
             });
+        })
+        .finally(function () {
+            inFlight.delete(url);
         });
-    }).finally(function() { inFlight.delete(url); });
     inFlight.set(url, request);
     return request;
 }
 
 export function delay(ms) {
-    return new Promise(function(resolve) { window.setTimeout(resolve, ms); });
+    return new Promise(function (resolve) {
+        window.setTimeout(resolve, ms);
+    });
 }
 
 // Retries only on rate-limit (HTTP 429) or aborted fetches, up to 2 extra
 // attempts with 350ms * (attempt+1) backoff. Anything else rethrows so the
 // caller can render an error card.
 export function fetchJSONWithRetry(url, attempt) {
-    return fetchJSON(url).catch(function(error) {
+    return fetchJSON(url).catch(function (error) {
         const message = error && error.message ? error.message : String(error);
         if ((message.indexOf('HTTP 429') !== -1 || message.indexOf('AbortError') !== -1) && attempt < 2) {
-            return delay(350 * (attempt + 1)).then(function() {
+            return delay(350 * (attempt + 1)).then(function () {
                 return fetchJSONWithRetry(url, attempt + 1);
             });
         }
@@ -86,10 +101,10 @@ export function fetchJSONWithRetry(url, attempt) {
 }
 
 export function fetchJSONNoCacheWithRetry(url, attempt, timeoutMs) {
-    return fetchJSONNoCache(url, timeoutMs).catch(function(error) {
+    return fetchJSONNoCache(url, timeoutMs).catch(function (error) {
         const message = error && error.message ? error.message : String(error);
         if ((message.indexOf('HTTP 429') !== -1 || message.indexOf('AbortError') !== -1) && attempt < 2) {
-            return delay(350 * (attempt + 1)).then(function() {
+            return delay(350 * (attempt + 1)).then(function () {
                 return fetchJSONNoCacheWithRetry(url, attempt + 1, timeoutMs);
             });
         }
@@ -114,29 +129,37 @@ export function fetchOpenF1BySessionKeys(baseUrl, endpoint, sessionKeys, extraQu
     const chunks = chunkArray(sessionKeys, 8);
     let results = [];
 
-    return chunks.reduce(function(chain, keys, index) {
-        return chain.then(function() {
-            let query = keys.map(function(sessionKey) {
-                return 'session_key=' + encodeURIComponent(sessionKey);
-            }).join('&');
-            if (extraQuery) query += '&' + extraQuery;
+    return chunks
+        .reduce(function (chain, keys, index) {
+            return chain
+                .then(function () {
+                    let query = keys
+                        .map(function (sessionKey) {
+                            return 'session_key=' + encodeURIComponent(sessionKey);
+                        })
+                        .join('&');
+                    if (extraQuery) query += '&' + extraQuery;
 
-            return fetchJSONWithRetry(baseUrl + '/' + endpoint + '?' + query, 0).then(function(chunk) {
-                results = results.concat(chunk || []);
-            }).catch(function(error) {
-                const message = error && error.message ? error.message : String(error);
-                if (message.indexOf('HTTP 429') !== -1 || message.indexOf('AbortError') !== -1) {
-                    console.warn('Skipping OpenF1 ' + endpoint + ' chunk after retries: ' + message);
-                    return;
-                }
-                throw error;
-            });
-        }).then(function() {
-            if (index < chunks.length - 1) return delay(120);
+                    return fetchJSONWithRetry(baseUrl + '/' + endpoint + '?' + query, 0)
+                        .then(function (chunk) {
+                            results = results.concat(chunk || []);
+                        })
+                        .catch(function (error) {
+                            const message = error && error.message ? error.message : String(error);
+                            if (message.indexOf('HTTP 429') !== -1 || message.indexOf('AbortError') !== -1) {
+                                console.warn('Skipping OpenF1 ' + endpoint + ' chunk after retries: ' + message);
+                                return;
+                            }
+                            throw error;
+                        });
+                })
+                .then(function () {
+                    if (index < chunks.length - 1) return delay(120);
+                });
+        }, Promise.resolve())
+        .then(function () {
+            return results;
         });
-    }, Promise.resolve()).then(function() {
-        return results;
-    });
 }
 
 // OpenF1 location fan-outs need tighter chunking plus no-store retries:
@@ -148,52 +171,78 @@ export function fetchOpenF1ByDriverNumbers(baseUrl, endpoint, sessionKey, driver
     const chunks = chunkArray(driverNumbers.map(String), endpoint === 'location' ? 4 : 8);
     let results = [];
     const delayMs = endpoint === 'location' ? 180 : 120;
-    const loader = endpoint === 'location'
-        ? function(targetURL) { return fetchJSONNoCacheWithRetry(targetURL, 0, 18000); }
-        : function(targetURL) { return fetchJSONWithRetry(targetURL, 0); };
+    const loader =
+        endpoint === 'location'
+            ? function (targetURL) {
+                  return fetchJSONNoCacheWithRetry(targetURL, 0, 18000);
+              }
+            : function (targetURL) {
+                  return fetchJSONWithRetry(targetURL, 0);
+              };
 
     function fetchDriverChunk(numbers, singleRetryCount) {
-        let query = 'session_key=' + encodeURIComponent(sessionKey) + '&' + numbers.map(function(driverNumber) {
-            return 'driver_number=' + encodeURIComponent(driverNumber);
-        }).join('&');
+        let query =
+            'session_key=' +
+            encodeURIComponent(sessionKey) +
+            '&' +
+            numbers
+                .map(function (driverNumber) {
+                    return 'driver_number=' + encodeURIComponent(driverNumber);
+                })
+                .join('&');
         if (extraQuery) query += '&' + extraQuery;
 
-        return loader(baseUrl + '/' + endpoint + '?' + query).catch(function(error) {
+        return loader(baseUrl + '/' + endpoint + '?' + query).catch(function (error) {
             const message = error && error.message ? error.message : String(error);
             if (endpoint === 'location' && message.indexOf('HTTP 422') !== -1) {
                 if (numbers.length > 1) {
                     const midpoint = Math.ceil(numbers.length / 2);
-                    return fetchDriverChunk(numbers.slice(0, midpoint)).then(function(left) {
-                        return delay(delayMs).then(function() {
-                            return fetchDriverChunk(numbers.slice(midpoint));
-                        }).then(function(right) {
-                            return (left || []).concat(right || []);
-                        });
+                    return fetchDriverChunk(numbers.slice(0, midpoint)).then(function (left) {
+                        return delay(delayMs)
+                            .then(function () {
+                                return fetchDriverChunk(numbers.slice(midpoint));
+                            })
+                            .then(function (right) {
+                                return (left || []).concat(right || []);
+                            });
                     });
                 }
 
                 if ((singleRetryCount || 0) < 1) {
-                    return delay(450).then(function() {
+                    return delay(450).then(function () {
                         return fetchDriverChunk(numbers, (singleRetryCount || 0) + 1);
                     });
                 }
 
-                console.warn('Skipping ' + endpoint + ' data for driver ' + numbers[0] + ' in session ' + sessionKey + ': ' + message);
+                console.warn(
+                    'Skipping ' +
+                        endpoint +
+                        ' data for driver ' +
+                        numbers[0] +
+                        ' in session ' +
+                        sessionKey +
+                        ': ' +
+                        message
+                );
                 return [];
             }
             throw error;
         });
     }
 
-    return chunks.reduce(function(chain, numbers, index) {
-        return chain.then(function() {
-            return fetchDriverChunk(numbers).then(function(chunk) {
-                results = results.concat(chunk || []);
-            });
-        }).then(function() {
-            if (index < chunks.length - 1) return delay(delayMs);
+    return chunks
+        .reduce(function (chain, numbers, index) {
+            return chain
+                .then(function () {
+                    return fetchDriverChunk(numbers).then(function (chunk) {
+                        results = results.concat(chunk || []);
+                    });
+                })
+                .then(function () {
+                    if (index < chunks.length - 1) return delay(delayMs);
+                });
+        }, Promise.resolve())
+        .then(function () {
+            return results;
         });
-    }, Promise.resolve()).then(function() {
-        return results;
-    });
 }

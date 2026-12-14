@@ -11,25 +11,20 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..');
 const BASELINE_PATH = path.join(REPO_ROOT, 'config', 'budgets', 'rendering-sinks-baseline.json');
 const UPDATE = process.argv.includes('--update');
 
-const EXCLUDED_PREFIXES = [
-    '.build/',
-    'archive/',
-    'content/articles/',
-    'dist/',
-    'node_modules/'
-];
+const EXCLUDED_PREFIXES = ['.build/', 'archive/', 'content/articles/', 'dist/', 'node_modules/'];
 
-const EXCLUDED_FILES = new Set([
-    'tools/qa/rendering-sink-guard.mjs'
-]);
+const EXCLUDED_FILES = new Set(['tools/qa/rendering-sink-guard.mjs']);
 
 const SCANNED_EXTENSIONS = new Set(['.html', '.js', '.mjs']);
 
 function sourceFiles() {
     return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
         cwd: REPO_ROOT,
-        encoding: 'utf8'
-    }).split(/\r?\n/).filter(Boolean).sort();
+        encoding: 'utf8',
+    })
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .sort();
 }
 
 function shouldSkip(relPath) {
@@ -42,7 +37,7 @@ function emptyCounts() {
         innerHTML: 0,
         outerHTML: 0,
         insertAdjacentHTML: 0,
-        total: 0
+        total: 0,
     };
 }
 
@@ -76,7 +71,9 @@ function scanFiles() {
 
 function loadBaseline() {
     if (!fs.existsSync(BASELINE_PATH)) {
-        throw new Error(`Missing rendering sink baseline at ${path.relative(REPO_ROOT, BASELINE_PATH)}. Run npm run quality:rendering:update after reviewing current sinks.`);
+        throw new Error(
+            `Missing rendering sink baseline at ${path.relative(REPO_ROOT, BASELINE_PATH)}. Run node tools/qa/rendering-sink-guard.mjs --update after reviewing current sinks.`
+        );
     }
     return JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
 }
@@ -86,16 +83,17 @@ function writeBaseline(files) {
     const baseline = {
         version: 1,
         updated: new Date().toISOString().slice(0, 10),
-        description: 'Reviewed raw HTML rendering sink counts. Lower this baseline as sinks move to DOM construction or trusted rendering helpers.',
+        description:
+            'Reviewed raw HTML rendering sink counts. Lower this baseline as sinks move to DOM construction or trusted rendering helpers.',
         ignoredPrefixes: EXCLUDED_PREFIXES,
         ignoredFiles: Array.from(EXCLUDED_FILES).sort(),
-        files
+        files,
     };
     fs.writeFileSync(BASELINE_PATH, JSON.stringify(baseline, null, 2) + '\n');
 }
 
 function countAtMost(actual, allowed, key) {
-    return (actual && actual[key] || 0) <= (allowed && allowed[key] || 0);
+    return ((actual && actual[key]) || 0) <= ((allowed && allowed[key]) || 0);
 }
 
 function compareToBaseline(actualFiles, baselineFiles) {
@@ -127,11 +125,15 @@ function main() {
     if (errors.length) {
         console.error('Rendering sink guard failed:');
         errors.forEach(error => console.error(`- ${error}`));
-        console.error('Review the new raw HTML sinks. Prefer DOM construction or an approved trusted-rendering helper. If intentional, run npm run quality:rendering:update.');
+        console.error(
+            'Review the new raw HTML sinks. Prefer DOM construction or an approved trusted-rendering helper. If intentional, run node tools/qa/rendering-sink-guard.mjs --update.'
+        );
         process.exit(1);
     }
 
-    console.log(`Rendering sink guard passed: ${Object.keys(actualFiles).length} files are within the reviewed raw HTML baseline.`);
+    console.log(
+        `Rendering sink guard passed: ${Object.keys(actualFiles).length} files are within the reviewed raw HTML baseline.`
+    );
 }
 
 main();

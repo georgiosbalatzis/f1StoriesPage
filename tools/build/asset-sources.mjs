@@ -22,15 +22,9 @@ const REPO_ROOT_PREFIXES = [
     '.build/',
     'dist/',
     '.github/',
-    'site/'
+    'site/',
 ];
-const REPO_ROOT_EXACT = new Set([
-    '.gitignore',
-    '.mailmap',
-    'README.md',
-    'package.json',
-    'package-lock.json'
-]);
+const REPO_ROOT_EXACT = new Set(['.gitignore', '.mailmap', 'README.md', 'package.json', 'package-lock.json']);
 
 export function isPublicBlogEntryPath(relPath) {
     const clean = String(relPath || '').replace(/^\/+/, '');
@@ -53,7 +47,10 @@ export function repoSourcePath(repoRoot, relPath) {
         const siteCandidate = path.join(repoRoot, SITE_DIR, clean);
         if (fs.existsSync(siteCandidate)) return siteCandidate;
         if (fs.existsSync(legacyCandidate)) return legacyCandidate;
-        if (!fs.existsSync(path.join(repoRoot, CONTENT_ARTICLES_DIR)) && fs.existsSync(path.join(repoRoot, PUBLIC_BLOG_ENTRIES_DIR))) {
+        if (
+            !fs.existsSync(path.join(repoRoot, CONTENT_ARTICLES_DIR)) &&
+            fs.existsSync(path.join(repoRoot, PUBLIC_BLOG_ENTRIES_DIR))
+        ) {
             return legacyCandidate;
         }
         return contentCandidate;
@@ -127,12 +124,10 @@ export const CSS_INPUTS = [
     'standings/tabs/dirty-air.css',
     'standings/tabs/track-dominance.css',
     'standings/tabs/pit-stops.css',
-    'standings/tabs/debrief.css'
+    'standings/tabs/debrief.css',
 ];
 
-export const CSS_DEPENDENCIES = [
-    'styles/layers.css'
-];
+export const CSS_DEPENDENCIES = ['styles/layers.css'];
 
 export const JS_INPUTS = [
     'scripts/theme-init.js',
@@ -167,10 +162,15 @@ export const JS_INPUTS = [
     'scripts/author/draft-manager.js',
     'scripts/author/article-preview.js',
     'scripts/author/generate-page.js',
-    'scripts/author/housekeeping-page.js'
+    'scripts/author/housekeeping-page.js',
 ];
 
 export const STANDINGS_TAB_ENTRIES = [
-    'pit-stops', 'quali-gaps', 'lap1-gains',
-    'tyre-pace', 'dirty-air', 'track-dominance', 'debrief'
+    'pit-stops',
+    'quali-gaps',
+    'lap1-gains',
+    'tyre-pace',
+    'dirty-air',
+    'track-dominance',
+    'debrief',
 ];

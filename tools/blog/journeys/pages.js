@@ -8,7 +8,9 @@ const { journeyHtml, withJourney } = require('./render');
 function injectJourneys(blogDir, selected) {
     const members = journeysByArticle(selected);
     const written = [];
-    for (const entry of fs.readdirSync(blogDir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+    for (const entry of fs
+        .readdirSync(blogDir, { withFileTypes: true })
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
         if (!entry.isDirectory()) continue;
         const file = path.join(blogDir, entry.name, 'article.html');
         if (!fs.existsSync(file)) continue;

@@ -16,7 +16,10 @@ assert.match(roster[12].fullName, /ANTONELLI$/, 'family name upper-cased like Op
 assert.equal(roster[12].teamName, 'Mercedes');
 assert.ok(roster[12].constructorId, 'constructor id kept for the team colour');
 for (const entry of Object.values(roster)) {
-    assert.ok(entry.acronym.length === 3 && entry.fullName && entry.teamName, `incomplete roster entry #${entry.driverNumber}`);
+    assert.ok(
+        entry.acronym.length === 3 && entry.fullName && entry.teamName,
+        `incomplete roster entry #${entry.driverNumber}`
+    );
 }
 
 // Malformed or missing payloads give an empty roster instead of throwing.
@@ -24,10 +27,23 @@ for (const bad of [null, undefined, {}, { MRData: {} }, { MRData: { StandingsTab
     assert.deepEqual(buildRosterByNumber(bad), {});
 }
 // Drivers without a usable number are skipped.
-const partial = buildRosterByNumber({ MRData: { StandingsTable: { StandingsLists: [{ DriverStandings: [
-    { Driver: { givenName: 'No', familyName: 'Number', code: 'NON' }, Constructors: [] },
-    { Driver: { permanentNumber: '7', givenName: 'Test', familyName: 'Driver', code: 'tst' }, Constructors: [{ name: 'Team', constructorId: 'team' }] }
-] }] } } });
+const partial = buildRosterByNumber({
+    MRData: {
+        StandingsTable: {
+            StandingsLists: [
+                {
+                    DriverStandings: [
+                        { Driver: { givenName: 'No', familyName: 'Number', code: 'NON' }, Constructors: [] },
+                        {
+                            Driver: { permanentNumber: '7', givenName: 'Test', familyName: 'Driver', code: 'tst' },
+                            Constructors: [{ name: 'Team', constructorId: 'team' }],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+});
 assert.deepEqual(Object.keys(partial), ['7']);
 assert.equal(partial[7].acronym, 'TST');
 
@@ -41,7 +57,13 @@ assert.equal(teamNames.cadillac, 'Cadillac');
 assert.equal(teamDisplayName('unknown_team', 'Some Team'), 'Some Team', 'unknown constructors keep their Jolpica name');
 
 // Supplement: only sessions OpenF1 did not answer for are filled.
-const real = { session_key: 1, driver_number: 12, full_name: 'Kimi ANTONELLI', name_acronym: 'ANT', team_name: 'Mercedes' };
+const real = {
+    session_key: 1,
+    driver_number: 12,
+    full_name: 'Kimi ANTONELLI',
+    name_acronym: 'ANT',
+    team_name: 'Mercedes',
+};
 const merged = supplementDriverRecords([real], [1, 2], roster);
 assert.equal(merged.filter(r => r.session_key === 1).length, 1, 'an answered session is untouched');
 assert.equal(merged.filter(r => r.session_key === 1)[0], real);
@@ -56,13 +78,34 @@ assert.deepEqual(await loadDriverRoster(() => Promise.reject(new Error('down')))
 assert.equal((await loadDriverRoster(() => Promise.resolve(snapshot)))[12].acronym, 'ANT');
 
 // Diacritics are dropped from the family name, matching OpenF1 ("PEREZ", not "PÉREZ").
-const accented = buildRosterByNumber({ MRData: { StandingsTable: { StandingsLists: [{ DriverStandings: [
-    { Driver: { permanentNumber: '11', givenName: 'Sergio', familyName: 'Pérez', code: 'PER' }, Constructors: [{ name: 'Cadillac F1 Team', constructorId: 'cadillac' }] }
-] }] } } });
+const accented = buildRosterByNumber({
+    MRData: {
+        StandingsTable: {
+            StandingsLists: [
+                {
+                    DriverStandings: [
+                        {
+                            Driver: { permanentNumber: '11', givenName: 'Sergio', familyName: 'Pérez', code: 'PER' },
+                            Constructors: [{ name: 'Cadillac F1 Team', constructorId: 'cadillac' }],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+});
 assert.equal(accented[11].fullName, 'Sergio PEREZ');
 
 // With activity, only drivers who took part in the session are filled in.
-const lapsOf = [{ session_key: 9, driver_number: 12 }, { session_key: 9, driver_number: 63 }, { session_key: 8, driver_number: 1 }];
+const lapsOf = [
+    { session_key: 9, driver_number: 12 },
+    { session_key: 9, driver_number: 63 },
+    { session_key: 8, driver_number: 1 },
+];
 const limited = supplementDriverRecords([], [9], roster, lapsOf);
-assert.deepEqual(limited.map(r => r.driver_number).sort((a, b) => a - b), [12, 63], 'only session 9 participants');
+assert.deepEqual(
+    limited.map(r => r.driver_number).sort((a, b) => a - b),
+    [12, 63],
+    'only session 9 participants'
+);
 assert.equal(supplementDriverRecords([], [9], roster, []).length, 0, 'empty activity fills nothing');

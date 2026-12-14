@@ -21,16 +21,25 @@ function raceStarts(schedule, year) {
         const country = typeof rawCountry === 'string' ? rawCountry.normalize('NFC') : '';
         const hasDate = date !== undefined && date !== '';
         const hasTime = time !== undefined && time !== '';
-        if (!name.trim() || name.length > 120 || UNSAFE_RACE_TEXT.test(name)
-            || !country.trim() || country.length > 80 || UNSAFE_RACE_TEXT.test(country)
-            || (hasTime && (typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/.test(time)))) {
+        if (
+            !name.trim() ||
+            name.length > 120 ||
+            UNSAFE_RACE_TEXT.test(name) ||
+            !country.trim() ||
+            country.length > 80 ||
+            UNSAFE_RACE_TEXT.test(country) ||
+            (hasTime && (typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$/.test(time)))
+        ) {
             throw new Error(`Jolpica returned an invalid race for ${year}`);
         }
         if (!hasDate) continue;
         jolpicaRaceDay(date, year);
-        if (hasTime) starts.push({
-            name: name.trim().replace('Grand Prix', 'GP'), country: country.trim(), ts: Date.parse(`${date}T${time}`)
-        });
+        if (hasTime)
+            starts.push({
+                name: name.trim().replace('Grand Prix', 'GP'),
+                country: country.trim(),
+                ts: Date.parse(`${date}T${time}`),
+            });
     }
     if (new Set(starts.map(race => race.ts)).size !== starts.length) {
         throw new Error(`Jolpica returned duplicate race starts for ${year}`);
@@ -46,8 +55,11 @@ function newestAudioUrl(feed) {
         if (!href || href.length > 2048) continue;
         if (!/^audio\//i.test(enclosure.getAttribute('type')) && !/\.(mp3|m4a|aac|ogg)(\?|$)/i.test(href)) continue;
         const url = URL.parse(href);
-        if (url && url.href.length <= 2048
-            && /^https:\/\/(?:anchor\.fm\/s\/101588098\/|d3ctxlq1ktw2nl\.cloudfront\.net\/staging\/)/.test(url.href)) {
+        if (
+            url &&
+            url.href.length <= 2048 &&
+            /^https:\/\/(?:anchor\.fm\/s\/101588098\/|d3ctxlq1ktw2nl\.cloudfront\.net\/staging\/)/.test(url.href)
+        ) {
             return url.href;
         }
     }
@@ -72,11 +84,14 @@ export async function createSnapshot(fetchText, now = new Date()) {
     }
     const [races, audio] = await Promise.allSettled([
         upcomingCalendar(),
-        (async () => newestAudioUrl(await fetchText(FEED_URL)))()
+        (async () => newestAudioUrl(await fetchText(FEED_URL)))(),
     ]);
     const snapshot = {};
     const digests = briefingContentDigests();
-    for (const [key, label, result] of [['races', 'races', races], ['audioUrl', 'audio', audio]]) {
+    for (const [key, label, result] of [
+        ['races', 'races', races],
+        ['audioUrl', 'audio', audio],
+    ]) {
         if (result.status === 'rejected') {
             console.warn(`warning: nav snapshot omitted ${label}: ${result.reason}`);
             continue;
@@ -111,7 +126,9 @@ async function refresh() {
     } finally {
         await rm(temp, { force: true });
     }
-    console.log(`Nav snapshot refreshed (${snapshot.races?.length ?? 0} races, ${snapshot.audioUrl ? 'audio included' : 'no audio'})`);
+    console.log(
+        `Nav snapshot refreshed (${snapshot.races?.length ?? 0} races, ${snapshot.audioUrl ? 'audio included' : 'no audio'})`
+    );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

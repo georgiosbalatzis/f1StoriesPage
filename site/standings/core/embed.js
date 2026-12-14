@@ -21,21 +21,25 @@ export function capEmbedRows(items, cap) {
 export function embedCapLinkHTML(total, cap) {
     const hidden = (Number(total) || 0) - (cap || EMBED_ROW_CAP);
     if (!IS_EMBED || hidden <= 0) return '';
-    return '<a class="embed-cap-link" data-embed-cap href="/standings/" target="_top">Δες όλο τον πίνακα (+' + hidden + ') →</a>';
+    return (
+        '<a class="embed-cap-link" data-embed-cap href="/standings/" target="_top">Δες όλο τον πίνακα (+' +
+        hidden +
+        ') →</a>'
+    );
 }
 
 // Point every cap link at the full view of the same state, refreshed whenever one is about to be used.
 export function wireEmbedCapLinks(getHref) {
-    const refresh = function(event) {
+    const refresh = function (event) {
         const link = event.target && event.target.closest ? event.target.closest('[data-embed-cap]') : null;
         if (link) link.setAttribute('href', getHref());
     };
-    ['pointerdown', 'focusin', 'mouseover', 'touchstart', 'contextmenu', 'auxclick'].forEach(function(type) {
+    ['pointerdown', 'focusin', 'mouseover', 'touchstart', 'contextmenu', 'auxclick'].forEach(function (type) {
         document.addEventListener(type, refresh, { passive: true });
     });
     // Set an initial href too, so the links are valid even for assistive tech that never fires the above.
-    new MutationObserver(function() {
-        document.querySelectorAll('[data-embed-cap]:not([data-embed-cap-ready])').forEach(function(link) {
+    new MutationObserver(function () {
+        document.querySelectorAll('[data-embed-cap]:not([data-embed-cap-ready])').forEach(function (link) {
             link.setAttribute('data-embed-cap-ready', '');
             link.setAttribute('href', getHref());
         });
@@ -44,7 +48,10 @@ export function wireEmbedCapLinks(getHref) {
 
 function escapeAttr(value) {
     return String(value == null ? '' : value)
-        .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 // The code a reader pastes into an article. Attributes the article build keeps (see
@@ -52,9 +59,17 @@ function escapeAttr(value) {
 // the article resizes the frame to its content; `title` names the frame for screen readers.
 export function embedIframeHTML(src, title, height) {
     const px = Math.max(100, Math.round(Number(height) || 960));
-    return '<iframe src="' + escapeAttr(src) + '"'
-        + ' title="' + escapeAttr(title) + '"'
-        + ' loading="lazy"'
-        + ' referrerpolicy="strict-origin-when-cross-origin"'
-        + ' style="display:block;width:100%;height:' + px + 'px;border:0;"></iframe>';
+    return (
+        '<iframe src="' +
+        escapeAttr(src) +
+        '"' +
+        ' title="' +
+        escapeAttr(title) +
+        '"' +
+        ' loading="lazy"' +
+        ' referrerpolicy="strict-origin-when-cross-origin"' +
+        ' style="display:block;width:100%;height:' +
+        px +
+        'px;border:0;"></iframe>'
+    );
 }

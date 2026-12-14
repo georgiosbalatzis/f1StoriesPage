@@ -16,14 +16,19 @@ test('an explicit scope cannot silently broaden to the article archive', t => {
     }
     assert.equal(resolveArticleScope([], root), null);
     assert.deepEqual(resolveArticleScope(['--article-ids=20260913G,20260913G'], root), [
-        'blog-module/blog-entries/20260913G/article.html'
+        'blog-module/blog-entries/20260913G/article.html',
     ]);
     assert.equal(resolveArticleScope(['--article-ids', '20260913G,20260912W'], root).length, 2);
     for (const argv of [
-        ['--article-ids'], ['--article-ids='], ['--article-ids=20260913G,'],
-        ['--article-ids=../../index'], ['--article-ids=missing'],
-        ['--article-ids', '--dry'], ['--article-ids=20260913G', '--article-ids=20260912W']
-    ]) assert.throws(() => resolveArticleScope(argv, root), undefined, argv.join(' '));
+        ['--article-ids'],
+        ['--article-ids='],
+        ['--article-ids=20260913G,'],
+        ['--article-ids=../../index'],
+        ['--article-ids=missing'],
+        ['--article-ids', '--dry'],
+        ['--article-ids=20260913G', '--article-ids=20260912W'],
+    ])
+        assert.throws(() => resolveArticleScope(argv, root), undefined, argv.join(' '));
 });
 
 test('the same public article path resolves in asset, rendered, content and site order', t => {
@@ -34,7 +39,7 @@ test('the same public article path resolves in asset, rendered, content and site
         generatedAssetPath(root, rel),
         renderedPath(root, rel),
         path.join(root, 'content/articles/20260913G/article.html'),
-        path.join(root, 'site', rel)
+        path.join(root, 'site', rel),
     ];
     for (const file of sources) {
         fs.mkdirSync(path.dirname(file), { recursive: true });

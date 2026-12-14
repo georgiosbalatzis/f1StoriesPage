@@ -10,8 +10,7 @@ function readSource(path) {
         .replace(/^export /gm, '');
 }
 
-const source = readSource('../../standings.js')
-    .replace(/^init\(\);$/m, '');
+const source = readSource('../../standings.js').replace(/^init\(\);$/m, '');
 
 function setupMotion() {
     const events = [];
@@ -20,11 +19,23 @@ function setupMotion() {
     const tables = new Map();
     const observed = new Set();
     let onIntersection;
-    const window = { innerHeight: 800, innerWidth: 1000, addEventListener() {}, requestAnimationFrame() {}, setTimeout() {} };
+    const window = {
+        innerHeight: 800,
+        innerWidth: 1000,
+        addEventListener() {},
+        requestAnimationFrame() {},
+        setTimeout() {},
+    };
     window.IntersectionObserver = class {
-        constructor(callback) { onIntersection = callback; }
-        observe(group) { observed.add(group); }
-        unobserve(group) { observed.delete(group); }
+        constructor(callback) {
+            onIntersection = callback;
+        }
+        observe(group) {
+            observed.add(group);
+        }
+        unobserve(group) {
+            observed.delete(group);
+        }
     };
     const document = {
         getElementById(id) {
@@ -33,10 +44,19 @@ function setupMotion() {
             return panels.get(id) ?? tables.get(id) ?? null;
         },
         querySelector: () => null,
-        querySelectorAll: selector => selector === '.standings-panel' ? [...panels.values()] : [],
+        querySelectorAll: selector => (selector === '.standings-panel' ? [...panels.values()] : []),
         addEventListener: (type, handler, capture = false) => documentHandlers.set(`${type}:${capture}`, handler),
-        createElement: () => ({ style: {}, classList: { add() {} }, getBoundingClientRect: () => ({ width: 80, height: 20 }) }),
-        body: { classList: { toggle() {} }, appendChild: element => { document.tooltip = element; } }
+        createElement: () => ({
+            style: {},
+            classList: { add() {} },
+            getBoundingClientRect: () => ({ width: 80, height: 20 }),
+        }),
+        body: {
+            classList: { toggle() {} },
+            appendChild: element => {
+                document.tooltip = element;
+            },
+        },
     };
 
     function addPanel(tab) {
@@ -48,29 +68,34 @@ function setupMotion() {
             setAttribute() {},
             removeAttribute() {},
             contains: group => groups.includes(group),
-            querySelectorAll: selector => selector === '[data-st-enter="play"]'
-                ? groups.filter(group => group.dataset.stEnter === 'play') : groups,
+            querySelectorAll: selector =>
+                selector === '[data-st-enter="play"]'
+                    ? groups.filter(group => group.dataset.stEnter === 'play')
+                    : groups,
             addGroup(name, top, bottom, right = 100, subview) {
                 let state;
                 const group = {
                     isConnected: true,
                     dataset: {
-                        get stEnter() { return state; },
+                        get stEnter() {
+                            return state;
+                        },
                         set stEnter(value) {
                             events.push(`write ${name} ${value}`);
                             state = value;
-                        }
+                        },
                     },
                     getBoundingClientRect() {
                         events.push(`read ${name}`);
-                        return panel.hidden || subview?.hidden ? { top: 0, bottom: 0, left: 0, right: 0 }
+                        return panel.hidden || subview?.hidden
+                            ? { top: 0, bottom: 0, left: 0, right: 0 }
                             : { top, bottom, left: 0, right };
                     },
-                    getAttribute: () => null
+                    getAttribute: () => null,
                 };
                 groups.push(group);
                 return group;
-            }
+            },
         };
         panels.set(panel.id, panel);
         return panel;
@@ -80,7 +105,11 @@ function setupMotion() {
     const other = addPanel('debrief');
     const dirtyAir = addPanel('dirty-air');
     const context = {
-        document, window, sanitizeStandingsTab, IntersectionObserver: window.IntersectionObserver, initStandingsPolish() {}
+        document,
+        window,
+        sanitizeStandingsTab,
+        IntersectionObserver: window.IntersectionObserver,
+        initStandingsPolish() {},
     };
     const app = runInNewContext(source + '\n({ activateStandingsTab, finalizeRenderedPanel })', context);
 
@@ -89,11 +118,17 @@ function setupMotion() {
         table.addEventListener = (type, handler, capture = false) => handlers.set(`${type}:${capture}`, handler);
         tables.set(`${name}-table`, table);
         runInNewContext(readSource(`../../tabs/${name}.js`) + `\n${init}({ onRendered: finalize });`, {
-            ...context, finalize: app.finalizeRenderedPanel
+            ...context,
+            finalize: app.finalizeRenderedPanel,
         });
         return (type, target) => {
             let stopped = false;
-            const event = { target, stopImmediatePropagation() { stopped = true; } };
+            const event = {
+                target,
+                stopImmediatePropagation() {
+                    stopped = true;
+                },
+            };
             documentHandlers.get(`${type}:true`)?.(event);
             if (!stopped) handlers.get(`${type}:true`)?.(event);
             if (!stopped) documentHandlers.get(`${type}:false`)?.(event);
@@ -101,10 +136,16 @@ function setupMotion() {
     }
 
     return {
-        constructors, other, dirtyAir, events, observed, initTab, document,
+        constructors,
+        other,
+        dirtyAir,
+        events,
+        observed,
+        initTab,
+        document,
         activate: (tab = 'constructors') => app.activateStandingsTab(tab, { skipURL: true }),
         render: (tab = 'constructors') => app.finalizeRenderedPanel(tab),
-        intersect: target => onIntersection([{ target, isIntersecting: true }])
+        intersect: target => onIntersection([{ target, isIntersecting: true }]),
     };
 }
 
@@ -123,7 +164,12 @@ test('tab activation releases visible and near-viewport pending groups after mea
     motion.activate();
     assert.equal(motion.constructors.hidden, false);
     assert.deepEqual(motion.events, [
-        'read visible', 'read near', 'read far', 'read hidden', 'write visible play', 'write near play'
+        'read visible',
+        'read near',
+        'read far',
+        'read hidden',
+        'write visible play',
+        'write near play',
     ]);
     assert.deepEqual([...motion.observed], [far, hidden, other]);
     assert.equal(far.dataset.stEnter, 'pending');
@@ -143,7 +189,12 @@ test('rendering reads every new group before marking visible and offscreen group
 
     motion.render();
     assert.deepEqual(motion.events, [
-        'read first', 'read offscreen', 'read last', 'write first play', 'write offscreen pending', 'write last play'
+        'read first',
+        'read offscreen',
+        'read last',
+        'write first play',
+        'write offscreen pending',
+        'write last play',
     ]);
 });
 
@@ -156,12 +207,14 @@ test('focusing a Debrief mark settles its group before the tooltip handler stops
     assert.equal(group.dataset.stEnter, 'play');
 
     const mark = {
-        closest(selector) { return selector === '[data-debrief-tooltip]' ? this : group; },
+        closest(selector) {
+            return selector === '[data-debrief-tooltip]' ? this : group;
+        },
         getAttribute: () => 'Debrief | mark',
         getBoundingClientRect() {
             assert.equal(group.dataset.stEnter, 'done');
             return { left: 50, top: 320, width: 20, height: 20 };
-        }
+        },
     };
     dispatch('focusin', mark);
     assert.equal(motion.document.tooltip.textContent, 'Debrief\nmark');
@@ -189,10 +242,14 @@ test('Dirty Air releases the revealed subview’s pending groups in one read-the
     const summary = {
         hidden: false,
         getAttribute: () => 'summary',
-        classList: { toggle: (_class, active) => { summary.hidden = !active; } }
+        classList: {
+            toggle: (_class, active) => {
+                summary.hidden = !active;
+            },
+        },
     };
     const dispatch = motion.initTab('dirty-air', 'initDirtyAir', {
-        querySelectorAll: selector => selector === '[data-dirty-air-panel]' ? [summary] : []
+        querySelectorAll: selector => (selector === '[data-dirty-air-panel]' ? [summary] : []),
     });
     const selectView = view => dispatch('click', { closest: () => ({ getAttribute: () => view }) });
     selectView('timeline');
@@ -205,8 +262,11 @@ test('Dirty Air releases the revealed subview’s pending groups in one read-the
     motion.events.length = 0;
     selectView('summary');
     assert.deepEqual(motion.events, [
-        'read summary visible', 'read summary near', 'read summary far',
-        'write summary visible play', 'write summary near play'
+        'read summary visible',
+        'read summary near',
+        'read summary far',
+        'write summary visible play',
+        'write summary near play',
     ]);
     assert.deepEqual([...motion.observed], [far]);
 });

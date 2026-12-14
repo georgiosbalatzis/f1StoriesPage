@@ -5,17 +5,17 @@ import { escapeRegex, resolveRepoFile, sha256Short } from './stamp-assets.mjs';
 // Source path of the hand-crafted critical block (resolved against manifest).
 const CRITICAL_SOURCE = 'styles/critical-common.css';
 const ROUTE_CRITICAL_SOURCES = {
-    'standings/index.html': 'styles/critical-standings.css'
+    'standings/index.html': 'styles/critical-standings.css',
 };
 
 // Marker comments around the injected <style> block. Idempotent: the block
 // is replaced in place on every run so re-stamps produce stable output.
 const CRITICAL_BEGIN = '<!-- f1s:critical-css:begin -->';
-const CRITICAL_END   = '<!-- f1s:critical-css:end -->';
+const CRITICAL_END = '<!-- f1s:critical-css:end -->';
 
 // Marker comments around the font preload block. Idempotent replacement.
 const FONTS_BEGIN = '<!-- f1s:fonts-preload:begin -->';
-const FONTS_END   = '<!-- f1s:fonts-preload:end -->';
+const FONTS_END = '<!-- f1s:fonts-preload:end -->';
 
 // Load the minified critical CSS from disk so it can be inlined verbatim.
 export function loadCriticalCss(manifest) {
@@ -30,7 +30,7 @@ export function loadCriticalCss(manifest) {
     return {
         css: fs.readFileSync(abs, 'utf8'),
         hash: info.hash,
-        bytes: info.bytes
+        bytes: info.bytes,
     };
 }
 
@@ -52,7 +52,7 @@ export function loadRouteCriticalCss(manifest, relPath, commonCritical) {
     return {
         css,
         hash: crypto.createHash('sha256').update(css).digest('hex').slice(0, 8),
-        bytes: commonCritical.bytes + info.bytes
+        bytes: commonCritical.bytes + info.bytes,
     };
 }
 
@@ -64,10 +64,7 @@ export function injectCritical(html, critical) {
         `    <style id="f1s-critical" data-hash="${critical.hash}">${critical.css.trimEnd()}</style>\n` +
         `    ${CRITICAL_END}`;
 
-    const existing = new RegExp(
-        escapeRegex(CRITICAL_BEGIN) + '[\\s\\S]*?' + escapeRegex(CRITICAL_END),
-        'g'
-    );
+    const existing = new RegExp(escapeRegex(CRITICAL_BEGIN) + '[\\s\\S]*?' + escapeRegex(CRITICAL_END), 'g');
     if (existing.test(html)) {
         const replaced = html.replace(existing, block);
         return { result: replaced, injected: false, replaced: true };
@@ -119,7 +116,10 @@ export function swapFonts(html, fontsInfo, preloadList = []) {
     // 1. Drop preconnect to Google Fonts domains.
     html = html.replace(
         /^[ \t]*<link\s+rel="preconnect"\s+href="https:\/\/fonts\.(googleapis|gstatic)\.com"[^>]*>\n/gm,
-        () => { swaps.preconnectDropped++; return ''; }
+        () => {
+            swaps.preconnectDropped++;
+            return '';
+        }
     );
 
     // 2. Replace Google Fonts <link>s (all three forms: plain stylesheet,
@@ -137,7 +137,7 @@ export function swapFonts(html, fontsInfo, preloadList = []) {
             // b) <link rel="preload" href="https://fonts.googleapis.com/..." as="style" onload="...">
             `^([ \\t]*)<link\\s+rel="preload"\\s+href="https:\\/\\/fonts\\.googleapis\\.com\\/[^"]+"\\s+as="style"[^>]*>\\n`,
             // c) <noscript><link href="https://fonts.googleapis.com/..." rel="stylesheet"></noscript>
-            `^([ \\t]*)<noscript><link[^>]*https:\\/\\/fonts\\.googleapis\\.com\\/[^>]*><\\/noscript>\\n`
+            `^([ \\t]*)<noscript><link[^>]*https:\\/\\/fonts\\.googleapis\\.com\\/[^>]*><\\/noscript>\\n`,
         ].join('|'),
         'gm'
     );
@@ -162,10 +162,7 @@ export function swapFonts(html, fontsInfo, preloadList = []) {
         lines.push(`    ${FONTS_END}`);
         const block = lines.join('\n');
 
-        const existing = new RegExp(
-            escapeRegex(FONTS_BEGIN) + '[\\s\\S]*?' + escapeRegex(FONTS_END),
-            'g'
-        );
+        const existing = new RegExp(escapeRegex(FONTS_BEGIN) + '[\\s\\S]*?' + escapeRegex(FONTS_END), 'g');
         if (existing.test(html)) {
             html = html.replace(existing, block);
             swaps.preloadsInjected = preloadList.length;
@@ -177,10 +174,7 @@ export function swapFonts(html, fontsInfo, preloadList = []) {
             const mAnchor = html.match(anchor);
             if (mAnchor) {
                 const indent = mAnchor[1] || '    ';
-                html = html.replace(
-                    anchor,
-                    `${indent}${block}\n${indent}${CRITICAL_BEGIN}`
-                );
+                html = html.replace(anchor, `${indent}${block}\n${indent}${CRITICAL_BEGIN}`);
             } else {
                 const fallback = /([ \t]*)<link rel="stylesheet" href="[^"]*\.min\.css/;
                 const m = html.match(fallback);
@@ -197,8 +191,11 @@ export function swapFonts(html, fontsInfo, preloadList = []) {
             'g'
         );
         html = html.replace(existing, '\n');
-        html = html.replace(/(<link rel="preload" as="font" type="font\/woff2" href="\/)(assets\/fonts\/[^"?]+\.woff2)(?:\?v=[a-f0-9]+)?(?=")/g,
-            (match, prefix, rel) => fs.existsSync(resolveRepoFile(rel)) ? `${prefix}${rel}?v=${sha256Short(rel)}` : match);
+        html = html.replace(
+            /(<link rel="preload" as="font" type="font\/woff2" href="\/)(assets\/fonts\/[^"?]+\.woff2)(?:\?v=[a-f0-9]+)?(?=")/g,
+            (match, prefix, rel) =>
+                fs.existsSync(resolveRepoFile(rel)) ? `${prefix}${rel}?v=${sha256Short(rel)}` : match
+        );
     }
 
     return { result: html, swaps };
@@ -218,7 +215,7 @@ export function swapBootstrapCdn(html, bootstrapInfo) {
             // Plain or preload CDN stylesheet line.
             `^([ \\t]*)<link\\s+[^>]*cdn\\.jsdelivr\\.net\\/npm\\/bootstrap@[^"]+\\/dist\\/css\\/bootstrap\\.min\\.css[^>]*>\\n?`,
             // Noscript fallback line for the same CDN stylesheet.
-            `^([ \\t]*)<noscript><link[^>]*cdn\\.jsdelivr\\.net\\/npm\\/bootstrap@[^"]+\\/dist\\/css\\/bootstrap\\.min\\.css[^>]*><\\/noscript>\\n?`
+            `^([ \\t]*)<noscript><link[^>]*cdn\\.jsdelivr\\.net\\/npm\\/bootstrap@[^"]+\\/dist\\/css\\/bootstrap\\.min\\.css[^>]*><\\/noscript>\\n?`,
         ].join('|'),
         'gm'
     );
@@ -244,10 +241,11 @@ export function swapBootstrapCdn(html, bootstrapInfo) {
 
     const hasJsdelivrResource = html
         .split('\n')
-        .some(line => (
-            line.includes('cdn.jsdelivr.net/')
-            && !/<link\s+[^>]*rel="preconnect"[^>]*href="https:\/\/cdn\.jsdelivr\.net"[^>]*>/i.test(line)
-        ));
+        .some(
+            line =>
+                line.includes('cdn.jsdelivr.net/') &&
+                !/<link\s+[^>]*rel="preconnect"[^>]*href="https:\/\/cdn\.jsdelivr\.net"[^>]*>/i.test(line)
+        );
     if (!hasJsdelivrResource) {
         html = html.replace(
             /^[ \t]*<link\s+[^>]*rel="preconnect"[^>]*href="https:\/\/cdn\.jsdelivr\.net"[^>]*>\n?/gm,

@@ -21,8 +21,17 @@ function entries(xml) {
 const dates = xml => Object.fromEntries(entries(xml).map(entry => [new URL(entry.loc).pathname, entry.lastmod]));
 
 test('sitemap dates accept real calendar days and timezone-qualified timestamps only', () => {
-    for (const value of [undefined, '', 'bad', '2026-02-30', '2026-02-30T12:00:00Z',
-        '2026-13-01', '10/21/2026', '2026-10-21T12:00:00', 123]) {
+    for (const value of [
+        undefined,
+        '',
+        'bad',
+        '2026-02-30',
+        '2026-02-30T12:00:00Z',
+        '2026-13-01',
+        '10/21/2026',
+        '2026-10-21T12:00:00',
+        123,
+    ]) {
         assert.equal(formatSitemapDate(value), '', String(value));
     }
     assert.equal(formatSitemapDate('2024-02-29'), '2024-02-29');
@@ -30,11 +39,16 @@ test('sitemap dates accept real calendar days and timezone-qualified timestamps 
 });
 
 test('listing dates use the newest published day, independent of input order or build metadata', () => {
-    const posts = [post('old', '2026-10-01'), post('new', '2026-10-20'), post('middle', '2026-10-10'),
-        post('invalid', '2026-02-30'), post('future', '2026-10-22'),
+    const posts = [
+        post('old', '2026-10-01'),
+        post('new', '2026-10-20'),
+        post('middle', '2026-10-10'),
+        post('invalid', '2026-02-30'),
+        post('future', '2026-10-22'),
         ...[true, 'true'].map(draft => post(`draft-${draft}`, today, { draft })),
         ...[false, 'false'].map(published => post(`hidden-${published}`, today, { published })),
-        ...['draft', 'unpublished', 'scheduled'].map(status => post(status, today, { status }))];
+        ...['draft', 'unpublished', 'scheduled'].map(status => post(status, today, { status })),
+    ];
     const result = dates(renderSitemap(posts, [], { today }));
     assert.equal(result['/'], '2026-10-20');
     assert.equal(result[blog], '2026-10-20');
@@ -50,16 +64,31 @@ test('listing dates use the newest published day, independent of input order or 
 
 test('adding listing dates preserves Edition and article entries, URL order and legacy hints', () => {
     const edition = [
-        { file: 'section/news/index.html', path: '/blog-module/blog/section/news/', lastmod: '2026-10-18', changefreq: 'weekly', priority: '0.7' }
+        {
+            file: 'section/news/index.html',
+            path: '/blog-module/blog/section/news/',
+            lastmod: '2026-10-18',
+            changefreq: 'weekly',
+            priority: '0.7',
+        },
     ];
     const xml = renderSitemap([post('stable', '2026-10-20')], edition, { today });
     const urls = entries(xml);
     assert.equal(urls.filter(entry => entry.loc === origin + blog).length, 1);
     assert.equal(dates(xml)[blog], '2026-10-20');
-    assert.deepEqual(urls.map(entry => entry.loc), [origin + '/', origin + blog,
-        origin + edition[0].path, origin + '/standings/', origin + '/authors/',
-        origin + '/privacy/privacy.html', origin + '/privacy/terms.html',
-        origin + '/blog-module/blog-entries/stable/article.html']);
+    assert.deepEqual(
+        urls.map(entry => entry.loc),
+        [
+            origin + '/',
+            origin + blog,
+            origin + edition[0].path,
+            origin + '/standings/',
+            origin + '/authors/',
+            origin + '/privacy/privacy.html',
+            origin + '/privacy/terms.html',
+            origin + '/blog-module/blog-entries/stable/article.html',
+        ]
+    );
     assert.equal(urls[2].lastmod, '2026-10-18');
     assert.equal(urls[2].changefreq, 'weekly');
     assert.equal(urls[2].priority, 0.7);
@@ -68,15 +97,25 @@ test('adding listing dates preserves Edition and article entries, URL order and 
 
 test('article locs percent-encode the folder id once and keep the path structure', () => {
     const ids = ['20261020W', '20261020-2W', '20250505GF', '20260227Τ', '2026%CE'];
-    const urls = entries(renderSitemap(ids.map(id => post(id, '2026-10-20')), [], { today }))
-        .filter(entry => entry.loc.includes('/blog-entries/'));
+    const urls = entries(
+        renderSitemap(
+            ids.map(id => post(id, '2026-10-20')),
+            [],
+            { today }
+        )
+    ).filter(entry => entry.loc.includes('/blog-entries/'));
     const at = segment => `${origin}/blog-module/blog-entries/${segment}/article.html`;
     // A literal % in a folder name is encoded too, never read as an existing escape.
-    assert.deepEqual(urls.map(entry => entry.loc),
-        [at('20261020W'), at('20261020-2W'), at('20250505GF'), at('20260227%CE%A4'), at('2026%25CE')]);
+    assert.deepEqual(
+        urls.map(entry => entry.loc),
+        [at('20261020W'), at('20261020-2W'), at('20250505GF'), at('20260227%CE%A4'), at('2026%25CE')]
+    );
     urls.forEach((entry, index) => {
         const segments = new URL(entry.loc).pathname.split('/');
-        assert.deepEqual(segments.filter((_, i) => i !== 3), ['', 'blog-module', 'blog-entries', 'article.html']);
+        assert.deepEqual(
+            segments.filter((_, i) => i !== 3),
+            ['', 'blog-module', 'blog-entries', 'article.html']
+        );
         assert.equal(decodeURIComponent(segments[3]), ids[index]);
         assert.equal(entry.lastmod, '2026-10-20');
     });
@@ -86,20 +125,34 @@ test('repeated and later unchanged builds are identical; publication updates onl
     const posts = [post('old', '2026-10-20')];
     const before = renderSitemap(posts, [], { today });
     assert.equal(renderSitemap(posts, [], { today }), before);
-    assert.equal(renderSitemap(posts.map(p => ({ ...p, lastUpdated: '2026-10-23T12:00:00Z' })), [], { today: '2026-10-23' }), before);
+    assert.equal(
+        renderSitemap(
+            posts.map(p => ({ ...p, lastUpdated: '2026-10-23T12:00:00Z' })),
+            [],
+            { today: '2026-10-23' }
+        ),
+        before
+    );
     const after = renderSitemap([post('new', today), ...posts], [], { today });
     const beforeEntries = entries(before);
     const afterEntries = entries(after);
     assert.equal(dates(after)['/'], today);
     assert.equal(dates(after)[blog], today);
-    assert.deepEqual(afterEntries.slice(2).filter(entry => !entry.loc.includes('/new/')), beforeEntries.slice(2));
+    assert.deepEqual(
+        afterEntries.slice(2).filter(entry => !entry.loc.includes('/new/')),
+        beforeEntries.slice(2)
+    );
 });
 
 test('legal dates come only from explicit source metadata and react to recorded content updates', t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f1-sitemap-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const file = path.join(dir, 'privacy.html');
-    const write = day => fs.writeFileSync(file, `<p class="legal-meta">Τελευταία ενημέρωση: <time datetime="${day}">Ημερομηνία</time></p>`);
+    const write = day =>
+        fs.writeFileSync(
+            file,
+            `<p class="legal-meta">Τελευταία ενημέρωση: <time datetime="${day}">Ημερομηνία</time></p>`
+        );
     const render = () => renderSitemap([], [], { today, legalDates: { 'privacy.html': legalLastmod(file) } });
     assert.equal(legalLastmod(file), '');
     write('2026-09-09');

@@ -5,7 +5,8 @@ import { Launcher } from 'chrome-launcher';
 import { assess, measurePage } from '../embed-qa.mjs';
 
 test('embed QA recognizes current cues and still rejects visible overflow and missing hints', async () => {
-    const executablePath = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
+    const executablePath =
+        process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
     try {
         const page = await browser.newPage({ viewport: { width: 320, height: 1000 } });
@@ -27,14 +28,19 @@ test('embed QA recognizes current cues and still rejects visible overflow and mi
             </div><footer id="embed-footer"><span id="embed-footer-meta">F1 Stories</span>
                 <a id="embed-footer-link" href="/standings/" target="_top">Άνοιγμα</a>
             </footer></html>`);
-        const issues = async () => assess({ id: 'panel-quali-gaps' }, 320, 'dark', await page.evaluate(measurePage, 12), []);
-        assert.deepEqual(await issues(), [], 'invisible tooltip descendants cannot fail gutters; the current cue satisfies the hint check');
+        const issues = async () =>
+            assess({ id: 'panel-quali-gaps' }, 320, 'dark', await page.evaluate(measurePage, 12), []);
+        assert.deepEqual(
+            await issues(),
+            [],
+            'invisible tooltip descendants cannot fail gutters; the current cue satisfies the hint check'
+        );
 
-        await page.locator('.quali-dot-tooltip').evaluate(el => el.style.opacity = '1');
+        await page.locator('.quali-dot-tooltip').evaluate(el => (el.style.opacity = '1'));
         assert.ok((await issues()).some(issue => issue.startsWith('outside the 12px gutters:')));
 
-        await page.locator('.quali-dot-tooltip').evaluate(el => el.style.opacity = '0');
-        await page.locator('.horizontal-scroll-cue').evaluate(el => el.hidden = true);
+        await page.locator('.quali-dot-tooltip').evaluate(el => (el.style.opacity = '0'));
+        await page.locator('.horizontal-scroll-cue').evaluate(el => (el.hidden = true));
         assert.ok((await issues()).some(issue => issue.startsWith('horizontal scroller without a swipe hint:')));
     } finally {
         await browser.close();

@@ -30,12 +30,16 @@
         return data.p.map(function (row, rowIndex) {
             var id = row[0] || '';
             var categoryIndexes = Array.isArray(row[8]) ? row[8] : [];
-            var categoryList = categoryIndexes.map(function (index) {
-                return categories[index];
-            }).filter(Boolean);
-            var tags = (Array.isArray(row[9]) ? row[9] : []).map(function (tag) {
-                return typeof tag === 'number' ? tagDictionary[tag] : tag;
-            }).filter(Boolean);
+            var categoryList = categoryIndexes
+                .map(function (index) {
+                    return categories[index];
+                })
+                .filter(Boolean);
+            var tags = (Array.isArray(row[9]) ? row[9] : [])
+                .map(function (tag) {
+                    return typeof tag === 'number' ? tagDictionary[tag] : tag;
+                })
+                .filter(Boolean);
             var taxonomy = global.F1S_TAXONOMY.getPostTaxonomy({ categories: categoryList, tags: tags });
 
             return {
@@ -55,7 +59,7 @@
                 category: taxonomy.category,
                 categories: taxonomy.categories,
                 // true/false from the index; null when the index predates the flag.
-                hasSource: sourceFlags ? sourceFlags[rowIndex] : null
+                hasSource: sourceFlags ? sourceFlags[rowIndex] : null,
             };
         });
     }
@@ -63,7 +67,7 @@
     function extractPosts(data) {
         var compact = expandCompactPosts(data);
         if (compact) return compact;
-        var posts = data && Array.isArray(data.posts) ? data.posts : (Array.isArray(data) ? data : []);
+        var posts = data && Array.isArray(data.posts) ? data.posts : Array.isArray(data) ? data : [];
         return posts.map(function (post) {
             return Object.assign({}, post, global.F1S_TAXONOMY.getPostTaxonomy(post));
         });
@@ -71,10 +75,12 @@
 
     function mergeInternalMetadata(posts, sourceData) {
         var metadataById = new Map();
-        extractPosts(sourceData).forEach(function (post) { metadataById.set(post.id, post); });
+        extractPosts(sourceData).forEach(function (post) {
+            metadataById.set(post.id, post);
+        });
         return (posts || []).map(function (post) {
             var source = metadataById.get(post.id);
-            return Object.assign({}, post, { tags: source ? source.tags : (post.tags || []) });
+            return Object.assign({}, post, { tags: source ? source.tags : post.tags || [] });
         });
     }
 
@@ -86,7 +92,9 @@
 
     function filterPosts(posts, filters) {
         filters = filters || {};
-        var query = String(filters.query || '').trim().toLowerCase();
+        var query = String(filters.query || '')
+            .trim()
+            .toLowerCase();
         var tag = filters.tag || '';
         var category = filters.category || '';
         var author = filters.author || '';
@@ -97,10 +105,14 @@
             if (author && post.author !== author) return false;
             if (query) {
                 var haystack = (
-                    (post.title || '') + ' ' +
-                    (post.author || '') + ' ' +
-                    (post.tags || []).join(' ') + ' ' +
-                    (post.categories || [post.category]).join(' ') + ' ' +
+                    (post.title || '') +
+                    ' ' +
+                    (post.author || '') +
+                    ' ' +
+                    (post.tags || []).join(' ') +
+                    ' ' +
+                    (post.categories || [post.category]).join(' ') +
+                    ' ' +
                     (post.id || '')
                 ).toLowerCase();
                 if (haystack.indexOf(query) === -1) return false;
@@ -115,15 +127,21 @@
         var authors = new Set();
 
         (posts || []).forEach(function (post) {
-            (post.tags || []).forEach(function (tag) { tags.add(tag); });
-            (post.categories || [post.category]).filter(Boolean).forEach(function (category) { categories.add(category); });
+            (post.tags || []).forEach(function (tag) {
+                tags.add(tag);
+            });
+            (post.categories || [post.category]).filter(Boolean).forEach(function (category) {
+                categories.add(category);
+            });
             if (post.author) authors.add(post.author);
         });
 
         return {
             tags: Array.from(tags).sort(),
-            categories: global.F1S_TAXONOMY.PUBLIC_CATEGORIES.filter(function (category) { return categories.has(category); }),
-            authors: Array.from(authors).sort()
+            categories: global.F1S_TAXONOMY.PUBLIC_CATEGORIES.filter(function (category) {
+                return categories.has(category);
+            }),
+            authors: Array.from(authors).sort(),
         };
     }
 
@@ -140,10 +158,14 @@
             });
             if (!(post.tags || []).length) lanes.tags.push(post);
             if (!STANDARD_FOLDER.test(post.id || '')) lanes.folder.push(post);
-            var key = String(post.title || '').trim().toLowerCase();
+            var key = String(post.title || '')
+                .trim()
+                .toLowerCase();
             if (key) byTitle.set(key, (byTitle.get(key) || []).concat(post));
         });
-        byTitle.forEach(function (group) { if (group.length > 1) lanes.duplicate.push(group); });
+        byTitle.forEach(function (group) {
+            if (group.length > 1) lanes.duplicate.push(group);
+        });
         return lanes;
     }
 
@@ -157,6 +179,6 @@
         extractPosts: extractPosts,
         filterPosts: filterPosts,
         mergeInternalMetadata: mergeInternalMetadata,
-        sortNewestFirst: sortNewestFirst
+        sortNewestFirst: sortNewestFirst,
     };
 })(window);

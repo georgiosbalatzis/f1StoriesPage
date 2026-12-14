@@ -23,9 +23,14 @@ export function formatEditorialDate(value) {
     if (!value) return '';
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
-    return date.toLocaleDateString('el-GR', {
-        day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
-    }).replace(/\./g, '');
+    return date
+        .toLocaleDateString('el-GR', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC',
+        })
+        .replace(/\./g, '');
 }
 
 export function sessionLabel(value) {
@@ -39,7 +44,7 @@ export function sessionLabel(value) {
         'sprint shootout': 'Κατατακτήριες Sprint',
         race: 'Αγώνας',
         sprint: 'Sprint',
-        session: 'Συνεδρία'
+        session: 'Συνεδρία',
     };
     const text = String(value || '').trim();
     return labels[text.toLowerCase()] || text;

@@ -8,7 +8,13 @@ const { selectCastArticles, isCastArticle } = require('../home-panels');
 const { injectHomeJournal } = require('../index');
 const { CONFIG } = require('../shared');
 
-const post = (id, title, date, category) => ({ id, title, date, categories: [category], url: `/blog-module/blog-entries/${id}/article.html` });
+const post = (id, title, date, category) => ({
+    id,
+    title,
+    date,
+    categories: [category],
+    url: `/blog-module/blog-entries/${id}/article.html`,
+});
 const newestFirst = posts => [...posts].sort((a, b) => b.date.localeCompare(a.date));
 
 function journalOf(posts, selection = {}) {
@@ -19,9 +25,12 @@ function journalOf(posts, selection = {}) {
         fs.mkdirSync(CONFIG.BLOG_DIR, { recursive: true });
         fs.mkdirSync(path.join(temp, 'site'), { recursive: true });
         const htmlPath = path.join(temp, 'site', 'index.html');
-        fs.writeFileSync(htmlPath, '<!-- f1s:home-journal:begin --><!-- f1s:home-journal:end -->'
-            + '<!-- f1s:home-cover-frames:begin --><!-- f1s:home-cover-frames:end -->'
-            + '<section id="tech"><!-- f1s:home-tech:begin --><!-- f1s:home-tech:end --></section>');
+        fs.writeFileSync(
+            htmlPath,
+            '<!-- f1s:home-journal:begin --><!-- f1s:home-journal:end -->' +
+                '<!-- f1s:home-cover-frames:begin --><!-- f1s:home-cover-frames:end -->' +
+                '<section id="tech"><!-- f1s:home-tech:begin --><!-- f1s:home-tech:end --></section>'
+        );
         const sorted = newestFirst(posts);
         injectHomeJournal(sorted, sorted, selection, htmlPath);
         // The Journal and the cover frames: everything the home-tech spread does not render.

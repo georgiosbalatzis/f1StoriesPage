@@ -80,15 +80,25 @@ async function main() {
         const input = fs.readFileSync(abs);
         const out = await encode(input, plan, policy);
         const outMeta = await sharp(out.buffer).metadata();
-        rows.push({ relPath, from: `${meta.width}×${meta.height} ${(bytes / 1024).toFixed(0)} KB`, to: `${outMeta.width}×${outMeta.height} ${(out.buffer.length / 1024).toFixed(0)} KB q${Math.round(out.quality * 100)}`, saved: bytes - out.buffer.length });
+        rows.push({
+            relPath,
+            from: `${meta.width}×${meta.height} ${(bytes / 1024).toFixed(0)} KB`,
+            to: `${outMeta.width}×${outMeta.height} ${(out.buffer.length / 1024).toFixed(0)} KB q${Math.round(out.quality * 100)}`,
+            saved: bytes - out.buffer.length,
+        });
         if (write && out.buffer.length < bytes) fs.writeFileSync(abs, out.buffer);
     }
 
     if (rows.length) console.table(rows.map(({ saved, ...row }) => row));
     const saved = rows.reduce((sum, row) => sum + Math.max(0, row.saved), 0);
-    console.log(`${write ? 'rewrote' : 'would rewrite'} ${rows.length} original(s), ${(saved / 1024 / 1024).toFixed(2)} MB smaller`
-        + ` (policy: ≤ ${policy.maxWidth} px wide, ≤ ${(policy.maxBytes / 1024).toFixed(0)} KB)`);
-    if (write && rows.length) console.log('Rebuild the affected articles (npm run build:blog) so width/height and srcset follow the new size.');
+    console.log(
+        `${write ? 'rewrote' : 'would rewrite'} ${rows.length} original(s), ${(saved / 1024 / 1024).toFixed(2)} MB smaller` +
+            ` (policy: ≤ ${policy.maxWidth} px wide, ≤ ${(policy.maxBytes / 1024).toFixed(0)} KB)`
+    );
+    if (write && rows.length)
+        console.log(
+            'Rebuild the affected articles (npm run build:blog) so width/height and srcset follow the new size.'
+        );
 }
 
 main().catch(error => {

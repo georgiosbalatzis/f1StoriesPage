@@ -6,19 +6,36 @@ const vm = require('node:vm');
 
 test('chart arrows scroll the focused region without intercepting child controls or page navigation', () => {
     const listeners = {};
-    const scroller = { scrollWidth: 680, clientWidth: 358, scrollLeft: 0,
-        addEventListener(type, handler) { listeners[type] = handler; } };
+    const scroller = {
+        scrollWidth: 680,
+        clientWidth: 358,
+        scrollLeft: 0,
+        addEventListener(type, handler) {
+            listeners[type] = handler;
+        },
+    };
     let ready;
     const document = {
         querySelector: () => null,
-        querySelectorAll: selector => selector === '.rr-chart__scroll' ? [scroller] : [],
-        addEventListener(type, handler) { if (type === 'DOMContentLoaded') ready = handler; }
+        querySelectorAll: selector => (selector === '.rr-chart__scroll' ? [scroller] : []),
+        addEventListener(type, handler) {
+            if (type === 'DOMContentLoaded') ready = handler;
+        },
     };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog/article-script.js'), 'utf8'), { document, window: { location: { href: 'https://f1-stories.gr/article.html' } }, console });
+    vm.runInNewContext(
+        fs.readFileSync(path.join(__dirname, '../../../site/blog-module/blog/article-script.js'), 'utf8'),
+        { document, window: { location: { href: 'https://f1-stories.gr/article.html' } }, console }
+    );
     ready();
     function key(name, target = scroller) {
         let prevented = false;
-        listeners.keydown({ key: name, target, preventDefault() { prevented = true; } });
+        listeners.keydown({
+            key: name,
+            target,
+            preventDefault() {
+                prevented = true;
+            },
+        });
         return prevented;
     }
     assert.equal(key('ArrowRight'), true);

@@ -17,7 +17,9 @@ function htmlToPlainText(html) {
         String(html || '')
             .replace(/<br\s*\/?>/gi, ' ')
             .replace(/<[^>]*>/g, ' ')
-    ).replace(/\s+/g, ' ').trim();
+    )
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
 function normalizeComparisonText(value) {
@@ -30,7 +32,10 @@ function normalizeComparisonText(value) {
 }
 
 function extractMetadata(filename, content) {
-    content = String(content || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trimStart();
+    content = String(content || '')
+        .replace(/^\uFEFF/, '')
+        .replace(/\r\n?/g, '\n')
+        .trimStart();
     const metadata = {};
     const metadataMatch = content.match(/^---\n([\s\S]*?)\n---/);
 
@@ -40,7 +45,8 @@ function extractMetadata(filename, content) {
             if (separator !== -1) {
                 const key = line.slice(0, separator).trim();
                 const value = line.slice(separator + 1).trim();
-                if (key === 'corrections' && Object.hasOwn(metadata, key)) throw new Error('Duplicate corrections field');
+                if (key === 'corrections' && Object.hasOwn(metadata, key))
+                    throw new Error('Duplicate corrections field');
                 if (key && (value || key === 'corrections')) metadata[key] = value;
             }
         });
@@ -49,7 +55,9 @@ function extractMetadata(filename, content) {
         // public category is authoritative; detailed tags cannot override it.
         const categories = metadata.categories
             ? normalizeCategories(metadata.categories)
-            : isPublicCategory(metadata.category) ? [metadata.category] : [];
+            : isPublicCategory(metadata.category)
+              ? [metadata.category]
+              : [];
         if (categories.length) metadata.categories = categories;
     } else {
         const cleanContent = content.replace(/^\s+/, '').replace(/\r\n/g, '\n');
@@ -78,16 +86,15 @@ function extractMetadata(filename, content) {
         author: metadata.author || 'F1 Stories Team',
         tag: metadata.tag || 'F1',
         category: metadata.category || 'Racing',
-        ...metadata
+        ...metadata,
     };
 }
 
 function stripLeadingArticleBoilerplate(html, metadata) {
     let content = String(html || '').trim();
-    const candidates = [
-        `${metadata?.tag || ''} ${metadata?.category || ''}`.trim(),
-        metadata?.title || ''
-    ].map(normalizeComparisonText).filter(Boolean);
+    const candidates = [`${metadata?.tag || ''} ${metadata?.category || ''}`.trim(), metadata?.title || '']
+        .map(normalizeComparisonText)
+        .filter(Boolean);
     const leadingBlockRegex = /^\s*(<(p|h1|h2|h3|h4|h5|h6)\b[^>]*>[\s\S]*?<\/\2>)/i;
 
     while (true) {
@@ -111,5 +118,5 @@ module.exports = {
     htmlToPlainText,
     normalizeComparisonText,
     extractMetadata,
-    stripLeadingArticleBoilerplate
+    stripLeadingArticleBoilerplate,
 };

@@ -6,7 +6,7 @@ import {
     REFERRER_POLICY,
     STRICT_TRANSPORT_SECURITY,
     contentSecurityPolicyFor,
-    securityMetaHtml
+    securityMetaHtml,
 } from '../../build/security-policy.mjs';
 import {
     cspDiff,
@@ -14,7 +14,7 @@ import {
     evaluatePage,
     relPathForUrlPath,
     summarize,
-    verifySite
+    verifySite,
 } from '../security-headers-verify.mjs';
 
 function page(relPath, extraHead = '') {
@@ -31,7 +31,7 @@ function fullHeaders(relPath) {
         'referrer-policy': REFERRER_POLICY,
         'permissions-policy': PERMISSIONS_POLICY,
         'x-content-type-options': 'nosniff',
-        'strict-transport-security': STRICT_TRANSPORT_SECURITY
+        'strict-transport-security': STRICT_TRANSPORT_SECURITY,
     });
 }
 
@@ -65,27 +65,48 @@ test('GitHub Pages: meta fallback passes, unsupplied headers are reported as hos
             assert.equal(rows[header].status, 'host-limit', `${urlPath} ${header}`);
             assert.match(rows[header].detail, /GitHub Pages cannot serve custom response headers/);
         }
-        assert.ok(result.rows.every(row => row.ok), urlPath);
+        assert.ok(
+            result.rows.every(row => row.ok),
+            urlPath
+        );
     }
 });
 
 test('a tool page shipping the public CSP is a failure, with the broader sources named', () => {
-    const result = evaluatePage({ urlPath: '/generate.html', headers: GITHUB_PAGES, body: page('index.html'), host: 'github-pages' });
+    const result = evaluatePage({
+        urlPath: '/generate.html',
+        headers: GITHUB_PAGES,
+        body: page('index.html'),
+        host: 'github-pages',
+    });
     const csp = byHeader(result)['Content-Security-Policy'];
     assert.equal(csp.ok, false);
     assert.match(csp.detail, /script-src \+https:\/\/www\.googletagmanager\.com/);
 });
 
 test('missing meta and missing header fail', () => {
-    const result = evaluatePage({ urlPath: '/', headers: GITHUB_PAGES, body: '<html><head></head></html>', host: 'github-pages' });
+    const result = evaluatePage({
+        urlPath: '/',
+        headers: GITHUB_PAGES,
+        body: '<html><head></head></html>',
+        host: 'github-pages',
+    });
     const rows = byHeader(result);
     assert.equal(rows['Content-Security-Policy'].ok, false);
     assert.equal(rows['Referrer-Policy'].ok, false);
 });
 
 test('a header-capable host with every header passes; a missing one fails', () => {
-    const all = evaluatePage({ urlPath: '/housekeeping.html', headers: fullHeaders('housekeeping.html'), body: page('housekeeping.html'), host: 'cloudflare' });
-    assert.ok(all.rows.every(row => row.status === 'pass'), JSON.stringify(all.rows));
+    const all = evaluatePage({
+        urlPath: '/housekeeping.html',
+        headers: fullHeaders('housekeeping.html'),
+        body: page('housekeeping.html'),
+        host: 'cloudflare',
+    });
+    assert.ok(
+        all.rows.every(row => row.status === 'pass'),
+        JSON.stringify(all.rows)
+    );
 
     const headers = fullHeaders('index.html');
     headers.delete('x-content-type-options');
@@ -97,20 +118,30 @@ test('a header-capable host with every header passes; a missing one fails', () =
 });
 
 test('HSTS is not expected on plain HTTP', () => {
-    const rows = byHeader(evaluatePage({ urlPath: '/', protocol: 'http:', headers: GITHUB_PAGES, body: page('index.html'), host: 'github-pages' }));
+    const rows = byHeader(
+        evaluatePage({
+            urlPath: '/',
+            protocol: 'http:',
+            headers: GITHUB_PAGES,
+            body: page('index.html'),
+            host: 'github-pages',
+        })
+    );
     assert.equal(rows['Strict-Transport-Security'].status, 'not-applicable');
 });
 
 test('cspDiff names added and removed sources per directive', () => {
-    assert.deepEqual(cspDiff("script-src 'self'; img-src 'self'", "script-src 'self' https://a.test; frame-src 'none'"), [
-        'script-src +https://a.test',
-        '-img-src',
-        '+frame-src'
-    ]);
+    assert.deepEqual(
+        cspDiff("script-src 'self'; img-src 'self'", "script-src 'self' https://a.test; frame-src 'none'"),
+        ['script-src +https://a.test', '-img-src', '+frame-src']
+    );
 });
 
 test('summarize: host limits pass by default and fail with --strict', () => {
-    const report = { pages: [evaluatePage({ urlPath: '/', headers: GITHUB_PAGES, body: page('index.html'), host: 'github-pages' })], redirect: { ok: true } };
+    const report = {
+        pages: [evaluatePage({ urlPath: '/', headers: GITHUB_PAGES, body: page('index.html'), host: 'github-pages' })],
+        redirect: { ok: true },
+    };
     assert.equal(summarize(report).exitCode, 0);
     assert.ok(summarize(report).limits.length >= 3);
     assert.equal(summarize(report, { strict: true }).exitCode, 1);
@@ -125,7 +156,10 @@ test('verifySite fetches every page from a live server', async () => {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-        const report = await verifySite({ baseUrl: `http://127.0.0.1:${server.address().port}`, paths: ['/', '/generate.html'] });
+        const report = await verifySite({
+            baseUrl: `http://127.0.0.1:${server.address().port}`,
+            paths: ['/', '/generate.html'],
+        });
         assert.equal(report.host, 'github-pages');
         assert.equal(report.pages.length, 2);
         assert.equal(report.redirect, null, 'no HTTP→HTTPS probe for an http base URL');

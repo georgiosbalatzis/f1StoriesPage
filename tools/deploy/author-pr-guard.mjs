@@ -25,7 +25,10 @@ export async function authorPrProblems({ branch, files, list, loadArchive }) {
         if (!FOLDER.test(folder) || rel === ENTRIES + folder) problems.push(`${rel}: outside an article folder`);
         else folders.add(folder);
     }
-    if (folders.size > 1) problems.push(`touches ${folders.size} article folders (${[...folders].join(', ')}); an author PR may change one`);
+    if (folders.size > 1)
+        problems.push(
+            `touches ${folders.size} article folders (${[...folders].join(', ')}); an author PR may change one`
+        );
     if (problems.length) return problems;
 
     const [folder] = folders;
@@ -39,15 +42,21 @@ export async function authorPrProblems({ branch, files, list, loadArchive }) {
     if (kind === 'edit' && !base) problems.push(`${folder}: edit of a folder that is not on main`);
     const head = await list(folder, 'head');
     if (!head || !articleInputKind(folder, head, await loadArchive())) {
-        problems.push(`${folder}: would no longer publish its article (requires a source document, an archived HTML page or an image-only gallery); only author/delete/* may remove an article`);
+        problems.push(
+            `${folder}: would no longer publish its article (requires a source document, an archived HTML page or an image-only gallery); only author/delete/* may remove an article`
+        );
     }
     return problems;
 }
 
 async function github(token, route) {
     const response = await fetch(`https://api.github.com/${route}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-        signal: AbortSignal.timeout(20000)
+        headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+        },
+        signal: AbortSignal.timeout(20000),
     });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`GitHub ${route}: HTTP ${response.status}`);
@@ -57,7 +66,8 @@ async function github(token, route) {
 export async function main(args) {
     const arg = name => args[args.indexOf(`--${name}`) + 1];
     const [repo, number, sha, token] = [arg('repo'), arg('pr'), arg('sha'), process.env.GH_TOKEN];
-    if (!repo || !number || !sha || !token) throw new Error('usage: --repo <owner/name> --pr <number> --sha <sha>, GH_TOKEN set');
+    if (!repo || !number || !sha || !token)
+        throw new Error('usage: --repo <owner/name> --pr <number> --sha <sha>, GH_TOKEN set');
     const pr = await github(token, `repos/${repo}/pulls/${number}`);
     if (!pr) throw new Error(`PR #${number} not found`);
     if (pr.head.sha !== sha) throw new Error(`PR #${number} moved to ${pr.head.sha}; ${sha} was tested`);
@@ -77,12 +87,16 @@ export async function main(args) {
     }
     const refs = { base: pr.base.sha, head: sha };
     const list = async (folder, side) => {
-        const entries = await github(token, `repos/${repo}/contents/${ENTRIES}${encodeURIComponent(folder)}?ref=${refs[side]}`);
+        const entries = await github(
+            token,
+            `repos/${repo}/contents/${ENTRIES}${encodeURIComponent(folder)}?ref=${refs[side]}`
+        );
         return Array.isArray(entries) ? entries.filter(entry => entry.type === 'file').map(entry => entry.name) : null;
     };
     const loadArchive = async () => {
         const record = await github(token, `repos/${repo}/contents/${LEGACY_ARTICLE_ARCHIVE}?ref=${refs.base}`);
-        if (record?.type !== 'file' || record.encoding !== 'base64') throw new Error('Article archive missing from the trusted base');
+        if (record?.type !== 'file' || record.encoding !== 'base64')
+            throw new Error('Article archive missing from the trusted base');
         return JSON.parse(Buffer.from(record.content, 'base64').toString('utf8'));
     };
     const problems = await authorPrProblems({ branch: pr.head.ref, files, list, loadArchive });
@@ -96,5 +110,8 @@ export async function main(args) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
-    main(process.argv.slice(2)).catch(error => { console.error(`✗ ${error.message}`); process.exitCode = 1; });
+    main(process.argv.slice(2)).catch(error => {
+        console.error(`✗ ${error.message}`);
+        process.exitCode = 1;
+    });
 }

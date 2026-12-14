@@ -18,7 +18,20 @@ const REGISTER_PATH = path.join(__dirname, '..', '..', 'config', 'editorial', 'm
 const TYPES = new Set(['photo', 'archival', 'poster', 'graphic', 'diagram', 'chart', 'illustration', 'render']);
 // Artwork that carries printed type or a drawing, and archival prints: shown whole, never cropped to a photo frame.
 const CONTAINED = new Set(['archival', 'poster', 'graphic', 'diagram', 'chart', 'illustration']);
-const FIELDS = new Set(['type', 'focus', 'caption', 'captionLang', 'credit', 'source', 'license', 'alt', 'synthetic', 'rights', 'note', 'placeholder']);
+const FIELDS = new Set([
+    'type',
+    'focus',
+    'caption',
+    'captionLang',
+    'credit',
+    'source',
+    'license',
+    'alt',
+    'synthetic',
+    'rights',
+    'note',
+    'placeholder',
+]);
 const AI_LABEL = 'Εικονογράφηση δημιουργημένη με AI';
 
 function validateRegister(data) {
@@ -26,15 +39,24 @@ function validateRegister(data) {
     const errors = [];
     for (const [key, entry] of Object.entries(images)) {
         if (!/^[^/\s]+\/\d+$/.test(key)) errors.push(`${key}: key must be "<article id>/<slot number>"`);
-        if (!entry || typeof entry !== 'object') { errors.push(`${key}: entry must be an object`); continue; }
+        if (!entry || typeof entry !== 'object') {
+            errors.push(`${key}: entry must be an object`);
+            continue;
+        }
         for (const field of Object.keys(entry)) if (!FIELDS.has(field)) errors.push(`${key}: unknown field "${field}"`);
-        if (entry.type !== undefined && !TYPES.has(entry.type)) errors.push(`${key}: type "${entry.type}" is not one of ${[...TYPES].join(', ')}`);
-        if (entry.focus !== undefined && !/^(?:100|\d{1,2})% (?:100|\d{1,2})%$/.test(entry.focus)) errors.push(`${key}: focus must look like "50% 30%"`);
-        if (entry.synthetic !== undefined && entry.synthetic !== 'confirmed') errors.push(`${key}: synthetic can only be "confirmed" (suspicions belong in the editorial audit)`);
-        if (entry.rights !== undefined && entry.rights !== 'documented') errors.push(`${key}: rights can only be "documented"`);
-        if (entry.placeholder !== undefined && entry.placeholder !== true) errors.push(`${key}: placeholder can only be true`);
+        if (entry.type !== undefined && !TYPES.has(entry.type))
+            errors.push(`${key}: type "${entry.type}" is not one of ${[...TYPES].join(', ')}`);
+        if (entry.focus !== undefined && !/^(?:100|\d{1,2})% (?:100|\d{1,2})%$/.test(entry.focus))
+            errors.push(`${key}: focus must look like "50% 30%"`);
+        if (entry.synthetic !== undefined && entry.synthetic !== 'confirmed')
+            errors.push(`${key}: synthetic can only be "confirmed" (suspicions belong in the editorial audit)`);
+        if (entry.rights !== undefined && entry.rights !== 'documented')
+            errors.push(`${key}: rights can only be "documented"`);
+        if (entry.placeholder !== undefined && entry.placeholder !== true)
+            errors.push(`${key}: placeholder can only be true`);
         for (const field of ['caption', 'credit', 'alt', 'source', 'license', 'captionLang', 'note']) {
-            if (entry[field] !== undefined && (typeof entry[field] !== 'string' || !entry[field].trim())) errors.push(`${key}: ${field} must be non-empty text`);
+            if (entry[field] !== undefined && (typeof entry[field] !== 'string' || !entry[field].trim()))
+                errors.push(`${key}: ${field} must be non-empty text`);
         }
     }
     return { images, errors };
@@ -52,15 +74,23 @@ function loadMediaRegister(file = REGISTER_PATH) {
 
 const mediaFor = (id, slot) => loadMediaRegister()[`${id}/${slot}`] || null;
 // The slot number of an image path or file name ("/blog-module/blog-entries/X/2.webp", "2-card.webp" → "2").
-const slotOf = image => (/(?:^|\/)(\d+)(?:-(?:card|mobile|sm|thumb))?\.(?:webp|avif|png|jpe?g)(?:[?#].*)?$/i.exec(String(image || '')) || [])[1] || null;
+const slotOf = image =>
+    (/(?:^|\/)(\d+)(?:-(?:card|mobile|sm|thumb))?\.(?:webp|avif|png|jpe?g)(?:[?#].*)?$/i.exec(String(image || '')) ||
+        [])[1] || null;
 const isContained = meta => Boolean(meta && CONTAINED.has(meta.type));
 
 // One quiet line under an image: caption, documented credit, AI disclosure. Empty when nothing is recorded.
 function creditLineHtml(meta) {
     if (!meta) return '';
     const parts = [];
-    if (meta.caption) parts.push(`<span class="media-credit__caption"${meta.captionLang ? ` lang="${escapeHtmlAttribute(meta.captionLang)}"` : ''}>${escapeHtmlAttribute(meta.caption)}</span>`);
-    if (meta.credit) parts.push(`<span class="media-credit__source"><span class="media-credit__label">Πηγή</span> ${escapeHtmlAttribute(meta.credit)}</span>`);
+    if (meta.caption)
+        parts.push(
+            `<span class="media-credit__caption"${meta.captionLang ? ` lang="${escapeHtmlAttribute(meta.captionLang)}"` : ''}>${escapeHtmlAttribute(meta.caption)}</span>`
+        );
+    if (meta.credit)
+        parts.push(
+            `<span class="media-credit__source"><span class="media-credit__label">Πηγή</span> ${escapeHtmlAttribute(meta.credit)}</span>`
+        );
     if (meta.synthetic === 'confirmed') parts.push(`<span class="media-credit__ai">${AI_LABEL}</span>`);
     return parts.length ? `<span class="media-credit">${parts.join('')}</span>` : '';
 }
@@ -69,13 +99,18 @@ function creditLineHtml(meta) {
 function mediaAttributes(id, image) {
     const meta = mediaFor(id, slotOf(image));
     if (!meta) return '';
-    return (meta.type && meta.type !== 'photo' ? ` data-media="${meta.type}"` : '') + (meta.focus ? ` style="--focus: ${meta.focus}"` : '');
+    return (
+        (meta.type && meta.type !== 'photo' ? ` data-media="${meta.type}"` : '') +
+        (meta.focus ? ` style="--focus: ${meta.focus}"` : '')
+    );
 }
 
 // Discovery cards: only the AI disclosure travels with a picture (credits stay with the article).
 function cardDisclosureHtml(id, image) {
     const meta = mediaFor(id, slotOf(image));
-    return meta && meta.synthetic === 'confirmed' ? `<span class="media-credit__ai media-credit__ai--card">${AI_LABEL}</span>` : '';
+    return meta && meta.synthetic === 'confirmed'
+        ? `<span class="media-credit__ai media-credit__ai--card">${AI_LABEL}</span>`
+        : '';
 }
 
 // Body figures and gallery frames get their verified alt, caption and credit. Idempotent: the generated part sits
@@ -87,7 +122,8 @@ function applyBodyMedia(html, id) {
     out = out.replace(/<img\b[^>]*\bclass="article-content-img"[^>]*>/g, tag => {
         const meta = mediaFor(id, slotOf((/\ssrc="([^"]+)"/.exec(tag) || [])[1]));
         if (meta?.alt) tag = tag.replace(/\balt="[^"]*"/, `alt="${escapeHtmlAttribute(meta.alt)}"`);
-        if (meta?.type === 'graphic') tag = tag.replace(/\sdata-media="[^"]*"/g, '').replace(/>$/, ' data-media="graphic">');
+        if (meta?.type === 'graphic')
+            tag = tag.replace(/\sdata-media="[^"]*"/g, '').replace(/>$/, ' data-media="graphic">');
         return tag;
     });
     out = out.replace(/<div class="gallery-slide[^"]*"[^>]*>[\s\S]*?<\/div>/g, slide => {
@@ -102,9 +138,26 @@ function applyBodyMedia(html, id) {
         const meta = mediaFor(id, slotOf((/<img\b[^>]*?\ssrc="([^"]+)"/.exec(figure) || [])[1]));
         const line = creditLineHtml(meta);
         if (!line) return figure;
-        if (/<figcaption>/.test(figure)) return figure.replace(/<\/figcaption>/, `<!--media-->${line}<!--/media--></figcaption>`);
-        return figure.replace(/<\/figure>$/, `<figcaption class="media-figcap"><!--media-->${line}<!--/media--></figcaption></figure>`);
+        if (/<figcaption>/.test(figure))
+            return figure.replace(/<\/figcaption>/, `<!--media-->${line}<!--/media--></figcaption>`);
+        return figure.replace(
+            /<\/figure>$/,
+            `<figcaption class="media-figcap"><!--media-->${line}<!--/media--></figcaption></figure>`
+        );
     });
 }
 
-module.exports = { AI_LABEL, TYPES, CONTAINED, validateRegister, loadMediaRegister, mediaFor, slotOf, isContained, creditLineHtml, mediaAttributes, cardDisclosureHtml, applyBodyMedia };
+module.exports = {
+    AI_LABEL,
+    TYPES,
+    CONTAINED,
+    validateRegister,
+    loadMediaRegister,
+    mediaFor,
+    slotOf,
+    isContained,
+    creditLineHtml,
+    mediaAttributes,
+    cardDisclosureHtml,
+    applyBodyMedia,
+};

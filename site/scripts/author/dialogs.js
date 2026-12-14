@@ -30,7 +30,7 @@
             '.f1s-author-dialog-choice:has(input:checked){border-color:var(--accent,#41b6e6)}',
             '.f1s-author-dialog-choice input{margin:.2rem 0 0;accent-color:var(--accent,#41b6e6)}',
             '.f1s-author-dialog-choice small{display:block;margin-top:.15rem;color:var(--text-secondary,#a1a1a6);font-size:.8rem}',
-            '@media (max-width:560px){.f1s-author-dialog-backdrop{align-items:flex-end;padding:.75rem}.f1s-author-dialog-actions{display:grid;grid-template-columns:1fr}.f1s-author-dialog-actions .f1s-author-dialog-btn-primary{order:-1}}'
+            '@media (max-width:560px){.f1s-author-dialog-backdrop{align-items:flex-end;padding:.75rem}.f1s-author-dialog-actions{display:grid;grid-template-columns:1fr}.f1s-author-dialog-actions .f1s-author-dialog-btn-primary{order:-1}}',
         ].join('');
         document.head.appendChild(style);
     }
@@ -60,7 +60,9 @@
     function openDialog(options) {
         options = options || {};
         var kind = options.kind || 'alert';
-        var title = options.title || (kind === 'alert' ? 'Ειδοποίηση' : kind === 'prompt' ? 'Απαιτείται στοιχείο' : 'Επιβεβαίωση');
+        var title =
+            options.title ||
+            (kind === 'alert' ? 'Ειδοποίηση' : kind === 'prompt' ? 'Απαιτείται στοιχείο' : 'Επιβεβαίωση');
         var previousFocus = document.activeElement;
 
         installStyle();
@@ -171,7 +173,9 @@
                     return;
                 }
                 if (kind === 'choice') {
-                    var picked = choiceInputs.filter(function (radio) { return radio.checked; })[0];
+                    var picked = choiceInputs.filter(function (radio) {
+                        return radio.checked;
+                    })[0];
                     finish(picked ? picked.value : null);
                     return;
                 }
@@ -193,7 +197,13 @@
             document.addEventListener('keydown', onKeydown);
 
             setTimeout(function () {
-                (input || choiceInputs.filter(function (radio) { return radio.checked; })[0] || okButton).focus();
+                (
+                    input ||
+                    choiceInputs.filter(function (radio) {
+                        return radio.checked;
+                    })[0] ||
+                    okButton
+                ).focus();
                 if (input) input.select();
             }, 0);
         });
@@ -234,6 +244,6 @@
             options.message = message;
             options.defaultValue = defaultValue || '';
             return enqueue(options);
-        }
+        },
     };
 })(window);
