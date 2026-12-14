@@ -1,5 +1,7 @@
 // Driver and constructor tables render here. Analysis tabs load on first use.
 
+import { SHARE_TARGETS, readStandingsURLState, sanitizeStandingsTab, standingsURL } from './core/url-state.js';
+import { handleShareAction, setupEmbedDialog, showShareFeedback } from './core/sharing.js';
 import { esc, escAttr, formatWinsLabel, formatEditorialDate } from './core/format.js';
 import { parseNumberValue } from './tabs/_shared.js';
 import {
@@ -12,7 +14,7 @@ import {
 } from './core/drivers-meta.js';
 import { cacheClear, cachePurgeExpired } from './core/cache.js';
 import { fetchJSON, fetchJSONNoCache } from './core/fetchers.js';
-import { IS_EMBED, EMBED_ROW_CAP, embedCapLinkHTML, embedIframeHTML, wireEmbedCapLinks } from './core/embed.js';
+import { IS_EMBED, EMBED_ROW_CAP, embedCapLinkHTML, wireEmbedCapLinks } from './core/embed.js';
 import { loadPinnedStandings, parseRoundPin } from './core/rounds.js';
 import { acceptRaceDeskScopes, clearRaceDeskScopes, setRaceDeskYear } from './core/race-desk-bridge.js';
 import {
@@ -48,7 +50,6 @@ const standingsReportMetaStatus = document.getElementById('standings-report-meta
 const standingsDataStatus = document.getElementById('standings-data-status');
 const standingsLiveDot = document.querySelector('.standings-timing-band .live-dot');
 const standingsPanels = Array.prototype.slice.call(document.querySelectorAll('.standings-panel'));
-const shareFeedback = document.getElementById('share-feedback');
 const clearCacheButton = document.getElementById('standings-clear-cache');
 const driversChart = document.getElementById('drivers-chart');
 const driversChartBars = document.getElementById('drivers-chart-bars');
@@ -61,7 +62,6 @@ const STANDINGS_OBSERVER_MARGIN = 80;
 const LIVE_STANDINGS_REFRESH_DELAY_MS = 3500;
 const LAZY_IMAGE_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
-const VALID_STANDINGS_TABS = ['drivers', 'constructors', 'quali-gaps', 'lap1-gains', 'tyre-pace', 'dirty-air', 'track-dominance', 'pit-stops', 'debrief'];
 const LIGHTWEIGHT_TABS = ['drivers', 'constructors'];
 const REPORT_DETAILS = {
     'drivers': { label: 'Οδηγοί', note: 'Βαθμολογία πρωταθλήματος · Jolpica F1' },
@@ -85,42 +85,12 @@ const TAB_LOADERS = {
     'track-dominance': function() { return import('./tabs/track-dominance.js'); },
     'debrief': function() { return import('./tabs/debrief.js'); }
 };
-// height: fallback for the pasted iframe (the article resizes it to the real content height); measured at 680px.
-const SHARE_TARGETS = {
-    'panel-drivers': { tab: 'drivers', title: 'Βαθμολογία οδηγών', height: 1310 },
-    'drivers-table': { tab: 'drivers', title: 'Πίνακας βαθμολογίας οδηγών', height: 910 },
-    'drivers-chart': { tab: 'drivers', title: 'Γράφημα βαθμών οδηγών', height: 490 },
-    'panel-constructors': { tab: 'constructors', title: 'Βαθμολογία κατασκευαστών', height: 1360 },
-    'constructors-table': { tab: 'constructors', title: 'Πίνακας βαθμολογίας κατασκευαστών', height: 940 },
-    'constructors-chart': { tab: 'constructors', title: 'Γράφημα βαθμών κατασκευαστών', height: 520 },
-    'panel-quali-gaps': { tab: 'quali-gaps', title: 'Κενά κατατακτήριων συμπαικτών', height: 1000 },
-    'panel-lap1-gains': { tab: 'lap1-gains', title: 'Κέρδη 1ου γύρου', height: 1440 },
-    'panel-tyre-pace': { tab: 'tyre-pace', title: 'Ρυθμός ελαστικών', height: 1020 },
-    'panel-dirty-air': { tab: 'dirty-air', title: 'Ανάλυση Dirty Air', height: 1320 },
-    'panel-track-dominance': { tab: 'track-dominance', title: 'Κυριαρχία πίστας', height: 1730 },
-    'panel-pit-stops': { tab: 'pit-stops', title: 'Ταχύτερα pit stop', height: 1330 },
-    'panel-debrief': { tab: 'debrief', title: 'Debrief Παρασκευής', height: 1200 }
-};
-
 let activeStandingsTab = 'drivers';
 let currentFocusTarget = '';
 let pendingRevealTarget = '';
 let isEmbedMode = false;
-let shareFeedbackTimer = 0;
 let standingsPromise = null;
-let pendingPitStopsView = 'race';
-let pendingPitStopsRound = '';
-let pendingQualiView = 'overview';
-let pendingQualiSession = '';
-let pendingLap1View = 'overview';
-let pendingLap1Session = '';
-let pendingTyreSession = '';
-let pendingDirtyAirSession = '';
-let pendingTrackSession = '';
-let pendingTrackTeamA = '';
-let pendingTrackTeamB = '';
-let pendingDebriefRound = '';
-let pendingDebriefView = 'single-lap';
+let pendingSelection;
 let scheduledModuleFrame = 0;
 let scheduledModuleTab = '';
 let latestStandingsSignature = '';
@@ -183,196 +153,15 @@ function skelChartRows(n) {
     return h;
 }
 
-function sanitizeStandingsTab(value) {
-    return VALID_STANDINGS_TABS.indexOf(value) !== -1 ? value : 'drivers';
-}
-
-function sanitizeShareTarget(value) {
-    return value && SHARE_TARGETS[value] ? value : '';
-}
-
-function sanitizePitStopsView(value) {
-    return value === 'season' ? 'season' : 'race';
-}
-
-function sanitizePitStopsRound(value) {
-    if (value == null) return '';
-    const trimmed = String(value).trim();
-    return /^\d+$/.test(trimmed) ? trimmed : '';
-}
-
-function sanitizeDetailView(value) {
-    return value === 'race-detail' ? 'race-detail' : 'overview';
-}
-
-function sanitizeSelection(value) {
-    return value == null ? '' : String(value);
-}
-
-function sanitizeDebriefView(value) {
-    const valid = ['single-lap', 'long-run', 'tyre-deg', 'team-ideal', 'corners', 'race-pace'];
-    return valid.indexOf(value) !== -1 ? value : 'single-lap';
-}
-
-function readStandingsURLState() {
-    const params = new URLSearchParams(window.location.search || '');
-    const focus = sanitizeShareTarget(params.get('focus'));
-    let tab = sanitizeStandingsTab(params.get('tab'));
-    if (focus && SHARE_TARGETS[focus]) tab = SHARE_TARGETS[focus].tab;
-    return {
-        tab: tab,
-        focus: focus,
-        embed: params.get('embed') === '1',
-        pitView: sanitizePitStopsView(params.get('pitView')),
-        pitRound: sanitizePitStopsRound(params.get('pitRound')),
-        qualiView: sanitizeDetailView(params.get('qualiView')),
-        qualiSession: sanitizeSelection(params.get('qualiSession')),
-        lap1View: sanitizeDetailView(params.get('lap1View')),
-        lap1Session: sanitizeSelection(params.get('lap1Session')),
-        tyreSession: sanitizeSelection(params.get('tyreSession')),
-        dirtyAirSession: sanitizeSelection(params.get('dirtyAirSession')),
-        trackSession: sanitizeSelection(params.get('trackSession')),
-        trackTeamA: sanitizeSelection(params.get('trackTeamA')),
-        trackTeamB: sanitizeSelection(params.get('trackTeamB')),
-        debriefRound: sanitizeSelection(params.get('debriefRound')),
-        debriefView: sanitizeDebriefView(params.get('debriefView'))
-    };
-}
-
-function currentPitStopsView() {
-    const mod = tabModuleInstances['pit-stops'];
-    if (mod && typeof mod.getActiveView === 'function') return mod.getActiveView();
-    return pendingPitStopsView;
-}
-
-function currentPitStopsRound() {
-    const mod = tabModuleInstances['pit-stops'];
-    if (mod && typeof mod.getSelectedRound === 'function') return mod.getSelectedRound();
-    return pendingPitStopsRound;
-}
-
-function currentQualiView() {
-    const mod = tabModuleInstances['quali-gaps'];
-    if (mod && typeof mod.getActiveView === 'function') return mod.getActiveView();
-    return pendingQualiView;
-}
-
-function currentQualiSession() {
-    const mod = tabModuleInstances['quali-gaps'];
-    if (mod && typeof mod.getSelectedSession === 'function') return mod.getSelectedSession();
-    return pendingQualiSession;
-}
-
-function currentLap1View() {
-    const mod = tabModuleInstances['lap1-gains'];
-    if (mod && typeof mod.getActiveView === 'function') return mod.getActiveView();
-    return pendingLap1View;
-}
-
-function currentLap1Session() {
-    const mod = tabModuleInstances['lap1-gains'];
-    if (mod && typeof mod.getSelectedSession === 'function') return mod.getSelectedSession();
-    return pendingLap1Session;
-}
-
-function currentTyreSession() {
-    const mod = tabModuleInstances['tyre-pace'];
-    if (mod && typeof mod.getSelectedSession === 'function') return mod.getSelectedSession();
-    return pendingTyreSession;
-}
-
-function currentDirtyAirSession() {
-    const mod = tabModuleInstances['dirty-air'];
-    if (mod && typeof mod.getSelectedSession === 'function') return mod.getSelectedSession();
-    return pendingDirtyAirSession;
-}
-
-function currentTrackSession() {
-    const mod = tabModuleInstances['track-dominance'];
-    if (mod && typeof mod.getSelectedSession === 'function') return mod.getSelectedSession();
-    return pendingTrackSession;
-}
-
-function currentTrackDriverKeys() {
-    const mod = tabModuleInstances['track-dominance'];
-    if (mod && typeof mod.getSelectedDriverKeys === 'function') {
-        return mod.getSelectedDriverKeys();
-    }
-    return {
-        leftDriverKey: pendingTrackTeamA,
-        rightDriverKey: pendingTrackTeamB
-    };
-}
-
-function currentDebriefRound() {
-    const mod = tabModuleInstances['debrief'];
-    if (mod && typeof mod.getSelectedRound === 'function') return mod.getSelectedRound();
-    return pendingDebriefRound;
-}
-
-function currentDebriefView() {
-    const mod = tabModuleInstances['debrief'];
-    if (mod && typeof mod.getActiveView === 'function') return mod.getActiveView();
-    return pendingDebriefView;
-}
-
 function buildStandingsURL(target, embed) {
-    const shareTarget = sanitizeShareTarget(target);
-    const tabName = sanitizeStandingsTab(shareTarget ? SHARE_TARGETS[shareTarget].tab : activeStandingsTab);
-    const url = new URL(window.location.href);
-    url.search = '';
-    url.hash = '';
-    url.searchParams.set('tab', tabName);
-    if (shareTarget) url.searchParams.set('focus', shareTarget);
-    if (embed) url.searchParams.set('embed', '1');
-    // A copied embed of the standings keeps showing the round it was copied at, not whatever is live later.
-    if (pinnedRound) {
-        url.searchParams.set('season', pinnedRound.season);
-        url.searchParams.set('round', pinnedRound.round);
-    } else if (embed && (tabName === 'drivers' || tabName === 'constructors') && latestStandingsRound) {
-        url.searchParams.set('season', latestStandingsSeason || String(YEAR));
-        url.searchParams.set('round', latestStandingsRound);
-    }
-    if (tabName === 'pit-stops') {
-        const view = currentPitStopsView();
-        if (view && view !== 'race') url.searchParams.set('pitView', view);
-        const round = currentPitStopsRound();
-        if (round) url.searchParams.set('pitRound', round);
-    }
-    if (tabName === 'quali-gaps') {
-        const view = currentQualiView();
-        if (view && view !== 'overview') url.searchParams.set('qualiView', view);
-        const session = currentQualiSession();
-        if (session) url.searchParams.set('qualiSession', session);
-    }
-    if (tabName === 'lap1-gains') {
-        const view = currentLap1View();
-        if (view && view !== 'overview') url.searchParams.set('lap1View', view);
-        const session = currentLap1Session();
-        if (session) url.searchParams.set('lap1Session', session);
-    }
-    if (tabName === 'tyre-pace') {
-        const session = currentTyreSession();
-        if (session) url.searchParams.set('tyreSession', session);
-    }
-    if (tabName === 'dirty-air') {
-        const session = currentDirtyAirSession();
-        if (session) url.searchParams.set('dirtyAirSession', session);
-    }
-    if (tabName === 'track-dominance') {
-        const session = currentTrackSession();
-        const driverKeys = currentTrackDriverKeys();
-        if (session) url.searchParams.set('trackSession', session);
-        if (driverKeys.leftDriverKey) url.searchParams.set('trackTeamA', driverKeys.leftDriverKey);
-        if (driverKeys.rightDriverKey) url.searchParams.set('trackTeamB', driverKeys.rightDriverKey);
-    }
-    if (tabName === 'debrief') {
-        const round = currentDebriefRound();
-        const view = currentDebriefView();
-        if (round) url.searchParams.set('debriefRound', round);
-        if (view && view !== 'single-lap') url.searchParams.set('debriefView', view);
-    }
-    return url.toString();
+    return standingsURL(window.location.href, target, embed, {
+        activeTab: activeStandingsTab,
+        modules: tabModuleInstances,
+        pending: pendingSelection,
+        pinnedRound,
+        season: latestStandingsSeason || String(YEAR),
+        round: latestStandingsRound
+    });
 }
 
 function writeStandingsURLState(replace) {
@@ -387,16 +176,6 @@ function writeStandingsURLState(replace) {
     } else if (typeof window.history.pushState === 'function') {
         window.history.pushState({ tab: activeStandingsTab }, '', nextURL);
     }
-}
-
-function showShareFeedback(message) {
-    if (!shareFeedback) return;
-    shareFeedback.textContent = message;
-    shareFeedback.classList.add('is-visible');
-    if (shareFeedbackTimer) window.clearTimeout(shareFeedbackTimer);
-    shareFeedbackTimer = window.setTimeout(function() {
-        shareFeedback.classList.remove('is-visible');
-    }, 2600);
 }
 
 function prefersReducedMotion() {
@@ -440,182 +219,6 @@ function updateStandingsReportContext(tabName) {
     document.getElementById('round-badge').classList.toggle('is-visible', !!round);
     if (!standingsReportMetaStatus) return;
     standingsReportMetaStatus.textContent = detail.note + ' · Σεζόν ' + season + (round ? ' · Γύρος ' + round : '');
-}
-
-function copyTextToClipboard(text) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        return navigator.clipboard.writeText(text);
-    }
-
-    return new Promise(function(resolve, reject) {
-        try {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.setAttribute('readonly', 'readonly');
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            const ok = document.execCommand('copy');
-            document.body.removeChild(textarea);
-            if (ok) resolve();
-            else reject(new Error('Clipboard copy failed'));
-        } catch (error) {
-            reject(error);
-        }
-    });
-}
-
-function createEmbedCode(target) {
-    const meta = SHARE_TARGETS[target];
-    const src = buildStandingsURL(target, true);
-    const height = meta && meta.height ? meta.height : 960;
-    return embedIframeHTML(src, (meta && meta.title ? meta.title : 'Βαθμολογίες') + ' — F1 Stories', height);
-}
-
-// ── Embed dialog ──
-// "Ενσωμάτωση" opens a dialog instead of silently copying: choose the panel (the one whose button was
-// pressed is preselected), see the code, copy it, and watch the frame the article will show. The panel list
-// is SHARE_TARGETS itself, so a new share target appears here without a second list to keep in step.
-const EMBED_PREVIEW_MIN_HEIGHT = 160;
-const EMBED_PREVIEW_MAX_HEIGHT = 2400;
-let openEmbedDialog = null;
-let embedCopiedTimer = 0;
-
-function setupEmbedDialog() {
-    const dialog = document.getElementById('embed-dialog');
-    if (isEmbedMode || !dialog || typeof dialog.showModal !== 'function') return;
-    const choice = document.getElementById('embed-panels');
-    const code = document.getElementById('embed-code');
-    const copy = document.getElementById('embed-copy');
-    const status = document.getElementById('embed-status');
-    const preview = document.getElementById('embed-preview');
-    if (!choice || !code || !copy || !status || !preview) return;
-
-    Object.keys(SHARE_TARGETS).forEach(function(key) {
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = 'embed-panel';
-        input.value = key;
-        const text = document.createElement('span');
-        text.textContent = SHARE_TARGETS[key].title;
-        label.appendChild(input);
-        label.appendChild(text);
-        choice.appendChild(label);
-    });
-
-    function selectedTarget() {
-        const checked = choice.querySelector('input:checked');
-        return checked ? checked.value : '';
-    }
-
-    function refresh() {
-        const target = selectedTarget();
-        if (!target) return;
-        const meta = SHARE_TARGETS[target];
-        code.value = createEmbedCode(target);
-        status.textContent = '';
-        copy.classList.remove('is-copied');
-        preview.title = 'Προεπισκόπηση: ' + meta.title;
-        // The frame reports its real height once it has rendered; until then use the pasted fallback, capped.
-        preview.style.height = Math.min(meta.height, 480) + 'px';
-        preview.src = buildStandingsURL(target, true);
-    }
-
-    choice.addEventListener('change', refresh);
-    code.addEventListener('focus', function() { code.select(); });
-
-    copy.addEventListener('click', function() {
-        copyTextToClipboard(code.value).then(function() {
-            status.textContent = 'Αντιγράφηκε. Επικόλλησέ το στο άρθρο.';
-            copy.classList.add('is-copied');
-            if (embedCopiedTimer) window.clearTimeout(embedCopiedTimer);
-            embedCopiedTimer = window.setTimeout(function() { copy.classList.remove('is-copied'); }, 1800);
-        }).catch(function() {
-            status.textContent = 'Η αντιγραφή δεν ήταν δυνατή. Επίλεξε τον κώδικα και αντίγραψέ τον.';
-            code.focus();
-            code.select();
-        });
-    });
-
-    // Size the preview exactly as an article does: the frame reports, the host validates source and origin.
-    window.addEventListener('message', function(event) {
-        if (event.source !== preview.contentWindow || event.origin !== window.location.origin) return;
-        const data = event.data;
-        if (!data || data.type !== 'f1s-standings:resize') return;
-        const height = Number(data.height);
-        if (!Number.isFinite(height) || height < 1) return;
-        preview.style.height = Math.min(Math.max(Math.ceil(height), EMBED_PREVIEW_MIN_HEIGHT), EMBED_PREVIEW_MAX_HEIGHT) + 'px';
-    });
-    preview.addEventListener('load', function() {
-        if (preview.getAttribute('src') === 'about:blank') return;
-        try { preview.contentWindow.postMessage({ type: 'f1s-standings:measure' }, window.location.origin); } catch (_) {}
-    });
-
-    // A closed dialog leaves nothing running: drop the preview page and the copied state.
-    dialog.addEventListener('close', function() {
-        preview.src = 'about:blank';
-        status.textContent = '';
-        copy.classList.remove('is-copied');
-    });
-    // The form fills the dialog, so a click that lands on the dialog itself is a click on the backdrop.
-    dialog.addEventListener('click', function(event) {
-        if (event.target === dialog) dialog.close();
-    });
-
-    openEmbedDialog = function(target) {
-        choice.querySelectorAll('input').forEach(function(radio) {
-            radio.checked = radio.value === target;
-            radio.autofocus = radio.checked;
-        });
-        refresh();
-        dialog.showModal();
-    };
-}
-
-function handleShareAction(kind, target) {
-    const shareTarget = sanitizeShareTarget(target);
-    const meta = SHARE_TARGETS[shareTarget];
-    if (!meta) return;
-
-    if (kind === 'embed') {
-        if (openEmbedDialog) {
-            openEmbedDialog(shareTarget);
-            return Promise.resolve();
-        }
-        // No <dialog> support: keep the previous behaviour of copying the code straight away.
-        return copyTextToClipboard(createEmbedCode(shareTarget)).then(function() {
-            showShareFeedback('Ο κώδικας ενσωμάτωσης αντιγράφηκε.');
-        }).catch(function() {
-            showShareFeedback('Δεν ήταν δυνατή η αντιγραφή του κώδικα ενσωμάτωσης.');
-        });
-    }
-
-    const shareURL = buildStandingsURL(shareTarget, false);
-    if (navigator.share && !isEmbedMode && window.matchMedia && window.matchMedia('(max-width: 820px)').matches) {
-        return navigator.share({
-            title: meta.title,
-            text: meta.title,
-            url: shareURL
-        }).then(function() {
-            showShareFeedback('Άνοιξε το μενού κοινοποίησης.');
-        }).catch(function(error) {
-            if (error && error.name === 'AbortError') return;
-            return copyTextToClipboard(shareURL).then(function() {
-                showShareFeedback('Ο σύνδεσμος αντιγράφηκε.');
-            }).catch(function() {
-                showShareFeedback('Δεν ήταν δυνατή η αντιγραφή του συνδέσμου.');
-            });
-        });
-    }
-
-    return copyTextToClipboard(shareURL).then(function() {
-        showShareFeedback('Ο σύνδεσμος αντιγράφηκε.');
-    }).catch(function() {
-        showShareFeedback('Δεν ήταν δυνατή η αντιγραφή του συνδέσμου.');
-    });
 }
 
 function handleClearCacheAction() {
@@ -826,9 +429,9 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingPitStopsView);
-            if (typeof mod.setSelectedRound === 'function' && pendingPitStopsRound) {
-                mod.setSelectedRound(pendingPitStopsRound);
+            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.pitView);
+            if (typeof mod.setSelectedRound === 'function' && pendingSelection.pitRound) {
+                mod.setSelectedRound(pendingSelection.pitRound);
             }
         }
         if (tabName === 'quali-gaps') {
@@ -843,9 +446,9 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingQualiView);
-            if (typeof mod.setSelectedSession === 'function' && pendingQualiSession) {
-                mod.setSelectedSession(pendingQualiSession);
+            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.qualiView);
+            if (typeof mod.setSelectedSession === 'function' && pendingSelection.qualiSession) {
+                mod.setSelectedSession(pendingSelection.qualiSession);
             }
         }
         if (tabName === 'lap1-gains') {
@@ -860,9 +463,9 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingLap1View);
-            if (typeof mod.setSelectedSession === 'function' && pendingLap1Session) {
-                mod.setSelectedSession(pendingLap1Session);
+            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.lap1View);
+            if (typeof mod.setSelectedSession === 'function' && pendingSelection.lap1Session) {
+                mod.setSelectedSession(pendingSelection.lap1Session);
             }
         }
         if (tabName === 'tyre-pace') {
@@ -874,8 +477,8 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setSelectedSession === 'function' && pendingTyreSession) {
-                mod.setSelectedSession(pendingTyreSession);
+            if (typeof mod.setSelectedSession === 'function' && pendingSelection.tyreSession) {
+                mod.setSelectedSession(pendingSelection.tyreSession);
             }
         }
         if (tabName === 'dirty-air') {
@@ -887,8 +490,8 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setSelectedSession === 'function' && pendingDirtyAirSession) {
-                mod.setSelectedSession(pendingDirtyAirSession);
+            if (typeof mod.setSelectedSession === 'function' && pendingSelection.dirtyAirSession) {
+                mod.setSelectedSession(pendingSelection.dirtyAirSession);
             }
         }
         if (tabName === 'track-dominance') {
@@ -902,9 +505,9 @@ function loadTabModule(tabName) {
             }
             if (typeof mod.setSelection === 'function') {
                 mod.setSelection({
-                    sessionKey: pendingTrackSession,
-                    leftDriverKey: pendingTrackTeamA,
-                    rightDriverKey: pendingTrackTeamB
+                    sessionKey: pendingSelection.trackSession,
+                    leftDriverKey: pendingSelection.trackTeamA,
+                    rightDriverKey: pendingSelection.trackTeamB
                 });
             }
         }
@@ -920,11 +523,11 @@ function loadTabModule(tabName) {
                     }
                 });
             }
-            if (typeof mod.setSelectedRound === 'function' && pendingDebriefRound) {
-                mod.setSelectedRound(pendingDebriefRound);
+            if (typeof mod.setSelectedRound === 'function' && pendingSelection.debriefRound) {
+                mod.setSelectedRound(pendingSelection.debriefRound);
             }
             if (typeof mod.setActiveView === 'function') {
-                mod.setActiveView(pendingDebriefView);
+                mod.setActiveView(pendingSelection.debriefView);
             }
         }
         return mod;
@@ -1757,7 +1360,7 @@ function bindEvents() {
         const button = event.target.closest('[data-share-kind][data-share-target]');
         if (!button) return;
         event.preventDefault();
-        handleShareAction(button.getAttribute('data-share-kind'), button.getAttribute('data-share-target'));
+        handleShareAction(button.getAttribute('data-share-kind'), button.getAttribute('data-share-target'), buildStandingsURL, isEmbedMode);
     });
 
     if (clearCacheButton) {
@@ -1773,23 +1376,11 @@ function bindEvents() {
             window.location.reload();
             return;
         }
-        const nextState = readStandingsURLState();
+        const nextState = readStandingsURLState(window.location.search);
         currentFocusTarget = nextState.focus;
         pendingRevealTarget = nextState.focus;
         isEmbedMode = nextState.embed;
-        pendingPitStopsView = nextState.pitView;
-        pendingPitStopsRound = nextState.pitRound;
-        pendingQualiView = nextState.qualiView;
-        pendingQualiSession = nextState.qualiSession;
-        pendingLap1View = nextState.lap1View;
-        pendingLap1Session = nextState.lap1Session;
-        pendingTyreSession = nextState.tyreSession;
-        pendingDirtyAirSession = nextState.dirtyAirSession;
-        pendingTrackSession = nextState.trackSession;
-        pendingTrackTeamA = nextState.trackTeamA;
-        pendingTrackTeamB = nextState.trackTeamB;
-        pendingDebriefRound = nextState.debriefRound;
-        pendingDebriefView = nextState.debriefView;
+        pendingSelection = nextState;
         const pitStopsMod = tabModuleInstances['pit-stops'];
         if (pitStopsMod) {
             if (typeof pitStopsMod.setActiveView === 'function') pitStopsMod.setActiveView(nextState.pitView);
@@ -1833,28 +1424,16 @@ function bindEvents() {
 }
 
 function init() {
-    const initialURLState = readStandingsURLState();
+    const initialURLState = readStandingsURLState(window.location.search);
     activeStandingsTab = initialURLState.tab;
     currentFocusTarget = initialURLState.focus;
     pendingRevealTarget = initialURLState.focus;
     isEmbedMode = initialURLState.embed;
-    pendingPitStopsView = initialURLState.pitView;
-    pendingPitStopsRound = initialURLState.pitRound;
-    pendingQualiView = initialURLState.qualiView;
-    pendingQualiSession = initialURLState.qualiSession;
-    pendingLap1View = initialURLState.lap1View;
-    pendingLap1Session = initialURLState.lap1Session;
-    pendingTyreSession = initialURLState.tyreSession;
-    pendingDirtyAirSession = initialURLState.dirtyAirSession;
-    pendingTrackSession = initialURLState.trackSession;
-    pendingTrackTeamA = initialURLState.trackTeamA;
-    pendingTrackTeamB = initialURLState.trackTeamB;
-    pendingDebriefRound = initialURLState.debriefRound;
-    pendingDebriefView = initialURLState.debriefView;
+    pendingSelection = initialURLState;
     pinnedRound = parseRoundPin(window.location.search, YEAR);
     if (isEmbedMode) {
-        pendingLap1View = 'race-detail';
-        if (initialURLState.qualiSession && !new URLSearchParams(window.location.search).has('qualiView')) pendingQualiView = 'race-detail';
+        pendingSelection.lap1View = 'race-detail';
+        if (initialURLState.qualiSession && !new URLSearchParams(window.location.search).has('qualiView')) pendingSelection.qualiView = 'race-detail';
         wireEmbedCapLinks(function() {
             refreshEmbedFooter();
             return document.getElementById('embed-footer-link').href;
@@ -1880,7 +1459,7 @@ function init() {
     });
 
     bindEvents();
-    setupEmbedDialog();
+    setupEmbedDialog(buildStandingsURL, isEmbedMode);
     activateStandingsTab(activeStandingsTab, { skipURL: true, skipFocus: true });
     setupEmbedHeightReporter();
     if (isEmbedMode) {

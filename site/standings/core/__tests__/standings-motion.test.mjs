@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { sanitizeStandingsTab } from '../url-state.js';
 import { runInNewContext } from 'node:vm';
 
 function readSource(path) {
@@ -79,7 +80,7 @@ function setupMotion() {
     const other = addPanel('debrief');
     const dirtyAir = addPanel('dirty-air');
     const context = {
-        document, window, IntersectionObserver: window.IntersectionObserver, initStandingsPolish() {}
+        document, window, sanitizeStandingsTab, IntersectionObserver: window.IntersectionObserver, initStandingsPolish() {}
     };
     const app = runInNewContext(source + '\n({ activateStandingsTab, finalizeRenderedPanel })', context);
 
