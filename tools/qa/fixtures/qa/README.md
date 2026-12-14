@@ -1,1 +1,1 @@
-`betcast-cls.csv` is a frozen synthetic sample, not live data, copied 2026-11-12 from `f1s-res-betcast/scripts/fixtures/betcast-cls.csv`, the fixture used by `E/b-a11y/harness.cjs`.
+`betcast-cls.csv` is a frozen synthetic sample used by local browser QA to stub BetCast widget responses without live network requests.

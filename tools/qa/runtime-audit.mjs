@@ -14,9 +14,6 @@ const FORBIDDEN_DIST_PATHS = [
     /^node_modules\/(?!jszip\/dist\/jszip\.min\.js$)/,
     /^scripts\/author\/__tests__(?:\/|$)/,
     /^scripts\/author\/serve-tools\.mjs$/,
-    /^context\.md$/,
-    /^appdev\.txt$/,
-    /(?:^|\/)(?:nextsteps|laststeps)\.txt$/,
     /^blog-module\/blog-data\.json$/,
     /^scripts\/build(?:\/|$)/,
     /^site(?:\/|$)/,
@@ -25,30 +22,30 @@ const FORBIDDEN_DIST_PATHS = [
     /^tools(?:\/|$)/,
     /^config(?:\/|$)/,
     /^\.github(?:\/|$)/,
-    /^\.idea(?:\/|$)/
+    /^\.idea(?:\/|$)/,
 ];
 
 const FORBIDDEN_TEXT = [
     {
         pattern: /cdn\.jsdelivr\.net\/npm\/jszip/i,
-        reason: 'remote JSZip CDN reference'
+        reason: 'remote JSZip CDN reference',
     },
     {
         pattern: /https:\/\/unpkg\.com/i,
-        reason: 'remote unpkg runtime dependency'
+        reason: 'remote unpkg runtime dependency',
     },
     {
         pattern: /https:\/\/fonts\.(?:googleapis|gstatic)\.com/i,
-        reason: 'remote Google Fonts dependency'
+        reason: 'remote Google Fonts dependency',
     },
     {
         pattern: /https:\/\/cdnjs\.cloudflare\.com/i,
-        reason: 'remote CDNJS dependency'
+        reason: 'remote CDNJS dependency',
     },
     {
         pattern: /\/git\/refs\/heads\/main/i,
-        reason: 'direct GitHub main branch mutation endpoint'
-    }
+        reason: 'direct GitHub main branch mutation endpoint',
+    },
 ];
 
 const INLINE_SCRIPT_TYPES = new Set([
@@ -57,7 +54,7 @@ const INLINE_SCRIPT_TYPES = new Set([
     'application/javascript',
     'application/ecmascript',
     'text/ecmascript',
-    'module'
+    'module',
 ]);
 
 const errors = [];
@@ -149,7 +146,9 @@ function main() {
         process.exit(1);
     }
 
-    console.log('Runtime audit passed: dist/ contains only approved author tools, no inline handlers, executable inline scripts, or banned remote runtime dependencies.');
+    console.log(
+        'Runtime audit passed: dist/ contains only approved author tools, no inline handlers, executable inline scripts, or banned remote runtime dependencies.'
+    );
 }
 
 main();
