@@ -7,7 +7,8 @@ How checks reach a release, why each one exists, and what was deliberately not c
 ```
 PR ──► Site Quality ─┬─ modules   build:public → contracts, standings, security, deployment, author,
                      │            publishing regressions, intelligence + dashboard*, consent/RUM*, Race Desk navigation*
-                     ├─ artifact  build:public → build:check, static, budgets, media, release media*, runtime audit*,
+                     ├─ artifact  build:public → build:check, lint, formatting, static checks, budgets, media,
+                     │            release media*, runtime audit*,
                      │            blog URL contracts, countdown QA, GP hubs*
                      ├─ browser   build:public* → Edition*, tablet CLS*
                      └─ gates     "Quality gates": success only if all three suite jobs succeeded

@@ -1,0 +1,11 @@
+.build/
+dist/
+node_modules/
+content/
+data/
+config/
+package-lock.json
+**/*.min.*
+**/*.generated.*
+**/fixtures/
+**/vendor/

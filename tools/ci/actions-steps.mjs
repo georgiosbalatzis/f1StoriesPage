@@ -34,8 +34,14 @@ for (const run of JSON.parse(fs.readFileSync(file, 'utf8'))) {
         groups.set(key, g);
     }
 }
-const p90 = v => { const s = v.filter(x => x != null).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(0.9 * s.length))] : 0; };
-for (const [name, values] of elapsed) console.log(`${name}: n=${values.length} elapsed median ${median(values).toFixed(1)} p90 ${p90(values).toFixed(1)} min`);
+const p90 = v => {
+    const s = v.filter(x => x != null).sort((a, b) => a - b);
+    return s.length ? s[Math.min(s.length - 1, Math.floor(0.9 * s.length))] : 0;
+};
+for (const [name, values] of elapsed)
+    console.log(
+        `${name}: n=${values.length} elapsed median ${median(values).toFixed(1)} p90 ${p90(values).toFixed(1)} min`
+    );
 for (const [key, g] of groups) {
     console.log(`\n${key}  (n=${g.n}, job median ${median(g.job).toFixed(1)} min)`);
     for (const [name, values] of g.steps) {

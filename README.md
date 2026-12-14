@@ -16,7 +16,7 @@ Each article has a permanent address. Editors can change a headline without brea
 
 ## Run locally
 
-The main site requires Node.js 22 or newer. CI uses Node.js 22.
+Use a current Node.js 22 release to match CI. The development tools require at least 22.19 on that line.
 
 ```sh
 npm ci
@@ -24,6 +24,8 @@ npm run preview
 ```
 
 Open [127.0.0.1:4173](http://127.0.0.1:4173/) once the build finishes. To create or edit an article, run `node tools/author/serve-tools.mjs` in another terminal and follow the [author guide](docs/architecture/static-publishing-model.md#author-flow).
+
+Run `npm run check` for linting, formatting and static checks. `npm test` builds the site and runs the main test suites, including browser tests that need Chrome.
 
 ## How the site is built
 

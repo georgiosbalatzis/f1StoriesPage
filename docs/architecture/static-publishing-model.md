@@ -217,6 +217,11 @@ Use the smallest command that covers the change while iterating, then use the fu
 | `npm run build:public` | Full public artifact assembly and artifact validation. |
 | `npm run build:data-contracts` | Generated JSON/cache schema and version expectations. |
 | `npm run build:check` | Read-only source verification against HEAD or a pre-build local snapshot. |
+| `npm run check` | Runs ESLint, Prettier and the static source checks used by Site Quality. |
+| `npm run lint` | Checks browser and Node.js code in `site/` and `tools/`, including tests. |
+| `npm run format:check` | Checks formatting in the ESLint config, CI utilities and race scheduling scripts. |
+| `npm run format` | Applies Prettier to the same files. |
+| `npm test` | Builds the public site, then runs the blog, standings, author, build, Race Desk, Intelligence, deployment and security suites. Requires Chrome. |
 | `npm run quality:static` | Static source rules and raw HTML rendering sink policy. |
 | `npm run audit:runtime` | Runtime dependency and browser-surface audit checks. |
 | `npm run test:blog` | Blog golden output and article-rendering regression coverage. |

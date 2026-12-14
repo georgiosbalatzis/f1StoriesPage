@@ -19,22 +19,38 @@ function readSnapshot(file) {
 function debriefReady(round, session) {
     const snapshot = readSnapshot('debrief-cache.json');
     const expectedSession = round.sessions.sprint ? 'Sprint Qualifying' : 'Practice 2';
-    return snapshot?.season === officialCalendar.season && snapshot.rounds?.some(item =>
-        item.round === round.round && item.date === session.start.slice(0, 10)
-        && item.singleLapSession === expectedSession && item.singleLap?.length && item.longRun?.length);
+    return (
+        snapshot?.season === officialCalendar.season &&
+        snapshot.rounds?.some(
+            item =>
+                item.round === round.round &&
+                item.date === session.start.slice(0, 10) &&
+                item.singleLapSession === expectedSession &&
+                item.singleLap?.length &&
+                item.longRun?.length
+        )
+    );
 }
 
 function resultsReady(round) {
     const snapshot = readSnapshot('standings-cache.json');
     const drivers = snapshot?.driverStandings?.MRData?.StandingsTable;
     const teams = snapshot?.constructorStandings?.MRData?.StandingsTable;
-    if (![drivers, teams].every(table => +table?.season === officialCalendar.season
-        && +table.StandingsLists?.[0]?.round >= round.round)) return false;
+    if (
+        ![drivers, teams].every(
+            table => +table?.season === officialCalendar.season && +table.StandingsLists?.[0]?.round >= round.round
+        )
+    )
+        return false;
     if (!existsSync(new URL(`rounds/${officialCalendar.season}-${round.round}.json`, standingsRoot))) return false;
     const dirtyAir = readSnapshot('dirty-air/index.json');
     const race = Date.parse(round.sessions.race.start);
-    return dirtyAir?.year === officialCalendar.season && dirtyAir.sessions?.some(session =>
-        session.maxLaps > 0 && Math.abs(Date.parse(session.date_start) - race) <= 12 * HOUR);
+    return (
+        dirtyAir?.year === officialCalendar.season &&
+        dirtyAir.sessions?.some(
+            session => session.maxLaps > 0 && Math.abs(Date.parse(session.date_start) - race) <= 12 * HOUR
+        )
+    );
 }
 
 export function scheduledStandingsTask(schedule, now, ready = { debrief: debriefReady, results: resultsReady }) {
