@@ -61,6 +61,10 @@ async function pageFor(t, options = {}) {
         const suffix = decodeURIComponent(new URL(url).pathname.replace('/repos/georgiosbalatzis/f1StoriesPage', ''));
         const method = request.method(), body = request.postDataJSON();
         calls.push({ suffix, method, body });
+        if (method === 'POST' && suffix === options.failOnce) {
+            options.failOnce = null;
+            return route.fulfill({ status: 503, json: { message: 'Temporary outage' } });
+        }
         const listing = suffix.match(/^\/contents\/content\/articles\/([^/]+)$/);
         if (listing) return route.fulfill({ json: (options.missingSource ? FILES.filter(name => name !== 'source.txt') : FILES).map(name => ({ type: 'file', name, sha: `${listing[1]}/${name}` })) });
         const text = suffix.match(/^\/contents\/content\/articles\/([^/]+)\/source\.txt$/);
@@ -91,12 +95,67 @@ async function openEditor(session, post) {
     await page.waitForFunction(folder => document.getElementById('hk-edit-folder').textContent === folder
         && document.getElementById('hk-edit-status').textContent === '' && document.querySelector('#hk-edit-images .hk-slot'), `${ENTRIES}/${post.id}`);
 }
-async function save(page) {
+async function confirmSave(page) {
     await page.locator('#hk-edit-save').click();
     await dialog(page).getByRole('button', { name: 'Άνοιγμα PR', exact: true }).click();
+}
+async function save(page) {
+    await confirmSave(page);
     await dialog(page).filter({ hasText: 'Pull Request ανοιχτό' }).getByRole('button', { name: 'OK', exact: true }).click();
 }
 const writes = calls => calls.filter(call => call.method !== 'GET');
+
+for (const [description, file, reason] of [
+    ['empty archive', null, /ZIP είναι κενό/],
+    ['README without an article', '20260416G/README.txt', /δεν περιέχει source\.txt/],
+    ['unrecognized folder', 'draft/source.txt', /Μη έγκυρο όνομα φακέλου/]
+]) {
+    test(`ZIP import rejects ${description} before writing to GitHub`, async t => {
+        const { page, calls } = await pageFor(t);
+        const zip = new JSZip();
+        if (file) zip.file(file, source(POSTS[0].id));
+        const input = page.locator('#hk-import-input');
+        await input.setInputFiles({ name: 'article.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) });
+        await dialog(page).locator('input').fill('dummy-token-only-for-tests');
+        await dialog(page).getByRole('button', { name: 'OK', exact: true }).click();
+
+        const error = dialog(page).filter({ hasText: 'Η εισαγωγή ZIP απέτυχε' });
+        assert.match(await error.innerText(), reason);
+        await error.getByRole('button', { name: 'OK', exact: true }).click();
+        assert.equal(await input.inputValue(), '');
+        assert.ok(await page.locator('#hk-import-btn').isEnabled());
+        assert.deepEqual(writes(calls), []);
+    });
+}
+
+for (const endpoint of ['/git/trees', '/pulls']) {
+    test(`an edit survives a failed POST to ${endpoint} and can be retried`, async t => {
+        const session = await pageFor(t, { failOnce: endpoint });
+        const { page, calls } = session;
+        const post = POSTS[0];
+        await openEditor(session, post);
+        const body = 'Διορθωμένο κείμενο.';
+        await page.locator('#hk-edit-body').fill(body);
+        await confirmSave(page);
+
+        const error = page.locator('#hk-edit-status.err');
+        assert.ok((await error.innerText()).includes(`503 on ${endpoint}`));
+        assert.equal(await page.locator('#hk-edit-body').inputValue(), body);
+        assert.ok(await page.locator('#hk-edit-save').isEnabled());
+        assert.equal(writes(calls).at(-1).suffix, endpoint);
+        if (endpoint === '/git/trees') {
+            assert.ok(!writes(calls).some(call => call.suffix === '/git/commits' || call.suffix === '/pulls'));
+        }
+
+        const retryStart = calls.length;
+        await save(page);
+        const retry = writes(calls.slice(retryStart));
+        assert.equal(retry.filter(call => call.suffix === '/pulls').length, 1);
+        const { written, pr } = pullRequest(session);
+        assert.ok(written[`${ENTRIES}/${post.id}/source.txt`].toString().includes(body));
+        assert.equal(pr.base, 'main');
+    });
+}
 
 test('correction-bearing ZIP replacement uses the review lane', async t => {
     const session = await pageFor(t), { page } = session, post = POSTS[0];
