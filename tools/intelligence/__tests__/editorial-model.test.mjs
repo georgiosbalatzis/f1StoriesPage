@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Synthetic-fixture tests for the I-03 editorial data model. No BigQuery: SQL is checked as text, and its regular
+// Synthetic-fixture tests for the editorial data model. No BigQuery: SQL is checked as text, and its regular
 // expressions and CASE rules are executed in JavaScript (RE2 and JS agree on the constructs used).
 import test from 'node:test';
 import assert from 'node:assert/strict';

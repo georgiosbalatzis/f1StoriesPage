@@ -1,12 +1,3 @@
-// Pit Stops tab — standalone ES module (Phase 6C, step 2).
-//
-// Owns its own DOM query (#pit-stops-table / #pit-stops-year), Jolpica fetch
-// state, the per-race / season-best view switch, and the round select. The
-// orchestrator (standings.js) imports this lazily on first pit-stops tab
-// activation, calls initPitStops() once to hand over onRendered /
-// onViewChange hooks, then drives rendering via ensureLoaded() and syncs the
-// URL state via setActiveView() / setSelectedRound().
-
 import { esc, formatEditorialDate } from '../core/format.js';
 import {
     resolveTeamId,
@@ -62,10 +53,6 @@ export function initPitStops(options) {
     if (options && typeof options.onRoundChange === 'function') onRoundChange = options.onRoundChange;
 
     if (!listenersBound && pitStopsTable) {
-        // Bind in capture phase so our handler always fires before the
-        // legacy bundle's bubble-phase listener on the same element. The legacy
-        // pit-stops handlers have no guard — if they ran, they'd overwrite the
-        // module's innerHTML and re-render using legacy's private state.
         pitStopsTable.addEventListener('change', handleRoundChange, true);
         pitStopsTable.addEventListener('click', handleViewClick, true);
         listenersBound = true;

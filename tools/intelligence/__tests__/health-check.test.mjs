@@ -1,4 +1,4 @@
-// I-06E: synthetic metadata, generated keys and mocked fetch only. Never contact GitHub or Google.
+// Use synthetic metadata, generated keys and mocked fetch. Never contact GitHub or Google.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';

@@ -1,5 +1,5 @@
-// I-06C4 snapshot validator: consistent synthetic worlds pass every reconciliation; each corruption fails the check
-// that owns it, with a specific diagnostic. Synthetic data and generated keys only; no BigQuery or network request.
+// Start with a consistent snapshot, then corrupt one value at a time to
+// check which diagnostic fires. All data and keys are synthetic.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';

@@ -1,17 +1,3 @@
-// Lap 1 gains per-tab module — Phase 6C step 4.
-//
-// Extracted from standings.legacy.js (~4178–4345 plus shared helpers) so the
-// heavy tab no longer forces the legacy bundle to load when a visitor lands
-// on ?tab=lap1-gains. Driver/session plumbing is duplicated here rather than
-// pulled into _shared.js to match the step 3 scoping decision: each tab
-// module keeps its own leaf helpers until a concrete consolidation target
-// emerges.
-//
-// Event handlers bind in capture phase with stopImmediatePropagation(). The
-// legacy click/change handlers at standings.legacy.js L4324–4345 have no
-// self-guards — they re-render from their own lap1GainsState regardless of
-// who last dispatched — so we intercept first when the module is active.
-
 import { esc, formatEditorialDate, sessionLabel } from '../core/format.js';
 import { hexToRgbChannels, getCanonicalTeamColor } from '../core/teams.js';
 import { getCachedHeadshotResult } from '../core/drivers-meta.js';
@@ -27,7 +13,7 @@ const EMBED_LAP1_MOVES = 5;
 const ROSTER_SNAPSHOT_URL = 'standings-cache.json';
 const OPENF1 = 'https://api.openf1.org/v1';
 const YEAR = new Date().getFullYear();
-// Drivers missing from the OpenF1 lookup get a warm neutral, not the retired legacy blue.
+// Drivers missing from the OpenF1 lookup use a neutral colour.
 const UNKNOWN_DRIVER_COLOR = '968F86';
 
 const lap1GainsTable = document.getElementById('lap1-gains-table');

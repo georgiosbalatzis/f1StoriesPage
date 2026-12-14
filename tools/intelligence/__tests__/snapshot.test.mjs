@@ -1,4 +1,4 @@
-// I-06B encrypted snapshot: schedule, window, cost guards, fail-closed paths, encryption and publication.
+// Encrypted snapshot tests cover schedule, window, cost guards, fail-closed paths, encryption and publication.
 // Synthetic data and generated keys only; no BigQuery, Google or GitHub request is ever made.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -630,7 +630,7 @@ test('the plaintext artifact guards cover every snapshot model, including discov
     }
 });
 
-// I-06C3 -------------------------------------------------------------------------------------------------------------
+// Weekly discovery rotation and query costs
 const MiB = 1048576;
 const floor = (models, window) => models.reduce((sum, model) => sum + scannedTables(model, modelWindow(model, window)) * 10 * MiB, 0);
 // A chain of daily refreshes sharing one root and key, as on main: each day reads the snapshot the day before published.

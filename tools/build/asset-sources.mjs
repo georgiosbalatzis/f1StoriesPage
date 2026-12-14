@@ -120,7 +120,7 @@ export const CSS_INPUTS = [
     'blog-module/blog/article-styles.css',
     'standings/standings.css',
     'standings/standings-polish.css',
-    // Phase 7: per-tab stylesheets lazily injected by standings.js.
+    // Stylesheets loaded on first tab activation.
     'standings/tabs/quali-gaps.css',
     'standings/tabs/lap1-gains.css',
     'standings/tabs/tyre-pace.css',

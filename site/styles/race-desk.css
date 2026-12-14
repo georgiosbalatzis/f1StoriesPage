@@ -120,7 +120,7 @@ body.race-desk-page .cookie-footer { display: flex; flex-wrap: wrap; gap: 8px 16
 @media (min-width: 768px) { body.race-desk-page .cookie-consent { left: auto; right: 2rem; bottom: 2rem; width: min(390px, calc(100vw - 2rem)); } }
 @media (max-width: 767.98px) { body.race-desk-page .cookie-consent { right: 0; width: 100%; } body.race-desk-page .cookie-content { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); } }
 
-/* R-06 race timeline */
+/* Race timeline */
 .gp-timeline-counts, .gp-timeline-source { color: var(--text-secondary); line-height: 1.6; overflow-wrap: anywhere; }
 .gp-timeline-source { font-size: .85rem; }
 .gp-timeline-details summary { cursor: pointer; overflow-wrap: anywhere; }

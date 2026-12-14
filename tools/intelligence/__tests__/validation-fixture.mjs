@@ -1,6 +1,5 @@
-// I-06C4 synthetic world for the snapshot validator: invented events, aggregated in JavaScript with the same
-// populations, filters and groupings as the model SQL, so every model in one payload is consistent by construction.
-// Seeded and deterministic. No real analytics, no network.
+// Build every model from the same seeded events using the SQL filters and
+// groupings so totals agree across models without querying BigQuery.
 import { modelWindow, windowFor } from '../snapshot.mjs';
 
 const addDays = (day, days) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);

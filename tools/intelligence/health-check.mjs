@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// I-06E: metadata-only monitoring. No key, decryption, query, dispatch or billable retry.
+// Check snapshot metadata without decrypting the payload or triggering a refresh.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// validate-snapshot.mjs — I-06C4 offline data-quality and reconciliation checks for a decrypted snapshot payload
+// Offline data-quality and reconciliation checks for a decrypted snapshot payload
 // (docs/intelligence/data-quality.md). Pure functions over the aggregate rows already in memory: no BigQuery, no
 // network, no file is written. Every cross-model comparison first proves that both sides count the same unit over
 // the same window and a population that makes the relation valid (POPULATIONS, derived from the model SQL); when it
@@ -36,7 +36,7 @@ export const POPULATIONS = {
 };
 export const SUBSET_OF = { editorial: ['site'] };
 
-// I-01 / I-04 enumerations (tests check each set against the SQL that produces it).
+// Tests compare these values with the corresponding SQL enumerations.
 export const PATH_CLASSES = ['missing', 'home', 'article', 'entity_hub', 'edition', 'standings', 'authors', 'legal', 'tool_telemetry',
     'tool_telemetry_stub', 'tool_ghostcar', 'tool_tyres', 'tool_betcast', 'author_tool', 'other'];
 export const SOURCE_SURFACES = ['home', 'article', 'entity_hub', 'edition', 'authors', 'standings', 'other'];

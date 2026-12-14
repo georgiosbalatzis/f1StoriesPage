@@ -1,13 +1,3 @@
-// Tyre Pace tab — standalone ES module (Phase 6C, step 5).
-//
-// Extracted from standings.legacy.js so direct landings on
-// ?tab=tyre-pace no longer need the legacy bundle. The module owns its own
-// DOM query (#tyre-pace-table), OpenF1 fetch/cache state, the race-session
-// select, and the horizontal chart scrolling behavior. The orchestrator
-// (standings.js) imports this lazily, wires onRendered / onSessionChange
-// callbacks once via initTyrePace(), and syncs deep links through
-// getSelectedSession() / setSelectedSession().
-
 import { esc, formatEditorialDate, sessionLabel } from '../core/format.js';
 import {
     normalizeHexColor,
@@ -46,9 +36,6 @@ export function initTyrePace(options) {
     if (options && typeof options.onSessionChange === 'function') onSessionChange = options.onSessionChange;
 
     if (!listenersBound && tyrePaceTable) {
-        // Capture-phase binding + stopImmediatePropagation so the legacy
-        // bundle's tyre-pace change handler cannot also re-render using its
-        // private tyrePaceState after the orchestrator takes ownership.
         tyrePaceTable.addEventListener('change', handleSessionChange, true);
         tyrePaceTable.addEventListener('wheel', handleHorizontalChartWheel, { passive: false });
         listenersBound = true;

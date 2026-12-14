@@ -79,9 +79,7 @@ const TARGET_HTML = [
     '404.html'
 ];
 
-// Pages that get the inlined SVG sprite + FA CDN removal (Phase 3b). Only
-// pages that actually use fa-* icons need this; 404.html has
-// none, so it is excluded.
+// Only pages with Font Awesome icons need the inline SVG sprite.
 const SPRITE_TARGETS = new Set([
     'index.html',
     'standings/index.html',
@@ -140,9 +138,7 @@ const ROUTE_FONTS_SOURCES = {
     'standings/index.html': 'styles/home-fonts.css'
 };
 
-// Phase 4: self-hosted Bootstrap subset. Replaces the Bootstrap CDN CSS with
-// the minified local subset and drops Bootstrap's JS bundle after the repo
-// audit confirmed no Bootstrap JS components are used.
+// The site uses a local Bootstrap CSS subset and no Bootstrap JavaScript.
 const BOOTSTRAP_SOURCE = 'styles/vendor/bootstrap.slim.css';
 const ARTICLE_HTML_ROOT = 'blog-module/blog-entries';
 const ARTICLE_RUNTIME_SOURCES = new Set([
@@ -1021,11 +1017,8 @@ export function sha256Short(input) {
     return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8);
 }
 
-// Drop the Font Awesome CDN references. Phase 3b replaces them with an
-// inlined SVG sprite, so every cdnjs FA <link> — plain stylesheet, media-
-// swap async form, and the <noscript> fallback — becomes dead weight.
-// Also drops the sibling `<link rel="dns-prefetch" href="https://cdnjs…">`
-// since cdnjs is only used for FA on this site.
+// The inline sprite replaces all Font Awesome stylesheets, including noscript
+// fallbacks. Font Awesome is the only resource that uses cdnjs here.
 function dropFontAwesomeCdn(html) {
     let dropped = 0;
     const before = html;
@@ -1263,8 +1256,6 @@ function main() {
         totalFontSwaps += fontSwap.swaps.googleLinksSwapped;
         totalPreconnectDrops += fontSwap.swaps.preconnectDropped;
 
-        // 2b) Phase 3b: drop FA CDN <link>s + inline sprite (only on pages
-        //     that use icons; 404 has none).
         let faDropNote = '';
         let spriteNote = '';
         if (SPRITE_TARGETS.has(rel)) {

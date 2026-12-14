@@ -170,7 +170,7 @@ function forbiddenReason(relPath) {
     return '';
 }
 
-// Credentials that must never be published: a retired I-06A Dashboard Access Key or verifier, a Google
+// Credentials that must never be published: a retired Dashboard Access Key or verifier, a Google
 // OAuth access token, a private key, or a service-account / Workload Identity credentials file.
 const SECRET_PATTERN = /f1sdk_[a-z0-9]{8}_[A-Za-z0-9_-]{43}|sha256:[a-f0-9]{64}|\bya29\.[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"type"\s*:\s*"(?:service_account|external_account)"/;
 // Decrypted snapshot rows are keyed by model name (tools/intelligence/snapshot.mjs); public files hold them only encrypted.

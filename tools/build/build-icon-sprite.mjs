@@ -44,9 +44,7 @@ const PREFIX_DIR = { fas: 'solid', fab: 'brands', far: 'regular', fa: 'solid' };
 //   1. `<use href="#fa-<name>"/>` — the canonical migrated form.
 //      Prefix is unknown here, so we route it to 'fa' (solid default with
 //      alias-map fallback to brands/regular).
-//   2. `<i class="fa[srb]? fa-<name> …">` — the FA webfont form. Survives
-//      on blog-entries articles until Phase 3c regenerates them, and in
-//      any new code an author forgets to migrate.
+//   2. Font Awesome webfont markup such as `<i class="fas fa-home">`.
 const USE_RE   = /<use\s+href="#fa-([a-z0-9][a-z0-9-]*)"\s*\/?>/g;
 const CLASS_RE = /\b(fas|fab|far|fa)\s+fa-([a-z0-9][a-z0-9-]*)\b/g;
 // DOM icon factories also take a quoted name without <use> markup.

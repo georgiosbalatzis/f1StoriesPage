@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// I-08B: offline aggregates only; no publication, registry writes or analytics access.
+// Evaluate offline aggregates without publishing, writing to the registry or querying analytics.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

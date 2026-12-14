@@ -14,7 +14,7 @@ const legacyOpenF1 = ['status', 'decidedBy', 'decidedOn', 'license', 'licenseUrl
 const paceKeys = ['status', 'decidedBy', 'decidedOn', 'raceId', 'sessionKind', 'meetingKey', 'sessionKey', 'endpoints', 'uses'];
 const sameSet = (value, expected) => Array.isArray(value) && value.length === expected.length && new Set(value).size === value.length && expected.every(item => value.includes(item));
 const calendarDay = value => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
-// R-07 pace scope is recorded separately from the R-06 provider approval; absent means unresolved.
+// Pace scope and timeline provider approval are independent. Missing scope means unresolved.
 const paceValid = pace => keys(pace, paceKeys) && ['approved', 'unresolved'].includes(pace.status) && text(pace.decidedBy) && calendarDay(pace.decidedOn) && text(pace.raceId)
   && pace.sessionKind === 'race' && positive(pace.meetingKey) && positive(pace.sessionKey) && sameSet(pace.endpoints, ['laps', 'stints', 'drivers']) && sameSet(pace.uses, ['stints', 'compounds', 'lap-times', 'descriptive-pace']);
 const fields = ['schemaVersion', 'captureId', 'provider', 'endpoint', 'raceId', 'sessionKind', 'requestUrl', 'query', 'finalUrl', 'observedAt', 'httpStatus', 'path', 'sha256', 'bytes', 'rowCount', 'returnedIdentity', 'coverage', 'coverageReasons', 'codeRevision', 'synthetic'];
