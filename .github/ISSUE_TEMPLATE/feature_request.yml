@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement for readers, editors or maintainers.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Tell us where you get stuck. Include a relevant page or command if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: A concrete example helps us check the change.
+    validations:
+      required: true

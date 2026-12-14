@@ -35,4 +35,4 @@ Run `npm run build:public` to build and validate the main site in `dist/`. For a
 
 The full deployment also includes [Telemetry](https://github.com/georgiosbalatzis/f1-telemetry-dashboard), [GhostCar](https://github.com/georgiosbalatzis/ghostcar), [TYRES](https://github.com/georgiosbalatzis/Tyres) and [BetCast](https://github.com/georgiosbalatzis/BetCastVisualisation). The [combined build](docs/architecture/deployment-architecture.md) uses [pinned revisions](config/ecosystem-sources.json) and needs Node.js 24 for TYRES.
 
-[Documentation index](docs/README.md) · [CI guide](docs/ci/README.md) · [Release checklist](docs/publishing/release-checklist.md)
+[Contributing](CONTRIBUTING.md) · [Documentation index](docs/README.md) · [CI guide](docs/ci/README.md) · [Release checklist](docs/publishing/release-checklist.md)

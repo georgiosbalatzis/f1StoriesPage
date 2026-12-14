@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a problem with the site, author tools or build.
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Affected page or command
+      description: Include the full standings link if the season, round or tab matters. Remove any private data.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the page you opened or the command you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Screenshots or short error messages help. Remove tokens, unpublished articles and private analytics.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device, or Node.js version for build problems
