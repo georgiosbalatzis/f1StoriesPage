@@ -29,7 +29,7 @@ Import from `tools/race-desk/core/index.mjs`. The core has no filesystem, networ
 
 `tools/race-desk/core/index.d.mts` exports the shared `ContextInput`, `NormalizedContext`, `DriverSelection`, registry and discriminated result types alongside the ESM functions. Runtime validation still checks numeric ranges, exact shapes and relationships that static types cannot prove. Independent nullable driver laps are preserved. Types and resolved identities do not establish driver participation, lap availability or telemetry completeness. `normalizeContext` continues to accept a concrete `raceId`, so it cannot produce name ambiguity.
 
-`npm run validate:race-desk` validates the static registry and reports coverage gaps. `npm run test:race-desk` runs the focused network-free tests. `npm run build:data-contracts` validates the same registry alongside the existing generated contracts.
+`node tools/race-desk/validate.mjs` validates the static registry and reports coverage gaps. `npm run test:race-desk` runs the focused network-free tests. `node tools/build/validate-data-contracts.mjs` validates the same registry alongside the existing generated contracts.
 
 Coverage reports use codepoint race-ID order and canonical session-kind order, regardless of source-array ordering. Resolvers return validated records without rewriting their array order. Context normalization preserves selected driver order and validates session scope, not driver participation or lap availability.
 

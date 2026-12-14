@@ -1,28 +1,22 @@
 # Intelligence
 
-The dashboard displays aggregate reports from the GA4 daily export. A scheduled workflow runs the selected BigQuery models, encrypts the results and publishes the encrypted file through GitHub Pages. The browser decrypts it locally.
+The private dashboard at `/dashboard/` displays aggregate reports from the GA4 BigQuery daily export. A scheduled workflow runs the selected SQL models, encrypts the JSON payload with AES-256-GCM, and commits `site/dashboard/data/snapshot.json` for GitHub Pages. The browser decrypts the file locally using the owner's key.
 
-## Working with the dashboard
+## Guides
 
-| Task | Start here |
+| Task | Guide |
 | --- | --- |
-| Investigate missing data, a stale page or a failed refresh | [Operations and recovery](operations.md) |
-| Check the refresh schedule, billing limits, key setup or rotation | [Encrypted snapshots](dashboard-snapshots.md) |
-| Reconcile totals or check coverage | [Data quality](data-quality.md) and [local validation](snapshot-validation.md) |
-| Prepare an editorial review | [Offline inputs, insights and action queue](editorial-intelligence.md) |
+| Investigate a stale dashboard, missed refresh or failed job | [Operations and recovery](operations.md) |
+| Check schedules, BigQuery cost caps, encryption or setup | [Encrypted snapshots](dashboard-snapshots.md) |
+| Validate a decrypted snapshot locally | [Local validation](snapshot-validation.md) and [data quality](data-quality.md) |
+| Dry-run SQL models against BigQuery | [BigQuery validation](bigquery-validation.md) |
 
 ## What the numbers mean
 
-The [event inventory](event-inventory.md) records which pages send events. The [metrics contract](metrics-contract.md) defines units, reporting windows and privacy limits. The [audience guide](../audience/measurement-contract.md) explains which readership questions those events can answer.
+The [event inventory](event-inventory.md) lists which pages send events, the [metrics contract](metrics-contract.md) defines units and privacy bounds, and the [audience measurement guide](../audience/measurement-contract.md) summarizes which editorial questions the available events can answer.
 
 | Models | Coverage |
 | --- | --- |
-| [Editorial, 10–15](editorial-model.md) | Article identity, categories, publication age, engagement and discovery |
-| [Audience, 20–29](audience-model.md) | Activity, acquisition, navigation and consent coverage |
-| [Performance, 30–33](performance-model.md) | Web Vitals observations and percentiles under the [RUM event contract](rum-pilot/README.md) |
-
-The [BigQuery validation record](bigquery-validation.md) documents execution of all 20 models for 19–22 October 2026. Production reconciliation remains unverified. A healthy refresh confirms pipeline operation. Check the [evidence matrix](snapshot-validation.md#evidence-matrix) before drawing conclusions from a report.
-
-## Evidence labels
-
-The inventory uses **[R]** for the repository at `5572beb7` and its pinned applications, **[L]** for public HTML or JSON observed on 26 October 2026, and **[U]** for unverified settings or behavior. The observations did not run JavaScript or send analytics events.
+| [Editorial (10–15)](editorial-model.md) | Article page views, categories, publication age, engagement and discovery clicks |
+| [Audience (20–29)](audience-model.md) | Daily activity, session acquisition, internal navigation and consent coverage |
+| [Performance (30–33)](performance-model.md) | Web Vitals observations and p75 percentiles under the [RUM event contract](rum-pilot/README.md) |

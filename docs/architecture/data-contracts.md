@@ -1,6 +1,6 @@
 # Generated Data Contracts
 
-`npm run build:data-contracts` validates generated data after `npm run build` and before the public artifact is assembled.
+`node tools/build/validate-data-contracts.mjs` validates generated data after `npm run build` and before the public artifact is assembled.
 
 Current checked contracts:
 

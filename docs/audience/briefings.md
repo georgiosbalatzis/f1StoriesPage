@@ -1,6 +1,6 @@
 # Weekly briefings
 
-An editor selects published articles for one ISO week, writes an introduction and explains each selection. The web edition and [content exports](#content-exports) share the same approved text. Email delivery requires separate [newsletter approval](newsletter.md).
+An editor selects published articles for one ISO week, writes an introduction and explains each selection. The web edition and [content exports](#content-exports) share the same approved text. Publishing a briefing sends no email.
 
 ## Source and schema
 
@@ -54,7 +54,7 @@ An approved review is `{ "status": "approved", "kind": "human", "by", "date", "c
   (articleId, rationale, context)), closing, revised`, rebuilt in that key order, absent optionals omitted, text exactly
   as stored. Any change to the title, description, opening, a section, membership, order, a rationale, a context flag or
   the closing needs a new review. Article titles and authors are not part of the digest: they stay the article's current
-  metadata. Print it with `npm run briefings:validate -- --digest <id>`.
+  metadata. Print it with `node tools/blog/briefings/model.js --validate -- --digest <id>`.
 
 Procedure:
 
@@ -65,7 +65,7 @@ Procedure:
 3. To publish, the reviewer records **their own** approval (`status: "published"`, their name, the real date, the printed
    digest). Approvals require a named human reviewer; an approval of a collection, journey, gateway or article is not an approval of
    an edition.
-4. Run `npm run build:blog`, then `npm run briefings:validate -- --strict`. Review the generated edition pages and index
+4. Run `npm run build:blog`, then `node tools/blog/briefings/model.js --validate -- --strict`. Review the generated edition pages and index
    under `.build/rendered/blog-module/blog/briefing/`. The PR carries the edition source changes, and deployment rebuilds those pages.
 5. Merge and deployment follow the normal reviewed process.
 
@@ -110,7 +110,7 @@ the public artifact is byte-identical to the base (all paths and SHA-256).
 
 ## Content exports
 
-`npm run briefings:export -- --id <id> [--out <dir>]` writes `edition.html` and `edition.txt` from one normalised
+`node tools/blog/briefings/export-cli.js -- --id <id> [--out <dir>]` writes `edition.html` and `edition.txt` from one normalised
 document, so both carry the same text in the same order:
 
 - title, week, opening, section headings and intros, for each article its title, author, date, rationale and absolute
@@ -127,14 +127,14 @@ Exports are content only, not send-ready email. They are written to a new direct
 
 ## Draft preview
 
-`npm run briefings:preview [-- --build-only] [--id <id>]` (after `npm run build:public`) renders candidate editions with a
+`node tools/blog/briefings/preview.js [-- --build-only] [--id <id>]` (after `npm run build:public`) renders candidate editions with a
 visible draft banner into a temporary directory and serves them on `127.0.0.1` only: GET/HEAD, `noindex` and `no-store`
 headers, a disallow-all robots.txt, files served only from the temporary directory or `dist/` (real-path contained), and
 analytics/consent scripts removed from preview pages. Candidates are the same as for exports. Nothing is written to the
 repository or `dist/`.
 
-`npm run briefings:validate [-- --strict | --digest <id>]` lists every edition with its eligibility and reason codes.
-`npm run test:briefings` runs the suites (they also run in `test:blog` and CI).
+`node tools/blog/briefings/model.js --validate [-- --strict | --digest <id>]` lists every edition with its eligibility and reason codes.
+`node --test tools/blog/__tests__/briefings*.test.js` runs the suites (they also run in `test:blog` and CI).
 
 ## Build integration
 
@@ -154,17 +154,5 @@ published story, discovery links into the archive only to approved pages, and no
 
 ## Measurement and privacy
 
-No event, parameter, dimension, model, query, identifier, cookie, storage, email address, contact list, provider or form
-is added ([measurement contract](measurement-contract.md), [privacy data flow](privacy-data-flow.md)). The privacy page's
-statement that the site has no newsletter remains true.
+Briefings add no new analytics events, cookies, storage, email capture or third-party forms ([measurement guide](measurement-contract.md), [privacy data flow](privacy-data-flow.md)). Article links reuse existing consented `internal_page_click` tracking, with no per-edition attribution or subscriber metrics.
 
-| Question | Existing source | Label |
-| --- | --- | --- |
-| Clicks from an edition to its articles ([KPI 3](measurement-contract.md#3-article-to-article-discovery)) | The reused article rows are classified by the existing consented `internal_page_click` as `link_section=article_link`, with `source_path` = the edition path; no existing model reports them per edition | `PROXY_ONLY` (aggregate); per edition `NOT_VERIFIED` |
-| Engagement on linked articles ([KPI 2](measurement-contract.md#2-engaged-sessions-and-article-engagement)) | Article engagement events, not attributable to the edition | `PROXY_ONLY` |
-| Reach, completion, returning readers, subscribers, opens, deliveries | None | `NOT_MEASURABLE` |
-| Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | Lab measurement; field RUM only where the shell already emits it | `PROXY_ONLY` |
-
-## Draft examples
-
-See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/briefings.md#L186-L224) for examples and review notes. Check the manifest for current status.

@@ -36,7 +36,7 @@ Authored shells retain their include and content markers. The build expands and 
 
 `data/blog-legacy-posts.json` is the authored, frozen archive metadata for the source-less articles. It supplies their metadata and preserves the reviewed order for articles imported at the same time. Edit it only for an intentional archive metadata correction or a reviewed change to the set of source-less articles. Their tracked HTML supplies the article bodies.
 
-Standings caches and round snapshots under `site/standings/` are committed inputs refreshed from the standings providers. The encrypted Intelligence snapshot is a separate data input. Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
+Standings caches and round snapshots under `site/standings/` are committed inputs refreshed from the standings providers. The encrypted Intelligence snapshot is a separate data input. Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `node tools/build/validate-data-contracts.mjs`.
 
 The editorial shell is shared by the home, blog archive, standings, and article routes through `site/styles/editorial.css`, the self-hosted `site/styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `site/blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
@@ -148,12 +148,11 @@ npm run build:public
 
 That command runs:
 
-1. `npm run pages:guard`
-2. `npm run newsletter:check`
-3. Clear the rendered directory, then run `npm run build:nav-snapshot`, `npm run build:blog`, `npm run build:assets` (the blog build expands shared HTML and builds from local inputs)
-4. `npm run build:data-contracts`
-5. `node tools/build/public-artifact.mjs`
-6. `node tools/build/validate-public-artifact.mjs`
+1. `node tools/build/pages-source-guard.mjs`
+2. Clear the rendered directory, then run `node tools/build/refresh-nav-snapshot.mjs`, `npm run build:blog`, `npm run build:assets` (the blog build expands shared HTML and builds from local inputs)
+3. `node tools/build/validate-data-contracts.mjs`
+4. `node tools/build/public-artifact.mjs`
+5. `node tools/build/validate-public-artifact.mjs`
 
 `public-artifact.mjs` assembles `dist/` from allowlisted public files and referenced article/media assets. `validate-public-artifact.mjs` rejects private files, source files, stale references, missing required files, broken metadata URLs, bad sitemap links, missing security policy output, and representative route failures.
 
@@ -171,10 +170,10 @@ Use the smallest command that covers the change while iterating, then use the fu
 
 | Command | Protects |
 | --- | --- |
-| `npm run pages:guard` | Pages deployment and author-tool source boundary checks. |
+| `node tools/build/pages-source-guard.mjs` | Pages deployment and author-tool source boundary checks. |
 | `npm run build` | Shared HTML, blog output, minified assets, stamped refs. |
 | `npm run build:public` | Full public artifact assembly and artifact validation. |
-| `npm run build:data-contracts` | Generated JSON/cache schema and version expectations. |
+| `node tools/build/validate-data-contracts.mjs` | Generated JSON/cache schema and version expectations. |
 | `npm run build:check` | Read-only source verification against HEAD or a pre-build local snapshot. |
 | `npm run check` | Runs ESLint, Prettier and the static source checks used by Site Quality. |
 | `npm run lint` | Checks browser and Node.js code in `site/` and `tools/`, including tests. |
@@ -187,11 +186,11 @@ Use the smallest command that covers the change while iterating, then use the fu
 | `npm run test:author` | Author helper modules and publishing helpers. |
 | `npm run test:standings` | Standings core module behavior. |
 | `npm run perf:budget` | Critical CSS/JS size budget. |
-| `npm run perf:article-media` | Repository-side article media budget and raw image policy. |
-| `npm run perf:images` | Public image delivery budget. |
+| `node tools/qa/article-media-guard.mjs` | Repository-side article media budget and raw image policy. |
+| `node tools/qa/public-image-guard.mjs` | Public image delivery budget. |
 | `npm run test:consent` | Consent banner and analytics behavior. |
 | `npm run qa:visual` | Critical-route visual, accessibility, focus, contrast, and 404 smoke checks. |
-| `npm run perf:lighthouse` | Lighthouse performance/accessibility/SEO budgets over the built artifact. |
+| `node tools/qa/lighthouse-guard.mjs` | Lighthouse performance/accessibility/SEO budgets over the built artifact. |
 | `npm run verify` | Full release gate. |
 
 For clean-checkout confidence, run the full gate from a fresh clone or temporary worktree:

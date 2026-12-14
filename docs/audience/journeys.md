@@ -37,7 +37,7 @@ Source of truth: [`data/audience/reading-journeys.v1.json`](../../data/audience/
   article stop the build: the editor resolves the overlap before publishing; nothing is chosen by file order.
 - Approved review: `{ "status": "approved", "kind": "human", "by", "date" ≥ revised, "contentSha256" }`, the SHA-256 of the
   compact JSON of `slug, title, description, steps (position, articleId, transition), revised`. Any wording or order change
-  needs a new review. Print it with `npm run journeys:validate -- --digest <slug>`.
+  needs a new review. Print it with `node tools/blog/journeys/model.js --validate -- --digest <slug>`.
 
 ## Approval procedure
 
@@ -46,7 +46,7 @@ Source of truth: [`data/audience/reading-journeys.v1.json`](../../data/audience/
 3. To publish, the reviewer records **their own** approval: `status: "published"` and an approved `review` with their name,
    the real date and the printed digest. Approvals require a named human reviewer; no approval is inherited from a collection, hub or
    article review.
-4. Run `npm run build:blog`, then `npm run journeys:validate -- --strict`. Review the journey in the member pages under
+4. Run `npm run build:blog`, then `node tools/blog/journeys/model.js --validate -- --strict`. Review the journey in the member pages under
    `.build/rendered/blog-module/blog-entries/`. The PR carries the journey source changes, and deployment rebuilds the member pages.
 5. Merge and deployment follow the normal reviewed process.
 
@@ -94,7 +94,7 @@ list entries, n−1 links in authored order (whole URLs), one current step in th
 region is byte-identical to the renderer's output for the approved selection; every member is a published, direct,
 indexable article.
 
-Commands: `npm run test:journeys`, `npm run journeys:validate [-- --strict | --digest <slug>]`.
+Commands: `node --test tools/blog/__tests__/journeys*.test.js tools/build/__tests__/journeys*.test.mjs`, `node tools/blog/journeys/model.js --validate [-- --strict | --digest <slug>]`.
 
 ## Removal and rollback
 
@@ -106,16 +106,5 @@ Commands: `npm run test:journeys`, `npm run journeys:validate [-- --strict | --d
 
 ## Measurement
 
-No event, parameter, dimension, model, query, identifier or storage is added ([measurement contract](measurement-contract.md)).
+Journeys add no new tracking or client storage ([measurement guide](measurement-contract.md)). Next/previous links are plain anchors recorded by existing consented `internal_page_click` events without per-journey progression or completion tracking.
 
-| Question | Existing source | Label |
-| --- | --- | --- |
-| Clicks from a journey to the next part ([KPI 3](measurement-contract.md#3-article-to-article-discovery)) | Journey links are plain anchors: the existing consented `internal_page_click` records them as `link_section=page`, article source → article destination, not separable from other article→article clicks | `PROXY_ONLY` (aggregate); per journey `NOT_VERIFIED` |
-| Sequence progression, completion, readers who finish a series ([KPI 5](measurement-contract.md#5-reading-paths)) | None; clicks are intent, not loads; no visitor joins or stored progress | `NOT_MEASURABLE` |
-| Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | Article RUM, no per-journey split | `PROXY_ONLY` |
-
-Feature acceptance (approved, accessible, correct) is separate from any claim of audience impact.
-
-## Draft examples
-
-See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/journeys.md#L134-L171) for examples and review notes. Check the manifest for current status.

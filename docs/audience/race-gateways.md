@@ -67,7 +67,7 @@ Source of truth: [`data/audience/race-gateways.v1.json`](../../data/audience/rac
 - Approved review: `{ "status": "approved", "kind": "human", "by", "date" ≥ revised, "contentSha256" }`, the SHA-256 of the
   compact JSON of `raceId, title, intro, perspectives (kind, text, links), revised`. Any change to the copy, the order of
   links, a tool expectation or `revised` needs a new review. Print it with
-  `npm run gateways:validate -- --digest <raceId>`.
+  `node tools/race-desk/gateway-report.mjs --validate -- --digest <raceId>`.
 - `retired` is present if and only if `status` is `retired`.
 
 ## Approval procedure
@@ -79,7 +79,7 @@ Source of truth: [`data/audience/race-gateways.v1.json`](../../data/audience/rac
    observations.
 3. To publish, the reviewer records **their own** approval: `status: "published"` and an approved `review` with their name,
    the real date and the printed digest. Approvals require a named human reviewer. Review the guide separately from the article associations, collections and reading journeys it references.
-4. `npm run gateways:validate -- --strict` must pass (it fails when a `published` gateway would be withheld). Review the rebuilt hub in `dist/race-desk/gp/` and commit the source changes only.
+4. `node tools/race-desk/gateway-report.mjs --validate -- --strict` must pass (it fails when a `published` gateway would be withheld). Review the rebuilt hub in `dist/race-desk/gp/` and commit the source changes only.
 5. Merge and deployment follow the normal reviewed process.
 
 ## Publication eligibility (fail closed)
@@ -137,7 +137,7 @@ approved selection, in its place, with exactly the referenced target ids, and no
 existing tool-plan checks to the tools section, so a gateway link cannot stand in for a missing tool link; and it checks
 that no gateway internals leak (manifest path, `"contentSha256"`, approval digests).
 
-Commands: `npm run test:gateways`, `npm run gateways:validate [-- --strict | --digest <raceId> | --day YYYY-MM-DD]`.
+Commands: `node --test tools/race-desk/__tests__/gateway*.test.mjs`, `node tools/race-desk/gateway-report.mjs --validate [-- --strict | --digest <raceId> | --day YYYY-MM-DD]`.
 
 ## Removal and rollback
 
@@ -146,26 +146,9 @@ Commands: `npm run test:gateways`, `npm run gateways:validate [-- --strict | --d
 - **Evidence or a tool changes:** the gateway is withheld with a reason code until an editor edits it and a reviewer
   re-approves. An unpublished article invalidates the association selection.
 
-## Measurement
+## Measurement and maintenance
 
-No event, parameter, dimension, model, query, identifier, cookie or storage is added ([measurement contract](measurement-contract.md)).
+Gateways add no new tracking or cookies ([measurement guide](measurement-contract.md)). Outgoing article and tool links are plain anchors recorded by existing consented `internal_page_click` events without per-gateway attribution; child tools sit outside the main GA4 property.
 
-| Question | Existing source | Label |
-| --- | --- | --- |
-| Race-weekend activity ([KPI 6](measurement-contract.md#6-race-weekend-behaviour)) | Daily site totals in a registry session window; no race dimension | `PROXY_ONLY` |
-| Hub → article / tool clicks ([KPI 14](measurement-contract.md#14-article-to-race-desk-navigation)) | Gateway links are plain anchors. Article and tool links (on `f1-stories.gr` while aggregation is enabled; with it disabled the tools fall back to their external hosts and count as outbound clicks) are recorded by the existing consented `internal_page_click` as `link_section=page` from the hub path, not separable from the same link elsewhere on the hub; in-page section links are not recorded | `PROXY_ONLY` (aggregate); per gateway `NOT_VERIFIED` |
-| Tool use, successful loads, returning readers, finishing a perspective | None. A click is intent; child tools are outside the main property; no visitor identity | `NOT_MEASURABLE` |
-| Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | GP hubs have no RUM emitter; lab measurement only | `NOT_MEASURABLE` in the field |
+If a Race Desk change alters a linked section or tool, the build withholds the gateway until it is re-approved or retired.
 
-Any future measurement change needs its own proposal and privacy review. Feature acceptance (approved, accessible,
-correct) is separate from any claim of audience impact.
-
-## Editorial maintenance
-
-The editorial owner owns the manifest and every approval. Race Desk owns identity, evidence, tools and the hub. A Race
-Desk change that alters a linked section's availability or a tool's kind withholds the gateway automatically; the next
-editorial pass re-approves or retires it. Nothing changes a gateway's copy automatically.
-
-## Draft examples
-
-See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/race-gateways.md#L179-L217) for examples and review notes. Check the manifest for current status.

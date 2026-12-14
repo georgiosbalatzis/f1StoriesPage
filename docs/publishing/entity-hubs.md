@@ -10,7 +10,7 @@ The eligible set from `selectHubs` (the same one the sitemap and search destinat
 - a section page's aside, when at least one of the hub's approved stories is in that section;
 - the cover kicker of each approved story, after its section link (`withTopicLinks`, outside the article body).
 
-Approved subjects also rank NEXT UP (`related-score.js`), whether or not their hub is published; `npm run links:report` suggests body links from the same approvals.
+Approved subjects also rank NEXT UP (`related-score.js`), whether or not their hub is published; `node tools/blog/body-links.js` suggests body links from the same approvals.
 
 ## Architecture
 
@@ -48,14 +48,14 @@ From this branch (Node 22+):
 ```sh
 npm ci
 npm run build:public
-npm run entities:preview
+node tools/blog/entities/preview.js
 ```
 
 Open <http://127.0.0.1:4174/blog-module/blog/entities/drivers/lando-norris/>. Review at 1440px desktop and 390px mobile; reject the normal consent prompt and scroll through all four cards. Article links retain their existing production canonicals.
 
 The command writes only to a new OS temporary directory and prints its location. The loopback server overlays those files on the existing `dist/` for shared assets. It never writes a preview into the repository or `dist/`. Every response has `X-Robots-Tag: noindex, nofollow`; preview HTML also carries noindex and uses a loopback canonical/OG/schema URL. `robots.txt` disallows crawling. Ctrl+C stops the server; remove the printed temporary directory when finished.
 
-`npm run entities:preview -- --build-only` creates review files without starting a server. The temporary directory also contains `expected-public-metadata.json` and `expected-sitemap.txt`: clearly labelled review fixtures showing the metadata and sitemap shape **if separately authorized later**. They are not a live sitemap or published HTML.
+`node tools/blog/entities/preview.js -- --build-only` creates review files without starting a server. The temporary directory also contains `expected-public-metadata.json` and `expected-sitemap.txt`: clearly labelled review fixtures showing the metadata and sitemap shape **if separately authorized later**. They are not a live sitemap or published HTML.
 
 The exact source membership is `20260725W`, `20260822W`, `20260824W`, `20260927G`. Visual source order is newest first. The registry's exact approved Greek heading and both introductory paragraphs are used. Preview bypasses only pending publication approval; all other eligibility conditions still apply.
 
@@ -70,10 +70,10 @@ Lastmod is the latest real publication date or human review date for the introdu
 Synthetic fixtures exercise all four entity types and the approval, source publication, membership, date, ordering, pagination, escaping, schema, sitemap and cleanup cases. They never approve a real entity.
 
 ```sh
-npm run test:entities
-npm run entities:validate
-npm run entities:report
-npm run test:taxonomy
+node --test tools/blog/__tests__/entities*.test.js
+node tools/blog/entities/index.js --validate
+node tools/blog/entities/index.js
+node --test tools/blog/__tests__/taxonomy*.test.js
 npm run test:blog
 npm run test:build
 npm run build:public
