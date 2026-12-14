@@ -26,6 +26,23 @@ assert.equal(articleSource.normalizeZipPath('\\folder\\source.txt'), 'folder/sou
 assert.equal(articleSource.normalizeZipPath('./folder/source.txt'), 'folder/source.txt');
 assert.equal(articleSource.normalizeZipPath('/folder/source.txt'), 'folder/source.txt');
 
+const files = {
+    '20260416G/README.txt': {},
+    '20260416G/story.txt': {},
+    '20260416G/10.webp': {},
+    '20260416G/2.jpg': {},
+    '20260416G/nested/1.webp': {},
+    '20260416G/0.png': {}
+};
+assert.throws(() => articleSource.readArchive({ files }, 'article.zip'), /source\.txt/);
+const legacyArchive = articleSource.readArchive({ files }, 'article.zip', { allowLegacyText: true });
+assert.equal(legacyArchive.folderName, '20260416G');
+assert.equal(legacyArchive.source, files['20260416G/story.txt']);
+assert.deepEqual(Array.from(legacyArchive.images, image => image.name), ['2.jpg', '10.webp']);
+files['20260416G/source.txt'] = {};
+assert.equal(articleSource.readArchive({ files }, 'article.zip', { allowLegacyText: true }).source, files['20260416G/source.txt']);
+assert.equal(articleSource.readArchive({ files: { 'source.txt': {} } }, '20260416G.zip').folderName, '20260416G');
+
 const parsed = articleSource.parseSourceText('F1 Race-Analysis\r\n\r\nTitle\r\n\r\nBody line 1\r\nBody line 2\r\n');
 assert.ok(parsed.tags.includes('F1'));
 assert.equal(parsed.category, 'Analysis');

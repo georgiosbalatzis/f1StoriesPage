@@ -111,6 +111,25 @@
             return resp.json();
         }
 
+        async function uploadBlob(token, content) {
+            var encoded = typeof content === 'string' ? utf8ToBase64(content) : await blobToBase64(content);
+            var blob = await fetchRepo('/git/blobs', token, {
+                method: 'POST',
+                body: { content: encoded, encoding: 'base64' }
+            });
+            return blob.sha;
+        }
+
+        async function articleFolderExists(token, folderName) {
+            try {
+                await fetchRepo('/contents/content/articles/' + encodeURIComponent(folderName), token);
+                return true;
+            } catch (error) {
+                if (error.status === 404) return false;
+                throw error;
+            }
+        }
+
         async function createPullRequestFromTree(token, kind, identifier, treeEntries, commitMessage, prTitle, prBody, progress, needsEditorialReview) {
             function tick(message) { if (progress) progress(message); }
 
@@ -163,9 +182,24 @@
             baseBranch: baseBranch,
             branchRefPath: branchRefPath,
             fetch: fetchRepo,
+            uploadBlob: uploadBlob,
+            articleFolderExists: articleFolderExists,
             createPullRequestFromTree: createPullRequestFromTree,
             pullRequestsUrl: 'https://github.com/' + owner + '/' + repo + '/pulls'
         };
+    }
+
+    function createAuthorClient() {
+        return createClient({
+            messages: {
+                readBase: 'Ανάγνωση main…',
+                createBranch: 'Δημιουργία branch…',
+                readTree: 'Ανάγνωση δέντρου αρχείων…',
+                createCommit: 'Δημιουργία commit…',
+                updateBranch: 'Ενημέρωση branch…',
+                openPullRequest: 'Άνοιγμα Pull Request…'
+            }
+        });
     }
 
     global.F1S_AUTHOR_GITHUB = {
@@ -173,6 +207,7 @@
         base64ToUtf8: base64ToUtf8,
         blobToBase64: blobToBase64,
         createClient: createClient,
+        createAuthorClient: createAuthorClient,
         folderFromAuthorBranch: folderFromAuthorBranch,
         reviewBranchName: reviewBranchName,
         reviewPullRequest: reviewPullRequest,
