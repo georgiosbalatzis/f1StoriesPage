@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { applyTabSelection } from '../tab-selection.js';
 import { readStandingsURLState, standingsURL } from '../url-state.js';
 
 const href = 'https://f1-stories.gr/standings/?ignored=1#old';
@@ -29,4 +30,15 @@ test('a cleared selection overrides the initial round and default views stay out
     assert.equal(standingsURL(href, '', false, state), 'https://f1-stories.gr/standings/?tab=pit-stops&pitView=season&pitRound=6');
     state.modules['pit-stops'] = { getActiveView: () => 'race', getSelectedRound: () => '' };
     assert.equal(standingsURL(href, '', false, state), 'https://f1-stories.gr/standings/?tab=pit-stops');
+});
+
+test('history clears a session that a lazy tab chose on first load', () => {
+    const state = readStandingsURLState('?tab=tyre-pace');
+    const changes = [];
+    const mod = { setSelectedSession: value => changes.push(value) };
+    applyTabSelection('tyre-pace', mod, state, { initial: true });
+    assert.deepEqual(changes, []);
+    applyTabSelection('tyre-pace', mod, readStandingsURLState('?tyreSession=11731'));
+    applyTabSelection('tyre-pace', mod, state);
+    assert.deepEqual(changes, ['11731', '']);
 });

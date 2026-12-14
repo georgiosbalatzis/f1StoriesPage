@@ -1,5 +1,6 @@
 // Driver and constructor tables render here. Analysis tabs load on first use.
 
+import { applyTabSelection, initTab } from './core/tab-selection.js';
 import { SHARE_TARGETS, readStandingsURLState, sanitizeStandingsTab, standingsURL } from './core/url-state.js';
 import { handleShareAction, setupEmbedDialog, showShareFeedback } from './core/sharing.js';
 import { esc, escAttr, formatWinsLabel, formatEditorialDate } from './core/format.js';
@@ -417,119 +418,9 @@ function loadTabModule(tabName) {
 
     tabModulePromises[tabName] = loadModule().then(function(mod) {
         tabModuleInstances[tabName] = mod;
-        if (tabName === 'pit-stops') {
-            if (typeof mod.initPitStops === 'function') {
-                mod.initPitStops({
-                    onRendered: finalizeRenderedPanel,
-                    onViewChange: function() {
-                        if (activeStandingsTab === 'pit-stops') writeStandingsURLState(true);
-                    },
-                    onRoundChange: function() {
-                        if (activeStandingsTab === 'pit-stops') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.pitView);
-            if (typeof mod.setSelectedRound === 'function' && pendingSelection.pitRound) {
-                mod.setSelectedRound(pendingSelection.pitRound);
-            }
-        }
-        if (tabName === 'quali-gaps') {
-            if (typeof mod.initQualiGaps === 'function') {
-                mod.initQualiGaps({
-                    onRendered: finalizeRenderedPanel,
-                    onViewChange: function() {
-                        if (activeStandingsTab === 'quali-gaps') writeStandingsURLState(true);
-                    },
-                    onSessionChange: function() {
-                        if (activeStandingsTab === 'quali-gaps') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.qualiView);
-            if (typeof mod.setSelectedSession === 'function' && pendingSelection.qualiSession) {
-                mod.setSelectedSession(pendingSelection.qualiSession);
-            }
-        }
-        if (tabName === 'lap1-gains') {
-            if (typeof mod.initLap1Gains === 'function') {
-                mod.initLap1Gains({
-                    onRendered: finalizeRenderedPanel,
-                    onViewChange: function() {
-                        if (activeStandingsTab === 'lap1-gains') writeStandingsURLState(true);
-                    },
-                    onSessionChange: function() {
-                        if (activeStandingsTab === 'lap1-gains') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setActiveView === 'function') mod.setActiveView(pendingSelection.lap1View);
-            if (typeof mod.setSelectedSession === 'function' && pendingSelection.lap1Session) {
-                mod.setSelectedSession(pendingSelection.lap1Session);
-            }
-        }
-        if (tabName === 'tyre-pace') {
-            if (typeof mod.initTyrePace === 'function') {
-                mod.initTyrePace({
-                    onRendered: finalizeRenderedPanel,
-                    onSessionChange: function() {
-                        if (activeStandingsTab === 'tyre-pace') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setSelectedSession === 'function' && pendingSelection.tyreSession) {
-                mod.setSelectedSession(pendingSelection.tyreSession);
-            }
-        }
-        if (tabName === 'dirty-air') {
-            if (typeof mod.initDirtyAir === 'function') {
-                mod.initDirtyAir({
-                    onRendered: finalizeRenderedPanel,
-                    onSessionChange: function() {
-                        if (activeStandingsTab === 'dirty-air') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setSelectedSession === 'function' && pendingSelection.dirtyAirSession) {
-                mod.setSelectedSession(pendingSelection.dirtyAirSession);
-            }
-        }
-        if (tabName === 'track-dominance') {
-            if (typeof mod.initTrackDominance === 'function') {
-                mod.initTrackDominance({
-                    onRendered: finalizeRenderedPanel,
-                    onSelectionChange: function() {
-                        if (activeStandingsTab === 'track-dominance') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setSelection === 'function') {
-                mod.setSelection({
-                    sessionKey: pendingSelection.trackSession,
-                    leftDriverKey: pendingSelection.trackTeamA,
-                    rightDriverKey: pendingSelection.trackTeamB
-                });
-            }
-        }
-        if (tabName === 'debrief') {
-            if (typeof mod.initDebrief === 'function') {
-                mod.initDebrief({
-                    onRendered: finalizeRenderedPanel,
-                    onRoundChange: function() {
-                        if (activeStandingsTab === 'debrief') writeStandingsURLState(true);
-                    },
-                    onViewChange: function() {
-                        if (activeStandingsTab === 'debrief') writeStandingsURLState(true);
-                    }
-                });
-            }
-            if (typeof mod.setSelectedRound === 'function' && pendingSelection.debriefRound) {
-                mod.setSelectedRound(pendingSelection.debriefRound);
-            }
-            if (typeof mod.setActiveView === 'function') {
-                mod.setActiveView(pendingSelection.debriefView);
-            }
-        }
+        initTab(tabName, mod, pendingSelection, finalizeRenderedPanel, () => {
+            if (activeStandingsTab === tabName) writeStandingsURLState(true);
+        });
         return mod;
     }).catch(function(error) {
         console.error('Tab module failed:', tabName, error);
@@ -1381,43 +1272,9 @@ function bindEvents() {
         pendingRevealTarget = nextState.focus;
         isEmbedMode = nextState.embed;
         pendingSelection = nextState;
-        const pitStopsMod = tabModuleInstances['pit-stops'];
-        if (pitStopsMod) {
-            if (typeof pitStopsMod.setActiveView === 'function') pitStopsMod.setActiveView(nextState.pitView);
-            if (typeof pitStopsMod.setSelectedRound === 'function' && nextState.pitRound) {
-                pitStopsMod.setSelectedRound(nextState.pitRound);
-            }
-        }
-        const qualiGapsMod = tabModuleInstances['quali-gaps'];
-        if (qualiGapsMod) {
-            if (typeof qualiGapsMod.setActiveView === 'function') qualiGapsMod.setActiveView(nextState.qualiView);
-            if (typeof qualiGapsMod.setSelectedSession === 'function') qualiGapsMod.setSelectedSession(nextState.qualiSession);
-        }
-        const lap1GainsMod = tabModuleInstances['lap1-gains'];
-        if (lap1GainsMod) {
-            if (typeof lap1GainsMod.setActiveView === 'function') lap1GainsMod.setActiveView(nextState.lap1View);
-            if (typeof lap1GainsMod.setSelectedSession === 'function') lap1GainsMod.setSelectedSession(nextState.lap1Session);
-        }
-        const tyrePaceMod = tabModuleInstances['tyre-pace'];
-        if (tyrePaceMod && typeof tyrePaceMod.setSelectedSession === 'function') {
-            tyrePaceMod.setSelectedSession(nextState.tyreSession);
-        }
-        const dirtyAirMod = tabModuleInstances['dirty-air'];
-        if (dirtyAirMod && typeof dirtyAirMod.setSelectedSession === 'function') {
-            dirtyAirMod.setSelectedSession(nextState.dirtyAirSession);
-        }
-        const trackDominanceMod = tabModuleInstances['track-dominance'];
-        if (trackDominanceMod && typeof trackDominanceMod.setSelection === 'function') {
-            trackDominanceMod.setSelection({
-                sessionKey: nextState.trackSession,
-                leftDriverKey: nextState.trackTeamA,
-                rightDriverKey: nextState.trackTeamB
-            });
-        }
-        const debriefMod = tabModuleInstances['debrief'];
-        if (debriefMod) {
-            if (typeof debriefMod.setSelectedRound === 'function') debriefMod.setSelectedRound(nextState.debriefRound);
-            if (typeof debriefMod.setActiveView === 'function') debriefMod.setActiveView(nextState.debriefView);
+        for (const tab of Object.keys(TAB_LOADERS)) {
+            const mod = tabModuleInstances[tab];
+            if (mod) applyTabSelection(tab, mod, nextState);
         }
         activateStandingsTab(nextState.tab, { skipURL: true, skipFocus: true });
     });
