@@ -4,6 +4,7 @@
   "description": "F1 Stories static website \u2014 build scripts for the blog publishing pipeline.",
   "private": true,
   "scripts": {
+    "test": "npm run build:public && npm run test:blog && npm run test:standings && npm run test:author && npm run test:build && npm run test:race-desk && npm run test:intelligence && npm run test:deployment && npm run test:security",
     "clean": "node tools/build/clean.mjs",
     "preview": "npm run build && npm run check:assets && node tools/build/serve-site.mjs",
 
@@ -12,11 +13,9 @@
     "build:ecosystem": "node tools/deploy/build.mjs",
     "build:html": "node tools/build/include.mjs",
     "build:blog": "node tools/blog/index.js && node tools/build/stamp-html.mjs --articles-only",
-    "build:blog:index": "npm run build:blog",
     "build:blog:force": "node tools/blog/index.js --force && node tools/build/stamp-html.mjs --articles-only",
-    "build:assets": "npm run build:race-desk-links && npm run build:sponsors && node tools/build/build-icon-sprite.mjs && npm run build:bootstrap && node tools/build/minify.mjs && node tools/build/stamp-html.mjs",
+    "build:assets": "npm run build:race-desk-links && npm run build:sponsors && npm run build:icons && npm run build:bootstrap && npm run build:assets:minify && node tools/build/stamp-html.mjs",
     "build:assets:minify": "node tools/build/minify.mjs",
-    "build:assets:stamp": "npm run build:blog && node tools/build/stamp-html.mjs",
     "build:assets:watch": "node tools/build/minify.mjs --watch",
     "build:bootstrap": "sass site/styles/vendor/bootstrap.slim.scss .build/assets/styles/vendor/bootstrap.slim.css --style=compressed --no-source-map --quiet-deps --silence-deprecation=import,global-builtin,color-functions,if-function",
     "build:icons": "node tools/build/build-icon-sprite.mjs",
@@ -29,7 +28,6 @@
     "build:standings-data": "node tools/build/refresh-standings-data.mjs",
     "build:image-variants": "node tools/blog/generate-image-variants.js --run",
     "build:article-originals": "node tools/build/normalize-article-originals.mjs",
-    "build:article-image-backfill": "node tools/build/backfill-article-image-attrs.mjs",
     "build:driver-headshots": "node tools/build/fetch-driver-headshots.mjs",
     "build:team-logos": "node tools/build/fetch-team-logos.mjs",
     "build:images": "npm run build:driver-headshots && npm run build:team-logos",

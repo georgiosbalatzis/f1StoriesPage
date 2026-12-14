@@ -82,7 +82,7 @@ jobs:
         if: ${{ steps.plan.outputs.due == 'true' }}
         run: |
           npm ci --no-audit --no-fund
-          npm run build:blog:index
+          npm run build:blog
 
       - name: Authenticate to Google Cloud (Workload Identity Federation, no key file)
         id: auth
