@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// editorial-model.mjs — article metadata mapping and SQL rendering for the I-03 editorial, I-04 audience and I-05
-// performance models.
-// It reads the generated compact index and the authored retired-article map and prints JSON or SQL. It never runs a query.
+// Render metadata or SQL from the article index and retired article map.
+// This command never runs a query.
 //
 //   node tools/intelligence/editorial-model.mjs metadata
 //   node tools/intelligence/editorial-model.mjs render 10-article-pageviews --project=<id> --property=<numeric id>
@@ -14,16 +13,16 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 export const MODELS_DIR = path.join(REPO_ROOT, 'docs', 'intelligence', 'sql', 'models');
 export const MODELS = ['10-article-pageviews', '11-category-pageviews', '12-article-engagement',
     '13-article-discovery', '14-publication-age', '15-coverage'];
-// I-04 audience, acquisition and engagement models (audience-base.sql).
+// Audience, acquisition and engagement models (audience-base.sql).
 export const AUDIENCE_MODELS = ['20-daily-activity', '21-site-sections', '22-device-category', '23-country',
     '24-acquisition-first-user', '25-acquisition-collected', '26-acquisition-session', '27-engagement-events',
     '28-internal-navigation', '29-audience-coverage'];
-// I-05 Real User Performance models (rum-base.sql).
+// Real User Performance models (rum-base.sql).
 export const RUM_MODELS = ['30-cwv-summary', '31-cwv-breakdown', '32-cwv-trend', '33-rum-coverage'];
 const FRAGMENTS = { EDITORIAL_BASE: 'base.sql', AUDIENCE_BASE: 'audience-base.sql', AUDIENCE_FUNCTIONS: 'audience-functions.sql',
     RUM_BASE: 'rum-base.sql' };
 
-// I-01's path classifier, taken verbatim from the inventory query so the site has one set of path classes.
+// Reuse the inventory query’s path classifier to keep path classes consistent.
 export function classifyPathSql(modelsDir = MODELS_DIR) {
     const inventory = fs.readFileSync(path.join(modelsDir, '..', '02-event-inventory.sql'), 'utf8');
     const match = inventory.match(/^CREATE TEMP FUNCTION classify_path\(path STRING\) AS \([\s\S]*?^\);$/m);

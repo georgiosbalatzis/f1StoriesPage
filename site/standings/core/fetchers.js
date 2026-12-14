@@ -1,11 +1,5 @@
-// JSON fetch + async standings cache wrapper used by every standings tab.
-//
-// The cache is keyed by full URL with a shared f1s-standings: prefix so the
-// slim entry and every lazy tab module can see each other's writes: on a
-// cold load of /standings/?tab=debrief the Debrief module can reuse driver
-// standings data that drivers-table already fetched minutes ago from another
-// session. Phase 8 moved the storage backend to IndexedDB with a lazy
-// sessionStorage migration path, but the wrapper surface stays stable.
+// Key responses by full URL so tabs can reuse the same request across sessions.
+// The cache reads older sessionStorage entries into IndexedDB on demand.
 
 import { cacheGet, cacheSet } from './cache.js';
 

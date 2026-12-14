@@ -1,11 +1,6 @@
-# Race weekend reader gateway (A-04)
+# Race weekend guides
 
-Status: A-04 technical foundation, draft PR; base `c0b643a9f` (2026-11-03). **No gateway is approved or published.** The
-two pilots in the manifest are `draft` with `review.status: "pending"` ([pilots](#pilot-proposals)). Merging this
-foundation does not make the gateway live; only an approved record does.
-
-A gateway is a short, human-written reading guide at the top of an existing GP Hub (`/race-desk/gp/<raceId>/`). It helps a
-reader find their way through the hub from three fixed reading perspectives:
+A gateway is a short reading guide at the top of an existing Grand Prix page. Each section answers a different question about the weekend.
 
 | Perspective | Reader question | May point to |
 | --- | --- | --- |
@@ -18,7 +13,7 @@ whether a session is upcoming, live or finished, and it renders the same way for
 
 ## Ownership: Race Desk stays authoritative
 
-The GP Hub remains the single page for a registered Grand Prix. A-04 adds no route, race registry, schedule, results
+The GP Hub remains the single page for a registered Grand Prix. The gateway adds no route, race registry, schedule, results
 resolver, cache, fetch or source registry. The gateway stores **editorial choices only** (copy, which existing resources,
 in which order). Every URL, title, date, tool context and availability is resolved at build time from the existing Race
 Desk model:
@@ -26,7 +21,7 @@ Desk model:
 | Gateway shows | Comes from |
 | --- | --- |
 | Race identity, hub path | [registry](../../data/race-desk/registry.v1.json) via `createPublicationModels` and `PUBLIC_RACE_IDS` ([hub-publication](../../tools/race-desk/hub-publication.mjs)) |
-| Article title, URL, date | the R-05 editorial selection ([race-desk-editorial](../race-desk/editorial.md)) for that exact `raceId` |
+| Article title, URL, date | the editorial selection ([race-desk-editorial](../race-desk/editorial.md)) for that exact `raceId` |
 | Tool URL, label, exact / partial / generic note | the hub model's `tools`, from `planToolLink` ([link contract](../race-desk/links.md)); the note is the same `toolNote` the tools section prints |
 | Section availability | the validated schedule, results, timeline, pace and stories contexts already rendered on the hub |
 
@@ -65,8 +60,8 @@ Source of truth: [`data/audience/race-gateways.v1.json`](../../data/audience/rac
 - `raceId` must exist in the validated registry and is unique across every record, retired ones included.
 - `perspectives`: 1–3, in the order before → weekend → after, each kind at most once; 1–5 links each, no duplicate
   link within a perspective (a tool is identified by its target). The table above is enforced per perspective.
-- An `article` link requires an existing R-05 association of that article with that race. A historical mention, shared tag
-  or entity is never enough; a new association goes through the [R-05 procedure](../race-desk/editorial.md#associating-a-new-article) first.
+- An `article` link requires an existing editorial association of that article with that race. A historical mention, shared tag
+  or entity is never enough; a new association goes through the [article review procedure](../race-desk/editorial.md#associating-a-new-article) first.
 - A `tool` link records the **approved expectation** of the planner result. If the planner later returns a different kind,
   the gateway is withheld, so a link approved as race-specific can never silently become generic (or the reverse).
 - Approved review: `{ "status": "approved", "kind": "human", "by", "date" ≥ revised, "contentSha256" }`, the SHA-256 of the
@@ -83,17 +78,15 @@ Source of truth: [`data/audience/race-gateways.v1.json`](../../data/audience/rac
    σε εξέλιξη); betting previews and opinion pieces named as such; editorial interpretation kept apart from recorded
    observations.
 3. To publish, the reviewer records **their own** approval: `status: "published"` and an approved `review` with their name,
-   the real date and the printed digest. Approvals require a named human reviewer. An R-05 association clearance, an A-02 collection
-   or A-03 journey approval does not approve gateway copy, order or interpretation.
-4. `npm run gateways:validate -- --strict` must pass (it fails when a `published` gateway would be withheld). The same PR
-   commits the rebuilt hub `index.html` (tracked; `build:check` fails otherwise).
+   the real date and the printed digest. Approvals require a named human reviewer. Review the guide separately from the article associations, collections and reading journeys it references.
+4. `npm run gateways:validate -- --strict` must pass (it fails when a `published` gateway would be withheld). Review the rebuilt hub in `dist/race-desk/gp/` and commit the source changes only.
 5. Merge and deployment follow the normal reviewed process.
 
 ## Publication eligibility (fail closed)
 
 **Structural errors stop the build:** schema, limits, duplicates, an unknown `raceId`, invalid dates, partial approvals,
-review dated before `revised`, perspective order, links not allowed in a perspective, an article link without an R-05
-association. An invalid R-05 selection still stops the build exactly as before; the gateway never substitutes an empty
+review dated before `revised`, perspective order, links not allowed in a perspective, an article link without an editorial
+association. An invalid editorial selection still stops the build exactly as before; the gateway never substitutes an empty
 selection. Retired records keep strict schema validation and reserve their race, but their links are not resolved.
 
 **Otherwise the whole gateway is withheld** (never partially shown) unless, on the build's Athens publication day, all of
@@ -151,14 +144,11 @@ Commands: `npm run test:gateways`, `npm run gateways:validate [-- --strict | --d
 - **Withdraw a gateway:** `status: "retired"` with a `retired` block (the record keeps the race reserved). The next build
   removes the section and the target ids; the hub returns byte for byte to its no-gateway form.
 - **Evidence or a tool changes:** the gateway is withheld with a reason code until an editor edits it and a reviewer
-  re-approves. An unpublished associated article stops the R-05 selection, as it always did.
-- **Remove the feature:** hub pages are tracked generated output. While no gateway has ever been published, reverting the
-  A-04 merge commit is enough. Otherwise first retire every published gateway and commit the rebuilt hubs, then revert.
-  Hub URLs and homepage discovery are unaffected either way.
+  re-approves. An unpublished article invalidates the association selection.
 
 ## Measurement
 
-No event, parameter, dimension, model, query, identifier, cookie or storage is added ([A-01 contract](measurement-contract.md)).
+No event, parameter, dimension, model, query, identifier, cookie or storage is added ([measurement contract](measurement-contract.md)).
 
 | Question | Existing source | Label |
 | --- | --- | --- |
@@ -176,42 +166,6 @@ The editorial owner owns the manifest and every approval. Race Desk owns identit
 Desk change that alters a linked section's availability or a tool's kind withholds the gateway automatically; the next
 editorial pass re-approves or retires it. Nothing changes a gateway's copy automatically.
 
-## Pilot proposals
+## Draft examples
 
-Both are `draft` / `pending` in the manifest. They are proposals for the owner to approve, edit or reject; this PR approves
-nothing. Evidence verified on base `c0b643a9f` with the build of 2026-11-03.
-
-### 1. Singapore Grand Prix 2026 — `2026-singapore-gp`
-
-- **Identity:** registered, published GP Hub (`/race-desk/gp/2026-singapore-gp/`), round 17, a Sprint weekend; official
-  schedule evidence read 2026-10-31.
-- **Evidence on the hub:** recorded schedule; Jolpica race, qualifying and Sprint classifications and championship
-  snapshots; OpenF1 race timeline (partial coverage); pace and stints (partial coverage, lap sample unsuitable for pace
-  comparison — the section says so); two R-05 associated articles.
-- **Tools:** THE GRID exact (round 17 embed), TYRES exact (`2026/marina-bay`), TELEMETRY and GHOST CAR generic (not linked
-  by the pilot).
-- **Headline:** «Singapore Grand Prix 2026: πριν, κατά τη διάρκεια και μετά».
-- **Before:** `20261008J` GRIDCAST #02 (preview analysis of the circuit and the Sprint weekend); TYRES (exact, preview).
-- **Weekend:** schedule, results sections; THE GRID (exact).
-- **After:** results, timeline, pace sections; `20261012W` (the editorial's race analysis, presented as interpretation).
-- **Limits:** the copy restates no result or lap statistic, so evidence changes cannot make it stale; the timeline and
-  pace sections carry their own coverage qualifications.
-
-### 2. Mexico City Grand Prix 2026 — `2026-mexican-gp` (narrower)
-
-- **Identity:** registered, published GP Hub (`/race-desk/gp/2026-mexican-gp/`); official schedule evidence read
-  2026-10-31.
-- **Evidence on the hub:** recorded schedule only. Results are unmapped, the timeline and pace have no approved source
-  mapping, and THE GRID is generic. One R-05 association: `20261031J`, BetCast #278, a betting preview written after FP2.
-- **Proposal:** **before** and **weekend** only; no «Μετά τον αγώνα» perspective, because there is no recorded result,
-  timeline, pace or post-race article to point to. The hub states the guide covers only approved perspectives.
-- **Before:** `20261031J`, named in the copy as a betting article with the editorial's picks, not a result or verified
-  prediction; TYRES (exact, preview).
-- **Weekend:** schedule section; THE GRID (generic, labelled as such).
-- **Limits:** a single article is not weekend coverage; the pilot does not claim it is.
-
-### Owner decisions
-
-1. Approve, edit or reject each pilot (copy, links, order). Approval is the owner's own `review` record in a separate PR.
-2. Whether Mexico should publish in its reduced form or wait for results/timeline evidence.
-3. Whether a GP-hub section class for analytics is wanted later (a separate, privacy-reviewed proposal).
+See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/race-gateways.md#L179-L217) for examples and review notes. Check the manifest for current status.

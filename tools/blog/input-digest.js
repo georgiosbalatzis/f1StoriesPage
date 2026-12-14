@@ -1,4 +1,4 @@
-// The Phase 4 source layer owns these files, including its committed variants.
+// Include committed image variants in the article digest.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');

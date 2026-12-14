@@ -1,4 +1,4 @@
-// I-07A: offline input contract. This module reads public repository metadata only.
+// Read public repository metadata offline.
 import { buildMapping, readInputs } from './editorial-model.mjs';
 import retired from '../blog/retired.js';
 import taxonomy from '../../site/blog-module/taxonomy.js';

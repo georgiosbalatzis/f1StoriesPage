@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Synthetic tests for the I-04 audience, acquisition and engagement models. No BigQuery: SQL is checked as text,
-// and the allowlist functions, I-01 path classes and host rule are executed in JavaScript from the SQL itself.
+// Synthetic tests for the audience, acquisition and engagement models. No BigQuery: SQL is checked as text,
+// and the allowlist functions, path classes and host rule are executed in JavaScript from the SQL itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ function sqlFunction(name) {
     };
 }
 
-// Executes I-01's classify_path, exactly as the renderer injects it.
+// Executes classify_path, exactly as the renderer injects it.
 function classifyPath() {
     const rules = classifyPathSql().split('\n').map(line => line.trim()).filter(line => /^(WHEN|ELSE)/.test(line)).map(line => {
         let m;

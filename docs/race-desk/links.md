@@ -1,10 +1,10 @@
 # Race Desk link adapters
 
-R-02A adds a pure, strict outbound link builder for the existing tools. This independently useful substep predates the complete Race Desk 2.0 master brief; it does not complete R-02. Reverse URL parsing, structured loss reports, truthful generic fallback notices and navigation integration remain separate work. Race identity stays in the existing registry. This substep adds no pages, navigation, child-application changes, source-pin changes or new registry schema.
+Use the strict builder when a link must preserve a selection. The [URL planner](url-context.md) can also describe which context a destination would lose.
 
 ## Decision and API
 
-`buildToolLink(registry, input, target, options = {})` is exported from `tools/race-desk/core/links.mjs`. It uses the R-01 `normalizeContext` contract: `input` identifies `raceId` and may contain `schemaVersion`, `sessionKind`, `openf1SessionKey`, and session-scoped `drivers`, each `{openf1SessionKey, driverNumber, lapNumber}`, with independent lap values. See [the context contract](context.md) for validation and normalization. The supported targets are `tyres`, `grid`, `ghostcar`, and `telemetry`.
+`buildToolLink(registry, input, target, options = {})` is exported from `tools/race-desk/core/links.mjs`. It uses the `normalizeContext` contract: `input` identifies `raceId` and may contain `schemaVersion`, `sessionKind`, `openf1SessionKey`, and session-scoped `drivers`, each `{openf1SessionKey, driverNumber, lapNumber}`, with independent lap values. See [the context contract](context.md) for validation and normalization. The supported targets are `tyres`, `grid`, `ghostcar`, and `telemetry`.
 
 The result is `{status: "resolved", url}`, `{status: "missing", reason}`, or `{status: "unsupported", reason}`. Missing mappings and unsupported selections produce no URL. Invalid registry, context, target, or options throw `RegistryValidationError`. `options.currentYear` is required for Grid and Telemetry; every supplied year is an integer from 1950 through 2100. Supplying it explicitly makes the builder deterministic and lets it guard against the destination's date-dependent fallback. Other unknown options are invalid. No ambient clock, browser state, network, arbitrary origin or legacy host is used; query parameters are encoded with `URLSearchParams`.
 
@@ -21,7 +21,7 @@ Only Telemetry accepts the optional `telemetryCircuit` fact: `{season, openf1Mee
 
 Grid's destination is specifically its existing **embed view**: its historical round pin is applied there, while the ordinary full page does not initialize the same pin. TYRES and Grid cannot express a selected session, driver, or lap; the adapter returns unsupported rather than dropping it. Ghost Car requires two slots and uses the destination's v2 format. Telemetry has only one lap selector, so different per-driver laps are unsupported rather than silently collapsed. These checks avoid the destination defaults that can choose a different race, session or lap. A successful URL does not prove that remote session, driver or lap data exists or is complete.
 
-The checked-in R-01 sample currently has no verified OpenF1 meeting or session keys. Ghost Car and Telemetry links for those records therefore return missing. Positive examples involving OpenF1 keys require clearly identified synthetic registry fixtures; synthetic keys must never be promoted to real source evidence.
+Ghost Car and Telemetry need verified OpenF1 identifiers. If evidence is missing, keep the target unavailable. Synthetic keys belong in test fixtures.
 
 ## Evidence and compatibility
 

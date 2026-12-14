@@ -1,26 +1,5 @@
-/* ============================================================
-   critical-common.css — Phase 2 (Above-the-fold critical path)
-   ─────────────────────────────────────────────────────────────
-   Minified + inlined into every page <head> by stamp-html.mjs.
-   Keeps FOUC away while the rest of the stylesheets load
-   asynchronously via rel="preload"+onload="this.rel='stylesheet'".
-
-   Scope (strictly above-the-fold):
-     • Theme design tokens (both light + dark)
-     • html/body reset + typography defaults
-     • .background fixed layer (prevents flash-of-wrong-bg)
-     • .skip-link a11y affordance
-     • .blog-nav sticky navbar + inner layout
-     • #hero / .hero-content baseline layout
-     • Light-mode overrides for the same scope
-
-   Non-goals (full stylesheets still load async):
-     • Card grids, section dividers, footer, animations
-     • Legacy .navbar (only used on episodes page)
-     • Everything below the hero
-
-   Hand-crafted (not generated) so the diff stays reviewable.
-   ============================================================ */
+/* stamp-html.mjs inlines these styles to prevent a flash of unstyled content.
+   Keep rules for content below the hero in the page stylesheets. */
 
 :root {
   --bg-base: #111113;
@@ -537,7 +516,7 @@ body:not(.standings-embed) > .theme-toggle-btn:not(.theme-toggle-menu-btn):not(.
   .blog-nav .theme-toggle-nav-btn { width: 36px; height: 36px; }
 }
 
-/* ── Icon sprite base (Phase 3b) ── */
+/* Icon sprite */
 /* Replaces the Font Awesome <i> webfont glyphs. Sized to currentColor like
    a character so `<svg class="icon">` drops into existing layouts with no
    extra tweaks. The -.125em baseline nudge matches FA's own glyph metrics. */

@@ -1,12 +1,10 @@
 # Audience measurement contract
 
-Status: A-01 documentation; base `58331f9fb`; investigation 2026-11-03 UTC.
-
-This extends the [Intelligence metrics contract](../intelligence/metrics-contract.md); it does not compete with or replace its definitions. Where a definition exists, its contract and model govern; the sections below add audience interpretation. No instrumentation or SQL is introduced here.
+The [Intelligence metrics contract](../intelligence/metrics-contract.md) defines the underlying counts. This guide explains what editors can infer from them.
 
 ## Evidence labels
 
-These descriptive audience labels map to the existing [Intelligence statuses](../intelligence/bigquery-validation.md#statuses), [validator outcomes](../intelligence/data-quality.md#outcomes-and-severities), and [closeout evidence matrix](../intelligence/i06c4-closeout.md#evidence-matrix); they do **not redefine** any status or outcome.
+These descriptive audience labels map to the existing [Intelligence statuses](../intelligence/bigquery-validation.md#statuses), [validator outcomes](../intelligence/data-quality.md#outcomes-and-severities), and [closeout evidence matrix](../intelligence/snapshot-validation.md#evidence-matrix); they do **not redefine** any status or outcome.
 
 | Audience label | Relationship to existing evidence |
 | --- | --- |
@@ -23,7 +21,7 @@ A healthy pipeline does not establish analytical correctness; executing SQL does
 
 All GA4 metrics below cover only consented collection, with consent bias, and the model populations and primary HTTPS host in [data-quality.md](../intelligence/data-quality.md#populations-derived-from-the-sql). Non-GA4 sources have their own populations and must not be presented as consented GA4 counts. No visitor-level extracts, pseudonymous IDs in outputs, or visitor-level joins are permitted ([data minimization](../intelligence/metrics-contract.md#data-minimization)).
 
-Unless a section states otherwise, the proposed reporting window is the latest available ≤28 mature days, in `America/Los_Angeles`, ending at `as_of − 4` days; the export begins 2026-10-19. This is a model rule, not proof of complete data ([snapshot data](../intelligence/dashboard-snapshots.md#data), [time rules](../intelligence/data-quality.md#time-what-is-expected-and-what-is-a-defect)). Scheduled snapshots run daily at 03:00 Athens; models 13 and 28 rotate weekly and carry their own dates; models 30 and 33 are carried on discovery days. Acquisition 26/29 covers ≤7 mature days, not the primary window ([rotation](../intelligence/dashboard-snapshots.md#i-06c3--editorial-discovery-weekly-rotation), [operations](../intelligence/operations.md#clocks-schedules-and-thresholds)).
+Unless a section states otherwise, the proposed reporting window is the latest available ≤28 mature days, in `America/Los_Angeles`, ending at `as_of − 4` days; the export begins 2026-10-19. This is a model rule, not proof of complete data ([snapshot data](../intelligence/dashboard-snapshots.md#data), [time rules](../intelligence/data-quality.md#time-what-is-expected-and-what-is-a-defect)). Scheduled snapshots run daily at 03:00 Athens; models 13 and 28 rotate weekly and carry their own dates; models 30 and 33 are carried on discovery days. Acquisition 26/29 covers ≤7 mature days, not the primary window ([rotation](../intelligence/dashboard-snapshots.md#weekly-discovery-rotation), [operations](../intelligence/operations.md#clocks-schedules-and-thresholds)).
 
 Event counts are event-grain, not deduplicated people or sessions; use only compatible units and matching model windows. RUM uses its own revision identity, described below. A reporting row below the existing 30-event or observation floor remains visible and flagged; it is not evidence of zero ([quality contract](../intelligence/data-quality.md#quality-contract)).
 

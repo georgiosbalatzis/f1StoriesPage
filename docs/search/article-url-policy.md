@@ -1,15 +1,6 @@
-# Article URL policy
+# Permanent article URLs
 
-**Decision status (2026-10-26):**
-
-| Scope | Status |
-| --- | --- |
-| Historical articles (413 published) | **KEEP** |
-| Descriptive URLs for future articles | **DEFER** |
-| Historical migration | not recommended; prerequisites below |
-
-A recommendation, not an authorisation. Changing either status needs the owner's written approval in its own PR
-([Approval before any migration](#approval-before-any-migration)). This document changes no public URL.
+Keep existing addresses and continue assigning folder IDs to new articles. Descriptive URLs remain deferred. Any change requires the [owner's written approval](#approval-before-any-migration).
 
 ## Current policy
 
@@ -34,121 +25,11 @@ https://f1-stories.gr/blog-module/blog-entries/<folder id>/article.html
   `validate-public-artifact.mjs` independently checks canonical = output route, `og:url`, JSON-LD, breadcrumb and
   sitemap presence on every build.
 
-### Baseline (main f69700fe, 2026-10-25)
+## Why addresses stay stable
 
-| Measure | Value |
-| --- | --- |
-| Published article pages / posts / sitemap article URLs | 413 / 413 / 413 (462 sitemap URLs in all) |
-| Future-dated, draft or unpublished articles | 0 |
-| Pages whose canonical, `og:url`, JSON-LD or breadcrumb disagree | 0 |
-| RSS items (link = GUID = canonical) | 30 / 30 |
-| Internal article links in the artifact | 3,849 (417 absolute, 3,432 root-relative, 0 relative, 0 broken) |
-| Folder-relative asset references in article pages | 4,153, in all 413 pages |
-| `/stories/` | absent from the artifact; 404 live |
+The folder ID survives edits to the title. A historical migration would also have to preserve links in articles, external references, RSS readers and embedded media. GitHub Pages serves the compatibility pages as HTML, so a client-side handoff cannot supply a permanent HTTP redirect.
 
-### Known inconsistencies (recorded, not changed here)
-
-1. **Duplicate article (resolved 2026-10-26).** `20260227Τ` was an accidental copy of `20260222T` (same text and
-   images; the author code `T` typed as Greek Tau, so it showed the house byline). It is retired: the folder is gone and
-   its URL is a hand-over page (canonical + immediate meta refresh) to `20260222T`, listed in `config/editorial/retired-articles.json`.
-2. **Sitemap encoding (fixed).** `sitemap.js` wrote the Greek URL as raw Unicode while every other surface used
-   `%CE%A4`. It now percent-encodes the id like the canonical, and the tests require each `loc` to equal its canonical.
-3. **Mixed producers.** Encoded: `article-render.js`, `feed.js`, `sitemap.js`, `body-links.js`, `entities/hubs.js`,
-   `index.js` (hero), `scripts/author/article-index.js`, the validators. Raw interpolation: `nav.js`, `worker.js`
-   (`post.url`), `authors-page.js`, `author-pages.js`, `discovery.js` (`route.story`), `home-panels.js`,
-   `blog-module/blog-index.js`. Equivalent for ASCII ids; browsers encode the one Greek id on request.
-4. **The id was mutable (fixed).** Editing an article's date or author in the housekeeping tool renamed its folder:
-   the URL changed and the old one returned 404 with no redirect. A published folder id is permanent, so the tool now
-   shows date and author read-only, refuses a changed value at save, and never derives the folder from the form.
-   Server side, Publish Article runs `tools/deploy/author-pr-guard.mjs` before merging: an author PR may change
-   one article folder, must leave it publishable, and only `author/delete/*` may remove an article.
-5. **No publication gate for pages.** The feed, hubs and NEXT UP skip future-dated, draft and unpublished articles;
-   the article page, sitemap and indexes do not (`docs/publishing/rss-feed.md`). The contract test now fails the build if such an
-   article is in the artifact, so a scheduled article must not reach main before its day.
-
-## Options
-
-### A. Keep legacy URLs
-
-For: no work, no risk; every surface already agrees; RSS GUIDs stay stable; bookmarks and the few external links keep
-working; nothing is layered over the 2026-10-14 domain move while it settles. Against: long, technical URLs that expose
-the storage folder and its date and author code. The id must be made truly immutable (inconsistency 4).
-
-### B. Descriptive URLs for future articles only
-
-`/stories/<slug>/` served from `stories/<slug>/index.html`. Feasible on GitHub Pages **without redirects**: a new
-article never had a legacy URL. It must be designed, not accidental:
-
-- one URL helper for all producers in the matrix below, before any slug exists;
-- the slug is a stored source field (not the H1), proposed by the author tool, checked for uniqueness against the
-  repository and the slug history, editable until first publication, frozen after;
-- page assets: all article pages use folder-relative image paths, so the page needs absolute asset URLs or its images
-  published under its new path;
-- two URL formats permanently; support, previews, analytics and validation handle both;
-- rollback is effectively impossible: a published `/stories/` URL must stay.
-
-### C. Migrate historical articles
-
-**GitHub Pages cannot send per-article 301 or 308 redirects.** Its only redirects are host-level (`www`, `http`) and
-the directory slash. Available on Pages, and none of them is an HTTP redirect:
-
-- a stub page with an instant `<meta http-equiv="refresh">` or script at the old path; Google may treat an instant
-  meta refresh as a redirect, feed readers, social previews and archives generally do not;
-- `rel=canonical` on the old page pointing at the new one: a consolidation hint, not a redirect; both stay crawlable.
-
-Real redirects need a hosting prerequisite: a proxy in front of `f1-stories.gr` with redirect rules (for example
-Cloudflare), or a host that reads a redirects file (Cloudflare Pages, Netlify). That is a DNS/hosting change for the
-owner; nothing is implemented here (compare `docs/architecture/security-headers.md`: `dist/_headers` is generated, and GitHub Pages
-ignores it). A migration also needs a 413-entry redirect map, loop/chain checks, kept GUIDs, remapped entity evidence,
-and the duplicate (inconsistency 1) resolved first.
-
-## Recommendation and reasoning
-
-**KEEP historical URLs. DEFER future descriptive URLs** until the prerequisites below are met and the observation
-checkpoint shows a reason to proceed.
-
-- **No measured benefit.** URL words are at most a light ranking signal. There is no Search Console, GA4 or ranking
-  evidence in the repository for article URLs; no gain is assumed.
-- **Measurement.** The domain moved on 2026-10-14 and the tools were consolidated on 2026-10-25. Another URL change
-  now could not be told apart from either.
-- **Little to protect, little to gain.** Ahrefs (2026-10-24) reported domain rating 0 and no backlinks. That makes C
-  cheap in equity, but not free: without 301s it doubles the indexable URLs for an unknown period.
-- **Cost of B is structural** (matrix): about fifteen producers, folder-relative assets, entity evidence, analytics
-  and validation. The safeguards worth having anyway, under A too, are the identity and sitemap fixes listed under
-  [Prerequisites](#prerequisites).
-
-## SEO risks
-
-| Risk | A | B (new only) | C (history) |
-| --- | --- | --- | --- |
-| Duplicate indexing | the known Tau pair only | none if the helper is used everywhere | old and new URLs until consolidated |
-| Search Console canonical selection | stable | new URLs from day one | Google may keep old URLs selected |
-| Migration fluctuation | none | none for history | likely; size unknown |
-| External links and bookmarks | unchanged | unchanged | depend on stubs or a proxy |
-| RSS readers | unchanged | new items only | duplicates unless GUIDs kept |
-| Maintainability | one format | two formats forever | one format after a risky move |
-
-No indexing, impression or click figures are given because none were available. Search Console is not required to
-keep URLs. It is required before C, and before judging B.
-
-## GitHub Pages behaviour (live, 2026-10-25)
-
-| Request | Response |
-| --- | --- |
-| `…/<id>/article.html` | 200 |
-| `…/<id>/article.html?utm_source=x` | 200, same page (the canonical names the clean URL) |
-| `…/<id>/article.html/` | 404 |
-| `…/<id>/` | 404 (no `index.html` in article folders) |
-| `…/<id>` | 301 → `…/<id>/` → 404 |
-| wrong case (`20260222t`) | 404 (paths are case-sensitive) |
-| `20260227%CE%A4`, `20260227%ce%a4`, raw `20260227Τ` | 200; Latin `20260227T` 404 |
-| unknown id | 404, `404.html` (no refresh, no script redirect) |
-| `/stories/`, `/stories/<slug>/` | 404 |
-| `https://www.…`, `http://…` | 301 to `https://f1-stories.gr/…` |
-| a directory route without its slash (`/tyres`, `/authors/<slug>`) | 301 to the slash |
-
-So a future `/stories/<slug>/` is a real `index.html` with a trailing-slash canonical; the no-slash form already
-redirects. **No SPA fallback:** `404.html` must never route an indexable article. A removed article returns 404.
+Two retired IDs still need special handling. The Greek capital tau in `20260227Τ` differs from the Latin T. Its URL points to `20260222T`. The old `20260822G` address points to `20260822J`. See the [retired article map](../../config/editorial/retired-articles.json) and the [original audit and redirect tests](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/search/article-url-policy.md#L37-L152).
 
 ## Future slug rules (specified, not activated)
 
@@ -205,52 +86,15 @@ A GUID is the URL the item was first published with, forever. A new article's GU
 migrated article keeps its legacy GUID and marks it `isPermaLink="false"` while its `link` moves. The feed holds 30
 items, so a GUID change re-announces up to 30 stories.
 
-## Readiness matrix
-
-From the code at f69700fe. B = new articles at `/stories/<slug>/`; C = historical articles moved there.
-
-| Component | Today | B: new articles | C: history | Risk |
-| --- | --- | --- | --- | --- |
-| `article-render.js` | canonical, `og:url`, JSON-LD, share URLs from the encoded folder URL | route through the helper | same | low once centralised |
-| article pages | 4,153 folder-relative asset refs | absolute asset URLs, or images under the new path | rewrite 413 pages | high |
-| `worker.js` | `post.url` raw; date and author parsed from the folder name | add the stored slug; keep date from the source, not the path | same | medium |
-| `sitemap.js` | percent-encoded id; no publication filter | helper | drop legacy URLs | low |
-| `feed.js` | GUID = canonical, `isPermaLink="true"` | new GUIDs are new URLs | keep legacy GUIDs, `isPermaLink="false"` | high for C |
-| `nav.js` (prev/next) | literal legacy pattern, raw | helper | helper | low |
-| `related.js` / `related-score.js` | `post.url`; images by folder | helper; images by folder | same | low |
-| `discovery.js` `route.story` | `post.url`, raw | helper | helper | low |
-| `entities/hubs.js` `articleUrl` | **throws** unless the path is the legacy pattern | accept `/stories/` | same | medium |
-| `entities/associations.json` | evidence paths and line numbers in `blog-entries/<id>/` | none (sources stay in the folder) | none if folders stay | low |
-| `author-pages.js`, `authors-page.js` | literal legacy pattern, raw | helper | helper | low |
-| `body-links.js` | encoded and decoded legacy forms | accept story links | same | medium |
-| `index.js`, `home-panels.js` | hero href encoded; panels compare `post.url` to the legacy pattern | helper | helper | low |
-| `blog-index-data.json` + `blog-index.js` | browser builds the href from the id row | add the URL to the row | same | medium |
-| `home-latest.json` | `slug` field holds the folder id | rename before adding slugs | same | medium |
-| `scripts/analytics.js` | page type = path contains `/blog-module/blog-entries/` | add `/stories/` | same | low; silent data loss if missed |
-| `validate-public-artifact.mjs` | route rule, JSON-LD article path regex, sitemap, hero link, published-URL set | accept story routes; check slugs | plus redirect map | medium |
-| `validate-data-contracts.mjs` | article path and GUID = canonical | accept story routes | legacy GUID rule | medium |
-| `public-artifact.mjs`, `article-scope.mjs`, `stamp-html.mjs` | copy and stamp `blog-entries/*/article.html` | also `stories/*/index.html` | same | medium |
-| author tool (`generate-page.js`) | folder = date + author code, `-N` on collision | slug field, uniqueness check, preview | none | medium |
-| housekeeping tool | keeps the folder; date and author read-only | freeze the slug after publication too | same | low |
-| `404.html` / GitHub Pages | plain 404, no fallback | none | needs proxy or other host for 301s | **blocking for C** |
-| Search Console | no data in the repository | baseline before launch | coverage and canonical baseline first | blocking for C |
-
 ## Prerequisites
 
-Worth doing under A (each its own approved PR): freeze published folder ids in the housekeeping tool; decide whether
-scheduled articles may reach main. (Percent-encoding the sitemap `loc` and retiring the `20260227Τ` duplicate are done.)
+For new articles, first unify URL generation across [all producers](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/search/article-url-policy.md#readiness-matrix). Add a unique, immutable slug field distinct from the existing `home-latest.json` field. Update authoring, absolute asset URLs, validation, analytics and the artifact builder. Capture a Search Console baseline.
 
-Before B: one URL helper used by every producer in the matrix; slug field (not named `slug` while `home-latest.json`
-uses it), author-tool assignment and uniqueness, frozen after publication; absolute asset URLs; validator, analytics
-and artifact support for `/stories/`; a Search Console baseline.
-
-Before C, in addition: real 301s (proxy or new host), a reviewed redirect map, legacy GUIDs, a Search Console coverage
-and canonical export, and a rollback plan.
+For historical articles, also require server-side permanent redirects, a reviewed mapping, preserved feed GUIDs, canonical and coverage exports and a rollback plan.
 
 ## Search Console observation checkpoint
 
-Checkpoint, not deadline: 2–4 weeks after the 2026-10-25 tool consolidation (about 2026-11-08 to 2026-11-22). Export
-from Search Console:
+Record the following before revisiting either decision.
 
 - indexed and not-indexed article URLs, with reasons;
 - "Duplicate, Google chose different canonical than user", and whether the retired `20260227Τ` is reported as a
@@ -262,20 +106,8 @@ Revisit this document with that data. Without it the status stays KEEP / DEFER.
 
 ## Rollback
 
-- A: nothing to roll back.
-- B: a published `/stories/` URL cannot be withdrawn without breaking it; the rollback is to stop assigning slugs. Pages
-  already published keep their URLs.
-- C: with a proxy, remove the rules and restore the legacy canonicals. Without real redirects, partial rollback leaves
-  two URL sets; this is why C requires a proxy or host first.
+Stop assigning slugs to new articles and continue serving every URL already published. A historical migration also requires removing the redirect rules and restoring the original canonicals without leaving two indexable copies.
 
 ## Approval before any migration
 
-The owner approves, in writing and in a dedicated PR: the status change; the slug field and rules; the hosting change
-(C); the redirect map (C); and the checkpoint data the decision rests on. Until then the contract tests keep every
-article at its legacy URL and nothing at `/stories/`.
-
-## Non-goals
-
-No URL, canonical, title, date, text, JSON-LD, author, entity, sitemap, RSS, search, related, image, CSS, browser
-JavaScript, tool or deployment change; no `/stories/` pages; no redirects or stubs; no `robots.txt` change; no new
-hosting or dependency; no production slug generator.
+Obtain written owner approval in a separate PR. Include the affected article set, checkpoint evidence, proposed URL rules, compatibility plan and rollback steps. For existing articles, also include the redirect map and hosting changes. Until approval, the contract tests require the existing folder-based addresses.

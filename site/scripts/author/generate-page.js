@@ -1108,7 +1108,7 @@
     async function publishToGitHub(token, folderName, sourceTxt, heroFile, headerFile, contentImages, commitMessage, progress, replaceExisting, needsReview, title) {
         function tick(msg) { if (progress) progress(msg); }
 
-        // Phase 1: upload blobs (content-addressed, safe to do once)
+        // Content-addressed blobs can be reused on retry.
         var treeEntries = [];
         var desiredPaths = {};
 

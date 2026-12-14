@@ -18,8 +18,8 @@ const shots = process.argv.find(arg => arg.startsWith('--screenshots='))?.slice(
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
 const key = crypto.randomBytes(32).toString('base64');
 
-// Daily refreshes ending at `now`, each reading the one before, as on main. One day: no discovery yet (the I-06C2
-// seven-model shape). Two days: a weekly discovery day (RUM carried). Three days: discovery carried, one day old.
+// Each refresh reads the previous snapshot. Day two runs discovery and reuses
+// the RUM results. Day three reuses the discovery results.
 async function seal(now, days = 1) {
     const env = { DASHBOARD_SNAPSHOT_KEY: key, BIGQUERY_ACCESS_TOKEN: 'synthetic',
         WIF_PROVIDER: 'projects/1/locations/global/workloadIdentityPools/p/providers/p', WIF_SERVICE_ACCOUNT: 'snapshot@f1-stories-analytics.iam.gserviceaccount.com' };
@@ -40,7 +40,7 @@ const withoutDiscovery = models => {
 
 const fresh = await seal(new Date());
 const freshDays = windowDays(snapshotWindow(new Date()));
-// The last I-06B encrypted snapshot contains only four models; it must still render after deployment.
+// Older encrypted snapshots with only four models must still render.
 const legacy = (() => {
     const now = new Date(), window = snapshotWindow(now), models = withoutDiscovery(syntheticRows(window));
     delete models['10-article-pageviews'];
@@ -51,7 +51,7 @@ const legacy = (() => {
         window: { ...window, timezone: 'America/Los_Angeles' }, minEvents: 30, minObservations: 30, models },
     Buffer.from(key, 'base64'), { generatedAt, window });
 })();
-// A five-model I-06C1 snapshot has article rankings but no acquisition yet.
+// Five-model snapshots include article rankings but lack acquisition data.
 const editorialOnly = (() => {
     const now = new Date(), window = snapshotWindow(now), models = withoutDiscovery(syntheticRows(window));
     delete models['26-acquisition-session'];
@@ -209,7 +209,7 @@ try {
     assert.equal(report.cwv, 9, 'LCP, INP and CLS for three coverage classes');
     assert.ok(report.warnings >= 1, 'the synthetic conflict is flagged');
     assert.match(report.notes, /συναίνεση[\s\S]*γεγονότα[\s\S]*30/);
-    // A seven-model snapshot without discovery (the first day, or any pre-I-06C3 snapshot): pending, nothing else breaks.
+    // Missing discovery data should leave only the discovery panel pending.
     assert.equal(report.discoveryWindow, 'σε αναμονή');
     assert.match(report.discoveryPending, /μία φορά την εβδομάδα/);
     assert.equal(report.cwvCarried, true, 'RUM ran today: no carried label');
@@ -263,7 +263,7 @@ try {
     assert.match(await session.page.$eval('[data-viz="acquisition"]', el => el.textContent), /με την επόμενη επιτυχημένη ημερήσια ανανέωση/);
     await finish(session, 'editorial-only legacy');
 
-    // I-06C3 discovery day: discovery ran today over the primary window; the RUM pair is labelled as carried.
+    // On discovery days, label the previous RUM results as carried over.
     for (const [width, scheme] of [[390, 'dark'], [1280, 'light']]) {
         session = await open(discoveryDay, { width, scheme });
         await unlock(session.page, key);

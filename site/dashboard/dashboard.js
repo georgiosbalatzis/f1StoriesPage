@@ -461,8 +461,8 @@
         return checks.filter(function (check) { return !check[0]; }).length;
     }
 
-    // I-06C3: 13-article-discovery and 28-internal-navigation run weekly and are carried in between, so their own as_of
-    // day is shown. Snapshots from before I-06C3 have neither and show a pending state. Returns the overview facts.
+    // Discovery and navigation refresh weekly, so show their own as_of dates.
+    // Older snapshots without these models display a pending state.
     function renderDiscovery(header, payload) {
         var models = payload.models, minimum = payload.minEvents;
         var discovery = models['13-article-discovery'], navigation = models['28-internal-navigation'];
@@ -599,7 +599,7 @@
         ], activity);
         items.push({ id: 'activity', name: 'Κίνηση', fact: activityBrief, period: period });
 
-        // I-06C1: existing encrypted snapshots (I-06B) may not yet include article rankings.
+        // Older snapshots may lack article rankings.
         var articleTarget = slot('table', 'articles');
         var articles = models['10-article-pageviews'];
         if (!Array.isArray(articles)) {
@@ -667,7 +667,7 @@
         lede('categories', plural(read, 'άρθρο', 'άρθρα') + ' από τα ' + integer.format(catalogue) + ' του καταλόγου είχαν τουλάχιστον μία προβολή. ' + categoryFact);
         items.push({ id: 'categories', name: 'Κατηγορίες', fact: categoryFact + ' ' + integer.format(read) + '/' + integer.format(catalogue) + ' άρθρα με προβολές.', period: period });
 
-        // I-06C2: rolling 7-day session-last-click attribution, paired with 29-audience-coverage.
+        // Rolling 7-day session-last-click attribution, paired with 29-audience-coverage.
         var acquisitionTarget = slot('table', 'acquisition');
         var acquisitionQuality = slot('list', 'acquisition-quality');
         var acquisition = models['26-acquisition-session'];

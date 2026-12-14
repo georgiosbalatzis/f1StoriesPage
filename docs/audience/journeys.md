@@ -1,19 +1,6 @@
-# Article reading journeys (A-03)
+# Reading journeys
 
-Status: A-03 foundation, draft PR; base `a62152d68` (2026-11-03). **No journey is approved or published.** The two pilots
-in the manifest are `draft` with `review.status: "pending"` ([pilots](#pilot-proposals)).
-
-A reading journey is a short, explicitly curated series of already-published articles meant to be read in order: a
-multi-part analysis, or a story told across several pieces. Each member article shows where it sits in the series and why
-the next part follows. It is not a recommendation: membership and order are written and approved by a person. It does not
-replace NEXT UP, the prev/next band, topic links, body links, entity hubs or [collections](collections.md), and it never
-changes an article's body, metadata, canonical or URL.
-
-| | Collection (A-02) | Journey (A-03) |
-| --- | --- | --- |
-| Where | its own page | inside each member article |
-| Size | 3–12 articles | 2–6 articles |
-| Reader question | "what is there to read on this theme?" | "what do I read next, and why?" |
+A journey connects articles that readers should read in order. Each member shows its position and explains the next step. Editors choose the order independently of NEXT UP and the chronological navigation.
 
 ## Source and schema
 
@@ -116,12 +103,10 @@ Commands: `npm run test:journeys`, `npm run journeys:validate [-- --strict | --d
 - **A member must go:** if it is unpublished or noindexed, the journey is withheld until an editor edits it and a reviewer
   re-approves. If the article is retired (listed in the retired-articles map), the build stops with a structural error
   naming the surviving article, so the editor must edit the journey in the same change.
-- **Remove the feature:** retire any published journeys and rebuild to verify the strip pass removes the component from
-  their member pages before removing the renderer.
 
 ## Measurement
 
-No event, parameter, dimension, model, query, identifier or storage is added ([A-01 contract](measurement-contract.md)).
+No event, parameter, dimension, model, query, identifier or storage is added ([measurement contract](measurement-contract.md)).
 
 | Question | Existing source | Label |
 | --- | --- | --- |
@@ -131,41 +116,6 @@ No event, parameter, dimension, model, query, identifier or storage is added ([A
 
 Feature acceptance (approved, accessible, correct) is separate from any claim of audience impact.
 
-## Pilot proposals
+## Draft examples
 
-Both `draft` / `pending`. Unreviewed research proposals, **not approvals**. Members checked on 2026-11-03 against the
-current article pages: published, indexable, self-canonical, not retired.
-
-### 1. «McLaren MCL39 σε τέσσερα μέρη» — `mclaren-mcl39-se-tessera-meri`
-
-The author's own four-part technical analysis (each title carries «Μέρος n/4»).
-
-| # | Article | Published | Transition to the next part |
-| --- | --- | --- | --- |
-| 1 | [20250424-2G](https://f1-stories.gr/blog-module/blog-entries/20250424-2G/article.html) Τεχνική Ανάλυση Υψηλής Ακρίβειας (1/4) | 2025-04-24 | engine integration and packaging |
-| 2 | [20250506G](https://f1-stories.gr/blog-module/blog-entries/20250506G/article.html) Ενσωμάτωση Κινητήρα & Συσκευασία (2/4) | 2025-05-06 | suspension and chassis behaviour |
-| 3 | [20250508-3G](https://f1-stories.gr/blog-module/blog-entries/20250508-3G/article.html) Ανάρτηση, Σασί & Μηχανική Συμπεριφορά (3/4) | 2025-05-08 | brakes, cockpit, in-season development |
-| 4 | [20250514-1G](https://f1-stories.gr/blog-module/blog-entries/20250514-1G/article.html) Φρένα, Cockpit & Εξέλιξη Σεζόν (4/4) | 2025-05-14 | (end) |
-
-Value beyond NEXT UP: today **no part links to any other part**. On all four pages NEXT UP shows the same three other
-McLaren pieces (20250522G, 20250510-1G, 20250507-1G) and the prev/next band follows site chronology. Overlap with A-02
-collections: none. Concerns: the related brake-cooling piece 20250522G (2025-05-22) is a separate article, not part 5;
-the owner should confirm the series is complete as published.
-
-### 2. «Antonelli 2026: από την απόρριψη στον τίτλο» — `antonelli-2026-apo-tin-aporripsi-ston-titlo`
-
-Six pieces by several authors that followed Kimi Antonelli's 2026, in publication order; the last explicitly refers back to
-the first («Είχαμε γράψει σε προηγούμενο άρθρο … πώς τον «άφησε η Ferrari»»).
-
-| # | Article | Published | Transition to the next part |
-| --- | --- | --- | --- |
-| 1 | [20260331J](https://f1-stories.gr/blog-module/blog-entries/20260331J/article.html) Ένας Ιταλός … που απορρίφθηκε από τη Ferrari | 2026-03-31 | Canada, when he stopped being «the future» |
-| 2 | [20260525W](https://f1-stories.gr/blog-module/blog-entries/20260525W/article.html) Η στιγμή που ο Αντονέλι έπαψε να είναι «το μέλλον» | 2026-05-25 | Barcelona as the first big test |
-| 3 | [20260614W](https://f1-stories.gr/blog-module/blog-entries/20260614W/article.html) Η Βαρκελώνη δεν ήταν ήττα | 2026-06-14 | the Silverstone answer against Hamilton |
-| 4 | [20260704W](https://f1-stories.gr/blog-module/blog-entries/20260704W/article.html) Ο νέος κυρίαρχος της F1 | 2026-07-04 | a look back to the Monza 2024 debut |
-| 5 | [20260803W](https://f1-stories.gr/blog-module/blog-entries/20260803W/article.html) Η αρχή είναι το ήμισυ του παντός; | 2026-08-03 | the end of the story that began with Ferrari's rejection |
-| 6 | [20261102J](https://f1-stories.gr/blog-module/blog-entries/20261102J/article.html) «Είναι πολύ μικρός»… Τώρα είναι ο πρωταθλητής! | 2026-11-02 | (end) |
-
-Value beyond NEXT UP: the first article's NEXT UP links none of the others, and where NEXT UP does link the pieces it is
-in score order, not story order. Overlap with A-02 collections: none. Concerns: part 5 is a flashback (Monza 2024) placed
-by publication date; part 3 is an informal first-person piece; the owner should confirm the tone fits a curated series.
+See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/journeys.md#L134-L171) for examples and review notes. Check the manifest for current status.

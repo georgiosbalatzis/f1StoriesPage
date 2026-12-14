@@ -28,9 +28,3 @@ These are publication-based listing dates, not a complete modification history. 
 ## Validation
 
 `tools/blog/__tests__/sitemap.test.js` covers XML syntax and namespace, real calendar dates and timezone-qualified timestamp formatting, unique canonical URLs and existing HTML targets, publication-driven updates, explicit legal updates, missing metadata, draft/future exclusions, stable URL order and existing hints, unchanged later builds, ignored cache/build metadata and filesystem timestamp changes.
-
-Two unchanged `npm run build:public` runs produced identical sitemap bytes and identical SHA-256 hashes for all **4,082 public files**. Both runs passed data contracts and public artifact validation. The sitemap before/after comparison verified the exact four-line addition and unchanged loc values.
-
-Passing checks: `test:blog` (259 tests plus golden snapshots), `test:build` (124), `test:standings` (21), `test:author` (6), `test:security` (27), `test:consent`, `quality:static`, `qa:media`, `audit:runtime`, and the scoped size-budget check.
-
-Full builds also expose unrelated generated-source drift in the existing source cache and an archived article. Those changes are excluded from this PR. Live-site URL crawling and browser visual/Lighthouse tests were not run; local canonical targets and the complete deployable artifact are validated.

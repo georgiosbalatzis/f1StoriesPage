@@ -1,28 +1,8 @@
-# A-06 — Newsletter signup, consent and preferences (foundation)
+# Newsletter signup, consent and preferences
 
-Status: **engineering foundation, production-disabled.** Base `origin/main` `8af4f09e5` (2026-11-03).
+**Signup and delivery are disabled.** The [configuration](../../data/audience/newsletter.v1.json) has no provider. The local mock stores messages in memory and never sends mail. TEAM RADIO is a separate contact form.
 
-| Item | Status |
-| --- | --- |
-| A-06 engineering foundation | Completed in this PR: domain contract, activation gate, local mock preview, tests |
-| Provider | **Not selected.** Research only: provider evaluation |
-| Signup | **Not activated.** No public form, endpoint, script, CSP origin or privacy-page change |
-| Subscribers | **None collected.** No newsletter address is processed anywhere in production (the separate TEAM RADIO contact form still sends its messages via Formspree, unchanged) |
-| Emails | **None sent.** The mock provider has an in-memory outbox and no network access |
-| A-07 (delivery) | **Not started.** Blocked by this gate and the [activation checklist](newsletter-activation-checklist.md) |
-
-Merging A-06 does not launch a newsletter. The [privacy policy](../../site/privacy/privacy.html) still says the site has no
-newsletter, and that stays true until an activation PR changes it.
-
-## Scope
-
-In scope: subscriber lifecycle and consent contract, input validation, a provider adapter interface with a disabled
-adapter, a fail-closed activation gate and public-artifact guard, a loopback-only preview with an in-process mock
-provider, and the documentation and owner decisions for activation.
-
-Out of scope: choosing, buying or configuring a provider. Real endpoints, API keys or SDKs. A public form or page,
-or any CSP or privacy-page change. Sending, scheduling or delivery tracking (A-07). Category preferences.
-Newsletter analytics events.
+Use the [local preview](#local-mock-preview) to test the flow. A production provider, an updated [privacy policy](../../site/privacy/privacy.html) and the [activation checklist](newsletter-activation-checklist.md) are required before collecting addresses. The build rejects activation even with complete evidence until a production adapter exists.
 
 ## Architecture
 
@@ -45,7 +25,7 @@ tools/build/newsletter-preview/        LOCAL ONLY (never copied: no *.min.* name
     ui/                render.mjs (signup, mock inbox, manage pages), styles.css, client.js
 ```
 
-**Transport decision ([ADR](#architecture-decision-record)).** On a static host the provider must own collection,
+**Transport.** On a static host the provider must own collection,
 confirmation and management. The order of preference at activation:
 
 1. A provider-hosted page or a plain HTML form `POST`ed natively to the provider. This adds one exact `form-action`
@@ -54,7 +34,7 @@ confirmation and management. The order of preference at activation:
    `connect-src` / `frame-src` review.
 3. Our own serverless proxy. Deferred: it brings a service, secrets, request processing and on-call ownership.
 
-None of these can be built honestly before a provider exists, so A-06 ships only the contract and the mock.
+The provider must support these operations before the site can use them.
 
 ## Subscriber lifecycle
 
@@ -100,7 +80,7 @@ Every other pair is rejected (`invalid-transition`). The site can only observe *
 ## Double opt-in and abuse resistance
 
 Flow at activation: address + explicit consent → native `POST` to the approved provider → provider sends the
-confirmation → reader confirms → provider records `active`. In A-06 the only implementation of this flow is the mock.
+confirmation → reader confirms → provider records `active`. Only the mock implements this flow.
 
 | Threat | Control | Enforced by |
 | --- | --- | --- |
@@ -124,7 +104,7 @@ Neutral copy (Greek): «Αν η διεύθυνση μπορεί να εγγρα�
   the email). There is no lookup by email, no site account, and no browser state. An invalid or expired authorization
   gets a neutral answer that reveals nothing. Suppression stays in effect.
 - Unsubscribe must be in every email, work without analytics consent, work on mobile and give an authoritative
-  outcome. **A-06 does not claim a working unsubscribe.** The mock exercises the transitions only. GitHub Pages gets
+  outcome. **Production unsubscribe is unavailable.** The mock exercises the transitions only. GitHub Pages gets
   no unsubscribe route.
 
 ## Disabled-mode behaviour
@@ -137,7 +117,7 @@ With the committed config, the build guarantees:
 
 `npm run newsletter:check` fails the build on any `enabled: true` or malformed config. It also fails, with
 `--artifact`, on any preview marker, mock route, consent field or config file in `dist/`. Even with complete
-evidence, A-06 rejects activation (`production-adapter-unavailable`): there is no production adapter to switch on.
+evidence, the build rejects activation (`production-adapter-unavailable`): there is no production adapter to switch on.
 Production entry points read only the fixed config path. No environment variable, fixture path or mock injection can
 enable them.
 
@@ -162,7 +142,7 @@ Nothing in the preview is evidence that a real provider behaves the same way.
 ## CSP requirements
 
 Today the public `form-action` is `'self' https://formspree.io`, and `connect-src` lists only named services
-([security-policy.mjs](../../tools/build/security-policy.mjs)). A-06 adds nothing. At activation:
+([security-policy.mjs](../../tools/build/security-policy.mjs)). At activation:
 
 - a native POST adds the provider's exact form origin to `form-action` (no wildcard; the redirect targets are reviewed);
 - a script/iframe embed needs a separate `script-src`, `connect-src` or `frame-src` review;
@@ -173,7 +153,7 @@ Today the public `form-action` is `'self' https://formspree.io`, and `connect-sr
 This follows [privacy-data-flow.md](privacy-data-flow.md#review-record-for-a-proposed-flow). It is a record of open
 questions, **not legal advice or a legal review**.
 
-| Item | A-06 (disabled) | Required before activation |
+| Item | Current implementation | Required before activation |
 | --- | --- | --- |
 | Purpose | None processed | Sending the weekly briefing to confirmed readers who asked for it |
 | Controller / processor | — | F1 Stories as controller (operator to be named); provider as processor under its DPA |
@@ -188,7 +168,7 @@ questions, **not legal advice or a legal review**.
 | Admin access | — | Provider account owner, 2FA, least-privilege users, credential storage outside Git |
 | Export / exit | — | Export format, migration, deletion at the old provider |
 
-The A-05 exports remain content-only, and A-06 does not change briefing approval. Segmenting by reading behaviour is
+Briefing exports contain content only. Their editorial approval remains separate. Segmenting by reading behaviour is
 excluded.
 
 ## Operational ownership
@@ -211,22 +191,22 @@ All of this happens only after the evidence is complete and recorded by named hu
 
 ## Rollback
 
-- **Now:** revert the A-06 merge commit. There are no subscribers to migrate and no public output to remove.
+- **Now:** keep signup disabled. There are no subscribers to migrate and no public output to remove.
 - **After activation:** remove the form and the CSP origin first (stop collection) and keep the provider's
-  unsubscribe/removal working, then stop sending (A-07), then decide on export or deletion at the provider.
+  unsubscribe/removal working, then stop sending, then decide on export or deletion at the provider.
 
-## A-07 dependency contract
+## Email delivery
 
-A-07 (delivery) may start only after this gate's activation evidence is complete and the owner approves the consent and
-unsubscribe flow ([readiness gates](readiness-gates.md#a-06-and-a-07--newsletter)). A-07 then:
+Delivery may start only after this gate's activation evidence is complete and the owner approves the consent and
+unsubscribe flow ([readiness gates](readiness-gates.md#before-release)). The delivery implementation then:
 
 - sends only to provider-confirmed (`active`) subscribers;
-- reuses approved A-05 edition content without changing A-05 approval semantics;
+- reuses approved briefing content without changing its review rules;
 - adds its own per-issue approval;
 - includes the provider's unsubscribe in every email;
 - reports only provider aggregates.
 
-Opens are not reading. A-06 provides no send path, no job and no segmentation.
+Opens are not reading. The site provides no send path, no job and no segmentation.
 
 ## Owner decisions required
 
@@ -235,19 +215,6 @@ Opens are not reading. A-06 provides no send path, no job and no segmentation.
 3. Legal-review outcome for the lawful basis, consent wording and privacy notice; DPA acceptance; DPIA decision.
 4. Retention: pending expiry, post-unsubscribe retention, suppression-record retention.
 5. Sender domain and DNS authentication (SPF/DKIM/DMARC) for `f1-stories.gr`.
-6. Cadence commitment shown in the consent text (weekly) and the editorial owner of each issue (A-07).
+6. Cadence commitment shown in the consent text (weekly) and the editorial owner of each issue.
 7. Aggregate reporting definitions for KPIs 7–9 and who may see them.
 8. Explicit launch authorization, recorded in the activation PR.
-
-## Architecture decision record
-
-**Context:** static GitHub Pages, no backend, strict per-route CSP. The privacy notice says there is no newsletter, and
-no provider is approved.
-
-**Decision:** build a provider-authoritative contract, a fail-closed gate that rejects every activation in A-06, and a
-loopback-only mock. Prefer a provider-hosted page or a native POST at activation. Defer a serverless proxy.
-
-**Consequences:** nothing reaches readers, and the public artifact is unchanged. Activation is a separate PR with a
-real adapter and named-human evidence.
-
-**Review details:** see the PR.

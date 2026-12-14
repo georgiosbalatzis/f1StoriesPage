@@ -88,7 +88,18 @@ export function buildPaceContext({ race, receipts, payloads, rights } = {}) {
       if (n === 1) codes.add('opening-lap'); if (d.pits.has(n)) codes.add('pit-in');
       if (!conflict && row.is_pit_out_lap === true) codes.add('pit-out'); else if (conflict || typeof row.is_pit_out_lap !== 'boolean') codes.add('pit-out-unknown');
       if (identity !== 'verified') codes.add(`driver-identity-${identity}`);
-      if (conflict) {} else if (row.date_start == null) codes.add('lap-start-missing'); else { try { const t = timestamp(row.date_start); if (t < windowStartUtc || t > windowEndUtc) codes.add('lap-start-outside-session'); } catch { codes.add('lap-start-invalid'); } }
+      if (!conflict) {
+        if (row.date_start == null) {
+          codes.add('lap-start-missing');
+        } else {
+          try {
+            const t = timestamp(row.date_start);
+            if (t < windowStartUtc || t > windowEndUtc) codes.add('lap-start-outside-session');
+          } catch {
+            codes.add('lap-start-invalid');
+          }
+        }
+      }
       return { n, row, refs, seconds, codes, conflict };
     });
     const stints = [...d.stintKeys].sort((a, b) => a[0] - b[0]).map(([n, variants]) => {

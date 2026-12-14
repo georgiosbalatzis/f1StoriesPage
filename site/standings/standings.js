@@ -1,11 +1,4 @@
-// Slim standings entry — Phase 6B.
-//
-// Phase 6A moved the drivers/constructors render path into this ES module.
-// Phase 6B then pulled duplicated constants + helpers into ./core/*.js so
-// future tab modules could share the same primitives without forking them.
-// Phase 6C finished the per-tab extraction and retired the runtime
-// dependency on standings.legacy.js; the preserved source file now exists
-// only as an emergency rollback artifact outside the live asset graph.
+// Driver and constructor tables render here. Analysis tabs load on first use.
 
 import { esc, escAttr, formatWinsLabel, formatEditorialDate } from './core/format.js';
 import { parseNumberValue } from './tabs/_shared.js';
@@ -81,8 +74,6 @@ const REPORT_DETAILS = {
     'pit-stops': { label: 'Pit Stops', note: 'Κατάταξη χρόνων στάσης · OpenF1' },
     'debrief': { label: 'Debrief', note: 'Ανάλυση ελεύθερων δοκιμών Παρασκευής · FIA / OpenF1' }
 };
-// Phase 6C: every heavy tab now lives in its own module while the
-// drivers/constructors tables keep rendering from this shell.
 // Keep each lazy import as a literal so esbuild can place every tab in its
 // own split chunk and hoist shared core utilities into common chunks.
 const TAB_LOADERS = {
@@ -771,9 +762,7 @@ function isLightweightTab(tabName) {
     return LIGHTWEIGHT_TABS.indexOf(tabName) !== -1;
 }
 
-// Phase 7: per-tab stylesheets are lazily injected. Drivers + constructors
-// render against the shell (standings.min.css) alone; the other eight tabs
-// each live in /standings/tabs/<id>.min.css and load on first activation.
+// Only the driver and constructor tables use the base stylesheet alone.
 const TAB_STYLESHEET_BASE = '/standings/tabs/';
 const TAB_STYLESHEETS = {
     'quali-gaps': 'quali-gaps.min.css',
@@ -984,9 +973,6 @@ function scheduleStandingsModuleActivation(tabName) {
 function activateStandingsTab(tabName, options) {
     const nextTab = sanitizeStandingsTab(tabName);
 
-    // Heavy analysis tabs are all module-backed after Phase 6C. The
-    // orchestrator owns every tab switch; drivers/constructors still render
-    // inline from this shell.
     const hasModule = !!TAB_LOADERS[nextTab];
 
     ensureTabStylesheet(nextTab);

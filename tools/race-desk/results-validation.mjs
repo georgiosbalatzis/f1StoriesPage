@@ -6,7 +6,7 @@ import { renderResultsSection } from './results-render.mjs';
 import { GATEWAY_SECTIONS, gatewayTargetId } from './hub-presentation.mjs';
 
 // Asset stamping leaves this static section intact; compare against the validated source model.
-// `gateways` (raceId → eligible gateway view) adds the A-04 target id when that gateway links the results section.
+// `gateways` (raceId → eligible gateway view) adds the gateway target id when that gateway links the results section.
 export function validateResultsOutput(root, contexts, gateways = new Map()) {
   const errors = [];
   for (const [raceId, context] of contexts) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// snapshot.mjs — I-06B daily encrypted Intelligence snapshot (docs/intelligence/dashboard-snapshots.md).
+// Daily encrypted Intelligence snapshot (docs/intelligence/dashboard-snapshots.md).
 // Runs seven existing models per day, rendered by editorial-model.mjs without redefining SQL, over mature daily exports:
 // 28 days, or every mature day since the export began while there are fewer. Once a week the two discovery models run
 // in place of the two RUM models, which are carried from the previous day's snapshot (see schedule()). Every query
@@ -43,22 +43,22 @@ export const KEY_CHECK_LABEL = 'f1s-dashboard-snapshot-key-check-v1\u0000';
 
 // Columns the dashboard reads; a result without them is incomplete. Exact row counts where the model fixes them.
 export const SNAPSHOT_MODELS = {
-    // I-06C1: article-level editorial reporting; title/category are metadata from the public article catalog.
+    // Article-level editorial reporting; title/category are metadata from the public article catalog.
     '10-article-pageviews': { columns: ['article_id', 'title', 'published_day', 'primary_category', 'author', 'page_view_events', 'via_retired_url_events', 'days_with_events', 'unmapped_keys', 'meets_min_events'] },
     '11-category-pageviews': { columns: ['category', 'page_view_events', 'articles_with_events', 'catalog_articles', 'meets_min_events'] },
-    // I-06C3: internal discovery clicks, refreshed weekly over the primary window and carried in between (schedule()).
+    // Internal discovery clicks, refreshed weekly over the primary window and carried in between (schedule()).
     '13-article-discovery': { columns: ['destination_article_id', 'title', 'primary_category', 'source_surface', 'link_section', 'click_events', 'meets_min_events'] },
     '20-daily-activity': { columns: ['event_day', 'page_view_events', 'session_start_events', 'first_visit_events', 'meets_min_events'], rows: 'days' },
-    // I-06C2: 26 and 29 are an inseparable session-attribution and data-quality pair over at most 7 mature days.
+    // Models 26 and 29 are an inseparable session-attribution and data-quality pair over at most 7 mature days.
     '26-acquisition-session': { columns: ['attribution_scope', 'channel_class', 'medium_class', 'source_family', 'session_start_events', 'page_view_events', 'meets_min_events'] },
-    // I-06C3: section-to-section internal clicks, on the same weekly rotation as 13.
+    // Section-to-section internal clicks, on the same weekly rotation as 13.
     '28-internal-navigation': { columns: ['source_section', 'destination_section', 'link_section', 'click_events', 'meets_min_events'] },
     '29-audience-coverage': { columns: ['event_name', 'events_in_tables', 'consented_events', 'primary_host_events', 'site_events', 'session_source_unattributed_or_other', 'session_channel_unattributed_or_other'] },
     '30-cwv-summary': { columns: ['cohort_truncated', 'coverage', 'metric', 'core_web_vital', 'observations', 'p75', 'good', 'needs_improvement', 'poor', 'good_share', 'meets_min_observations'], rows: 15 },
     '33-rum-coverage': { columns: ['cohort_truncated', 'stage', 'category', 'count'] }
 };
 
-// I-06C3 rotation. Normal day: every model except discovery (1560 MiB worst-case floor). Discovery day, at most once
+// On a normal day, run every model except discovery (1560 MiB worst-case floor). Discovery day, at most once
 // every DISCOVERY_EVERY_DAYS: discovery replaces the RUM pair (1540 MiB), and the RUM pair is carried from yesterday.
 export const DISCOVERY_MODELS = ['13-article-discovery', '28-internal-navigation'];
 export const ROTATED_FOR_DISCOVERY = ['30-cwv-summary', '33-rum-coverage'];

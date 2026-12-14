@@ -1,11 +1,8 @@
 # Editorial intelligence
 
-## I-07A — Offline input contract, version 1
+The offline tools validate inputs, evaluate editorial signals and prepare a private review queue. Start with the [local workflow](#private-local-workflow) for the commands. The examples use synthetic data. Production reconciliation and editorial conclusions remain unverified.
 
-Status: **offline contract and synthetic checks only**. No insights engine, live import, connection check,
-query, decryption or dashboard change. The I-06D running-order dashboard remains the visual baseline.
-Production reconciliation remains **NOT VERIFIED**; I-06C4 and I-06E exist at base commit
-`eb641a8342a0f31650f27eb60460db4bc7eb2306`, but pipeline health does not establish analytical correctness.
+## Input format, version 1
 
 `tools/intelligence/editorial-inputs.mjs` exports:
 
@@ -319,12 +316,9 @@ discovery and a RUM assessment left NOT VERIFIED.
 }
 ```
 
-## I-07B — Offline deterministic editorial insights
+## Evaluating editorial insights
 
-Status: **synthetic checks only; production conclusions and I-06C4 reconciliation NOT VERIFIED**.
-`tools/intelligence/editorial-insights.mjs` builds on the unchanged I-07A contract. It does not load
-dashboard data, decrypt anything, contact a service, change metadata, or write to the dashboard. Cost
-guards remain 400 MiB/query and 1600 MiB/day; there is no SQL, workflow, dependency or schedule change.
+`tools/intelligence/editorial-insights.mjs` reads validated inputs locally. It cannot decrypt a dashboard snapshot or fetch measurements.
 
 ### Evaluation and evidence
 
@@ -490,15 +484,10 @@ boundaries at positions 3 and 10, incompatible instruments, unmapped/retired/old
 grains, incomplete/immature periods, carried data, contradictory evidence, deterministic IDs/order,
 topic restrictions, deterministic boolean synthetic provenance, and private/exclusive/symlink-guarded
 CLI output including Git ancestor rejection and the synthetic disclaimer.
-No real analytics, credentials, production reconciliation or live editorial conclusion was accessed or verified.
 
-## I-07C — Owner-local editorial action queue
+## Editorial review queue
 
-Status: **offline worklist with synthetic checks only; production reconciliation and editorial conclusions
-NOT VERIFIED**. `tools/intelligence/editorial-queue.mjs` consumes I-07B results. No dashboard UI, server,
-browser storage, new transport, network call, SQL, schedule, dependency or cost-guard change. The owner keeps
-review decisions in a private JSON file outside the repository. Nothing is published automatically, including
-when an item is accepted. Acceptance records a human review decision, not verified effectiveness.
+`tools/intelligence/editorial-queue.mjs` combines the insights with the owner's private review decisions. Store the JSON file outside the repository. Accepting a suggestion records the decision without publishing it.
 
 ### Pure queue and review-state contract
 
@@ -549,7 +538,7 @@ marker, although its companion Markdown preserves it; missing provenance is expl
 never silently asserted real or synthetic. I-07C does not modify or infer the upstream contract. Carrying
 that boolean into I-07B JSON needs a separate integration change. Queue fixtures explicitly supply it.
 
-### Private local workflow: import → insights → render → decide
+### Private local workflow
 
 Use an existing private directory outside this working tree and every other repository. Dates below are
 synthetic placeholders; replace them with the export's exact dates and only assert final maturity after

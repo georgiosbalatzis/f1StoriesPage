@@ -1,11 +1,6 @@
-# Editorial data model (I-03)
+# Editorial data models
 
-Status: **statically tested and `PRODUCTION_EXECUTED`, not production-validated.** On 2026-10-26 the owner executed
-`10`–`15` against `f1-stories-analytics.analytics_485678890` in the BigQuery Console, for 2026-10-19 → 22. The
-reported reconciliations passed: 40 article page-view events across 11 articles, and no unexplained unmapped
-events. The synthetic tests check identity mapping, SQL text and SQL rules executed in JavaScript, and they prove
-nothing about production data. The I-02 record ([#353](https://github.com/georgiosbalatzis/f1StoriesPage/pull/353))
-was closed without merging. Results and outstanding items: [bigquery-validation.md](bigquery-validation.md).
+See the [BigQuery validation record](bigquery-validation.md) for execution dates, results and unresolved checks.
 
 ## Architecture
 
@@ -96,7 +91,7 @@ rate, and it can exceed 1 (for example after a lost `page_view` beacon). Call it
 
 ## Coverage, freshness, sample counts
 
-- **Coverage.** The data covers consented Main-site visits only ([metrics contract](metrics-contract.md#population-and-coverage-bias)).
+- **Coverage.** The data covers consented Main-site visits only ([metrics contract](metrics-contract.md#population-and-coverage-bias-r)).
   The four tools are not in it. Run `15-coverage` with every model result and state what the filter dropped.
 - **Freshness.** `through_day` ≤ `@as_of_day − 2`. Record `@as_of_day` with every result. The catalog is the index at
   the render commit: articles published later are absent, and retired articles appear only through their survivor.

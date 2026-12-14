@@ -1,35 +1,21 @@
-# Static Publishing Model
+# Static publishing
 
-This is the maintainer guide for the F1 Stories repository. It documents how source files, generated files, author tools, CI, and GitHub Pages fit together.
+Edit site and article sources, build tools and reviewed data snapshots in Git. Run `npm run build:public` to preview the main site. The build renders HTML, XML and public data into `.build/rendered/`, compiles browser assets into `.build/assets/` and validates the output in `dist/`.
 
-## Operating Model
-
-The repository is a static-first publishing system.
-
-- Git holds authored site and article inputs, build tooling, and reviewed data snapshots.
-- The build renders HTML, XML and public data into `.build/rendered/` and compiles browser assets into `.build/assets/`.
-- Production is not served from the repository root. It is served from `dist/`, produced by `npm run build:public`.
-- `dist/` is generated, validated, ignored by git, and uploaded as the GitHub Pages artifact.
-- Author tools are editorial surfaces that create content changes and pull requests. `generate.html` and `housekeeping.html` are included in the production artifact.
-
-When in doubt, treat `npm run build:public` as the public boundary. Anything that reaches `dist/` must be intentional and visitor-facing.
+The [Pages build](deployment-architecture.md) combines this output with the other applications. Everything in `dist/` is public, including the author tools `generate.html` and `housekeeping.html`. Git ignores this directory.
 
 ## File Ownership
 
 ### Source Files
 
-These files are edited by maintainers or author tooling and should be reviewed as source:
-
-- `package.json` and `package-lock.json`
-- `.github/workflows/*.yml`
-- `partials/*.html`
-- root page shells such as `index.html` and `404.html`
-- source CSS and JavaScript such as `home.css`, `theme-overrides.css`, `scripts/*.js`, `styles/*.css`, and `standings/**/*.js`
-- blog build modules in `tools/blog/`
-- article template and runtime files in `site/blog-module/blog/`
-- author-tool source in `generate.html`, `housekeeping.html`, `scripts/author/`, and `styles/author/`
-- public artifact and quality scripts in `tools/build/`, `scripts/perf/`, and `tools/qa/`
-- policy docs in `docs/`
+| What to change | Where to edit |
+| --- | --- |
+| Site pages and shared markup | [Page shells](../../site/) and [partials](../../site/partials/) |
+| Browser scripts and styles | [Scripts](../../site/scripts/), [stylesheets](../../site/styles/), `site/home.css` and `site/theme-overrides.css` |
+| THE GRID | [Standings](../../site/standings/) |
+| Article layout and rendering | [Template and runtime](../../site/blog-module/blog/) and [blog builder](../../tools/blog/) |
+| Author tools | `site/generate.html`, `site/housekeeping.html`, [scripts](../../site/scripts/author/) and [styles](../../site/styles/author/) |
+| Build and checks | [Build scripts](../../tools/build/), [quality checks](../../tools/qa/), [workflows](../../.github/workflows/) and `package.json` |
 
 ### Article Content
 
@@ -52,23 +38,11 @@ Authored shells retain their include and content markers. The build expands and 
 
 Standings caches and round snapshots under `site/standings/` are committed inputs refreshed from the standings providers. The encrypted Intelligence snapshot is a separate data input. Generated data contracts are documented in `docs/architecture/data-contracts.md` and checked by `npm run build:data-contracts`.
 
-The editorial shell is shared by the home, blog archive, standings, and article routes through `styles/editorial.css`, the self-hosted `styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `site/blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
+The editorial shell is shared by the home, blog archive, standings, and article routes through `site/styles/editorial.css`, the self-hosted `site/styles/home-fonts.css`, and route stylesheets. `tools/build/article-editorial.mjs` migrates archived article shells through the normal asset stamping step without reparsing or replacing article bodies. New posts inherit the same shell from `site/blog-module/blog/template.html`. Every normal asset stamp refreshes the marker-wrapped article stylesheet URLs from the current manifest, so shared style changes propagate without a content rebuild. The public artifact explicitly includes the archive, article and standings editorial stylesheets and font subsets.
 
 ### Local Or Ignored Files
 
-These files should not be reviewed as source and should not reach production:
-
-- `node_modules/`
-- `dist/`, the assembled artifact
-- `.build/`, including compiled assets, rendered routes, and local caches
-- `perf/visual-qa/`, `audit/`
-- `content/articles/*/extracted/`
-- minified source maps
-- local task notes such as `nextsteps.txt`, `laststeps.txt`, `appdev.txt`, and `context.md`
-- imported DOCX working files unless a future policy explicitly changes that
-- private/editorial tool state
-
-The public artifact validator blocks many of these from `dist/`.
+Keep dependencies, local caches, extracted drafts, test reports, source maps and private editorial state out of the public artifact. The build checks the files it copies to `dist/`. Leave both `dist/` and `.build/` out of Git.
 
 ## Author Flow
 
@@ -88,7 +62,7 @@ The local author flow is:
 4. Publish from the tool. The tool creates an `author/...` branch and opens a pull request through the GitHub API.
 5. `Site Quality` builds and validates the pull request with read-only permissions.
 6. After the quality run succeeds, `Publish Article` verifies that the PR is a trusted author-tool change and merges it to `main`.
-7. `Publish Article` calls the reusable Pages deployment as its final job. Pages checks out current `main` with full history, builds the blog and deploys the validated `dist/` artifact.
+7. `Publish Article` calls the reusable Pages deployment as its final job. Pages checks out current `main` with full history, builds the site and deploys the validated combined artifact.
 
 The expected Actions history for one author-tool publish is therefore two top-level runs: `Site Quality` and `Publish Article`. The Pages build and deployment are jobs inside `Publish Article`, not a second downstream workflow run. Non-author pull requests keep the normal manual review and merge flow.
 
@@ -176,7 +150,7 @@ That command runs:
 
 1. `npm run pages:guard`
 2. `npm run newsletter:check`
-3. `npm run build:nav-snapshot`, `npm run build:blog`, `npm run build:assets` (the blog build expands shared HTML and builds from local inputs)
+3. Clear the rendered directory, then run `npm run build:nav-snapshot`, `npm run build:blog`, `npm run build:assets` (the blog build expands shared HTML and builds from local inputs)
 4. `npm run build:data-contracts`
 5. `node tools/build/public-artifact.mjs`
 6. `node tools/build/validate-public-artifact.mjs`
@@ -185,26 +159,11 @@ That command runs:
 
 The public artifact assembler and `npm run preview` use the same per-file lookup order: `.build/assets/`, `.build/rendered/`, `content/articles/` for article routes, then `site/`. Preview builds and checks assets before starting the local server.
 
-## Deploy Flow
+## Deploy flow
 
-Production deploys use GitHub Actions.
+[Site Quality](../../.github/workflows/quality.yml) validates PRs. [Site Maintenance](../../.github/workflows/publish-blog.yml) routes pushes to `main` to Deploy Pages. Trusted author merges call Deploy Pages directly. Editorial review and material corrections require a manual merge.
 
-- `.github/workflows/quality.yml` runs on pull requests and manual dispatch. It builds and validates, but it does not deploy.
-- `.github/workflows/auto-publish-author-pr.yml` owns the trusted author PR merge and calls the reusable Pages deployment directly.
-- `.github/workflows/publish-blog.yml` routes main pushes to Pages and runs scheduled or manual standings maintenance. Standings maintenance deploys after committing a changed snapshot.
-- `.github/workflows/deploy-pages.yml` is the reusable deployment called by publishing workflows, with manual and scheduled entry points. It builds `dist/`, runs the deploy gate, uploads the Pages artifact, and deploys through `actions/deploy-pages`.
-- Repository Pages settings must use **GitHub Actions** as the publishing source. Branch/root (`legacy`) publishing is not part of this model.
-
-The author-article deploy sequence is:
-
-1. `Site Quality` validates the author pull request.
-2. `Publish Article` verifies and merges the PR, then calls `Deploy Pages` in the same run because the workflow token merge does not trigger a push workflow.
-3. The Pages build runs `npm run build:public` and the quality/runtime gates.
-4. Only `dist/` is uploaded with `actions/upload-pages-artifact` and deployed.
-
-For ordinary source pushes and manual merges of Dependabot PRs, `Site Maintenance` calls `Deploy Pages` once. Pages reuses cached article image variants for matching build inputs. If the cache is empty, the build generates the variants as part of the release.
-
-Never treat a root-level preview as proof that production will include the same files. Production includes what `dist/` includes.
+Pages publishes the assembled site. See [deployment](deployment-architecture.md) for assembly, scheduling and rollback, and the [CI guide](../ci/README.md) for checks by change type.
 
 ## Quality Commands
 
@@ -217,6 +176,11 @@ Use the smallest command that covers the change while iterating, then use the fu
 | `npm run build:public` | Full public artifact assembly and artifact validation. |
 | `npm run build:data-contracts` | Generated JSON/cache schema and version expectations. |
 | `npm run build:check` | Read-only source verification against HEAD or a pre-build local snapshot. |
+| `npm run check` | Runs ESLint, Prettier and the static source checks used by Site Quality. |
+| `npm run lint` | Checks browser and Node.js code in `site/` and `tools/`, including tests. |
+| `npm run format:check` | Checks formatting in the ESLint config, CI utilities and race scheduling scripts. |
+| `npm run format` | Applies Prettier to the same files. |
+| `npm test` | Builds the public site, then runs the blog, standings, author, build, Race Desk, Intelligence, deployment and security suites. Requires Chrome. |
 | `npm run quality:static` | Static source rules and raw HTML rendering sink policy. |
 | `npm run audit:runtime` | Runtime dependency and browser-surface audit checks. |
 | `npm run test:blog` | Blog golden output and article-rendering regression coverage. |
@@ -250,71 +214,8 @@ For local changes, run `npm run build:check -- --snapshot /tmp/f1s-source.json` 
 - When a generated data format changes, update `tools/build/validate-data-contracts.mjs` and `docs/architecture/data-contracts.md` in the same change.
 - When public artifact ownership changes, update `tools/build/public-artifact.mjs`, `tools/build/validate-public-artifact.mjs`, and this guide.
 
-## Decision Records
+## Why the build leaves the source tree unchanged
 
-### DR-001: Static Hosting
+The author tools submit article inputs through GitHub. The build renders current articles under `.build/` and reads legacy HTML directly when it is the only source. Committing generated output would make editorial reviews include unrelated changes to indexes, shared templates and asset hashes.
 
-Decision: The site remains a static site deployed through GitHub Pages.
-
-Reason: The product needs fast public pages, simple hosting, low operational burden, and reviewable content changes more than it needs a server runtime.
-
-Consequence: Dynamic behavior must use build-time generation, client-side enhancement, public APIs, or local cache files. Server-only assumptions do not belong in runtime code.
-
-### DR-002: No Backend CMS
-
-Decision: The repository and local author tools act as the CMS boundary.
-
-Reason: The editorial flow benefits from pull requests, review history, generated artifacts, and plain files. A backend CMS would add operational state that the current team does not need.
-
-Consequence: Author tools must stay understandable, token handling must remain local/session scoped, and publishing must produce normal git changes.
-
-### DR-003: Generated Article Output Is Committed (Superseded)
-
-Superseded by DR-007 on 2026-12-04.
-
-Decision: Article `article.html` files and blog index payloads stay committed.
-
-Reason: Committed output makes review, GitHub Pages compatibility, clean-checkout behavior, and rollback simpler for this static publishing model.
-
-Consequence: Generator changes must include expected generated drift and blog golden test updates when output changes intentionally.
-
-### DR-004: `dist/` Is The Public Boundary
-
-Decision: Production deploys only the validated `dist/` artifact.
-
-Reason: The repository root contains private notes, source documents, build scripts, tests, raw inputs, and generated intermediates that should not be served to readers.
-
-Consequence: Public file ownership must be allowlisted and validated. New public routes or assets require build and artifact validator updates.
-
-### DR-005: Author Tools
-
-Decision: `generate.html` and `housekeeping.html` are editorial tools included in `dist/`.
-
-Reason: They create content changes and pull requests using a GitHub token.
-
-Consequence: The public artifact includes the tools and their required assets; publishing uses GitHub authorization.
-
-### DR-006: Public Runtime Uses Browser-Native Code
-
-Decision: Public pages use HTML, CSS, and vanilla JavaScript instead of a framework runtime.
-
-Reason: The site benefits from low payload size, direct static hosting, simple debugging, and predictable page output.
-
-Consequence: Shared behavior must be kept modular through local helper files and build scripts rather than through a client-side app framework.
-
-### DR-007: Read-Only Publication Builds
-
-Accepted 2026-12-04. The build reads authored source and renders HTML, XML and
-public data under `.build/rendered/`. Local compiled articles are cached in
-`.build/article-builds/`. Pages can reuse `.build/article-variants/` objects by
-image content and encoder settings, and publishes the validated `dist/` artifact.
-
-The source guards enforce this boundary. CI checks the source tree against HEAD,
-and the static source guard rejects tracked derived pages and payloads.
-
-## Related Docs
-
-- `docs/publishing/article-media-policy.md`
-- `docs/architecture/data-contracts.md`
-- `docs/publishing/release-checklist.md`
-- `docs/architecture/security-headers.md`
+The [publishing decisions](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/architecture/static-publishing-model.md#decision-records) describe the move to read-only builds and the reasons for using a static site.

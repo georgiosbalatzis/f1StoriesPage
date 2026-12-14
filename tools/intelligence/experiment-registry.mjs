@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// I-08A: offline governance only; no analytics, publication or registry writes.
+// Validate the registry offline without writing to it or publishing results.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

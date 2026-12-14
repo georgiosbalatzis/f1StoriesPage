@@ -1,13 +1,3 @@
-// Friday Debrief tab — standalone ES module (Phase 6C, step 8).
-//
-// Extracted from standings.legacy.js so direct landings on
-// ?tab=debrief no longer need the legacy bundle. The module owns snapshot
-// loading, round + view selection, ideal-chart subview state, and chart
-// tooltip behavior. standings.js lazy-loads this module, wires
-// onRendered / onRoundChange / onViewChange once via initDebrief(), and
-// syncs deep links through getSelectedRound() / setSelectedRound() and
-// getActiveView() / setActiveView().
-
 import { esc, escAttr, formatEditorialDate } from '../core/format.js';
 import {
     getCanonicalTeamColor,
@@ -60,9 +50,6 @@ export function initDebrief(options) {
     if (options && typeof options.onViewChange === 'function') onViewChange = options.onViewChange;
 
     if (!listenersBound && debriefTable) {
-        // Capture-phase binding stops the legacy bundle's own debrief
-        // handlers from also re-rendering after the orchestrator hands
-        // ownership of the tab to this module.
         debriefTable.addEventListener('mouseover', handleTableMouseOver, true);
         debriefTable.addEventListener('mousemove', handleTableMouseMove, true);
         debriefTable.addEventListener('mouseout', handleTableMouseOut, true);

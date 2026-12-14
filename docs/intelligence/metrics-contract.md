@@ -1,8 +1,6 @@
 # Metrics contract
 
-What I-02 may compute from the existing events, and the rules every result must follow. Labels as in the
-[README](README.md). Google product behaviour cited below is from Google's public documentation and is **not verified
-for this property** [U].
+These rules cover the events in the [inventory](event-inventory.md). The [evidence labels](README.md#evidence-labels) distinguish observations from assumptions about GA4 property settings.
 
 ## Population and coverage bias [R]
 

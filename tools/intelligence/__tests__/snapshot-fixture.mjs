@@ -37,7 +37,7 @@ export function syntheticRows(window) {
             { article_id: 'a-slow', title: 'Ειδήσεις <script>alert(1)</script>', published_day: '2026-10-19', primary_category: 'Ιστορία', author: 'Συντακτική ομάδα', page_view_events: 8, via_retired_url_events: 0, days_with_events: 2, unmapped_keys: 0, meets_min_events: false },
             { article_id: '(unmapped)', title: null, published_day: null, primary_category: null, author: null, page_view_events: 2, via_retired_url_events: 0, days_with_events: 1, unmapped_keys: 1, meets_min_events: false }
         ].map(row => ({ ...base, ...row })),
-        // I-06C3: one destination over the minimum only once its rows are summed; a hostile title; an unmapped key.
+        // One destination over the minimum only once its rows are summed; a hostile title; an unmapped key.
         '13-article-discovery': [
             ['a-fast', 'Ταχύτερος γύρος', 'Ανάλυση', 'home', 'article_link', 34, true],
             ['a-fast', 'Ταχύτερος γύρος', 'Ανάλυση', 'article', 'article_link', 9, false],

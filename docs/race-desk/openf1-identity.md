@@ -1,4 +1,4 @@
-# R-06 OpenF1 identity review: 2026 Singapore Grand Prix
+# OpenF1 identity review for the 2026 Singapore Grand Prix
 
 This record is the registry source `openf1-2026-singapore-identity`. It approves OpenF1 identifiers for the reviewed race `2026-singapore-gp` only. The decision was reviewed independently on 2026-11-02 against code base `ecca0c94a8412f12cdb02af1954408b40f519ae1`, and the site owner approved the race and Sprint keys on 2026-11-02. It identifies provider records; it does not establish the completeness of race history or the truth of any provider observation.
 

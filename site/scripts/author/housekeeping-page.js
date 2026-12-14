@@ -1724,8 +1724,7 @@
 
         try {
             await checkReviewReservation(token, folder);
-            // Phase 1: upload blobs once. These are global by SHA, so we can
-            // reuse them if a retry is needed below.
+            // Reuse the blob SHAs if the commit needs a retry.
             authorDom.setBusyText(editSaveBtn, 'Ανέβασμα…');
             var pathToSha = {};
             for (var i = 0; i < additions.length; i++) {

@@ -1,13 +1,3 @@
-// Dirty Air tab — standalone ES module (Phase 6C, step 6).
-//
-// Extracted from standings.legacy.js so direct landings on
-// ?tab=dirty-air no longer need the legacy bundle. The module owns its own
-// DOM query (#dirty-air-table), cache-bundle reuse, live OpenF1 telemetry
-// fetch path, session select, and summary/timeline view toggle. The
-// orchestrator (standings.js) imports this lazily, wires onRendered /
-// onSessionChange once via initDirtyAir(), and syncs deep links through
-// getSelectedSession() / setSelectedSession().
-
 import { esc, formatEditorialDate, sessionLabel } from '../core/format.js';
 import { getCanonicalTeamColor, getCanonicalTeamName } from '../core/teams.js';
 import {
@@ -67,9 +57,6 @@ export function initDirtyAir(options) {
     if (options && typeof options.onSessionChange === 'function') onSessionChange = options.onSessionChange;
 
     if (!listenersBound && dirtyAirTable) {
-        // Capture-phase binding + stopImmediatePropagation so the legacy
-        // bundle's click/change handlers cannot also re-render using its
-        // private dirtyAirState after the orchestrator takes ownership.
         dirtyAirTable.addEventListener('click', handleTableClick, true);
         dirtyAirTable.addEventListener('change', handleSessionChange, true);
         listenersBound = true;

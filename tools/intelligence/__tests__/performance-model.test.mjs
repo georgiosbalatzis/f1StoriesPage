@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Synthetic tests for the I-05 Real User Performance models. No BigQuery. The oracle below takes every rule it
+// Synthetic tests for the Real User Performance models. No BigQuery. The oracle below takes every rule it
 // applies from the rendered SQL itself: scan and cohort bounds, eligibility, the rum-pilot revision order, validity
 // lists, CLS divisor, rating thresholds and the percentile fraction. Changing one of those rules in the SQL changes
 // the oracle's results, so the fixtures test the SQL's rules, not a hand-written copy. Joins and window semantics are

@@ -145,7 +145,7 @@ jobs:
         run: npm run build:check
 
       - name: Run static source guard
-        run: npm run quality:static
+        run: npm run check
 
       - name: Verify asset size budgets
         run: npm run perf:budget

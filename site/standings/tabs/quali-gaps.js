@@ -1,14 +1,3 @@
-// Quali-Gaps tab — standalone ES module (Phase 6C, step 3).
-//
-// Self-contained implementation of the teammate qualifying-gaps panel.
-// Owns its own DOM query (#qualifying-gaps-table), OpenF1 fetch state, the
-// overview/race-detail view toggle, the race-session select, and the dot
-// tooltip open/close behavior. The orchestrator (standings.js) imports this
-// lazily the first time the quali-gaps tab is activated, calls initQualiGaps()
-// once to hand over onRendered / onViewChange / onSessionChange hooks, then
-// drives rendering via ensureLoaded() and syncs URL state via setActiveView()
-// / setSelectedSession().
-
 import { esc, formatEditorialDate, sessionLabel } from '../core/format.js';
 import {
     normalizeHexColor,
@@ -55,9 +44,6 @@ export function initQualiGaps(options) {
     if (options && typeof options.onSessionChange === 'function') onSessionChange = options.onSessionChange;
 
     if (!listenersBound && qualifyingGapsTable) {
-        // Capture-phase binding + stopImmediatePropagation so the legacy
-        // bundle's quali-gaps click/change handlers (no self-guards) cannot
-        // also fire and re-render with stale qualifyingGapsState data.
         qualifyingGapsTable.addEventListener('click', handleTableClick, true);
         qualifyingGapsTable.addEventListener('change', handleRaceSelectChange, true);
         listenersBound = true;

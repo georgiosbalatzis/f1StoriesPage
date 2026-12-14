@@ -1,13 +1,3 @@
-// Track Dominance tab — standalone ES module (Phase 6C, step 7).
-//
-// Extracted from standings.legacy.js so direct landings on
-// ?tab=track-dominance no longer need the legacy bundle. The module owns the
-// session + driver selectors, fastest-lap telemetry fetch path, track map
-// tooltip behavior, and cached comparison state. standings.js lazy-loads this
-// module, wires onRendered / onSelectionChange once via initTrackDominance(),
-// and syncs deep links through getSelectedSession() / getSelectedDriverKeys()
-// and setSelection().
-
 import { esc, formatEditorialDate, sessionLabel } from '../core/format.js';
 import {
     getCanonicalTeamColor,
@@ -54,8 +44,6 @@ export function initTrackDominance(options) {
     if (options && typeof options.onSelectionChange === 'function') onSelectionChange = options.onSelectionChange;
 
     if (!listenersBound && trackDominanceTable) {
-        // Capture-phase listeners stop the legacy bundle from reacting to the
-        // same controls after the orchestrator hands ownership to this module.
         trackDominanceTable.addEventListener('change', handleTableChange, true);
         trackDominanceTable.addEventListener('pointermove', handleTablePointerMove, true);
         trackDominanceTable.addEventListener('pointerleave', handleTablePointerLeave, true);

@@ -1,6 +1,6 @@
-# I-06E — Intelligence operations
+# Intelligence operations
 
-Use this runbook for pipeline health. [I-06C4](data-quality.md) answers analytical correctness: the owner must run
+Use this runbook for pipeline health. [Snapshot validation](data-quality.md) answers analytical correctness: the owner must run
 its validator with the dashboard key. A snapshot can be `HEALTHY` while analytical checks remain **NOT VERIFIED**
 (`NOT_VERIFIED` in the validator). The watchdog never reads the key, decrypts a snapshot or runs BigQuery.
 
@@ -153,11 +153,11 @@ Detection below assumes the watchdog runs and can read its evidence. Incidents o
 | Watchdog workflow disabled | no | Watchdog cannot monitor its own absence | No new health observation | Check Actions → Intelligence Health and re-enable when intended. |
 | Notifications not delivered | no | No delivery receipt check | Issue may exist without email/web/mobile notification | Check subscriptions and notification settings. |
 | Cloud bill beyond job bytes | no | No Cloud Billing integration | Only snapshot query estimates/billed bytes | Keep the separate €10 budget alert and review billing as owner. |
-| Analytical correctness | no | I-06C4 owner-run validator, a different question | `NOT VERIFIED` in health summary | Owner runs [data-quality.md](data-quality.md#run-it) with their key. |
+| Analytical correctness | no | Owner-run snapshot validator | `NOT VERIFIED` in health summary | Owner runs [data-quality.md](data-quality.md#run-it) with their key. |
 
 ## Safe recovery
 
-Preserve the previous valid `dashboard/data/snapshot.json`. Never delete it to force a refresh, edit its header,
+Preserve the previous valid `site/dashboard/data/snapshot.json`. Never delete it to force a refresh, edit its header,
 raise caps, remove locks, change job ids or expose plaintext/key material in an issue. A failed refresh normally
 leaves that file in place. Before acting, compare the workflow, operational artifact, default-branch metadata and
 public metadata; a newer queued/running execution may already be recovering.
@@ -280,7 +280,7 @@ that Discovery exists in the current snapshot. After key rotation, absent curren
 `UNKNOWN` unless history confirms expiry; it cannot mark Discovery healthy or close an existing incident. Recovery
 requires both models in the current publication's run or carried evidence.
 **Recovery:** restore normal daily publication and yesterday's usable RUM; let the existing rotation choose the next
-Discovery day. Do not add models, a second daily refresh, or a same-day forced query. The owner can use I-06C4 to
+Discovery day. Do not add models, a second daily refresh, or a same-day forced query. The owner can use the snapshot validator to
 inspect carried-window correctness; that validator's 8–13 day warning is separate from watchdog health.
 
 ### Corrupted snapshot file

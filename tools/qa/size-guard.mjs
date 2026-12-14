@@ -30,7 +30,7 @@ const SOURCE_FILES = [
     'blog-module/blog-styles.css',
     'blog-module/blog/article-styles.css',
     'standings/standings.css',
-    // Phase 7: per-tab stylesheets lazily injected by standings.js.
+    // Stylesheets loaded on first tab activation.
     'standings/tabs/quali-gaps.css',
     'standings/tabs/lap1-gains.css',
     'standings/tabs/tyre-pace.css',
@@ -47,10 +47,7 @@ const SOURCE_FILES = [
     'standings/core/lifecycle.js',
     'standings/core/payloads.js',
     'standings/core/rendering.js',
-    // Phase 6C: per-tab ES modules. _shared holds the leaf helpers the tab
-    // modules pull in; steps 1-8 extracted pit-stops,
-    // quali-gaps, lap1-gains, tyre-pace, dirty-air, track-dominance,
-    // and debrief.
+    // Standings tabs and their shared helpers.
     'standings/tabs/_shared.js',
     'standings/tabs/pit-stops.js',
     'standings/tabs/quali-gaps.js',

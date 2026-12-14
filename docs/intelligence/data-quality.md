@@ -1,18 +1,8 @@
-# I-06C4 — Data quality, reconciliation and validation
+# Snapshot data quality and reconciliation
 
-Status (2026-10-29): **offline validator implemented and tested on synthetic snapshots. Not run on production data.**
-`tools/intelligence/validate-snapshot.mjs` checks a decrypted snapshot payload in memory. It is not wired into any
-workflow, it runs no BigQuery query, and it writes nothing. The owner runs it locally with the dashboard key
-([Run it](#run-it)). Until that run happens, no I-06 model is `PRODUCTION_VALIDATED`
-([evidence](#production-evidence)).
+[Run the validator](#run-it) locally with the owner's dashboard key. `tools/intelligence/validate-snapshot.mjs` checks the decrypted payload in memory. It writes no files and runs no BigQuery queries.
 
-[I-06E monitoring](operations.md) reports pipeline health; I-06C4 reports analytical correctness and needs the
-owner's key. A snapshot can be operationally `HEALTHY` while analytical checks remain **NOT VERIFIED**
-(`NOT_VERIFIED` in this validator).
-
-The aim is not to make every metric pass. It is to say, for each figure on `/dashboard/`, whether it is consistent
-with the others, whether it is complete, and what evidence supports that, and to say so explicitly when the
-evidence does not exist.
+[Monitoring](operations.md) reports pipeline health. A snapshot can be `HEALTHY` while its analytical checks remain `NOT_VERIFIED`. The October 2026 review covered synthetic snapshots. Only an owner run on production data can establish `PRODUCTION_VALIDATED` status. See the [production evidence](#production-evidence).
 
 ## Outcomes and severities
 
@@ -203,7 +193,7 @@ unset DASHBOARD_SNAPSHOT_KEY
 ```
 
 For hidden input without exporting the key to the interactive shell, and **PASS/FAIL lines only** for sharing,
-use the [closeout guide](i06c4-closeout.md#owner-local-validation).
+use the [closeout guide](snapshot-validation.md#owner-local-validation).
 
 The exit code is 0 without a `FAIL`, 1 with one, and 2 when the snapshot does not open. Under GitHub Actions the CLI
 always redacts. It is deliberately not part of the scheduled workflow: the first runs should show whether real data
@@ -222,7 +212,7 @@ but that is not guaranteed.
 | 1 | `bq show --format=prettyjson f1-stories-analytics:analytics_485678890.events_YYYYMMDD` per day (`numRows`, `lastModifiedTime`) | each window day | 0: metadata API call, not a query | — | no | dataset metadata read (owner already has it) | `external.export-completeness`: a present but partial table; late modifications |
 | 2 | `docs/intelligence/sql/02-event-inventory.sql` as written | 2026-10-19 → 25 (capped at 7 tables) | 70 MiB planning floor, not an upper bound; dry-run required | `104857600` (100 MiB) | yes | BigQuery Job User + dataset Data Viewer (owner) | `external.parameters`: which `internal_page_click` parameters exist, their types, host and path classes |
 | 3 | `docs/intelligence/sql/03-web-vital-integrity.sql` as written | 2026-10-19 → 25 | 70 MiB planning floor, not an upper bound; dry-run required | `104857600` | yes | as 2 | RUM id, revision and conflict integrity per version (complements `rum.integrity`) |
-| 4 | `docs/intelligence/rum-pilot/report.sql` against model 30 for the same 28-day cohort | owner date ≥ 2026-11-19; reference `first_day=2026-10-19`, `as_of_day=2026-11-15`, `deployment_day=2026-10-18` | 29 suffix dates (including the pre-export margin); 290 MiB planning floor, not an upper bound | `419430400` (400 MiB) | yes | as 2 | `external.rum-reference`: compare counts at matching grain; stratified reference p75s cannot be pooled into 30's p75 ([conditions](i06c4-closeout.md#rum-reference-comparison)) |
+| 4 | `docs/intelligence/rum-pilot/report.sql` against model 30 for the same 28-day cohort | owner date ≥ 2026-11-19; reference `first_day=2026-10-19`, `as_of_day=2026-11-15`, `deployment_day=2026-10-18` | 29 suffix dates (including the pre-export margin); 290 MiB planning floor, not an upper bound | `419430400` (400 MiB) | yes | as 2 | `external.rum-reference`: compare counts at matching grain; stratified reference p75s cannot be pooled into 30's p75 ([conditions](snapshot-validation.md#rum-reference-comparison)) |
 | 5 | GA4 Admin → Data streams | — | — | — | no | GA4 property access | `external.ga4-stream` |
 
 Use the owner's account, never the snapshot workflow's service account. A read-only query still costs money. The
