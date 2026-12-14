@@ -653,10 +653,6 @@
     clearBtn.addEventListener('click', function () { drafts.newDraft(); });
 
     // ── Import ZIP (reverse of Export) ────────────────────
-    function normalizeZipPath(path) {
-        return articleSource.normalizeZipPath(path);
-    }
-
     function parseSourceTxtForImport(text, folderName) {
         return articleSource.parseSourceText(text, { id: folderName });
     }
@@ -717,40 +713,12 @@
 
         try {
             var zip = await JSZip.loadAsync(zipFile);
-            var entries = {};
-            Object.keys(zip.files).forEach(function (raw) {
-                var e = zip.files[raw];
-                if (e.dir) return;
-                entries[normalizeZipPath(raw)] = e;
-            });
-
-            var names = Object.keys(entries);
-            if (!names.length) throw new Error('Το ZIP είναι κενό.');
-
-            var sourcePath = names.find(function (n) { return /(?:^|\/)source\.txt$/i.test(n); });
-            if (!sourcePath) throw new Error('Το ZIP δεν περιέχει source.txt.');
-
-            var folderName = sourcePath.indexOf('/') !== -1
-                ? sourcePath.split('/')[0]
-                : String(zipFile.name || '').replace(/\.zip$/i, '');
-
-            var sourceText = await entries[sourcePath].async('string');
+            var archive = articleSource.readArchive(zip, zipFile.name);
+            var folderName = archive.folderName;
+            var sourceText = await archive.source.async('string');
             var meta = parseSourceTxtForImport(sourceText, folderName);
+            var imageEntries = archive.images;
 
-            // Collect image slots at the top level of the article folder
-            var imageEntries = [];
-            for (var i = 0; i < names.length; i++) {
-                var full = names[i];
-                var rel = full.indexOf(folderName + '/') === 0 ? full.slice(folderName.length + 1) : full;
-                if (rel.indexOf('/') !== -1) continue;
-                if (/^readme\.txt$/i.test(rel) || /^article\.html$/i.test(rel) || /^source\.txt$/i.test(rel)) continue;
-                var m = rel.match(/^(\d+)\.([a-z0-9]+)$/i);
-                if (!m) continue;
-                var slot = Number(m[1]);
-                if (!slot) continue;
-                imageEntries.push({ slot: slot, name: rel, entry: entries[full] });
-            }
-            imageEntries.sort(function (a, b) { return a.slot - b.slot; });
 
             // Populate text fields
             if (startingEpoch !== editorEpoch) return;
@@ -948,8 +916,7 @@
     });
 
     // ── GitHub token (memory only) ────────────────────────
-    var REPO_OWNER = 'georgiosbalatzis';
-    var REPO_NAME  = 'f1StoriesPage';
+    var github = window.F1S_AUTHOR_GITHUB.createAuthorClient();
     var TOKEN_KEY  = 'f1stories-gh-token';
     // Never written to Web Storage; a copy left by an older version is moved
     // into memory once and deleted (session-token.js).
@@ -967,8 +934,8 @@
             (hint ? hint + '\n\n' : '') +
             'GitHub Personal Access Token (fine-grained):\n\n' +
             '- Δημιούργησέ το στο: github.com/settings/personal-access-tokens/new\n' +
-            '- Resource owner: ' + REPO_OWNER + '\n' +
-            '- Only select repository: ' + REPO_NAME + '\n' +
+            '- Resource owner: ' + github.owner + '\n' +
+            '- Only select repository: ' + github.repo + '\n' +
             '- Repository permissions -> Contents: Read and write\n' +
             '- Repository permissions -> Pull requests: Read and write\n' +
             '- Διάρκεια: όσο πιο σύντομη σε βολεύει\n\n' +
@@ -996,68 +963,19 @@
     });
 
     // ── Publish via branch + pull request ─────────────────
-    function utf8ToBase64(str) {
-        var bytes = new TextEncoder().encode(str);
-        var binary = '';
-        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        return btoa(binary);
-    }
-
-    function blobToBase64(blob) {
-        return new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
-            reader.onerror = function () { reject(reader.error || new Error('Read failed')); };
-            reader.readAsDataURL(blob);
-        });
-    }
-
-    async function ghFetch(path, token, opts) {
-        opts = opts || {};
-        var url = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + path;
-        var headers = Object.assign({
-            'Authorization': 'Bearer ' + token,
-            'Accept': 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28'
-        }, opts.headers || {});
-        if (opts.body && typeof opts.body !== 'string') {
-            headers['Content-Type'] = 'application/json';
-            opts.body = JSON.stringify(opts.body);
-        }
-        var resp = await fetch(url, { method: opts.method || 'GET', headers: headers, body: opts.body });
-        if (!resp.ok) {
-            var errText = await resp.text();
-            var err = new Error('GitHub API ' + resp.status + ' on ' + path + ': ' + errText);
-            err.status = resp.status;
-            throw err;
-        }
-        if (resp.status === 204) return null;
-        return resp.json();
-    }
-
     function githubErrorHint(err) {
         if (!err || !err.status) {
             return '\n\nΈλεγξε τη σύνδεση και ότι το site επιτρέπει requests προς api.github.com. Αν το πρόβλημα εμφανίζεται μόνο στο live site, πιθανό αίτιο είναι το Content-Security-Policy.';
         }
         if (err.status === 401 || err.status === 403) {
-            return '\n\nΈλεγξε το token — χρειάζεται πρόσβαση στο repo ' + REPO_OWNER + '/' + REPO_NAME + ' με Contents: Read and write και Pull requests: Read and write.';
+            return '\n\nΈλεγξε το token — χρειάζεται πρόσβαση στο repo ' + github.owner + '/' + github.repo + ' με Contents: Read and write και Pull requests: Read and write.';
         }
         return '';
     }
 
-    async function folderExists(token, folderName) {
-        try {
-            await ghFetch('/contents/content/articles/' + encodeURIComponent(folderName), token);
-            return true;
-        } catch (e) {
-            if (e.status === 404) return false;
-            throw e;
-        }
-    }
-
     async function listFolderEntries(token, folderName) {
         try {
-            var data = await ghFetch('/contents/content/articles/' + encodeURIComponent(folderName), token);
+            var data = await github.fetch('/contents/content/articles/' + encodeURIComponent(folderName), token);
             return Array.isArray(data) ? data : [];
         } catch (e) {
             if (e.status === 404) return [];
@@ -1073,7 +991,7 @@
         try {
             var page = 1, data;
             do {
-                data = await ghFetch('/pulls?state=open&per_page=100' + (page > 1 ? '&page=' + page : ''), token);
+                data = await github.fetch('/pulls?state=open&per_page=100' + (page > 1 ? '&page=' + page : ''), token);
                 if (!Array.isArray(data)) throw new Error('Invalid pull request listing');
                 data.forEach(function (pr) {
                     if (!pr) return;
@@ -1100,7 +1018,7 @@
         for (var n = 2; n < 100; n++) {
             var candidate = baseDate + '-' + n + authorCode;
             if (pendingFolders[candidate.toLowerCase()]) continue;
-            if (!(await folderExists(token, candidate))) return candidate;
+            if (!(await github.articleFolderExists(token, candidate))) return candidate;
         }
         throw new Error('Δεν βρέθηκε ελεύθερο suffix (-2 έως -99) για άρθρο της ' + baseDate + '.');
     }
@@ -1118,41 +1036,20 @@
         }
 
         tick('Ανέβασμα source.txt…');
-        var txtBlob = await ghFetch('/git/blobs', token, {
-            method: 'POST',
-            body: { content: utf8ToBase64(sourceTxt), encoding: 'base64' }
-        });
-        addBlobPath('content/articles/' + folderName + '/source.txt', txtBlob.sha);
+        var folderPath = 'content/articles/' + folderName + '/';
+        addBlobPath(folderPath + 'source.txt', await github.uploadBlob(token, sourceTxt));
 
         if (heroFile) {
             tick('Ανέβασμα κεντρικής εικόνας…');
-            var heroB64 = await blobToBase64(heroFile);
-            var heroBlob = await ghFetch('/git/blobs', token, {
-                method: 'POST',
-                body: { content: heroB64, encoding: 'base64' }
-            });
-            addBlobPath('content/articles/' + folderName + '/1.webp', heroBlob.sha);
+            addBlobPath(folderPath + '1.webp', await github.uploadBlob(token, heroFile));
         }
-
         if (headerFile) {
             tick('Ανέβασμα banner άρθρου…');
-            var headerB64 = await blobToBase64(headerFile);
-            var headerBlob = await ghFetch('/git/blobs', token, {
-                method: 'POST',
-                body: { content: headerB64, encoding: 'base64' }
-            });
-            addBlobPath('content/articles/' + folderName + '/2.webp', headerBlob.sha);
+            addBlobPath(folderPath + '2.webp', await github.uploadBlob(token, headerFile));
         }
-
         for (var i = 0; i < (contentImages || []).length; i++) {
-            var ci = contentImages[i];
             tick('Ανέβασμα εικόνας ' + (i + 1) + '/' + contentImages.length + '…');
-            var ciB64 = await blobToBase64(ci.file);
-            var ciBlob = await ghFetch('/git/blobs', token, {
-                method: 'POST',
-                body: { content: ciB64, encoding: 'base64' }
-            });
-            addBlobPath('content/articles/' + folderName + '/' + (i + 3) + '.webp', ciBlob.sha);
+            addBlobPath(folderPath + (i + 3) + '.webp', await github.uploadBlob(token, contentImages[i].file));
         }
 
         if (replaceExisting) {
@@ -1166,18 +1063,6 @@
             });
         }
 
-        var github = window.F1S_AUTHOR_GITHUB.createClient({
-            owner: REPO_OWNER,
-            repo: REPO_NAME,
-            messages: {
-                readBase: 'Ανάγνωση main…',
-                createBranch: 'Δημιουργία branch…',
-                readTree: 'Ανάγνωση δέντρου αρχείων…',
-                createCommit: 'Δημιουργία commit…',
-                updateBranch: 'Ενημέρωση branch…',
-                openPullRequest: 'Άνοιγμα Pull Request…'
-            }
-        });
         var prTitle = commitMessage;
         var prBody = 'Author tool publish for `content/articles/' + folderName + '`.';
         if (needsReview) {
@@ -1269,7 +1154,7 @@
         try {
             var pending = await pendingPullFolders(token, needsReview);
             var pendingFolders = pending.folders;
-            if (await folderExists(token, folderName)) {
+            if (await github.articleFolderExists(token, folderName)) {
                 var choice = await authorDialogs.choose(
                     'Υπάρχει ήδη άρθρο για ' + 'σήμερα' + ' στο content/articles/' + folderName + '.',
                     [

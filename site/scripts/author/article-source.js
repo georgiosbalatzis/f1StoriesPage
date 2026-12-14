@@ -1,6 +1,38 @@
 (function (global) {
     'use strict';
 
+    // Housekeeping also accepts old exports whose source file was named after the article.
+    function readArchive(zip, fileName, options) {
+        var entries = Object.create(null);
+        Object.keys(zip.files).forEach(function (name) {
+            var entry = zip.files[name];
+            if (!entry.dir) entries[normalizeZipPath(name)] = entry;
+        });
+        var paths = Object.keys(entries);
+        if (!paths.length) throw new Error('Το ZIP είναι κενό.');
+
+        var source = paths.find(function (path) { return /(?:^|\/)source\.txt$/i.test(path); });
+        if (!source && options && options.allowLegacyText) {
+            source = paths.find(function (path) {
+                var name = path.split('/').pop();
+                return /\.txt$/i.test(name) && !/^readme\.txt$/i.test(name) && !/^article\./i.test(name);
+            });
+        }
+        if (!source) throw new Error('Το ZIP δεν περιέχει source.txt.');
+
+        var folder = source.indexOf('/') !== -1 ? source.split('/')[0] : String(fileName || '').replace(/\.zip$/i, '');
+        var images = [];
+        paths.forEach(function (path) {
+            var name = path.indexOf(folder + '/') === 0 ? path.slice(folder.length + 1) : path;
+            var match = name.match(/^(\d+)\.([a-z0-9]+)$/i);
+            if (!match || !Number(match[1])) return;
+            images.push({ slot: Number(match[1]), name: name, entry: entries[path] });
+        });
+        images.sort(function (a, b) { return a.slot - b.slot; });
+
+        return { folderName: folder, sourceName: source.split('/').pop(), source: entries[source], images: images };
+    }
+
     function normalizeZipPath(path) {
         return String(path || '')
             .replace(/\\/g, '/')
@@ -193,6 +225,7 @@
         excerptIssues: excerptIssues,
         excerptMessage: excerptMessage,
         buildSourceText: buildSourceText,
+        readArchive: readArchive,
         normalizeZipPath: normalizeZipPath,
         parseSourceText: parseSourceText
     };

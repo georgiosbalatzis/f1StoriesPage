@@ -1,8 +1,7 @@
 (function () {
     'use strict';
 
-    var REPO_OWNER = 'georgiosbalatzis';
-    var REPO_NAME  = 'f1StoriesPage';
+    var github = window.F1S_AUTHOR_GITHUB.createAuthorClient();
     var TOKEN_KEY  = 'f1stories-gh-token';
     var ENTRIES_PATH = 'content/articles';
     var authorDom = window.F1S_AUTHOR_DOM_TOOLS;
@@ -77,8 +76,8 @@
             (hint ? hint + '\n\n' : '') +
             'GitHub Personal Access Token (fine-grained):\n\n' +
             '- Δημιούργησέ το στο: github.com/settings/personal-access-tokens/new\n' +
-            '- Resource owner: ' + REPO_OWNER + '\n' +
-            '- Only select repository: ' + REPO_NAME + '\n' +
+            '- Resource owner: ' + github.owner + '\n' +
+            '- Only select repository: ' + github.repo + '\n' +
             '- Repository permissions -> Contents: Read and write\n' +
             '- Repository permissions -> Pull requests: Read and write\n' +
             '- Διάρκεια: όσο πιο σύντομη σε βολεύει\n\n' +
@@ -113,35 +112,12 @@
     }
 
     // ── GitHub API wrapper ───────────────────────────────
-    async function ghFetch(path, token, opts) {
-        opts = opts || {};
-        var url = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + path;
-        var headers = Object.assign({
-            'Authorization': 'Bearer ' + token,
-            'Accept': 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28'
-        }, opts.headers || {});
-        if (opts.body && typeof opts.body !== 'string') {
-            headers['Content-Type'] = 'application/json';
-            opts.body = JSON.stringify(opts.body);
-        }
-        var resp = await fetch(url, { method: opts.method || 'GET', headers: headers, body: opts.body });
-        if (!resp.ok) {
-            var errText = await resp.text();
-            var err = new Error('GitHub API ' + resp.status + ' on ' + path + ': ' + errText);
-            err.status = resp.status;
-            throw err;
-        }
-        if (resp.status === 204) return null;
-        return resp.json();
-    }
-
     function githubErrorHint(err) {
         if (!err || !err.status) {
             return '\n\nΈλεγξε τη σύνδεση και ότι το site επιτρέπει requests προς api.github.com. Αν συμβαίνει μόνο στο live site, πιθανό αίτιο είναι το Content-Security-Policy.';
         }
         if (err.status === 401 || err.status === 403) {
-            return '\n\nΈλεγξε το token — χρειάζεται Contents: Read and write και Pull requests: Read and write στο ' + REPO_OWNER + '/' + REPO_NAME + '.';
+            return '\n\nΈλεγξε το token — χρειάζεται Contents: Read and write και Pull requests: Read and write στο ' + github.owner + '/' + github.repo + '.';
         }
         return '';
     }
@@ -149,7 +125,7 @@
     async function checkReviewReservation(token, folder) {
         var data, page = 1;
         do {
-            data = await ghFetch('/pulls?state=open&per_page=50' + (page > 1 ? '&page=' + page : ''), token);
+            data = await github.fetch('/pulls?state=open&per_page=50' + (page > 1 ? '&page=' + page : ''), token);
             if (!Array.isArray(data)) throw new Error('Δεν ήταν δυνατός ο πλήρης έλεγχος ανοικτών PR.');
             if (data.some(function (pr) {
                 var ref = pr && pr.head && pr.head.ref || '';
@@ -160,52 +136,6 @@
         } while (data.length === 50);
     }
 
-    function createAuthorPullRequest(token, kind, identifier, tree, commitMessage, prTitle, prBody, progress, needsEditorialReview) {
-        var github = window.F1S_AUTHOR_GITHUB.createClient({
-            owner: REPO_OWNER,
-            repo: REPO_NAME,
-            messages: {
-                readBase: 'Ανάγνωση main…',
-                createBranch: 'Δημιουργία branch…',
-                readTree: 'Ανάγνωση δέντρου αρχείων…',
-                createCommit: 'Δημιουργία commit…',
-                updateBranch: 'Ενημέρωση branch…',
-                openPullRequest: 'Άνοιγμα Pull Request…'
-            }
-        });
-        return github.createPullRequestFromTree(
-            token,
-            kind,
-            identifier,
-            tree,
-            commitMessage,
-            prTitle || commitMessage,
-            prBody || '',
-            progress,
-            needsEditorialReview
-        );
-    }
-
-    function utf8ToBase64(str) {
-        var bytes = new TextEncoder().encode(str);
-        var binary = '';
-        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        return btoa(binary);
-    }
-    function base64ToUtf8(b64) {
-        var binary = atob(b64.replace(/\s+/g, ''));
-        var bytes = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return new TextDecoder('utf-8').decode(bytes);
-    }
-    function blobToBase64(blob) {
-        return new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
-            reader.onerror = function () { reject(reader.error || new Error('Read failed')); };
-            reader.readAsDataURL(blob);
-        });
-    }
     function sanitizeImageExtension(name) {
         var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
         if (!m) return 'jpg';
@@ -217,10 +147,6 @@
     function baseName(path) {
         var parts = String(path || '').split('/');
         return parts[parts.length - 1] || '';
-    }
-
-    function normalizeZipPath(path) {
-        return articleSource.normalizeZipPath(path);
     }
 
     function mimeTypeForExtension(ext) {
@@ -337,24 +263,9 @@
         var digits = String(isoDate).replace(/-/g, '');
         for (var n = 2; n < 100; n++) {
             var candidate = digits + '-' + n + authorCode;
-            try {
-                await ghFetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(candidate), token);
-            } catch (e) {
-                if (e.status === 404) return candidate;
-                throw e;
-            }
+            if (!(await github.articleFolderExists(token, candidate))) return candidate;
         }
         throw new Error('Δεν βρέθηκε ελεύθερο -N (2–99) για ' + isoDate + authorCode + '.');
-    }
-
-    async function folderExists(token, folder) {
-        try {
-            await ghFetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(folder), token);
-            return true;
-        } catch (e) {
-            if (e.status === 404) return false;
-            throw e;
-        }
     }
 
     // ─── Session log (memory only) ──────────────────────
@@ -843,8 +754,8 @@
             var files = await listFolder(token, post.id);
             var src = files.find(function (f) { return f.type === 'file' && f.name === 'source.txt'; });
             if (!src) throw new Error('Ο φάκελος δεν έχει source.txt· το άρθρο δεν διορθώνεται από εδώ.');
-            var blob = await ghFetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(post.id) + '/source.txt', token);
-            var text = blob.encoding === 'base64' ? base64ToUtf8(blob.content) : (blob.content || '');
+            var blob = await github.fetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(post.id) + '/source.txt', token);
+            var text = blob.encoding === 'base64' ? window.F1S_AUTHOR_GITHUB.base64ToUtf8(blob.content) : (blob.content || '');
             var parsed = parseSourceTxt(text, post.id);
             var nextTitle = change.title !== undefined ? change.title : parsed.title;
             var nextTags = change.tags !== undefined ? change.tags : parsed.tags.join(', ');
@@ -855,16 +766,13 @@
             await checkReviewReservation(token, post.id);
             var newSource = buildSourceTxt(nextTags, parsed.category, nextTitle, parsed.body, parsed.metadata);
             authorDom.setBusyText(button, 'Ανέβασμα…');
-            var upload = await ghFetch('/git/blobs', token, {
-                method: 'POST',
-                body: { content: utf8ToBase64(newSource), encoding: 'base64' }
-            });
+            var sourceSha = await github.uploadBlob(token, newSource);
             var commitMsg = 'edit(blog): ' + (change.title !== undefined ? 'τίτλος' : 'ετικέτες') + ' — ' + nextTitle + ' (' + post.id + ')';
-            var result = await createAuthorPullRequest(
+            var result = await github.createPullRequestFromTree(
                 token,
                 'edit',
                 post.id,
-                [{ path: ENTRIES_PATH + '/' + post.id + '/source.txt', mode: '100644', type: 'blob', sha: upload.sha }],
+                [{ path: ENTRIES_PATH + '/' + post.id + '/source.txt', mode: '100644', type: 'blob', sha: sourceSha }],
                 commitMsg,
                 commitMsg,
                 'Author tool quick fix for `' + ENTRIES_PATH + '/' + post.id + '/source.txt`.',
@@ -896,7 +804,7 @@
         try {
             var data, page = 1, pulls = [];
             do {
-                data = await ghFetch('/pulls?state=open&per_page=50' + (page > 1 ? '&page=' + page : ''), token);
+                data = await github.fetch('/pulls?state=open&per_page=50' + (page > 1 ? '&page=' + page : ''), token);
                 if (!Array.isArray(data)) throw new Error('Μη έγκυρη λίστα pull requests');
                 pulls = pulls.concat(data);
                 page++;
@@ -1101,7 +1009,7 @@
     async function listFolder(token, folder) {
         // Returns [{ name, sha, size, type }]
         var path = '/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(folder);
-        var data = await ghFetch(path, token);
+        var data = await github.fetch(path, token);
         return Array.isArray(data) ? data : [];
     }
 
@@ -1123,75 +1031,40 @@
         return nums;
     }
 
+    function articleTree(deletes, pathToSha) {
+        var tree = [];
+        deletes.forEach(function (p) {
+            tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: null });
+        });
+        Object.keys(pathToSha).forEach(function (p) {
+            tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: pathToSha[p] });
+        });
+        return tree;
+    }
+
     async function parseGeneratedZipPackage(zipFile) {
         var zip = await (await authorDom.loadJSZip()).loadAsync(zipFile);
-        var entryMap = {};
-        Object.keys(zip.files).forEach(function (rawName) {
-            var entry = zip.files[rawName];
-            if (entry.dir) return;
-            entryMap[normalizeZipPath(rawName)] = entry;
-        });
-
-        var names = Object.keys(entryMap);
-        if (!names.length) {
-            throw new Error('Το ZIP είναι κενό.');
-        }
-
-        var sourcePath = names.find(function (name) {
-            return /(?:^|\/)source\.txt$/i.test(name);
-        }) || names.find(function (name) {
-            var fileName = baseName(name);
-            return /\.txt$/i.test(fileName) && !/^readme\.txt$/i.test(fileName) && !/^article\./i.test(fileName);
-        });
-
-        if (!sourcePath) {
-            throw new Error('Το ZIP δεν περιέχει source.txt.');
-        }
-
-        var folderName = sourcePath.indexOf('/') !== -1
-            ? sourcePath.split('/')[0]
-            : String(zipFile.name || '').replace(/\.zip$/i, '');
-        if (!folderParts(folderName)) {
+        var archive = articleSource.readArchive(zip, zipFile.name, { allowLegacyText: true });
+        if (!folderParts(archive.folderName)) {
             throw new Error('Μη έγκυρο όνομα φακέλου στο ZIP. Κάνε νέα εξαγωγή από το Generate.');
         }
-
-        var sourceText = await entryMap[sourcePath].async('string');
-        var sourceName = baseName(sourcePath) || 'source.txt';
+        var sourceText = await archive.source.async('string');
         var images = [];
-
-        for (var i = 0; i < names.length; i++) {
-            var fullPath = names[i];
-            var relPath = fullPath.indexOf(folderName + '/') === 0
-                ? fullPath.slice(folderName.length + 1)
-                : fullPath;
-
-            if (relPath.indexOf('/') !== -1) continue;
-            if (/^readme\.txt$/i.test(relPath) || /^article\.html$/i.test(relPath)) continue;
-
-            var match = relPath.match(/^(\d+)\.([a-z0-9]+)$/i);
-            if (!match) continue;
-
-            var slot = Number(match[1]);
-            if (!slot) continue;
-
-            var blob = await entryMap[fullPath].async('blob');
-            var ext = sanitizeImageExtension(relPath);
+        for (var i = 0; i < archive.images.length; i++) {
+            var image = archive.images[i];
+            var blob = await image.entry.async('blob');
+            var ext = sanitizeImageExtension(image.name);
             images.push({
-                slot: slot,
-                file: new File(
-                    [blob],
-                    match[1] + '.' + ext,
-                    { type: blob.type || mimeTypeForExtension(ext), lastModified: Date.now() }
-                ),
-                originalName: relPath
+                slot: image.slot,
+                file: new File([blob], image.name.replace(/\.[^.]+$/, '.' + ext), {
+                    type: blob.type || mimeTypeForExtension(ext), lastModified: Date.now()
+                }),
+                originalName: image.name
             });
         }
-
-        images.sort(function (a, b) { return a.slot - b.slot; });
-
         return {
-            folderName: folderName,
-            sourceName: sourceName,
+            folderName: archive.folderName,
+            sourceName: archive.sourceName,
             sourceText: sourceText,
             meta: parseSourceTxt(sourceText),
             images: images
@@ -1209,7 +1082,7 @@
         var title = pkg.meta && pkg.meta.title ? pkg.meta.title : pkg.folderName;
         var needsReview = Object.prototype.hasOwnProperty.call(pkg.meta.metadata, 'corrections') && corrections.parse(pkg.meta.metadata.corrections).length > 0;
 
-        if (await folderExists(token, targetFolder)) {
+        if (await github.articleFolderExists(token, targetFolder)) {
             var choice = await authorDialogs.choose(
                 'Το ZIP στοχεύει υπάρχον άρθρο: ' + ENTRIES_PATH + '/' + targetFolder,
                 [
@@ -1270,26 +1143,15 @@
             for (var j = 0; j < additions.length; j++) {
                 var a = additions[j];
                 authorDom.setBusyText(importBtn, 'Ανέβασμα…');
-                var contentB64 = (a.text != null) ? utf8ToBase64(a.text) : await blobToBase64(a.file);
-                var blob = await ghFetch('/git/blobs', token, {
-                    method: 'POST',
-                    body: { content: contentB64, encoding: 'base64' }
-                });
-                pathToSha[a.path] = blob.sha;
+                pathToSha[a.path] = await github.uploadBlob(token, a.text != null ? a.text : a.file);
             }
 
             authorDom.setBusyText(importBtn, 'Άνοιγμα PR…');
-            var tree = [];
-            deletes.forEach(function (p) {
-                tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: null });
-            });
-            Object.keys(pathToSha).forEach(function (p) {
-                tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: pathToSha[p] });
-            });
+            var tree = articleTree(deletes, pathToSha);
 
             var commitMessage = 'import(blog): ' + title + ' (' + targetFolder + ')';
             var review = needsReview ? window.F1S_AUTHOR_GITHUB.reviewPullRequest(targetFolder, title, replaceExisting) : null;
-            var prResult = await createAuthorPullRequest(
+            var prResult = await github.createPullRequestFromTree(
                 token,
                 'import',
                 targetFolder,
@@ -1349,7 +1211,7 @@
             });
 
             var commitMessage = 'delete(blog): ' + post.title + ' (' + post.id + ')';
-            var prResult = await createAuthorPullRequest(
+            var prResult = await github.createPullRequestFromTree(
                 token,
                 'delete',
                 post.id,
@@ -1446,8 +1308,8 @@
             }
 
             // 2. Load source content (GitHub returns base64 for files via /contents)
-            var blob = await ghFetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(post.id) + '/' + encodeURIComponent(srcFile.name), token);
-            var text = blob.encoding === 'base64' ? base64ToUtf8(blob.content) : (blob.content || '');
+            var blob = await github.fetch('/contents/' + ENTRIES_PATH + '/' + encodeURIComponent(post.id) + '/' + encodeURIComponent(srcFile.name), token);
+            var text = blob.encoding === 'base64' ? window.F1S_AUTHOR_GITHUB.base64ToUtf8(blob.content) : (blob.content || '');
             var parsed = parseSourceTxt(text, post.id);
 
             editTagEl.value = parsed.tags.join(', ');
@@ -1734,27 +1596,16 @@
                 if (uploadFile && a.convertToWebp) {
                     uploadFile = await ensureWebpFile(uploadFile, baseName(a.path));
                 }
-                var contentB64 = (a.text != null) ? utf8ToBase64(a.text) : await blobToBase64(uploadFile);
-                var blob = await ghFetch('/git/blobs', token, {
-                    method: 'POST',
-                    body: { content: contentB64, encoding: 'base64' }
-                });
-                pathToSha[a.path] = blob.sha;
+                pathToSha[a.path] = await github.uploadBlob(token, a.text != null ? a.text : uploadFile);
             }
 
             authorDom.setBusyText(editSaveBtn, 'Άνοιγμα PR…');
-            var tree = [];
-            deletes.forEach(function (p) {
-                tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: null });
-            });
-            Object.keys(pathToSha).forEach(function (p) {
-                tree.push({ path: ENTRIES_PATH + '/' + p, mode: '100644', type: 'blob', sha: pathToSha[p] });
-            });
+            var tree = articleTree(deletes, pathToSha);
 
             var commitMsg = 'edit(blog): ' + title + ' (' + folder + ')';
             var post = editState.post;
             var review = material ? window.F1S_AUTHOR_GITHUB.reviewPullRequest(folder, title, true) : null;
-            var prResult = await createAuthorPullRequest(
+            var prResult = await github.createPullRequestFromTree(
                 token,
                 'edit',
                 folder,

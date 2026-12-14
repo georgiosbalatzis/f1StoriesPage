@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
 const STUB = path.join(HERE, 'fixtures', 'refresh-fetch-stub.mjs');
-const SOURCES = ['tools/build/refresh-standings-data.mjs', 'tools/standings/dirty-air-cache.js', 'site/standings/debrief-cache.js'];
+const SOURCES = ['tools/build/refresh-standings-data.mjs', 'tools/standings/dirty-air-cache.js', 'site/standings/debrief-cache.js', 'tools/standings/debrief-metrics.js'];
 
 const STANDINGS = 'site/standings/standings-cache.json';
 const DIRTY_AIR = 'site/standings/dirty-air-cache.json';
