@@ -99,6 +99,50 @@ try {
     const href = (page, tool) => page.locator(`[data-race-desk-tool="${tool}"]`).getAttribute('href');
     const waitHref = (page, expected) => page.waitForFunction(expected => document.querySelector('[data-race-desk-tool="tyres"]') && new URL(document.querySelector('[data-race-desk-tool="tyres"]').href).pathname === expected, expected);
     const test = async (name, fn) => { try { await fn(); result.checks.push(name); } catch (error) { result.errors.push(`${name}: ${error.stack || error}`); } };
+    // A live share follows the championship. An article embed keeps the displayed round.
+    for (const { tab, pin, round } of [
+        { tab: 'drivers', pin: {}, round: '3' },
+        { tab: 'constructors', pin: { season: '2026', round: '2' }, round: '2' }
+    ]) {
+        await test(`${tab} chart share and embed round trip`, async () => {
+            const query = '?' + new URLSearchParams({ tab: 'drivers', pitView: 'season', ...pin }) + '#old';
+            const { page, context } = await open({ query, failLive: true });
+            try {
+                await page.locator('#drivers-table .st-row').first().waitFor();
+                if (tab === 'constructors') await page.locator('#tab-constructors').click();
+                const focus = tab + '-chart';
+                await page.evaluate(() => {
+                    Object.defineProperty(navigator, 'clipboard', {
+                        value: { async writeText(text) { window.copiedURL = text; } }
+                    });
+                });
+                await page.locator(`[data-share-kind="share"][data-share-target="${focus}"]`).click();
+                const shared = new URL(await page.evaluate(() => window.copiedURL));
+                assert.equal(shared.origin + shared.pathname, origin + '/standings/');
+                assert.equal(shared.hash, '');
+                assert.deepEqual(Object.fromEntries(shared.searchParams), { tab, focus, ...pin });
+
+                await page.goto(shared.href);
+                await page.locator(`#${tab}-table .st-row`).first().waitFor();
+                assert.equal(await page.locator('.standings-tab[aria-selected="true"]').getAttribute('data-tab'), tab);
+                await page.locator(`[data-share-kind="embed"][data-share-target="${focus}"]`).click();
+                const src = await page.locator('#embed-code').evaluate(code =>
+                    new DOMParser().parseFromString(code.value, 'text/html').querySelector('iframe').src);
+                assert.equal(src, await page.locator('#embed-preview').getAttribute('src'));
+                assert.deepEqual(Object.fromEntries(new URL(src).searchParams), { tab, focus, embed: '1', season: '2026', round });
+
+                const preview = page.frameLocator('#embed-preview');
+                await preview.locator(`#${tab}-table .st-row`).first().waitFor({ state: 'attached' });
+                assert.equal(await preview.locator('#round-num').textContent(), round);
+                assert.ok(await preview.locator(`#${focus}`).isVisible());
+                assert.ok(await preview.locator(`#${tab}-table`).isHidden());
+                const live = new URL(await preview.locator('#embed-footer-link').getAttribute('href'));
+                assert.deepEqual(Object.fromEntries(live.searchParams), { tab, focus });
+            } finally {
+                await context.close();
+            }
+        });
+    }
     // Before enhancement, standalone Main and the assembled site have different,
     // audited native links. Check exact origins and paths, not inferred provider data.
     const staticRoots = {
