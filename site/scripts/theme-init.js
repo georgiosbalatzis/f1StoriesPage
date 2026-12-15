@@ -35,7 +35,12 @@
     window.syncThemeFavicon = function () {
         document.querySelectorAll('[data-theme-favicon]').forEach(function (icon) {
             var size = icon.getAttribute('sizes') === '16x16' ? 16 : 32;
-            icon.href = '/images/brand/favicon-' + (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark') + '-' + size + '.png';
+            icon.href =
+                '/images/brand/favicon-' +
+                (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark') +
+                '-' +
+                size +
+                '.png';
         });
     };
 

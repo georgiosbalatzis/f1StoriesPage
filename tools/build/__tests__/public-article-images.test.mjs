@@ -51,9 +51,15 @@ test('editing a source or changing the image policy invalidates only its cached 
     assert.notDeepEqual(fs.readFileSync(f.dest), originalOutput);
     assert.equal((await optimizePublicArticleImage(f.src, f.dest, f.relPath, f.options)).cacheHit, true);
 
-    assert.equal((await optimizePublicArticleImage(f.src, f.dest, f.relPath, { ...f.options, maxWidth: 24 })).cacheHit, false);
+    assert.equal(
+        (await optimizePublicArticleImage(f.src, f.dest, f.relPath, { ...f.options, maxWidth: 24 })).cacheHit,
+        false
+    );
     assert.equal((await sharp(f.dest).metadata()).width, 24);
-    assert.equal((await optimizePublicArticleImage(f.src, f.dest, f.relPath, { ...f.options, maxBytes: 4000 })).cacheHit, false);
+    assert.equal(
+        (await optimizePublicArticleImage(f.src, f.dest, f.relPath, { ...f.options, maxBytes: 4000 })).cacheHit,
+        false
+    );
     // The original policy still reuses its own entry.
     assert.equal((await optimizePublicArticleImage(f.src, f.dest, f.relPath, f.options)).cacheHit, true);
 });
@@ -63,13 +69,19 @@ test('damaged or incomplete cache entries are regenerated from the source', asyn
     await optimizePublicArticleImage(f.src, f.dest, f.relPath, f.options);
     const expected = fs.readFileSync(f.dest);
     const files = fs.readdirSync(f.options.cacheRoot);
-    const image = path.join(f.options.cacheRoot, files.find(name => name.endsWith('.webp')));
-    const metadata = path.join(f.options.cacheRoot, files.find(name => name.endsWith('.json')));
+    const image = path.join(
+        f.options.cacheRoot,
+        files.find(name => name.endsWith('.webp'))
+    );
+    const metadata = path.join(
+        f.options.cacheRoot,
+        files.find(name => name.endsWith('.json'))
+    );
     for (const damage of [
         () => fs.writeFileSync(image, Buffer.alloc(expected.length)),
         () => fs.writeFileSync(metadata, '{'),
         () => fs.writeFileSync(metadata, 'null'),
-        () => fs.unlinkSync(image)
+        () => fs.unlinkSync(image),
     ]) {
         damage();
         assert.equal((await optimizePublicArticleImage(f.src, f.dest, f.relPath, f.options)).cacheHit, false);
@@ -80,8 +92,12 @@ test('damaged or incomplete cache entries are regenerated from the source', asyn
 test('images within budget and non-article images bypass optimization', async t => {
     const f = await fixture(t);
     assert.equal(await optimizePublicArticleImage(f.src, f.dest, 'images/example.webp', f.options), null);
-    assert.equal(await optimizePublicArticleImage(f.src, f.dest, f.relPath, {
-        ...f.options, maxBytes: fs.statSync(f.src).size
-    }), null);
+    assert.equal(
+        await optimizePublicArticleImage(f.src, f.dest, f.relPath, {
+            ...f.options,
+            maxBytes: fs.statSync(f.src).size,
+        }),
+        null
+    );
     assert.equal(fs.existsSync(f.options.cacheRoot), false);
 });

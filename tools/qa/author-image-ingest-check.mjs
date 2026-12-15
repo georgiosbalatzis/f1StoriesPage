@@ -40,7 +40,7 @@ const REAL_PHOTOS = [
     'content/articles/20250323G/2.webp',
     'content/articles/20260910-4G/1.webp',
     'content/articles/20260925W/3.webp',
-    'content/articles/20260918W/1.webp'
+    'content/articles/20260918W/1.webp',
 ];
 
 function chromePath() {
@@ -82,8 +82,12 @@ function syntheticNoise(width, height) {
 async function syntheticGraphic(width, height) {
     const rows = [];
     for (let y = 40; y < height; y += 60) {
-        rows.push(`<rect x="40" y="${y}" width="${width - 80}" height="36" fill="${y % 120 ? '#e10600' : '#15151e'}"/>`);
-        rows.push(`<text x="60" y="${y + 26}" font-family="sans-serif" font-size="24" fill="#fff">Lap ${y} 1:23.456 +0.${y % 1000}</text>`);
+        rows.push(
+            `<rect x="40" y="${y}" width="${width - 80}" height="36" fill="${y % 120 ? '#e10600' : '#15151e'}"/>`
+        );
+        rows.push(
+            `<text x="60" y="${y + 26}" font-family="sans-serif" font-size="24" fill="#fff">Lap ${y} 1:23.456 +0.${y % 1000}</text>`
+        );
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#f4f4f4"/>${rows.join('')}</svg>`;
     return sharp(Buffer.from(svg));
@@ -91,25 +95,70 @@ async function syntheticGraphic(width, height) {
 
 async function fixtures() {
     const list = [
-        { name: 'camera-4000x2250.jpg', type: 'image/jpeg', buffer: await (await syntheticPhoto(4000, 2250)).jpeg({ quality: 92 }).toBuffer() },
-        { name: 'portrait-2400x3200.jpg', type: 'image/jpeg', buffer: await (await syntheticPhoto(2400, 3200)).jpeg({ quality: 92 }).toBuffer() },
-        { name: 'screenshot-2560x1440.png', type: 'image/png', buffer: await (await syntheticGraphic(2560, 1440)).png().toBuffer() },
-        { name: 'wide-webp-3000x1500.webp', type: 'image/webp', buffer: await (await syntheticPhoto(3000, 1500)).webp({ quality: 90 }).toBuffer() },
-        { name: 'fits-1200x675.webp', type: 'image/webp', buffer: await (await syntheticPhoto(1200, 675)).webp({ quality: 85 }).toBuffer(), expectPassthrough: true },
-        { name: 'huge-6000x4000.jpg', type: 'image/jpeg', buffer: await (await syntheticPhoto(6000, 4000)).jpeg({ quality: 92 }).toBuffer() },
-        { name: 'small-900x600.jpg', type: 'image/jpeg', buffer: await (await syntheticPhoto(900, 600)).jpeg({ quality: 90 }).toBuffer() },
-        { name: 'noise-1600x2400.png', type: 'image/png', buffer: await syntheticNoise(1600, 2400).png().toBuffer(), expectReduced: true },
-        { name: 'oversized-1200x800.webp', type: 'image/webp', buffer: await syntheticNoise(1200, 800).webp({ quality: 95 }).toBuffer() },
-        { name: 'mislabeled.webp', type: 'image/webp', buffer: await (await syntheticGraphic(800, 600)).png().toBuffer() }
-
+        {
+            name: 'camera-4000x2250.jpg',
+            type: 'image/jpeg',
+            buffer: await (await syntheticPhoto(4000, 2250)).jpeg({ quality: 92 }).toBuffer(),
+        },
+        {
+            name: 'portrait-2400x3200.jpg',
+            type: 'image/jpeg',
+            buffer: await (await syntheticPhoto(2400, 3200)).jpeg({ quality: 92 }).toBuffer(),
+        },
+        {
+            name: 'screenshot-2560x1440.png',
+            type: 'image/png',
+            buffer: await (await syntheticGraphic(2560, 1440)).png().toBuffer(),
+        },
+        {
+            name: 'wide-webp-3000x1500.webp',
+            type: 'image/webp',
+            buffer: await (await syntheticPhoto(3000, 1500)).webp({ quality: 90 }).toBuffer(),
+        },
+        {
+            name: 'fits-1200x675.webp',
+            type: 'image/webp',
+            buffer: await (await syntheticPhoto(1200, 675)).webp({ quality: 85 }).toBuffer(),
+            expectPassthrough: true,
+        },
+        {
+            name: 'huge-6000x4000.jpg',
+            type: 'image/jpeg',
+            buffer: await (await syntheticPhoto(6000, 4000)).jpeg({ quality: 92 }).toBuffer(),
+        },
+        {
+            name: 'small-900x600.jpg',
+            type: 'image/jpeg',
+            buffer: await (await syntheticPhoto(900, 600)).jpeg({ quality: 90 }).toBuffer(),
+        },
+        {
+            name: 'noise-1600x2400.png',
+            type: 'image/png',
+            buffer: await syntheticNoise(1600, 2400).png().toBuffer(),
+            expectReduced: true,
+        },
+        {
+            name: 'oversized-1200x800.webp',
+            type: 'image/webp',
+            buffer: await syntheticNoise(1200, 800).webp({ quality: 95 }).toBuffer(),
+        },
+        {
+            name: 'mislabeled.webp',
+            type: 'image/webp',
+            buffer: await (await syntheticGraphic(800, 600)).png().toBuffer(),
+        },
     ];
     for (const relPath of REAL_PHOTOS) {
         const abs = path.join(REPO_ROOT, relPath);
         if (!fs.existsSync(abs)) continue;
         list.push({
-            name: `${relPath.split('/').slice(-2).join('-').replace(/\.webp$/, '')}-camera.jpg`,
+            name: `${relPath
+                .split('/')
+                .slice(-2)
+                .join('-')
+                .replace(/\.webp$/, '')}-camera.jpg`,
             type: 'image/jpeg',
-            buffer: await sharp(abs).jpeg({ quality: 95 }).toBuffer()
+            buffer: await sharp(abs).jpeg({ quality: 95 }).toBuffer(),
         });
     }
     return list;
@@ -128,7 +177,10 @@ function psnr(a, b) {
 // The build's full-size AVIF variant (generate-image-variants.js), as raw RGB
 // at the reference size.
 async function avifVariantRaw(buffer, width, height) {
-    const avif = await sharp(buffer).resize(PUBLIC_MAX_WIDTH, null, { withoutEnlargement: true }).avif({ quality: 60 }).toBuffer();
+    const avif = await sharp(buffer)
+        .resize(PUBLIC_MAX_WIDTH, null, { withoutEnlargement: true })
+        .avif({ quality: 60 })
+        .toBuffer();
     return sharp(avif).resize(width, height, { fit: 'fill' }).removeAlpha().raw().toBuffer();
 }
 
@@ -136,11 +188,15 @@ async function avifVariantRaw(buffer, width, height) {
 async function readerQuality(legacy, master, source) {
     const meta = await sharp(source).metadata();
     const width = Math.min(PUBLIC_MAX_WIDTH, meta.width);
-    const height = Math.round(meta.height * width / meta.width);
-    const reference = await sharp(source).resize(width, height, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
+    const height = Math.round((meta.height * width) / meta.width);
+    const reference = await sharp(source)
+        .resize(width, height, { fit: 'fill', kernel: 'lanczos3' })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
     return {
         before: psnr(await avifVariantRaw(legacy, width, height), reference),
-        after: psnr(await avifVariantRaw(master, width, height), reference)
+        after: psnr(await avifVariantRaw(master, width, height), reference),
     };
 }
 
@@ -172,25 +228,38 @@ async function main() {
         const policy = await page.evaluate(() => window.F1S_AUTHOR_IMAGE_TOOLS.ARTICLE_IMAGE_POLICY);
 
         for (const fixture of await fixtures()) {
-            const result = await page.evaluate(async ({ name, type, b64 }) => {
-                const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-                const file = new File([bytes], name, { type });
-                const started = performance.now();
-                const out = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(file, name);
-                const ms = Math.round(performance.now() - started);
-                const encode = async blob => {
-                    const buffer = new Uint8Array(await blob.arrayBuffer());
-                    let binary = '';
-                    for (let i = 0; i < buffer.length; i += 0x8000) binary += String.fromCharCode.apply(null, buffer.subarray(i, i + 0x8000));
-                    return btoa(binary);
-                };
-                const again = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(out, name);
-                const previous = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(file, name, {
-                    maxWidth: 3200, maxBytes: 1024 * 1024, qualities: [0.9, 0.85, 0.8, 0.75, 0.7]
-                });
-                return { name: out.name, type: out.type, same: out === file, idempotent: again === out,
-                    b64: await encode(out), legacy: await encode(previous), ms };
-            }, { name: fixture.name, type: fixture.type, b64: fixture.buffer.toString('base64') });
+            const result = await page.evaluate(
+                async ({ name, type, b64 }) => {
+                    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+                    const file = new File([bytes], name, { type });
+                    const started = performance.now();
+                    const out = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(file, name);
+                    const ms = Math.round(performance.now() - started);
+                    const encode = async blob => {
+                        const buffer = new Uint8Array(await blob.arrayBuffer());
+                        let binary = '';
+                        for (let i = 0; i < buffer.length; i += 0x8000)
+                            binary += String.fromCharCode.apply(null, buffer.subarray(i, i + 0x8000));
+                        return btoa(binary);
+                    };
+                    const again = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(out, name);
+                    const previous = await window.F1S_AUTHOR_IMAGE_TOOLS.prepareArticleImage(file, name, {
+                        maxWidth: 3200,
+                        maxBytes: 1024 * 1024,
+                        qualities: [0.9, 0.85, 0.8, 0.75, 0.7],
+                    });
+                    return {
+                        name: out.name,
+                        type: out.type,
+                        same: out === file,
+                        idempotent: again === out,
+                        b64: await encode(out),
+                        legacy: await encode(previous),
+                        ms,
+                    };
+                },
+                { name: fixture.name, type: fixture.type, b64: fixture.buffer.toString('base64') }
+            );
 
             const output = Buffer.from(result.b64, 'base64');
             const inMeta = await sharp(fixture.buffer).metadata();
@@ -204,7 +273,7 @@ async function main() {
                 'repo KB (before → after)': `${(legacy.length / 1024).toFixed(0)} → ${(output.length / 1024).toFixed(0)}`,
                 'reader AVIF dB (before → after)': `${quality.before.toFixed(1)} → ${quality.after.toFixed(1)}`,
                 ms: result.ms,
-                passthrough: result.same
+                passthrough: result.same,
             };
             rows.push(row);
 
@@ -214,23 +283,35 @@ async function main() {
             if (outMeta.width > policy.maxWidth) fail(`output ${outMeta.width} px wide > ${policy.maxWidth}`);
             if (output.length > policy.maxBytes) fail(`output ${output.length} B > ${policy.maxBytes}`);
             if (outMeta.width > inMeta.width) fail('an image was upscaled');
-            const expectedHeight = Math.max(1, Math.round(inMeta.height * outMeta.width / inMeta.width));
+            const expectedHeight = Math.max(1, Math.round((inMeta.height * outMeta.width) / inMeta.width));
             if (outMeta.height !== expectedHeight) fail(`height ${outMeta.height} ≠ ${expectedHeight} (aspect ratio)`);
             if (!result.idempotent) fail('a second preparation changed an already-ready image');
-            if (fixture.expectReduced && outMeta.width >= Math.min(inMeta.width, policy.maxWidth)) fail('the fallback did not reduce dimensions');
+            if (fixture.expectReduced && outMeta.width >= Math.min(inMeta.width, policy.maxWidth))
+                fail('the fallback did not reduce dimensions');
             const readySource = path.join(temp, 'ready.webp');
             const dest = path.join(temp, 'optimized.webp');
             const cacheRoot = path.join(temp, 'cache');
             fs.writeFileSync(readySource, output);
-            const optimized = await optimizePublicArticleImage(readySource, dest, 'blog-module/blog-entries/test/1.webp', { cacheRoot });
-            if (optimized !== null || fs.existsSync(dest) || fs.existsSync(cacheRoot)) fail('ready output triggered CI compression');
-            if (fixture.expectPassthrough && !(result.same && output.equals(fixture.buffer))) fail('a fitting WebP was re-encoded instead of kept');
+            const optimized = await optimizePublicArticleImage(
+                readySource,
+                dest,
+                'blog-module/blog-entries/test/1.webp',
+                { cacheRoot }
+            );
+            if (optimized !== null || fs.existsSync(dest) || fs.existsSync(cacheRoot))
+                fail('ready output triggered CI compression');
+            if (fixture.expectPassthrough && !(result.same && output.equals(fixture.buffer)))
+                fail('a fitting WebP was re-encoded instead of kept');
         }
         const errorCases = await page.evaluate(async () => {
             const tools = window.F1S_AUTHOR_IMAGE_TOOLS;
             const rejects = async (operation, message) => {
-                try { await operation(); return false; }
-                catch (error) { return error.message.includes(message); }
+                try {
+                    await operation();
+                    return false;
+                } catch (error) {
+                    return error.message.includes(message);
+                }
             };
             const canvas = document.createElement('canvas');
             canvas.width = canvas.height = 100;
@@ -238,17 +319,32 @@ async function main() {
             const file = new File([png], 'test.png', { type: 'image/png' });
             const originalToBlob = HTMLCanvasElement.prototype.toBlob;
             try {
-                HTMLCanvasElement.prototype.toBlob = function (callback) { callback(png); };
+                HTMLCanvasElement.prototype.toBlob = function (callback) {
+                    callback(png);
+                };
                 const unsupported = await rejects(() => tools.prepareArticleImage(file), 'cannot encode WebP');
-                HTMLCanvasElement.prototype.toBlob = function (callback) { callback(null); };
+                HTMLCanvasElement.prototype.toBlob = function (callback) {
+                    callback(null);
+                };
                 const empty = await rejects(() => tools.prepareArticleImage(file), 'could not be converted');
                 HTMLCanvasElement.prototype.toBlob = originalToBlob;
-                const corrupt = await rejects(() => tools.prepareArticleImage(new File(['broken'], 'broken.webp')), 'could not be decoded');
-                const impossible = await rejects(() => tools.prepareArticleImage(file, 'Tiny', {
-                    maxWidth: 100, maxBytes: 1, qualities: [0.9]
-                }), 'could not fit');
+                const corrupt = await rejects(
+                    () => tools.prepareArticleImage(new File(['broken'], 'broken.webp')),
+                    'could not be decoded'
+                );
+                const impossible = await rejects(
+                    () =>
+                        tools.prepareArticleImage(file, 'Tiny', {
+                            maxWidth: 100,
+                            maxBytes: 1,
+                            qualities: [0.9],
+                        }),
+                    'could not fit'
+                );
                 return { unsupported, empty, corrupt, impossible };
-            } finally { HTMLCanvasElement.prototype.toBlob = originalToBlob; }
+            } finally {
+                HTMLCanvasElement.prototype.toBlob = originalToBlob;
+            }
         });
         for (const [name, rejected] of Object.entries(errorCases)) {
             if (!rejected) errors.push(`${name}: expected a clear error instead of an uploadable result`);
@@ -265,7 +361,9 @@ async function main() {
         errors.forEach(error => console.error(`  - ${error}`));
         process.exit(1);
     }
-    console.log(`author image ingestion check passed: ${rows.length} fixtures, WebP within the size policy, CI compression bypassed; encoder, decode and impossible-budget failures rejected.`);
+    console.log(
+        `author image ingestion check passed: ${rows.length} fixtures, WebP within the size policy, CI compression bypassed; encoder, decode and impossible-budget failures rejected.`
+    );
 }
 
 main().catch(error => {

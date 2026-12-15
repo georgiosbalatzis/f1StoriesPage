@@ -12,14 +12,29 @@ const ENTRIES_DIRS = ['content/articles', 'blog-module/blog-entries'];
 // that happens to be present. An empty map leaves the previous behaviour in place.
 function loadPublishTimes(repoRoot, entriesDirs = ENTRIES_DIRS) {
     const dirs = (Array.isArray(entriesDirs) ? entriesDirs : [entriesDirs]).filter(Boolean);
-    const git = args => spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const git = args =>
+        spawnSync('git', ['-c', 'core.quotepath=off', ...args], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            maxBuffer: 256 * 1024 * 1024,
+        });
     const shallow = git(['rev-parse', '--is-shallow-repository']);
     if (shallow.error || shallow.status !== 0 || shallow.stdout.trim() !== 'false') return new Map();
 
     // --first-parent -m shows a merge as the commit that added the files to main, at the time it landed.
     // -M classifies pure directory moves (e.g. blog-module/blog-entries -> content/articles) as R rather than A,
     // so moving the articles tree does not overwrite original publication timestamps.
-    const log = git(['log', '--first-parent', '-m', '-M', '--diff-filter=A', '--name-only', '--format=@%ct', '--', ...dirs]);
+    const log = git([
+        'log',
+        '--first-parent',
+        '-m',
+        '-M',
+        '--diff-filter=A',
+        '--name-only',
+        '--format=@%ct',
+        '--',
+        ...dirs,
+    ]);
     if (log.error || log.status !== 0) return new Map();
 
     const prefixes = dirs.map(dir => `${dir.replace(/\/+$/, '')}/`);

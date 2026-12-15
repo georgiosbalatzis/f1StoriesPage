@@ -5,9 +5,12 @@ import fs from 'node:fs';
 const read = file => fs.readFileSync(new URL(`../../../.github/workflows/${file}`, import.meta.url), 'utf8');
 const maintenance = read('publish-blog.yml');
 const pages = read('deploy-pages.yml');
-const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z_]+:\n/)[0];
-const schedules = workflow => [...workflow.matchAll(/- cron: '([^']+)'\n\s+timezone: ([^\n]+)/g)]
-    .map(([, cron, timezone]) => ({ cron, timezone }));
+const job = (workflow, name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n {2}[a-z_]+:\n/)[0];
+const schedules = workflow =>
+    [...workflow.matchAll(/- cron: '([^']+)'\n\s+timezone: ([^\n]+)/g)].map(([, cron, timezone]) => ({
+        cron,
+        timezone,
+    }));
 
 test('scheduled standings checks use the calendar gate and manual standings skips it', () => {
     const condition = name => job(maintenance, name).match(/if: \$\{\{(.*?)\}\}/)[1];
@@ -18,15 +21,35 @@ test('scheduled standings checks use the calendar gate and manual standings skip
     assert.equal(gate({ event_name: 'push' }), false);
     assert.match(maintenance, /cron: '19 0,6,12,18 \* \* \*'/);
     const needs = task => ({ standings_schedule: { outputs: { task } } });
-    for (const task of ['debrief', 'sprint', 'race', 'standings']) assert.equal(refresh(needs(task), {}, () => false), true);
-    assert.equal(refresh(needs(''), {}, () => false), false);
-    assert.equal(refresh(needs(''), { task: 'standings' }, () => false), true);
-    assert.equal(refresh(needs(''), { task: 'blog' }, () => false), false);
-    assert.equal(refresh(needs('standings'), {}, () => true), false);
+    for (const task of ['debrief', 'sprint', 'race', 'standings'])
+        assert.equal(
+            refresh(needs(task), {}, () => false),
+            true
+        );
+    assert.equal(
+        refresh(needs(''), {}, () => false),
+        false
+    );
+    assert.equal(
+        refresh(needs(''), { task: 'standings' }, () => false),
+        true
+    );
+    assert.equal(
+        refresh(needs(''), { task: 'blog' }, () => false),
+        false
+    );
+    assert.equal(
+        refresh(needs('standings'), {}, () => true),
+        false
+    );
 });
 
 const athens = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Athens', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', weekday: 'short'
+    timeZone: 'Europe/Athens',
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+    weekday: 'short',
 });
 function matches(cron, instant) {
     const parts = Object.fromEntries(athens.formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
@@ -35,8 +58,11 @@ function matches(cron, instant) {
     assert.equal(day, '*');
     assert.equal(month, '*');
     const accepts = (field, value) => field === '*' || field.split(',').map(Number).includes(Number(value));
-    return accepts(minute, parts.minute) && accepts(hour, parts.hour) &&
-        accepts(weekday, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday));
+    return (
+        accepts(minute, parts.minute) &&
+        accepts(hour, parts.hour) &&
+        accepts(weekday, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday))
+    );
 }
 
 test('Athens slots keep their local times across spring and autumn DST changes', () => {
@@ -57,8 +83,12 @@ test('Athens slots keep their local times across spring and autumn DST changes',
 });
 
 test('one legacy week has three data refreshes without offset-only runs', () => {
-    for (const start of ['2026-01-12T00:00:00Z', '2026-07-13T00:00:00Z',
-        '2026-03-23T00:00:00Z', '2026-10-19T00:00:00Z']) {
+    for (const start of [
+        '2026-01-12T00:00:00Z',
+        '2026-07-13T00:00:00Z',
+        '2026-03-23T00:00:00Z',
+        '2026-10-19T00:00:00Z',
+    ]) {
         for (const [workflow, expected] of [[maintenance, 3]]) {
             const entries = schedules(workflow);
             assert.equal(entries.length, 2);
@@ -78,22 +108,29 @@ test('one legacy week has three data refreshes without offset-only runs', () => 
 
 test('TYRES Pages has one daily UTC slot and preserves the extra Thu–Mon slots', () => {
     const crons = [...pages.matchAll(/- cron: '([^']+)'(\n\s+timezone:)?/g)];
-    assert.ok(crons.every(([, , timezone]) => !timezone), 'Pages schedules are UTC');
-    assert.deepEqual(crons.map(([, cron]) => cron), ['41 6 * * *', '41 0,12,18 * * 0,1,4,5,6']);
+    assert.ok(
+        crons.every(([, , timezone]) => !timezone),
+        'Pages schedules are UTC'
+    );
+    assert.deepEqual(
+        crons.map(([, cron]) => cron),
+        ['41 6 * * *', '41 0,12,18 * * 0,1,4,5,6']
+    );
     assert.match(job(pages, 'gate'), /"\$SCHEDULE" == '41 6 \* \* \*'/);
 });
 
 test('TYRES pin updates require manual dispatch', () => {
     const tyresPin = read('tyres-pin.yml');
-    assert.match(tyresPin, /^on:\n  workflow_dispatch:\n\npermissions:/m);
+    assert.match(tyresPin, /^on:\n {2}workflow_dispatch:\n\npermissions:/m);
 });
 
 test('every maintenance and Pages runner job has a bounded timeout', () => {
     for (const [workflow, names] of [
         [maintenance, ['changes', 'standings_schedule', 'refresh_standings_data', 'publish_data']],
-        [pages, ['build', 'deploy']]
-    ]) for (const name of names) {
-        const minutes = Number(job(workflow, name).match(/timeout-minutes: (\d+)/)?.[1]);
-        assert.ok(minutes >= 5 && minutes <= 30, `${name} has a timeout between 5 and 30 minutes`);
-    }
+        [pages, ['build', 'deploy']],
+    ])
+        for (const name of names) {
+            const minutes = Number(job(workflow, name).match(/timeout-minutes: (\d+)/)?.[1]);
+            assert.ok(minutes >= 5 && minutes <= 30, `${name} has a timeout between 5 and 30 minutes`);
+        }
 });

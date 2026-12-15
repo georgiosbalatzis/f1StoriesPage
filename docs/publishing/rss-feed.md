@@ -36,5 +36,5 @@ No current build timestamp is emitted: `lastBuildDate` is the newest included pu
 and empty feeds omit it. Identical publishing metadata and eligibility produce identical bytes.
 `npm run test:blog` covers XML parsing, escaping, retention, ordering, identity, exclusions,
 source metadata propagation, Athens midnight and DST, and deterministic output.
-`npm run build:data-contracts` checks real item targets in the checkout; the public artifact
+`node tools/build/validate-data-contracts.mjs` checks real item targets in the checkout; the public artifact
 validator also requires the packaged feed. `npm run verify` runs the complete site gates.

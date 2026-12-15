@@ -3,8 +3,8 @@
 This is standalone, build-time editorial tooling. Neither the publisher nor browser imports it. It creates no pages, links, recommendations, metadata or public assets. The taxonomy API and compact article index are unchanged. There are no new dependencies or publishing steps.
 
 ```sh
-npm run entities:validate
-npm run entities:report
+node tools/blog/entities/index.js --validate
+node tools/blog/entities/index.js
 npm run --silent entities:report -- --json
 node --test tools/blog/__tests__/entities.test.js
 ```

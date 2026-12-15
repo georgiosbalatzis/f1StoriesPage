@@ -3,32 +3,95 @@ const { test } = require('node:test');
 const { setupTelemetryFigures } = require('../../../site/blog-module/blog/article-script');
 
 class Element {
-    constructor(tag = 'div') { this.nodeType = 1; this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = new Map(); this.hidden = false; this.textContent = ''; this.classList = { add() {}, remove() {} }; }
-    setAttribute(name, value) { this.attributes.set(name, value); }
-    getAttribute(name) { return this.attributes.get(name) || null; }
-    insertBefore(child) { this.children.unshift(child); child.parentElement = this; return child; }
-    insertAdjacentElement(_where, child) { this.children.push(child); child.parentElement = this; return child; }
-    matches(selector) { return selector === '.f1-telemetry-figure[data-telemetry-data][data-runtime-manifest]'; }
-    querySelectorAll() { return []; }
-    querySelector(selector) { return selector === 'button' ? this.children.find(child => child.tagName === 'button') || null : selector === '.f1-telemetry-source' ? this.source : selector === '.f1-telemetry-interactive-host' ? this.host : null; }
-    addEventListener(type, callback) { this.listeners.set(type, callback); }
-    async click() { return this.listeners.get('click')?.(); }
-    remove() { this.removed = true; }
-    focus() { this.focused = true; }
+    constructor(tag = 'div') {
+        this.nodeType = 1;
+        this.tagName = tag;
+        this.attributes = new Map();
+        this.children = [];
+        this.listeners = new Map();
+        this.hidden = false;
+        this.textContent = '';
+        this.classList = { add() {}, remove() {} };
+    }
+    setAttribute(name, value) {
+        this.attributes.set(name, value);
+    }
+    getAttribute(name) {
+        return this.attributes.get(name) || null;
+    }
+    insertBefore(child) {
+        this.children.unshift(child);
+        child.parentElement = this;
+        return child;
+    }
+    insertAdjacentElement(_where, child) {
+        this.children.push(child);
+        child.parentElement = this;
+        return child;
+    }
+    matches(selector) {
+        return selector === '.f1-telemetry-figure[data-telemetry-data][data-runtime-manifest]';
+    }
+    querySelectorAll() {
+        return [];
+    }
+    querySelector(selector) {
+        return selector === 'button'
+            ? this.children.find(child => child.tagName === 'button') || null
+            : selector === '.f1-telemetry-source'
+              ? this.source
+              : selector === '.f1-telemetry-interactive-host'
+                ? this.host
+                : null;
+    }
+    addEventListener(type, callback) {
+        this.listeners.set(type, callback);
+    }
+    async click() {
+        return this.listeners.get('click')?.();
+    }
+    remove() {
+        this.removed = true;
+    }
+    focus() {
+        this.focused = true;
+    }
 }
 
 function fixture() {
     const figure = new Element('figure');
     figure.attributes.set('data-panel', 'telemetry-speed-trace');
-    figure.attributes.set('data-telemetry-data', '/blog-module/blog-entries/demo/embeds/telemetry-aaaaaaaaaaaaaaaaaaaa-data.json');
+    figure.attributes.set(
+        'data-telemetry-data',
+        '/blog-module/blog-entries/demo/embeds/telemetry-aaaaaaaaaaaaaaaaaaaa-data.json'
+    );
     figure.attributes.set('data-runtime-manifest', '/telemetry/interactive/manifest.json');
-    figure.source = new Element('p'); figure.host = new Element('div'); figure.host.hidden = true;
+    figure.source = new Element('p');
+    figure.host = new Element('div');
+    figure.host.hidden = true;
     const article = { querySelectorAll: () => [figure] };
-    const doc = { baseURI: 'https://f1-stories.gr/article/', documentElement: { getAttribute: () => 'dark' }, createElement: tag => new Element(tag) };
+    const doc = {
+        baseURI: 'https://f1-stories.gr/article/',
+        documentElement: { getAttribute: () => 'dark' },
+        createElement: tag => new Element(tag),
+    };
     const observers = [];
-    class MutationObserver { constructor(callback) { this.callback = callback; observers.push(this); } observe() {} disconnect() {} }
+    class MutationObserver {
+        constructor(callback) {
+            this.callback = callback;
+            observers.push(this);
+        }
+        observe() {}
+        disconnect() {}
+    }
     let calls = 0;
-    const win = { MutationObserver, fetch: async () => { calls++; throw new Error('offline'); } };
+    const win = {
+        MutationObserver,
+        fetch: async () => {
+            calls++;
+            throw new Error('offline');
+        },
+    };
     return { article, doc, figure, win, calls: () => calls, observers };
 }
 

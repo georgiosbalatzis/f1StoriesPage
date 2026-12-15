@@ -27,13 +27,13 @@ function readTeams() {
             teamId: entryMatch[1],
             color: entryMatch[2],
             name: entryMatch[3],
-            remoteSlug: entryMatch[5] || entryMatch[4]
+            remoteSlug: entryMatch[5] || entryMatch[4],
         });
     }
 
     return {
         baseUrl: baseMatch[1],
-        teams
+        teams,
     };
 }
 
@@ -41,8 +41,8 @@ async function downloadBuffer(url) {
     const response = await fetch(url, {
         headers: {
             'User-Agent': USER_AGENT,
-            'Accept': 'image/avif,image/webp,image/png,image/jpeg,*/*'
-        }
+            Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*',
+        },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
     return Buffer.from(await response.arrayBuffer());
@@ -71,7 +71,7 @@ async function main() {
             .trim()
             .resize(320, 320, {
                 fit: 'inside',
-                withoutEnlargement: true
+                withoutEnlargement: true,
             })
             .webp({ quality: 82, effort: 6 })
             .toFile(outputPath);

@@ -12,17 +12,27 @@
     }
 
     function readStorage(storage, key) {
-        try { return storage.getItem(key) || ''; } catch (_) { return ''; }
+        try {
+            return storage.getItem(key) || '';
+        } catch (_) {
+            return '';
+        }
     }
 
     function removeStorage(storage, key) {
-        try { storage.removeItem(key); } catch (_) {}
+        try {
+            storage.removeItem(key);
+        } catch (_) {}
     }
 
     // GitHub Pages cannot send frame-ancestors, so a hostile page could frame an
     // author tool and overlay it. A framed copy never holds a token.
     function isFramed() {
-        try { return global.top !== global.self; } catch (_) { return true; }
+        try {
+            return global.top !== global.self;
+        } catch (_) {
+            return true;
+        }
     }
 
     function createSessionTokenStore(tokenKey, options) {
@@ -63,13 +73,13 @@
             adoptStoredToken: adoptStoredToken,
             clear: clear,
             get: get,
-            set: set
+            set: set,
         };
     }
 
     global.F1S_AUTHOR_SESSION_TOKEN = {
         createSessionTokenStore: createSessionTokenStore,
         isAsciiToken: isAsciiToken,
-        isFramed: isFramed
+        isFramed: isFramed,
     };
 })(window);

@@ -4,7 +4,12 @@ const path = require('path');
 const mammoth = require('mammoth');
 const sourceSharp = require('sharp');
 const AdmZip = require('adm-zip');
-const { BLOG_SOURCE_CACHE_REL, PUBLIC_BLOG_ENTRIES_DIR, renderedPath, resolvePublicPath } = require('../build/asset-sources.mjs');
+const {
+    BLOG_SOURCE_CACHE_REL,
+    PUBLIC_BLOG_ENTRIES_DIR,
+    renderedPath,
+    resolvePublicPath,
+} = require('../build/asset-sources.mjs');
 const { AUTHORS } = require('../../site/blog-module/taxonomy');
 const { IMAGE_FORMATS, isSourceDocument, hasGalleryImages } = require('./article-inputs');
 
@@ -25,7 +30,8 @@ function articleAssetPath(entryPath, name) {
 
 // The shared article renderer uses logical article paths in both the author preview and the Node build.
 function articleImageFile(file) {
-    if (!articleFiles.getStore() || typeof file !== 'string' || !/\.(?:avif|gif|jpe?g|png|webp)$/i.test(file)) return file;
+    if (!articleFiles.getStore() || typeof file !== 'string' || !/\.(?:avif|gif|jpe?g|png|webp)$/i.test(file))
+        return file;
     return articleAssetPath(path.dirname(file), path.basename(file));
 }
 
@@ -40,12 +46,19 @@ const fs = {
         return [...new Set(entries.concat(sourceFs.readdirSync(output)))];
     },
     writeFileSync(file, ...args) {
-        if (articleFiles.getStore() && path.basename(file) === 'article.html' && path.dirname(path.dirname(file)) === SOURCE_ENTRIES_DIR) {
-            file = renderedPath(REPO_ROOT, `${PUBLIC_BLOG_ENTRIES_DIR}/${path.basename(path.dirname(file))}/article.html`);
+        if (
+            articleFiles.getStore() &&
+            path.basename(file) === 'article.html' &&
+            path.dirname(path.dirname(file)) === SOURCE_ENTRIES_DIR
+        ) {
+            file = renderedPath(
+                REPO_ROOT,
+                `${PUBLIC_BLOG_ENTRIES_DIR}/${path.basename(path.dirname(file))}/article.html`
+            );
             sourceFs.mkdirSync(path.dirname(file), { recursive: true });
         }
         sourceFs.writeFileSync(file, ...args);
-    }
+    },
 };
 const sharp = Object.assign((file, ...args) => sourceSharp(articleImageFile(file), ...args), sourceSharp);
 
@@ -80,9 +93,9 @@ const CONFIG = {
         'codepen.io',
         'datawrapper.dwcdn.net',
         'sketchfab.com',
-        'www.sketchfab.com'
+        'www.sketchfab.com',
     ],
-    EMBED_EXTENSIONS: ['.html', '.htm']
+    EMBED_EXTENSIONS: ['.html', '.htm'],
 };
 
 function hasInlineDataImageTag(html) {
@@ -161,14 +174,16 @@ const utils = {
     isSourceDocument,
 
     findSourceDocument(entryFiles) {
-        return entryFiles
-            .filter(fileName => utils.isSourceDocument(fileName))
-            .sort((a, b) => {
-                const extA = path.extname(a).toLowerCase();
-                const extB = path.extname(b).toLowerCase();
-                if (extA !== extB) return extA === '.docx' ? -1 : 1;
-                return a.localeCompare(b);
-            })[0] || null;
+        return (
+            entryFiles
+                .filter(fileName => utils.isSourceDocument(fileName))
+                .sort((a, b) => {
+                    const extA = path.extname(a).toLowerCase();
+                    const extB = path.extname(b).toLowerCase();
+                    if (extA !== extB) return extA === '.docx' ? -1 : 1;
+                    return a.localeCompare(b);
+                })[0] || null
+        );
     },
 
     findImageByBaseName(entryPath, baseName) {
@@ -227,7 +242,7 @@ const utils = {
 
     hasGalleryImages(entryPath, entryFiles = fs.readdirSync(entryPath)) {
         return hasGalleryImages(entryFiles);
-    }
+    },
 };
 
 module.exports = {
@@ -248,5 +263,5 @@ module.exports = {
     getImageDimensions,
     getImageDimensionsForPublicPath,
     getCardThumbnailPath,
-    utils
+    utils,
 };

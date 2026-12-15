@@ -51,17 +51,17 @@ Approval binds the exact content and order. `contentSha256` is the SHA-256 (lowe
 `JSON.stringify` of a new object with keys in this order: `slug`, `title`, `description`, `introduction`, `items`,
 `revised`; each item is rebuilt as `position`, `articleId`, `reason` (omitted when absent). Nothing is trimmed, sorted or
 Unicode-normalised: any change, including NFC↔NFD, requires a new review. Print it with
-`npm run collections:validate -- --digest <slug>`.
+`node tools/blog/collections/model.js --validate -- --digest <slug>`.
 
 ## Editorial approval procedure
 
 1. An editor adds or changes a collection with `status: "draft"` and `review: { "status": "pending" }`, bumps `revised`,
    and opens a PR. CI validates structure; the collection is withheld.
-2. The owner or a named editor reviews it locally: `npm run build:public && npm run collections:preview`
+2. The owner or a named editor reviews it locally: `npm run build:public && node tools/blog/collections/preview.js`
    ([preview](#local-preview)).
 3. To publish, the reviewer records **their own** approval in the PR: `status: "published"` and an approved `review`
    with their name, the actual approval day and the digest printed for the reviewed content. Approvals require a named human reviewer, and no approval is inherited from article, hub or Editorial OS approvals.
-4. `npm run collections:validate -- --strict` must pass: it fails when a `published` collection would be withheld.
+4. `node tools/blog/collections/model.js --validate -- --strict` must pass: it fails when a `published` collection would be withheld.
 5. Merge and deployment follow the normal reviewed GitHub Pages process.
 
 ## Publication eligibility (fail closed)
@@ -115,8 +115,8 @@ collection cannot pass quality checks.
 - Pages work without JavaScript; they omit the archive filtering runtime like entity hubs. No CSS, JavaScript,
   dependency or analytics was added.
 
-Commands: `npm run test:collections`, `npm run collections:validate [-- --strict | --digest <slug>]`,
-`npm run collections:preview [-- --build-only] [-- --slug <slug>]`.
+Commands: `node --test tools/blog/__tests__/collections*.test.js`, `node tools/blog/collections/model.js --validate [-- --strict | --digest <slug>]`,
+`node tools/blog/collections/preview.js [-- --build-only] [-- --slug <slug>]`.
 
 ## Local preview
 
@@ -133,29 +133,9 @@ writes to the repository or `dist/` and never records an approval. A noindex pre
   membership and a reviewer re-approves the new digest.
 - **Emergency:** reverting the approval commit withdraws the page on the next deployment.
 
-## Measurement
+## Measurement and maintenance
 
-Use the existing [measurement contract](measurement-contract.md) to interpret collection clicks.
+Collections add no new tracking ([measurement guide](measurement-contract.md)). Page views and `.blog-card-link` clicks are captured under existing consented `edition` / `article_link` events without per-collection attribution or completion tracking.
 
-| Question | Existing source | Label |
-| --- | --- | --- |
-| Collection supply | The manifest and the eligible set in the build | `VERIFIED_CODE` |
-| Clicks from a collection page to an article ([KPI 3](measurement-contract.md#3-article-to-article-discovery), [KPI 4](measurement-contract.md#4-curated-collections)) | Rows use `.blog-card-link`, so the existing consented `internal_page_click` records `link_section=article_link` and `source_path=/blog-module/blog/collections/<slug>/` ([analytics.js](../../site/scripts/analytics.js)). Models classify that path as `edition` (`classify_path`), so no model separates collections from other Edition pages. | Per collection: `NOT_VERIFIED` (raw export only; no query authorised). Aggregate: `PROXY_ONLY` |
-| Collection page views | GA4 `page_view` exists for the path; model 21 groups it under `edition` | `PROXY_ONLY` |
-| Reach, exposure, impressions, CTR | None | `NOT_MEASURABLE` |
-| Collection completion or a reader's journey | None; clicks are intent, not loads; no visitor joins | `NOT_MEASURABLE` |
-| Performance guardrail ([KPI 15](measurement-contract.md#15-core-web-vitals-guardrails)) | RUM covers Edition pages generally; no per-collection split | `PROXY_ONLY` |
+Review collections whenever a member article is corrected, retired or unpublished, and at least once per season for evergreen collections.
 
-Zero events are not zero readers; all GA4 data is consented-population data. If per-collection measurement becomes
-necessary, it is a separate, privacy-reviewed proposal (for example an aggregate collection identifier).
-
-## Ownership and maintenance
-
-- Editorial owner (selection, wording, approval, retirement): the site owner or a named editor — **owner to assign**.
-- Code owner: the blog build (`tools/blog/collections/`).
-- Review cadence: when a member article is corrected, retired or unpublished, and at least each season for evergreen
-  collections — **owner to confirm**.
-
-## Draft examples
-
-See the [original editorial proposals](https://github.com/georgiosbalatzis/f1StoriesPage/blob/b0e3f845eb272b2a7960cb79aaf38b88a0317086/docs/audience/collections.md#L169-L224) for examples and review notes. Check the manifest for current status.

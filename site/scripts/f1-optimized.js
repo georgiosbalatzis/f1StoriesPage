@@ -49,19 +49,22 @@
             return;
         }
 
-        var observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    settleWordmarkAfterReveal(entry.target);
-                    entry.target.classList.add('visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            // Reveal each section or chart as it enters the viewport.
-            threshold: 0,
-            rootMargin: '0px'
-        });
+        var observer = new IntersectionObserver(
+            function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        settleWordmarkAfterReveal(entry.target);
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                // Reveal each section or chart as it enters the viewport.
+                threshold: 0,
+                rootMargin: '0px',
+            }
+        );
 
         var viewport = document.documentElement;
         var width = viewport.clientWidth;
@@ -88,15 +91,15 @@
 
         var validationMessages = {
             name: {
-                valueMissing: 'Συμπλήρωσε το όνομά σου.'
+                valueMissing: 'Συμπλήρωσε το όνομά σου.',
             },
             email: {
                 valueMissing: 'Συμπλήρωσε το email σου.',
-                typeMismatch: 'Συμπλήρωσε ένα έγκυρο email.'
+                typeMismatch: 'Συμπλήρωσε ένα έγκυρο email.',
             },
             message: {
-                valueMissing: 'Γράψε το μήνυμά σου.'
-            }
+                valueMissing: 'Γράψε το μήνυμά σου.',
+            },
         };
 
         function getValidationMessage(field) {
@@ -155,55 +158,62 @@
             fetch(contactForm.action, {
                 method: 'POST',
                 body: new FormData(contactForm),
-                headers: { Accept: 'application/json' }
-            }).then(function (response) {
-                return parseFormResponse(response).then(function (data) {
+                headers: { Accept: 'application/json' },
+            })
+                .then(function (response) {
+                    return parseFormResponse(response).then(function (data) {
+                        status.style.display = 'block';
+                        if (response.ok) {
+                            success.style.display = 'flex';
+                            contactForm.reset();
+                        } else {
+                            var apiError =
+                                (data && (data.error || (data.errors && data.errors[0] && data.errors[0].message))) ||
+                                '';
+                            var needsFormspreeVerification =
+                                response.status === 403 && /submit via ajax|custom key|recaptcha/i.test(apiError);
+
+                            if (needsFormspreeVerification) {
+                                redirectingForVerification = true;
+                                submitSpinner.style.display = 'none';
+                                submitText.style.display = 'inline';
+                                submitText.textContent = 'Μεταφορά...';
+                                info.style.display = 'flex';
+                                window.setTimeout(function () {
+                                    nativeSubmit.call(contactForm);
+                                }, 350);
+                                return;
+                            }
+
+                            var msg =
+                                data && data.errors && data.errors.length
+                                    ? 'Δεν ήταν δυνατή η αποστολή του μηνύματος.'
+                                    : 'Παρουσιάστηκε σφάλμα κατά την αποστολή.';
+                            var errorText = error.querySelector('span');
+                            if (errorText) {
+                                var emailLink = document.createElement('a');
+                                emailLink.href = 'mailto:myf1stories@gmail.com';
+                                emailLink.textContent = 'myf1stories@gmail.com';
+                                errorText.replaceChildren(
+                                    document.createTextNode(msg + ' - ή στείλε email στο '),
+                                    emailLink
+                                );
+                            }
+                            error.style.display = 'flex';
+                        }
+                    });
+                })
+                .catch(function () {
                     status.style.display = 'block';
-                    if (response.ok) {
-                        success.style.display = 'flex';
-                        contactForm.reset();
-                    } else {
-                        var apiError = data && (data.error || (data.errors && data.errors[0] && data.errors[0].message)) || '';
-                        var needsFormspreeVerification = response.status === 403 && /submit via ajax|custom key|recaptcha/i.test(apiError);
-
-                        if (needsFormspreeVerification) {
-                            redirectingForVerification = true;
-                            submitSpinner.style.display = 'none';
-                            submitText.style.display = 'inline';
-                            submitText.textContent = 'Μεταφορά...';
-                            info.style.display = 'flex';
-                            window.setTimeout(function () {
-                                nativeSubmit.call(contactForm);
-                            }, 350);
-                            return;
-                        }
-
-                        var msg = (data && data.errors && data.errors.length)
-                            ? 'Δεν ήταν δυνατή η αποστολή του μηνύματος.'
-                            : 'Παρουσιάστηκε σφάλμα κατά την αποστολή.';
-                        var errorText = error.querySelector('span');
-                        if (errorText) {
-                            var emailLink = document.createElement('a');
-                            emailLink.href = 'mailto:myf1stories@gmail.com';
-                            emailLink.textContent = 'myf1stories@gmail.com';
-                            errorText.replaceChildren(
-                                document.createTextNode(msg + ' - ή στείλε email στο '),
-                                emailLink
-                            );
-                        }
-                        error.style.display = 'flex';
-                    }
+                    error.style.display = 'flex';
+                })
+                .finally(function () {
+                    if (redirectingForVerification) return;
+                    submitButton.disabled = false;
+                    submitText.style.display = 'inline';
+                    submitText.textContent = submitLabel;
+                    submitSpinner.style.display = 'none';
                 });
-            }).catch(function () {
-                status.style.display = 'block';
-                error.style.display = 'flex';
-            }).finally(function () {
-                if (redirectingForVerification) return;
-                submitButton.disabled = false;
-                submitText.style.display = 'inline';
-                submitText.textContent = submitLabel;
-                submitSpinner.style.display = 'none';
-            });
         });
     }
 
@@ -219,7 +229,8 @@
             var iframe = document.createElement('iframe');
             iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1';
             iframe.title = (facade.getAttribute('data-video-title') || 'Επεισόδιο') + ' — F1 Stories';
-            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            iframe.allow =
+                'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
             iframe.allowFullscreen = true;
             frame.replaceChildren(iframe);
         });
@@ -237,7 +248,9 @@
         bar.addEventListener('focusin', function (event) {
             if (event.target.closest('a')) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         });
-        function edge() { bar.classList.toggle('is-more', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2); }
+        function edge() {
+            bar.classList.toggle('is-more', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
+        }
         bar.addEventListener('scroll', edge, { passive: true });
         window.addEventListener('resize', edge);
         edge();

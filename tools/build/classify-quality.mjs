@@ -8,13 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 // Articles whose content or embedded iframes are directly asserted by the full browser release suites
 // (tools/deploy/smoke.mjs and tools/race-desk/hub-browser.mjs) always take FULL_RELEASE.
-export const INTEGRATION_PINNED_ARTICLES = new Set([
-    '20260329G',
-    '20260331J',
-    '20261008J',
-    '20261012W',
-    '20261031J',
-]);
+export const INTEGRATION_PINNED_ARTICLES = new Set(['20260329G', '20260331J', '20261008J', '20261012W', '20261031J']);
 
 export function isArticleFastPathFile(file) {
     if (typeof file !== 'string' || !file.startsWith('content/articles/')) return false;
@@ -30,7 +24,11 @@ export function isArticleFastPathFile(file) {
 
 export function classifyChangedFiles(files) {
     if (!Array.isArray(files) || files.length === 0) {
-        return { contentOnly: false, mode: 'FULL_RELEASE', reason: '0 changed files, empty or includes files outside blog entries' };
+        return {
+            contentOnly: false,
+            mode: 'FULL_RELEASE',
+            reason: '0 changed files, empty or includes files outside blog entries',
+        };
     }
     const contentOnly = files.every(isArticleFastPathFile);
     const mode = contentOnly ? 'ARTICLE_FAST_PATH' : 'FULL_RELEASE';
@@ -44,16 +42,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
     let mode = 'FULL_RELEASE';
     let reason = 'Non-PR run or missing PR head commit';
 
-    if (GITHUB_EVENT_NAME === 'pull_request' &&
-        /^[a-f0-9]{40}$/.test(PR_HEAD_SHA || '')) {
+    if (GITHUB_EVENT_NAME === 'pull_request' && /^[a-f0-9]{40}$/.test(PR_HEAD_SHA || '')) {
         // pull_request checkout tests a merge: first parent is main, second is the PR.
         // Verify the tested head before comparing; two levels of history are enough.
         const parents = spawnSync('git', ['rev-parse', 'HEAD^1', 'HEAD^2'], { encoding: 'utf8' });
         if (parents.status === 0 && parents.stdout.trim().split('\n')[1] === PR_HEAD_SHA) {
             // Disable renames so both paths must be inside entries. NUL delimiters
             // preserve filenames containing spaces, tabs or newlines.
-            const diff = spawnSync('git', ['diff', '--no-renames', '--name-only', '-z',
-                'HEAD^1', 'HEAD', '--'], { encoding: 'utf8' });
+            const diff = spawnSync('git', ['diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD', '--'], {
+                encoding: 'utf8',
+            });
             if (diff.status === 0) {
                 const files = diff.stdout.split('\0').filter(Boolean);
                 ({ contentOnly, mode, reason } = classifyChangedFiles(files));

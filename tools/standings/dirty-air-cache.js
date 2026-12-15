@@ -13,7 +13,7 @@ const DIRTY_AIR_CATEGORIES = [
     { key: 'drs', label: 'DRS', range: '<= 1.0s', color: 'ef4444' },
     { key: 'heavy', label: 'Heavy', range: '1.0-2.0s', color: 'f97316' },
     { key: 'low', label: 'Low', range: '2.0-4.0s', color: 'eab308' },
-    { key: 'clean', label: 'Clean Air', range: '> 4.0s', color: '22c55e' }
+    { key: 'clean', label: 'Clean Air', range: '> 4.0s', color: '22c55e' },
 ];
 
 function delay(ms) {
@@ -71,11 +71,16 @@ const USER_AGENT = 'F1Stories/1.0 (+https://f1-stories.gr)';
 
 async function fetchJSON(url, timeoutMs) {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), typeof timeoutMs === 'number' ? timeoutMs : DEFAULT_TIMEOUT_MS) : null;
+    const timer = controller
+        ? setTimeout(() => controller.abort(), typeof timeoutMs === 'number' ? timeoutMs : DEFAULT_TIMEOUT_MS)
+        : null;
 
     try {
         const headers = { accept: 'application/json', 'user-agent': USER_AGENT };
-        const response = await fetch(url, controller ? { signal: controller.signal, cache: 'no-store', headers } : { cache: 'no-store', headers });
+        const response = await fetch(
+            url,
+            controller ? { signal: controller.signal, cache: 'no-store', headers } : { cache: 'no-store', headers }
+        );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
     } finally {
@@ -145,7 +150,9 @@ async function fetchOpenF1ByDriverNumbers(endpoint, sessionKey, driverNumbers, e
                     return fetchDriverChunk(driverChunk, singleRetryCount + 1);
                 }
 
-                console.warn(`⚠️  Skipping location data for driver ${driverChunk[0]} in session ${sessionKey}: ${message}`);
+                console.warn(
+                    `⚠️  Skipping location data for driver ${driverChunk[0]} in session ${sessionKey}: ${message}`
+                );
                 return [];
             }
             throw error;
@@ -169,7 +176,11 @@ function isCompletedSession(session) {
 }
 
 async function getCompletedRaceSessions(year) {
-    const sessions = await fetchJSONWithRetry(`${OPENF1}/sessions?year=${encodeURIComponent(year)}&session_type=Race`, DEFAULT_TIMEOUT_MS, 0);
+    const sessions = await fetchJSONWithRetry(
+        `${OPENF1}/sessions?year=${encodeURIComponent(year)}&session_type=Race`,
+        DEFAULT_TIMEOUT_MS,
+        0
+    );
     return (sessions || [])
         .filter(session => {
             const sessionName = ((session && session.session_name) || '').toLowerCase();
@@ -186,14 +197,20 @@ function getDirtyAirCategoryKey(gapSeconds) {
 }
 
 function getDriverDisplayName(driver) {
-    return driver.fullName || [driver.firstName, driver.lastName].filter(Boolean).join(' ') || `Driver #${driver.driverNumber || '?'}`;
+    return (
+        driver.fullName ||
+        [driver.firstName, driver.lastName].filter(Boolean).join(' ') ||
+        `Driver #${driver.driverNumber || '?'}`
+    );
 }
 
 function deriveAcronym(driver) {
     if (driver.acronym) return String(driver.acronym).toUpperCase();
     const name = getDriverDisplayName(driver).split(/\s+/).filter(Boolean);
     if (name.length >= 2) {
-        return (name[0].charAt(0) + name[name.length - 1].charAt(0) + name[name.length - 1].charAt(1)).toUpperCase().slice(0, 3);
+        return (name[0].charAt(0) + name[name.length - 1].charAt(0) + name[name.length - 1].charAt(1))
+            .toUpperCase()
+            .slice(0, 3);
     }
     return (name[0] || 'DRV').substring(0, 3).toUpperCase();
 }
@@ -213,23 +230,27 @@ function buildDriverLookup(drivers) {
             headshot: driver.headshot_url || '',
             teamName: driver.team_name || '',
             teamColor: driver.team_colour || '',
-            meetingKey: driver.meeting_key || ''
+            meetingKey: driver.meeting_key || '',
         };
     });
     return lookup;
 }
 
 function buildTrackDominanceSeries(samples, lapDuration) {
-    const filtered = (samples || []).map(sample => ({
-        x: parseNumberValue(sample && sample.x),
-        y: parseNumberValue(sample && sample.y),
-        date: sample && (sample.date || sample.time) ? new Date(sample.date || sample.time) : null
-    })).filter(sample => (
-        isFiniteNumber(sample.x)
-        && isFiniteNumber(sample.y)
-        && sample.date
-        && !Number.isNaN(sample.date.getTime())
-    )).sort((a, b) => a.date - b.date);
+    const filtered = (samples || [])
+        .map(sample => ({
+            x: parseNumberValue(sample && sample.x),
+            y: parseNumberValue(sample && sample.y),
+            date: sample && (sample.date || sample.time) ? new Date(sample.date || sample.time) : null,
+        }))
+        .filter(
+            sample =>
+                isFiniteNumber(sample.x) &&
+                isFiniteNumber(sample.y) &&
+                sample.date &&
+                !Number.isNaN(sample.date.getTime())
+        )
+        .sort((a, b) => a.date - b.date);
 
     if (filtered.length < 6 || !isFiniteNumber(lapDuration) || lapDuration <= 0) return null;
 
@@ -248,7 +269,7 @@ function buildTrackDominanceSeries(samples, lapDuration) {
             x: point.x,
             y: point.y,
             progress: 0,
-            time: ((point.date.getTime() - baseTime) / 1000 / totalRawTime) * lapDuration
+            time: ((point.date.getTime() - baseTime) / 1000 / totalRawTime) * lapDuration,
         });
     });
 
@@ -274,7 +295,7 @@ function buildDirtyAirLapWindow(lap, extraMs) {
     const padding = typeof extraMs === 'number' ? extraMs : 900;
     return {
         start: start.getTime() - padding,
-        end: start.getTime() + Math.round(duration * 1000) + padding
+        end: start.getTime() + Math.round(duration * 1000) + padding,
     };
 }
 
@@ -305,31 +326,36 @@ function buildDirtyAirReferenceTrack(laps, locationMap) {
     const candidates = (laps || [])
         .filter(lap => {
             const duration = parseTimeSeconds(lap && lap.lap_duration);
-            return lap
-                && lap.driver_number != null
-                && lap.date_start
-                && isFiniteNumber(duration)
-                && duration > 45
-                && duration < 220
-                && !lap.is_pit_out_lap;
+            return (
+                lap &&
+                lap.driver_number != null &&
+                lap.date_start &&
+                isFiniteNumber(duration) &&
+                duration > 45 &&
+                duration < 220 &&
+                !lap.is_pit_out_lap
+            );
         })
         .sort((a, b) => parseTimeSeconds(a.lap_duration) - parseTimeSeconds(b.lap_duration));
 
     for (let index = 0; index < candidates.length; index += 1) {
         const lap = candidates[index];
         const window = buildDirtyAirLapWindow(lap, 1000);
-        const samples = (locationMap[String(lap.driver_number)] || []).filter(sample => (
-            sample.time >= window.start && sample.time <= window.end
-        ));
+        const samples = (locationMap[String(lap.driver_number)] || []).filter(
+            sample => sample.time >= window.start && sample.time <= window.end
+        );
         const series = buildTrackDominanceSeries(samples, parseTimeSeconds(lap.lap_duration));
         if (!series || series.length < 16) continue;
 
-        const bounds = series.reduce((acc, point) => ({
-            minX: Math.min(acc.minX, point.x),
-            maxX: Math.max(acc.maxX, point.x),
-            minY: Math.min(acc.minY, point.y),
-            maxY: Math.max(acc.maxY, point.y)
-        }), { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+        const bounds = series.reduce(
+            (acc, point) => ({
+                minX: Math.min(acc.minX, point.x),
+                maxX: Math.max(acc.maxX, point.x),
+                minY: Math.min(acc.minY, point.y),
+                maxY: Math.max(acc.maxY, point.y),
+            }),
+            { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
+        );
         const width = Math.max(1, bounds.maxX - bounds.minX);
         const height = Math.max(1, bounds.maxY - bounds.minY);
 
@@ -337,9 +363,9 @@ function buildDirtyAirReferenceTrack(laps, locationMap) {
             points: series.map(point => ({
                 x: point.x,
                 y: point.y,
-                progress: point.progress
+                progress: point.progress,
             })),
-            maxProjectionDistance: Math.max(width, height) * 0.18
+            maxProjectionDistance: Math.max(width, height) * 0.18,
         };
     }
 
@@ -366,13 +392,13 @@ function projectDirtyAirPointToReference(reference, x, y, hintIndex) {
         const ratio = clampNumber(((x - start.x) * dx + (y - start.y) * dy) / segmentLengthSq, 0, 1);
         const projectedX = start.x + dx * ratio;
         const projectedY = start.y + dy * ratio;
-        const distSq = ((x - projectedX) ** 2) + ((y - projectedY) ** 2);
+        const distSq = (x - projectedX) ** 2 + (y - projectedY) ** 2;
         if (best && distSq >= best.distSq) return;
 
         best = {
             distSq,
             progress: start.progress + (end.progress - start.progress) * ratio,
-            index: segmentIndex
+            index: segmentIndex,
         };
     }
 
@@ -393,11 +419,13 @@ function projectDirtyAirPointToReference(reference, x, y, hintIndex) {
         scanRange(0, segmentCount - 1);
     }
 
-    return best ? {
-        progress: best.progress,
-        index: best.index,
-        distance: Math.sqrt(best.distSq)
-    } : null;
+    return best
+        ? {
+              progress: best.progress,
+              index: best.index,
+              distance: Math.sqrt(best.distSq),
+          }
+        : null;
 }
 
 function buildDirtyAirProjectedSamples(reference, samples) {
@@ -412,7 +440,7 @@ function buildDirtyAirProjectedSamples(reference, samples) {
         hintIndex = projection.index;
         projected.push({
             time: sample.time,
-            progress: projection.progress
+            progress: projection.progress,
         });
     });
 
@@ -423,7 +451,7 @@ function buildDirtyAirLapCells(lap, lapSamples) {
     if (!lap || !lapSamples || lapSamples.length < 6) {
         return {
             lapNumber: parseInt(lap && lap.lap_number, 10) || 0,
-            cells: []
+            cells: [],
         };
     }
 
@@ -444,7 +472,7 @@ function buildDirtyAirLapCells(lap, lapSamples) {
 
         normalized.push({
             time: sample.time,
-            progress: unwrapped
+            progress: unwrapped,
         });
     });
 
@@ -454,13 +482,13 @@ function buildDirtyAirLapCells(lap, lapSamples) {
     if (!isFiniteNumber(span) || span < 0.55) {
         return {
             lapNumber: parseInt(lap.lap_number, 10) || 0,
-            cells: []
+            cells: [],
         };
     }
 
     const normalizedProgress = normalized.map(sample => ({
         time: sample.time,
-        progress: clampNumber((sample.progress - firstProgress) / span, 0, 1)
+        progress: clampNumber((sample.progress - firstProgress) / span, 0, 1),
     }));
 
     const boundaryTimes = [];
@@ -484,7 +512,7 @@ function buildDirtyAirLapCells(lap, lapSamples) {
         if (!isFiniteNumber(delta) || delta <= 0) {
             return {
                 lapNumber: parseInt(lap.lap_number, 10) || 0,
-                cells: []
+                cells: [],
             };
         }
 
@@ -504,19 +532,21 @@ function buildDirtyAirLapCells(lap, lapSamples) {
             startTime,
             endTime,
             gapSeconds: Infinity,
-            categoryKey: 'clean'
+            categoryKey: 'clean',
         });
     }
 
     return {
         lapNumber: parseInt(lap.lap_number, 10) || 0,
-        cells
+        cells,
     };
 }
 
 function buildDirtyAirDriverLapCells(laps, projectedSamples) {
     const sortedLaps = (laps || [])
-        .filter(lap => lap && lap.lap_number != null && lap.date_start && isFiniteNumber(parseTimeSeconds(lap.lap_duration)))
+        .filter(
+            lap => lap && lap.lap_number != null && lap.date_start && isFiniteNumber(parseTimeSeconds(lap.lap_duration))
+        )
         .sort((a, b) => (a.lap_number || 0) - (b.lap_number || 0));
 
     const rows = [];
@@ -526,7 +556,8 @@ function buildDirtyAirDriverLapCells(laps, projectedSamples) {
         const window = buildDirtyAirLapWindow(lap, 450);
         if (!window) return;
 
-        while (sampleCursor < projectedSamples.length && projectedSamples[sampleCursor].time < window.start) sampleCursor += 1;
+        while (sampleCursor < projectedSamples.length && projectedSamples[sampleCursor].time < window.start)
+            sampleCursor += 1;
 
         const lapSamples = [];
         let captureIndex = sampleCursor;
@@ -550,7 +581,7 @@ function annotateDirtyAirLapCells(driverLapMap) {
                 timelines[cell.minisector].push({
                     driverNumber: String(driverNumber),
                     time: cell.time,
-                    cell
+                    cell,
                 });
             });
         });
@@ -609,7 +640,7 @@ function buildDirtyAirTimelineSegments(laps) {
             current = {
                 key: cell.categoryKey,
                 startIndex,
-                endIndex: startIndex + 1
+                endIndex: startIndex + 1,
             };
             segments.push(current);
         });
@@ -645,10 +676,12 @@ function buildDirtyAirSafetyCarSpans(messages, maxLaps) {
     }
     spans.push(current);
 
-    return spans.map(span => ({
-        startLap: clampNumber(span.startLap, 1, Math.max(maxLaps, 1)),
-        endLap: clampNumber(span.endLap, 1, Math.max(maxLaps, 1))
-    })).filter(span => span.endLap >= span.startLap);
+    return spans
+        .map(span => ({
+            startLap: clampNumber(span.startLap, 1, Math.max(maxLaps, 1)),
+            endLap: clampNumber(span.endLap, 1, Math.max(maxLaps, 1)),
+        }))
+        .filter(span => span.endLap >= span.startLap);
 }
 
 function getDirtyAirResultPosition(result) {
@@ -668,29 +701,31 @@ function buildDirtyAirRows(sessionKey, drivers, results, driverLapMap) {
         resultLookup[String(result.driver_number)] = result;
     });
 
-    return Object.keys(driverLapMap || {}).map(driverNumber => {
-        const driver = driverLookup[driverNumber] || {};
-        const result = resultLookup[driverNumber] || {};
-        const teamName = driver.teamName || result.team_name || 'Team';
-        const teamColor = driver.teamColor || result.team_colour || '41B6E6';
-        const laps = (driverLapMap[driverNumber] || []).sort((a, b) => a.lapNumber - b.lapNumber);
-        const completedLaps = laps.reduce((maxLap, lap) => Math.max(maxLap, lap.lapNumber || 0), 0);
-        const summary = buildDirtyAirSummary(laps);
+    return Object.keys(driverLapMap || {})
+        .map(driverNumber => {
+            const driver = driverLookup[driverNumber] || {};
+            const result = resultLookup[driverNumber] || {};
+            const teamName = driver.teamName || result.team_name || 'Team';
+            const teamColor = driver.teamColor || result.team_colour || '41B6E6';
+            const laps = (driverLapMap[driverNumber] || []).sort((a, b) => a.lapNumber - b.lapNumber);
+            const completedLaps = laps.reduce((maxLap, lap) => Math.max(maxLap, lap.lapNumber || 0), 0);
+            const summary = buildDirtyAirSummary(laps);
 
-        return {
-            driverNumber,
-            position: getDirtyAirResultPosition(result),
-            acronym: deriveAcronym(driver),
-            fullName: getDriverDisplayName(driver),
-            headshot: driver.headshot || '',
-            teamName,
-            teamColor,
-            completedLaps,
-            totalCells: summary.totalCells,
-            counts: summary.counts,
-            timelineSegments: buildDirtyAirTimelineSegments(laps)
-        };
-    }).filter(row => row.completedLaps > 0)
+            return {
+                driverNumber,
+                position: getDirtyAirResultPosition(result),
+                acronym: deriveAcronym(driver),
+                fullName: getDriverDisplayName(driver),
+                headshot: driver.headshot || '',
+                teamName,
+                teamColor,
+                completedLaps,
+                totalCells: summary.totalCells,
+                counts: summary.counts,
+                timelineSegments: buildDirtyAirTimelineSegments(laps),
+            };
+        })
+        .filter(row => row.completedLaps > 0)
         .sort((a, b) => {
             if (a.position !== b.position) return a.position - b.position;
             if (a.completedLaps !== b.completedLaps) return b.completedLaps - a.completedLaps;
@@ -711,7 +746,7 @@ function createEmptySessionPayload(session) {
         date_end: session.date_end || '',
         maxLaps: 0,
         safetyCarSpans: [],
-        rows: []
+        rows: [],
     };
 }
 
@@ -755,7 +790,7 @@ function buildDirtyAirSessionPayload(session, drivers, laps, results, raceContro
         date_end: session.date_end || '',
         maxLaps,
         safetyCarSpans: buildDirtyAirSafetyCarSpans(raceControl, maxLaps),
-        rows
+        rows,
     };
 }
 
@@ -763,7 +798,18 @@ function buildDirtyAirSessionPayload(session, drivers, laps, results, raceContro
 // (which stays the builder's own state in OUTPUT_PATH and is not published).
 // Sessions without rows are left out of the index, as the tab never lists them.
 const SPLIT_DIR = path.join(__dirname, '..', '..', 'site', 'standings', 'dirty-air');
-const INDEX_SESSION_FIELDS = ['session_key', 'meeting_name', 'circuit_short_name', 'location', 'country_name', 'session_name', 'session_type', 'date_start', 'date_end', 'maxLaps'];
+const INDEX_SESSION_FIELDS = [
+    'session_key',
+    'meeting_name',
+    'circuit_short_name',
+    'location',
+    'country_name',
+    'session_name',
+    'session_type',
+    'date_start',
+    'date_end',
+    'maxLaps',
+];
 
 function populatedSessions(bundle) {
     return ((bundle && bundle.sessions) || []).filter(session => session && session.rows && session.rows.length);
@@ -773,7 +819,8 @@ function writeDirtyAirSplit(bundle) {
     const sessions = populatedSessions(bundle);
     // session_key comes from OpenF1 and becomes a file name: numeric only. Checked before any write.
     sessions.forEach(session => {
-        if (!/^\d+$/.test(String(session.session_key))) throw new Error(`dirty-air: unexpected session_key ${JSON.stringify(session.session_key)}`);
+        if (!/^\d+$/.test(String(session.session_key)))
+            throw new Error(`dirty-air: unexpected session_key ${JSON.stringify(session.session_key)}`);
     });
     fs.mkdirSync(SPLIT_DIR, { recursive: true });
     const keep = new Set(['index.json']);
@@ -787,7 +834,9 @@ function writeDirtyAirSplit(bundle) {
         year: bundle.year,
         generatedAt: bundle.generatedAt,
         minisectors: bundle.minisectors,
-        sessions: sessions.map(session => Object.fromEntries(INDEX_SESSION_FIELDS.filter(key => key in session).map(key => [key, session[key]])))
+        sessions: sessions.map(session =>
+            Object.fromEntries(INDEX_SESSION_FIELDS.filter(key => key in session).map(key => [key, session[key]]))
+        ),
     };
     files.push([path.join(SPLIT_DIR, 'index.json'), JSON.stringify(index)], [OUTPUT_PATH, JSON.stringify(bundle)]);
     const staged = files.map(([file, data]) => ({ file, data, temp: `${file}.${process.pid}.tmp` }));
@@ -796,9 +845,13 @@ function writeDirtyAirSplit(bundle) {
         // shortcut: rename failures can leave a mixed set; add rollback if that must be supported.
         staged.forEach(({ temp, file }) => fs.renameSync(temp, file));
     } finally {
-        staged.forEach(({ temp }) => { if (fs.existsSync(temp)) fs.unlinkSync(temp); });
+        staged.forEach(({ temp }) => {
+            if (fs.existsSync(temp)) fs.unlinkSync(temp);
+        });
     }
-    fs.readdirSync(SPLIT_DIR).filter(name => !keep.has(name)).forEach(name => fs.unlinkSync(path.join(SPLIT_DIR, name)));
+    fs.readdirSync(SPLIT_DIR)
+        .filter(name => !keep.has(name))
+        .forEach(name => fs.unlinkSync(path.join(SPLIT_DIR, name)));
 }
 
 function readExistingCache(expectedYear) {
@@ -832,9 +885,13 @@ async function buildDirtyAirSession(session) {
     basePayload[2] = await fetchOpenF1BySessionKeys('session_result', [session.session_key]);
     basePayload[3] = await fetchOpenF1BySessionKeys('race_control', [session.session_key]);
 
-    const driverNumbers = Array.from(new Set((basePayload[1] || []).map(lap => (
-        lap && lap.driver_number != null ? String(lap.driver_number) : ''
-    )).filter(Boolean)));
+    const driverNumbers = Array.from(
+        new Set(
+            (basePayload[1] || [])
+                .map(lap => (lap && lap.driver_number != null ? String(lap.driver_number) : ''))
+                .filter(Boolean)
+        )
+    );
     const locations = await fetchOpenF1ByDriverNumbers('location', session.session_key, driverNumbers);
 
     return buildDirtyAirSessionPayload(
@@ -861,7 +918,9 @@ async function updateDirtyAirCache(options) {
     const year = parseInt(options && options.year, 10) || new Date().getFullYear();
     const onDisk = readExistingCache(year);
     const existing = force ? null : onDisk;
-    const existingMap = new Map(((existing && existing.sessions) || []).map(session => [String(session.session_key), session]));
+    const existingMap = new Map(
+        ((existing && existing.sessions) || []).map(session => [String(session.session_key), session])
+    );
 
     const sessions = await getCompletedRaceSessions(year);
     const outputSessions = [];
@@ -879,7 +938,9 @@ async function updateDirtyAirCache(options) {
             continue;
         }
 
-        console.log(`🌬️  Updating dirty air cache for ${session.meeting_name || session.location || sessionKey} (${sessionKey})`);
+        console.log(
+            `🌬️  Updating dirty air cache for ${session.meeting_name || session.location || sessionKey} (${sessionKey})`
+        );
         try {
             const built = await buildDirtyAirSession(session);
             outputSessions.push(built);
@@ -897,7 +958,7 @@ async function updateDirtyAirCache(options) {
         year,
         generatedAt: new Date().toISOString(),
         minisectors: DIRTY_AIR_MINISECTORS,
-        sessions: outputSessions.sort((a, b) => new Date(a.date_start || 0) - new Date(b.date_start || 0))
+        sessions: outputSessions.sort((a, b) => new Date(a.date_start || 0) - new Date(b.date_start || 0)),
     };
     if (sameJsonExceptKey(existing, bundle, 'generatedAt') && existing.generatedAt) {
         bundle.generatedAt = existing.generatedAt;
@@ -923,7 +984,7 @@ async function updateDirtyAirCache(options) {
         sessionCount: bundle.sessions.length,
         rebuiltCount,
         reusedCount,
-        failedCount
+        failedCount,
     };
 }
 
@@ -931,5 +992,5 @@ module.exports = {
     DIRTY_AIR_CACHE_OUTPUT_PATH: OUTPUT_PATH,
     DIRTY_AIR_CACHE_VERSION: CACHE_VERSION,
     updateDirtyAirCache,
-    writeDirtyAirSplit
+    writeDirtyAirSplit,
 };

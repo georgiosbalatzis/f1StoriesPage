@@ -13,10 +13,17 @@ const { renderHomeTeam } = require('../authors-page');
 const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 const readHome = () => fs.readFileSync(renderedPath(REPO_ROOT, 'index.html'), 'utf8');
 const color = () => '#123456';
-const driver = position => ({ position: String(position), points: '10', Driver: { code: 'ANT', familyName: 'Antonelli' }, Constructors: [{ constructorId: 'mercedes', name: 'Mercedes' }] });
+const driver = position => ({
+    position: String(position),
+    points: '10',
+    Driver: { code: 'ANT', familyName: 'Antonelli' },
+    Constructors: [{ constructorId: 'mercedes', name: 'Mercedes' }],
+});
 const standings = (season, round) => ({
-    driverStandings: { MRData: { StandingsTable: { StandingsLists: [{ season, round, DriverStandings: [driver(1)] }] } } },
-    constructorStandings: { MRData: { StandingsTable: { StandingsLists: [] } } }
+    driverStandings: {
+        MRData: { StandingsTable: { StandingsLists: [{ season, round, DriverStandings: [driver(1)] }] } },
+    },
+    constructorStandings: { MRData: { StandingsTable: { StandingsLists: [] } } },
 });
 const stampText = stamp => stamp.replace(/<\/span><span>/g, ' · ').replace(/<\/?span>/g, '');
 
@@ -42,8 +49,15 @@ test('without a completed round neither output claims one', () => {
 });
 
 test('missing, empty or malformed standings give no edition and no stamp', () => {
-    const cases = [null, {}, { driverStandings: { MRData: { StandingsTable: { StandingsLists: [] } } } },
-        standings('', '16'), standings(undefined, '16'), standings('26', '16'), standings('2026<script>', '16')];
+    const cases = [
+        null,
+        {},
+        { driverStandings: { MRData: { StandingsTable: { StandingsLists: [] } } } },
+        standings('', '16'),
+        standings(undefined, '16'),
+        standings('26', '16'),
+        standings('2026<script>', '16'),
+    ];
     for (const input of cases) {
         const { stamp, edition } = renderNumbers(input, null, color);
         assert.equal(edition, '');
@@ -54,7 +68,8 @@ test('missing, empty or malformed standings give no edition and no stamp', () =>
 // The two published markers use the same build-time standings snapshot.
 test('the published cover edition line and NUMBERS stamp come from one snapshot', () => {
     const html = readHome();
-    const marked = name => (html.match(new RegExp(`<!-- f1s:${name}:begin -->([\\s\\S]*?)<!-- f1s:${name}:end -->`)) || [])[1];
+    const marked = name =>
+        (html.match(new RegExp(`<!-- f1s:${name}:begin -->([\\s\\S]*?)<!-- f1s:${name}:end -->`)) || [])[1];
     const edition = marked('home-edition-round');
     assert.equal(typeof edition, 'string', 'the cover edition marker pair exists');
     assert.equal(edition, stampText(marked('home-numbers-stamp')));
@@ -65,15 +80,26 @@ test('the published cover edition line and NUMBERS stamp come from one snapshot'
 // the folio and the edition line; the stamp, the slogan strip and the photo caption are gone.
 test('the cover shows the lead photograph beside the next two stories, with the folio and no stamp, strip or caption', () => {
     const html = readHome();
-    const hero = html.slice(html.indexOf('<section id="hero"'), html.indexOf('</section>', html.indexOf('<section id="hero"')));
-    assert.match(hero, /<a class="cover-frame cover-frame--lead" id="hero-frame-link" href="\/blog-module\/blog-entries\/[^"]+\/article\.html"/);
+    const hero = html.slice(
+        html.indexOf('<section id="hero"'),
+        html.indexOf('</section>', html.indexOf('<section id="hero"'))
+    );
+    assert.match(
+        hero,
+        /<a class="cover-frame cover-frame--lead" id="hero-frame-link" href="\/blog-module\/blog-entries\/[^"]+\/article\.html"/
+    );
     assert.match(hero, /<picture id="hero-picture">/);
-    const frames = [...hero.matchAll(/<a class="cover-frame" href="(\/blog-module\/blog-entries\/[^"]+\/article\.html)">/g)].map(match => match[1]);
+    const frames = [
+        ...hero.matchAll(/<a class="cover-frame" href="(\/blog-module\/blog-entries\/[^"]+\/article\.html)">/g),
+    ].map(match => match[1]);
     assert.equal(frames.length, 2);
     assert.equal(new Set([...frames, hero.match(/id="hero-story-link" href="([^"]+)"/)[1]]).size, 3);
     assert.match(hero, /<h1 class="cover-edition__title">F1 Stories — Formula 1 στα ελληνικά<\/h1>/);
     assert.doesNotMatch(hero, /<figcaption|hero-stamp/);
-    assert.doesNotMatch(html, /ΤΕΧΝΙΚΗ ΜΑΤΙΑ|ΜΕΣΑ ΣΤΗ ΔΡΑΣΗ|ΑΠΟ ΤΗ ΔΙΚΗ ΜΑΣ ΟΠΤΙΚΗ|TECH DESK|RACE\. TALK\. REPEAT\.|paddock-strip/);
+    assert.doesNotMatch(
+        html,
+        /ΤΕΧΝΙΚΗ ΜΑΤΙΑ|ΜΕΣΑ ΣΤΗ ΔΡΑΣΗ|ΑΠΟ ΤΗ ΔΙΚΗ ΜΑΣ ΟΠΤΙΚΗ|TECH DESK|RACE\. TALK\. REPEAT\.|paddock-strip/
+    );
 });
 
 test('section masts carry no decorative numbers; the data tools stay and THE GRID ranks are real positions', () => {
@@ -87,14 +113,22 @@ test('section masts carry no decorative numbers; the data tools stay and THE GRI
 });
 
 test('the spread mast and the roster render without the removed numbers', () => {
-    const tech = renderHomeTech({ id: 't1', title: 'Tech', date: '2026-10-06', author: 'F1 Stories', categories: ['Technical'] }, '', '', '');
+    const tech = renderHomeTech(
+        { id: 't1', title: 'Tech', date: '2026-10-06', author: 'F1 Stories', categories: ['Technical'] },
+        '',
+        '',
+        ''
+    );
     assert.match(tech, /<p class="pd-mast__word" aria-hidden="true">TECHNICAL<span>\.<\/span><\/p>/);
     assert.match(tech, /<p class="pd-mast__sub"><span>DEEP DIVE<\/span><span>ΤΕΧΝΙΚΗ ΑΝΑΛΥΣΗ<\/span><\/p>/);
     assert.doesNotMatch(tech, /tech-folio__desk|TECH DESK/);
     assert.match(tech, /home-story__byline">F1 STORIES · 06\.10\.2026</);
     const team = renderHomeTeam([]);
     assert.doesNotMatch(team, /team-roster__num/);
-    assert.equal((team.match(/class="team-roster__item/g) || []).length, (team.match(/class="team-card[ "]/g) || []).length);
+    assert.equal(
+        (team.match(/class="team-roster__item/g) || []).length,
+        (team.match(/class="team-card[ "]/g) || []).length
+    );
 });
 
 test('the Race Desk link is named THE GRID and still opens the standings', () => {

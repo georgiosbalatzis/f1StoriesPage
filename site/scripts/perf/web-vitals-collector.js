@@ -61,8 +61,11 @@ export function start(existingConsent) {
             metric_revision: revision,
             nav_start_ms: Math.round(performance.timeOrigin + metric.navigationStartTime),
             measurement_coverage: observedRestore
-                ? 'bfcache_observed' : existingConsent ? 'delayed_existing' : 'delayed_consent',
-            observation_start_ms: observedRestore ? 0 : observationStart
+                ? 'bfcache_observed'
+                : existingConsent
+                  ? 'delayed_existing'
+                  : 'delayed_consent',
+            observation_start_ms: observedRestore ? 0 : observationStart,
         });
     }
 
@@ -83,12 +86,16 @@ export function start(existingConsent) {
         if (!hasAnalyticsConsent()) withdrawn = true;
     }
 
-    window.addEventListener('pageshow', function (event) {
-        if (!event.persisted) return;
-        observedRestore = true;
-        captureViewport();
-        checkConsent();
-    }, true);
+    window.addEventListener(
+        'pageshow',
+        function (event) {
+            if (!event.persisted) return;
+            observedRestore = true;
+            captureViewport();
+            checkConsent();
+        },
+        true
+    );
     window.addEventListener('f1stories:cookie-consent-changed', checkConsent);
     window.addEventListener('storage', function (event) {
         if (event.key === CONSENT_KEY || event.key === null) checkConsent();

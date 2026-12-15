@@ -11,7 +11,7 @@ export const PERMISSIONS_POLICY = [
     'microphone=()',
     'midi=()',
     'payment=()',
-    'usb=()'
+    'usb=()',
 ].join(', ');
 
 export const X_CONTENT_TYPE_OPTIONS = 'nosniff';
@@ -36,7 +36,7 @@ export const CONTENT_SECURITY_POLICY = [
     "worker-src 'self' blob:",
     "manifest-src 'none'", // browser-only site: no installable app manifest
     "media-src 'self' https:",
-    'upgrade-insecure-requests'
+    'upgrade-insecure-requests',
 ].join('; ');
 
 // Directives shared by the privileged tool pages. No page here has a form,
@@ -54,7 +54,7 @@ const TOOL_BASE_DIRECTIVES = [
     "worker-src 'none'",
     "manifest-src 'none'",
     "media-src 'none'",
-    'upgrade-insecure-requests'
+    'upgrade-insecure-requests',
 ];
 
 // housekeeping.html: holds the GitHub token. It talks only to the GitHub REST
@@ -64,7 +64,7 @@ export const AUTHOR_TOOLS_CSP = [
     "script-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self' https://api.github.com",
-    "frame-src 'none'"
+    "frame-src 'none'",
 ].join('; ');
 
 // generate.html keeps the token in the parent; its article preview is a
@@ -74,7 +74,7 @@ export const AUTHOR_GENERATE_CSP = [
     "script-src 'self' https://platform.twitter.com https://www.instagram.com https://www.threads.net https://connect.facebook.net",
     "img-src 'self' data: blob:",
     "connect-src 'self' https://api.github.com https://platform.twitter.com https://syndication.twitter.com https://twitter.com https://*.twitter.com https://x.com https://*.x.com https://www.instagram.com https://www.threads.net https://connect.facebook.net https://www.facebook.com",
-    "frame-src 'self' https://www.youtube.com https://youtube.com https://open.spotify.com https://player.vimeo.com https://codepen.io https://datawrapper.dwcdn.net https://sketchfab.com https://www.sketchfab.com https://facebook.com https://www.facebook.com https://platform.twitter.com https://syndication.twitter.com https://www.instagram.com https://instagram.com https://threads.net https://www.threads.net https://f1-stories.gr https://www.f1-stories.gr https://georgiosbalatzis.github.io"
+    "frame-src 'self' https://www.youtube.com https://youtube.com https://open.spotify.com https://player.vimeo.com https://codepen.io https://datawrapper.dwcdn.net https://sketchfab.com https://www.sketchfab.com https://facebook.com https://www.facebook.com https://platform.twitter.com https://syndication.twitter.com https://www.instagram.com https://instagram.com https://threads.net https://www.threads.net https://f1-stories.gr https://www.f1-stories.gr https://georgiosbalatzis.github.io",
 ].join('; ');
 
 // dashboard/index.html: no inline code or style, no third party. Its only request is its own
@@ -95,21 +95,21 @@ export const DASHBOARD_CSP = [
     "worker-src 'none'",
     "manifest-src 'none'",
     "media-src 'none'",
-    'upgrade-insecure-requests'
+    'upgrade-insecure-requests',
 ].join('; ');
 
 export const CSP_PROFILES = Object.freeze({
     public: CONTENT_SECURITY_POLICY,
     'author-tools': AUTHOR_TOOLS_CSP,
     'author-generate': AUTHOR_GENERATE_CSP,
-    dashboard: DASHBOARD_CSP
+    dashboard: DASHBOARD_CSP,
 });
 
 // dist-relative HTML path → CSP profile. Everything else is public.
 export const PAGE_CSP_PROFILES = Object.freeze({
     'dashboard/index.html': 'dashboard',
     'generate.html': 'author-generate',
-    'housekeeping.html': 'author-tools'
+    'housekeeping.html': 'author-tools',
 });
 
 // '/dashboard/index.html' → ['/dashboard/index.html', '/dashboard/']; '/generate.html' → [..., '/generate'].
@@ -131,12 +131,14 @@ export function contentSecurityPolicyFor(relPath) {
 // the first occurrence of a directive wins, as in browsers.
 export function parseCsp(policy) {
     const directives = new Map();
-    String(policy || '').split(';').forEach(part => {
-        const tokens = part.trim().split(/\s+/).filter(Boolean);
-        if (!tokens.length) return;
-        const name = tokens[0].toLowerCase();
-        if (!directives.has(name)) directives.set(name, tokens.slice(1));
-    });
+    String(policy || '')
+        .split(';')
+        .forEach(part => {
+            const tokens = part.trim().split(/\s+/).filter(Boolean);
+            if (!tokens.length) return;
+            const name = tokens[0].toLowerCase();
+            if (!directives.has(name)) directives.set(name, tokens.slice(1));
+        });
     return directives;
 }
 
@@ -145,25 +147,18 @@ export const SECURITY_HEADERS = [
     ['Referrer-Policy', REFERRER_POLICY],
     ['Permissions-Policy', PERMISSIONS_POLICY],
     ['X-Content-Type-Options', X_CONTENT_TYPE_OPTIONS],
-    ['Strict-Transport-Security', STRICT_TRANSPORT_SECURITY]
+    ['Strict-Transport-Security', STRICT_TRANSPORT_SECURITY],
 ];
 
 function escapeHtmlAttribute(value) {
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 // Netlify / Cloudflare Pages `_headers`. GitHub Pages ignores this file.
 // A tool page also matches `/*`; hosts then send both CSP headers and browsers
 // enforce both, so each tool page gets its own, narrower policy.
 export function securityHeadersText() {
-    const blocks = [[
-        '/*',
-        ...SECURITY_HEADERS.map(([name, value]) => `  ${name}: ${value}`)
-    ].join('\n')];
+    const blocks = [['/*', ...SECURITY_HEADERS.map(([name, value]) => `  ${name}: ${value}`)].join('\n')];
     for (const [relPath, profile] of Object.entries(PAGE_CSP_PROFILES)) {
         for (const pattern of pageRoutes(relPath)) {
             blocks.push(`${pattern}\n  Content-Security-Policy: ${CSP_PROFILES[profile]}`);
@@ -177,7 +172,7 @@ export function securityMetaHtml(indent = '', relPath = '') {
         `${indent}<!-- f1s:security-meta:begin -->`,
         `${indent}<meta http-equiv="Content-Security-Policy" content="${escapeHtmlAttribute(contentSecurityPolicyFor(relPath))}">`,
         `${indent}<meta name="referrer" content="${escapeHtmlAttribute(REFERRER_POLICY)}">`,
-        `${indent}<!-- f1s:security-meta:end -->`
+        `${indent}<!-- f1s:security-meta:end -->`,
     ].join('\n');
 }
 

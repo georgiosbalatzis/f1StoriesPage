@@ -23,7 +23,7 @@ const GENERATED_PATHS = [
     'site/images/icons/sprite.svg',
     'tools/build/asset-manifest.json',
     'styles/vendor/bootstrap.slim.css',
-    'site/styles/vendor/bootstrap.slim.css'
+    'site/styles/vendor/bootstrap.slim.css',
 ];
 
 export function cleanGeneratedOutputs(repoRoot = REPO_ROOT) {

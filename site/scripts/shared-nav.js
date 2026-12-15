@@ -52,11 +52,19 @@
     function loadNavSnapshot() {
         if (!navSnapshot) {
             var controller = new AbortController();
-            var timer = setTimeout(function () { controller.abort(); }, 3000);
+            var timer = setTimeout(function () {
+                controller.abort();
+            }, 3000);
             navSnapshot = fetch('/data/nav-snapshot.json', { signal: controller.signal })
-                .then(function (response) { return response.ok ? response.json() : null; })
-                .catch(function () { return null; })
-                .finally(function () { clearTimeout(timer); });
+                .then(function (response) {
+                    return response.ok ? response.json() : null;
+                })
+                .catch(function () {
+                    return null;
+                })
+                .finally(function () {
+                    clearTimeout(timer);
+                });
         }
         return navSnapshot;
     }
@@ -69,7 +77,10 @@
         if (typeof value !== 'string' || value.length > 2048) return '';
         try {
             var url = new URL(value).href;
-            return url.length <= 2048 && /^https:\/\/(?:anchor\.fm\/s\/101588098\/|d3ctxlq1ktw2nl\.cloudfront\.net\/staging\/)/.test(url) ? url : '';
+            return url.length <= 2048 &&
+                /^https:\/\/(?:anchor\.fm\/s\/101588098\/|d3ctxlq1ktw2nl\.cloudfront\.net\/staging\/)/.test(url)
+                ? url
+                : '';
         } catch (_) {
             return '';
         }
@@ -165,7 +176,9 @@
         function tell(message) {
             note.textContent = message;
             clearTimeout(noteTimer);
-            noteTimer = setTimeout(function () { note.textContent = ''; }, 5000);
+            noteTimer = setTimeout(function () {
+                note.textContent = '';
+            }, 5000);
         }
 
         // Pages are separate documents, so the tab's sessionStorage carries "is it playing, and where" to the next one.
@@ -181,7 +194,16 @@
         function save(playing, time) {
             if (leaving || !url) return;
             try {
-                sessionStorage.setItem(STORE_KEY, JSON.stringify({ url: url, playing: playing, time: time || 0, ratio: ratioOf(time || 0), at: Date.now() }));
+                sessionStorage.setItem(
+                    STORE_KEY,
+                    JSON.stringify({
+                        url: url,
+                        playing: playing,
+                        time: time || 0,
+                        ratio: ratioOf(time || 0),
+                        at: Date.now(),
+                    })
+                );
             } catch (_) {}
         }
 
@@ -244,13 +266,22 @@
                 }
             }
             function refuse() {
-                if (silent) { active = false; save(false, seekTo); render(); } else fail();
+                if (silent) {
+                    active = false;
+                    save(false, seekTo);
+                    render();
+                } else fail();
             }
             active = true;
             save(true, seekTo);
             render();
             var started;
-            try { started = player.play(); } catch (_) { refuse(); return; }
+            try {
+                started = player.play();
+            } catch (_) {
+                refuse();
+                return;
+            }
             if (started && started.catch) {
                 started.catch(function (error) {
                     if (!error || error.name !== 'AbortError') refuse();
@@ -260,8 +291,14 @@
 
         button.addEventListener('click', function () {
             if (!ready) return;
-            if (active) { stop(); return; }
-            if (!url) { tell('Ο ήχος δεν είναι διαθέσιμος αυτή τη στιγμή.'); return; }
+            if (active) {
+                stop();
+                return;
+            }
+            if (!url) {
+                tell('Ο ήχος δεν είναι διαθέσιμος αυτή τη στιγμή.');
+                return;
+            }
             begin(resumeAt, false);
         });
 
@@ -322,7 +359,8 @@
             link.addEventListener('click', closeMobileMenu);
         });
         mobileMenu.addEventListener('focusout', function (event) {
-            if (event.relatedTarget && event.relatedTarget !== hamburger && !mobileMenu.contains(event.relatedTarget)) closeMobileMenu();
+            if (event.relatedTarget && event.relatedTarget !== hamburger && !mobileMenu.contains(event.relatedTarget))
+                closeMobileMenu();
         });
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape' || !mobileMenu.classList.contains('open')) return;
@@ -337,7 +375,11 @@
     var footerInView = false;
 
     function isNarrowScrollTopLayout() {
-        return !document.body.classList.contains('article-page') && window.matchMedia && window.matchMedia('(max-width: 1199px)').matches;
+        return (
+            !document.body.classList.contains('article-page') &&
+            window.matchMedia &&
+            window.matchMedia('(max-width: 1199px)').matches
+        );
     }
 
     function setScrollTopButtonSuppressed(suppressed) {
@@ -368,10 +410,14 @@
         }).observe(footerEl);
     }
 
-    window.addEventListener('resize', function () {
-        footerInView = isFooterInView();
-        setScrollTopButtonSuppressed(isNarrowScrollTopLayout() || footerInView);
-    }, { passive: true });
+    window.addEventListener(
+        'resize',
+        function () {
+            footerInView = isFooterInView();
+            setScrollTopButtonSuppressed(isNarrowScrollTopLayout() || footerInView);
+        },
+        { passive: true }
+    );
 
     // ── Theme Toggle ─────────────────────────────
     var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-toggle-btn'));
@@ -431,27 +477,49 @@
                 }
             });
             document.querySelectorAll(selector).forEach(function (scroller) {
-                if (regions.has(scroller)) { regions.get(scroller).update(); return; }
-                var label = scroller.matches('.tyre-pace-chart-scroll') ? 'οδηγούς'
-                    : scroller.matches('.quali-race-chart-scroll') ? 'ομάδες'
-                    : scroller.id === 'category-strip' ? 'θέματα'
-                    : scroller.id === 'author-strip' ? 'συντάκτες' : 'ενότητες';
+                if (regions.has(scroller)) {
+                    regions.get(scroller).update();
+                    return;
+                }
+                var label = scroller.matches('.tyre-pace-chart-scroll')
+                    ? 'οδηγούς'
+                    : scroller.matches('.quali-race-chart-scroll')
+                      ? 'ομάδες'
+                      : scroller.id === 'category-strip'
+                        ? 'θέματα'
+                        : scroller.id === 'author-strip'
+                          ? 'συντάκτες'
+                          : 'ενότητες';
                 var wrapper = document.createElement('div');
-                wrapper.className = 'horizontal-scroll-region' + (scroller.matches('.legal-toc') ? ' legal-scroll-region' : '');
+                wrapper.className =
+                    'horizontal-scroll-region' + (scroller.matches('.legal-toc') ? ' legal-scroll-region' : '');
                 scroller.parentNode.insertBefore(wrapper, scroller);
                 var cue = document.createElement('div');
                 cue.className = 'horizontal-scroll-cue';
                 var description = document.createElement('span');
-                description.id = 'horizontal-scroll-hint-' + (++nextId);
-                description.textContent = 'Σύρε για ' + (label === 'οδηγούς' || label === 'συντάκτες' ? 'όλους τους ' : label === 'θέματα' ? 'όλα τα ' : 'όλες τις ') + label;
+                description.id = 'horizontal-scroll-hint-' + ++nextId;
+                description.textContent =
+                    'Σύρε για ' +
+                    (label === 'οδηγούς' || label === 'συντάκτες'
+                        ? 'όλους τους '
+                        : label === 'θέματα'
+                          ? 'όλα τα '
+                          : 'όλες τις ') +
+                    label;
                 cue.appendChild(description);
                 var buttons = [-1, 1].map(function (direction) {
                     var button = document.createElement('button');
                     button.type = 'button';
                     button.textContent = direction < 0 ? '←' : '→';
-                    button.setAttribute('aria-label', 'Κύλιση ' + (direction < 0 ? 'αριστερά' : 'δεξιά') + ': ' + label);
+                    button.setAttribute(
+                        'aria-label',
+                        'Κύλιση ' + (direction < 0 ? 'αριστερά' : 'δεξιά') + ': ' + label
+                    );
                     button.addEventListener('click', function () {
-                        scroller.scrollBy({ left: direction * Math.max(140, scroller.clientWidth * .75), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                        scroller.scrollBy({
+                            left: direction * Math.max(140, scroller.clientWidth * 0.75),
+                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        });
                     });
                     cue.appendChild(button);
                     return button;
@@ -459,7 +527,10 @@
                 wrapper.appendChild(cue);
                 wrapper.appendChild(scroller);
                 scroller.classList.add('horizontal-scroll-content');
-                scroller.setAttribute('aria-describedby', ((scroller.getAttribute('aria-describedby') || '') + ' ' + description.id).trim());
+                scroller.setAttribute(
+                    'aria-describedby',
+                    ((scroller.getAttribute('aria-describedby') || '') + ' ' + description.id).trim()
+                );
                 if (!scroller.matches('nav')) {
                     scroller.tabIndex = 0;
                     scroller.setAttribute('role', 'region');
@@ -473,7 +544,10 @@
                 };
                 scroller.addEventListener('scroll', update, { passive: true });
                 var observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
-                if (observer) { observer.observe(scroller); if (scroller.firstElementChild) observer.observe(scroller.firstElementChild); }
+                if (observer) {
+                    observer.observe(scroller);
+                    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+                }
                 regions.set(scroller, { update: update, observer: observer });
                 update();
             });
@@ -482,8 +556,10 @@
         new MutationObserver(function (records) {
             var relevant = records.some(function (record) {
                 if (record.target.nodeType === 1 && record.target.closest(selector)) return true;
-                return Array.prototype.some.call(record.addedNodes, containsScroller) ||
-                    Array.prototype.some.call(record.removedNodes, containsScroller);
+                return (
+                    Array.prototype.some.call(record.addedNodes, containsScroller) ||
+                    Array.prototype.some.call(record.removedNodes, containsScroller)
+                );
             });
             if (relevant) scan();
         }).observe(document.body, { childList: true, subtree: true });
@@ -514,23 +590,27 @@
     // ── Single consolidated scroll handler ───────
     if (blogNav || scrollBtn || progressBar) {
         var scrollTicking = false;
-        window.addEventListener('scroll', function () {
-            if (scrollTicking) return;
-            scrollTicking = true;
-            requestAnimationFrame(function () {
-                var scrollY = window.pageYOffset || document.documentElement.scrollTop;
-                if (blogNav) {
-                    blogNav.classList.toggle('scrolled', scrollY > 20);
-                }
-                updateScrollTopButton(scrollY);
-                if (progressBar && articleEl) {
-                    var scrolled = scrollY - articleTop + window.innerHeight * 0.3;
-                    var pct = Math.max(0, Math.min(100, (scrolled / articleHeight) * 100));
-                    progressBar.style.transform = 'scaleX(' + pct / 100 + ')';
-                }
-                scrollTicking = false;
-            });
-        }, { passive: true });
+        window.addEventListener(
+            'scroll',
+            function () {
+                if (scrollTicking) return;
+                scrollTicking = true;
+                requestAnimationFrame(function () {
+                    var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+                    if (blogNav) {
+                        blogNav.classList.toggle('scrolled', scrollY > 20);
+                    }
+                    updateScrollTopButton(scrollY);
+                    if (progressBar && articleEl) {
+                        var scrolled = scrollY - articleTop + window.innerHeight * 0.3;
+                        var pct = Math.max(0, Math.min(100, (scrolled / articleHeight) * 100));
+                        progressBar.style.transform = 'scaleX(' + pct / 100 + ')';
+                    }
+                    scrollTicking = false;
+                });
+            },
+            { passive: true }
+        );
 
         if (progressBar && articleEl) {
             // Initialise progress on load
@@ -544,47 +624,60 @@
     // Offline/pre-fetch calendar: race START instants (UTC) of the 2026 season, kept equal to the FIA schedule
     // (tools/build/__tests__/race-calendar.test.mjs checks rounds, instants and local start times).
     var FALLBACK_RACES = [
-        { name: 'Australian GP',    flag: '\u{1F1E6}\u{1F1FA}', date: '2026-03-08T04:00:00Z' },
-        { name: 'Chinese GP',       flag: '\u{1F1E8}\u{1F1F3}', date: '2026-03-15T07:00:00Z' },
-        { name: 'Japanese GP',      flag: '\u{1F1EF}\u{1F1F5}', date: '2026-03-29T05:00:00Z' },
-        { name: 'Miami GP',         flag: '\u{1F1FA}\u{1F1F8}', date: '2026-05-03T20:00:00Z' },
-        { name: 'Canadian GP',      flag: '\u{1F1E8}\u{1F1E6}', date: '2026-05-24T20:00:00Z' },
-        { name: 'Monaco GP',        flag: '\u{1F1F2}\u{1F1E8}', date: '2026-06-07T13:00:00Z' },
-        { name: 'Catalunya GP',     flag: '\u{1F1EA}\u{1F1F8}', date: '2026-06-14T13:00:00Z' },
-        { name: 'Austrian GP',      flag: '\u{1F1E6}\u{1F1F9}', date: '2026-06-28T13:00:00Z' },
-        { name: 'British GP',       flag: '\u{1F1EC}\u{1F1E7}', date: '2026-07-05T14:00:00Z' },
-        { name: 'Belgian GP',       flag: '\u{1F1E7}\u{1F1EA}', date: '2026-07-19T13:00:00Z' },
-        { name: 'Hungarian GP',     flag: '\u{1F1ED}\u{1F1FA}', date: '2026-07-26T13:00:00Z' },
-        { name: 'Dutch GP',         flag: '\u{1F1F3}\u{1F1F1}', date: '2026-08-23T13:00:00Z' },
-        { name: 'Italian GP',       flag: '\u{1F1EE}\u{1F1F9}', date: '2026-09-06T13:00:00Z' },
-        { name: 'Spanish GP',       flag: '\u{1F1EA}\u{1F1F8}', date: '2026-09-13T13:00:00Z' },
-        { name: 'Azerbaijan GP',    flag: '\u{1F1E6}\u{1F1FF}', date: '2026-09-26T11:00:00Z' },
+        { name: 'Australian GP', flag: '\u{1F1E6}\u{1F1FA}', date: '2026-03-08T04:00:00Z' },
+        { name: 'Chinese GP', flag: '\u{1F1E8}\u{1F1F3}', date: '2026-03-15T07:00:00Z' },
+        { name: 'Japanese GP', flag: '\u{1F1EF}\u{1F1F5}', date: '2026-03-29T05:00:00Z' },
+        { name: 'Miami GP', flag: '\u{1F1FA}\u{1F1F8}', date: '2026-05-03T20:00:00Z' },
+        { name: 'Canadian GP', flag: '\u{1F1E8}\u{1F1E6}', date: '2026-05-24T20:00:00Z' },
+        { name: 'Monaco GP', flag: '\u{1F1F2}\u{1F1E8}', date: '2026-06-07T13:00:00Z' },
+        { name: 'Catalunya GP', flag: '\u{1F1EA}\u{1F1F8}', date: '2026-06-14T13:00:00Z' },
+        { name: 'Austrian GP', flag: '\u{1F1E6}\u{1F1F9}', date: '2026-06-28T13:00:00Z' },
+        { name: 'British GP', flag: '\u{1F1EC}\u{1F1E7}', date: '2026-07-05T14:00:00Z' },
+        { name: 'Belgian GP', flag: '\u{1F1E7}\u{1F1EA}', date: '2026-07-19T13:00:00Z' },
+        { name: 'Hungarian GP', flag: '\u{1F1ED}\u{1F1FA}', date: '2026-07-26T13:00:00Z' },
+        { name: 'Dutch GP', flag: '\u{1F1F3}\u{1F1F1}', date: '2026-08-23T13:00:00Z' },
+        { name: 'Italian GP', flag: '\u{1F1EE}\u{1F1F9}', date: '2026-09-06T13:00:00Z' },
+        { name: 'Spanish GP', flag: '\u{1F1EA}\u{1F1F8}', date: '2026-09-13T13:00:00Z' },
+        { name: 'Azerbaijan GP', flag: '\u{1F1E6}\u{1F1FF}', date: '2026-09-26T11:00:00Z' },
         { name: 'Bahrain GP in Malaysia', flag: '\u{1F1F2}\u{1F1FE}', date: '2026-10-04T07:00:00Z' },
-        { name: 'Singapore GP',     flag: '\u{1F1F8}\u{1F1EC}', date: '2026-10-11T12:00:00Z' },
-        { name: 'US GP',            flag: '\u{1F1FA}\u{1F1F8}', date: '2026-10-25T20:00:00Z' },
-        { name: 'Mexico City GP',   flag: '\u{1F1F2}\u{1F1FD}', date: '2026-11-01T20:00:00Z' },
-        { name: 'S\u00e3o Paulo GP',flag: '\u{1F1E7}\u{1F1F7}', date: '2026-11-08T17:00:00Z' },
-        { name: 'Las Vegas GP',     flag: '\u{1F1FA}\u{1F1F8}', date: '2026-11-22T04:00:00Z' },
-        { name: 'Qatar GP',         flag: '\u{1F1F6}\u{1F1E6}', date: '2026-11-29T16:00:00Z' },
-        { name: 'Abu Dhabi GP',     flag: '\u{1F1E6}\u{1F1EA}', date: '2026-12-06T13:00:00Z' }
+        { name: 'Singapore GP', flag: '\u{1F1F8}\u{1F1EC}', date: '2026-10-11T12:00:00Z' },
+        { name: 'US GP', flag: '\u{1F1FA}\u{1F1F8}', date: '2026-10-25T20:00:00Z' },
+        { name: 'Mexico City GP', flag: '\u{1F1F2}\u{1F1FD}', date: '2026-11-01T20:00:00Z' },
+        { name: 'S\u00e3o Paulo GP', flag: '\u{1F1E7}\u{1F1F7}', date: '2026-11-08T17:00:00Z' },
+        { name: 'Las Vegas GP', flag: '\u{1F1FA}\u{1F1F8}', date: '2026-11-22T04:00:00Z' },
+        { name: 'Qatar GP', flag: '\u{1F1F6}\u{1F1E6}', date: '2026-11-29T16:00:00Z' },
+        { name: 'Abu Dhabi GP', flag: '\u{1F1E6}\u{1F1EA}', date: '2026-12-06T13:00:00Z' },
     ];
 
     // Country → flag emoji mapping for Jolpica API responses
     var COUNTRY_FLAGS = {
-        'Australia': '\u{1F1E6}\u{1F1FA}', 'China': '\u{1F1E8}\u{1F1F3}',
-        'Japan': '\u{1F1EF}\u{1F1F5}',     'Bahrain': '\u{1F1E7}\u{1F1ED}',
-        'Saudi Arabia': '\u{1F1F8}\u{1F1E6}', 'United States': '\u{1F1FA}\u{1F1F8}',
-        'USA': '\u{1F1FA}\u{1F1F8}',       'United States of America': '\u{1F1FA}\u{1F1F8}',
-        'Canada': '\u{1F1E8}\u{1F1E6}',    'Monaco': '\u{1F1F2}\u{1F1E8}',
-        'Spain': '\u{1F1EA}\u{1F1F8}',     'Austria': '\u{1F1E6}\u{1F1F9}',
-        'UK': '\u{1F1EC}\u{1F1E7}',        'United Kingdom': '\u{1F1EC}\u{1F1E7}',
-        'Great Britain': '\u{1F1EC}\u{1F1E7}', 'Belgium': '\u{1F1E7}\u{1F1EA}',
-        'Hungary': '\u{1F1ED}\u{1F1FA}',   'Netherlands': '\u{1F1F3}\u{1F1F1}',
-        'Italy': '\u{1F1EE}\u{1F1F9}',     'Azerbaijan': '\u{1F1E6}\u{1F1FF}',
-        'Singapore': '\u{1F1F8}\u{1F1EC}', 'Mexico': '\u{1F1F2}\u{1F1FD}',
-        'Brazil': '\u{1F1E7}\u{1F1F7}',    'Qatar': '\u{1F1F6}\u{1F1E6}',
-        'Malaysia': '\u{1F1F2}\u{1F1FE}',
-        'UAE': '\u{1F1E6}\u{1F1EA}',       'United Arab Emirates': '\u{1F1E6}\u{1F1EA}'
+        Australia: '\u{1F1E6}\u{1F1FA}',
+        China: '\u{1F1E8}\u{1F1F3}',
+        Japan: '\u{1F1EF}\u{1F1F5}',
+        Bahrain: '\u{1F1E7}\u{1F1ED}',
+        'Saudi Arabia': '\u{1F1F8}\u{1F1E6}',
+        'United States': '\u{1F1FA}\u{1F1F8}',
+        USA: '\u{1F1FA}\u{1F1F8}',
+        'United States of America': '\u{1F1FA}\u{1F1F8}',
+        Canada: '\u{1F1E8}\u{1F1E6}',
+        Monaco: '\u{1F1F2}\u{1F1E8}',
+        Spain: '\u{1F1EA}\u{1F1F8}',
+        Austria: '\u{1F1E6}\u{1F1F9}',
+        UK: '\u{1F1EC}\u{1F1E7}',
+        'United Kingdom': '\u{1F1EC}\u{1F1E7}',
+        'Great Britain': '\u{1F1EC}\u{1F1E7}',
+        Belgium: '\u{1F1E7}\u{1F1EA}',
+        Hungary: '\u{1F1ED}\u{1F1FA}',
+        Netherlands: '\u{1F1F3}\u{1F1F1}',
+        Italy: '\u{1F1EE}\u{1F1F9}',
+        Azerbaijan: '\u{1F1E6}\u{1F1FF}',
+        Singapore: '\u{1F1F8}\u{1F1EC}',
+        Mexico: '\u{1F1F2}\u{1F1FD}',
+        Brazil: '\u{1F1E7}\u{1F1F7}',
+        Qatar: '\u{1F1F6}\u{1F1E6}',
+        Malaysia: '\u{1F1F2}\u{1F1FE}',
+        UAE: '\u{1F1E6}\u{1F1EA}',
+        'United Arab Emirates': '\u{1F1E6}\u{1F1EA}',
     };
 
     // Consecutive F1 rounds are at least about five days apart, while start-time corrections differ by hours.
@@ -601,12 +694,12 @@
     var countdownMobileFlagEl = countdownMobileRootEl
         ? countdownMobileRootEl.querySelector('[data-race-flag-mobile], .countdown-flag-mobile')
         : null;
-    var countdownMobileFallbackIconEl = countdownMobileRootEl
-        ? countdownMobileRootEl.querySelector('.icon, i')
-        : null;
+    var countdownMobileFallbackIconEl = countdownMobileRootEl ? countdownMobileRootEl.querySelector('.icon, i') : null;
     var countdownTimer = null;
 
-    RACES.forEach(function (r) { r.ts = new Date(r.date).getTime(); });
+    RACES.forEach(function (r) {
+        r.ts = new Date(r.date).getTime();
+    });
 
     function getNextRace(now, races = RACES) {
         var next = null;
@@ -690,7 +783,17 @@
     function labelCountdown(race) {
         var label = 'Αγώνας: ' + race.name;
         try {
-            targetFormat = targetFormat || new Intl.DateTimeFormat('el-GR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset' });
+            targetFormat =
+                targetFormat ||
+                new Intl.DateTimeFormat('el-GR', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h23',
+                    timeZoneName: 'shortOffset',
+                });
             label += ' · έναρξη ' + targetFormat.format(race.ts);
         } catch (_) {}
         if (calendarSource === 'fallback') label += ' · αποθηκευμένο πρόγραμμα';
@@ -718,14 +821,20 @@
         }
         if (!race) {
             var year = new Date(now).getUTCFullYear();
-            var seasonKnown = RACES.some(function (r) { return new Date(r.ts).getUTCFullYear() === year; });
-            if (countdownNameEl) countdownNameEl.textContent = seasonKnown ? 'Η σεζόν ολοκληρώθηκε' : 'Πρόγραμμα μη διαθέσιμο';
-            if (countdownEl) countdownEl.textContent = seasonKnown ? (year + 1) + ' προσεχώς' : 'Αναμονή προγράμματος';
+            var seasonKnown = RACES.some(function (r) {
+                return new Date(r.ts).getUTCFullYear() === year;
+            });
+            if (countdownNameEl)
+                countdownNameEl.textContent = seasonKnown ? 'Η σεζόν ολοκληρώθηκε' : 'Πρόγραμμα μη διαθέσιμο';
+            if (countdownEl) countdownEl.textContent = seasonKnown ? year + 1 + ' προσεχώς' : 'Αναμονή προγράμματος';
             if (countdownMobileEl) countdownMobileEl.textContent = seasonKnown ? 'Τέλος' : 'Αναμονή';
             setMobileFlag(null);
             ['nav-countdown', 'nav-countdown-mobile'].forEach(function (id) {
                 var el = document.getElementById(id);
-                if (el) ['aria-label', 'title'].forEach(function (a) { el.removeAttribute(a); });
+                if (el)
+                    ['aria-label', 'title'].forEach(function (a) {
+                        el.removeAttribute(a);
+                    });
             });
         } else {
             var ms = race.ts - now;
@@ -742,11 +851,22 @@
 
     // ── Fetch live schedule from Jolpica (Ergast replacement) ──
     function validSchedule(races, year) {
-        return Array.isArray(races) && races.length > 0 && races.length <= 32 && races.every(function (r) {
-            return r && typeof r.name === 'string' && r.name.length <= 120 && r.name.trim()
-                && typeof r.flag === 'string' && Number.isSafeInteger(r.ts)
-                && new Date(r.ts).getUTCFullYear() === year;
-        });
+        return (
+            Array.isArray(races) &&
+            races.length > 0 &&
+            races.length <= 32 &&
+            races.every(function (r) {
+                return (
+                    r &&
+                    typeof r.name === 'string' &&
+                    r.name.length <= 120 &&
+                    r.name.trim() &&
+                    typeof r.flag === 'string' &&
+                    Number.isSafeInteger(r.ts) &&
+                    new Date(r.ts).getUTCFullYear() === year
+                );
+            })
+        );
     }
 
     function parseSnapshotRaces(snapshot) {
@@ -754,7 +874,8 @@
         if (!Array.isArray(races) || !races.length || races.length > 32) return null;
         var parsed = races.map(function (r) {
             return r && typeof r.country === 'string' && r.country.trim() && r.country.length <= 80
-                ? { name: r.name, flag: getCountryFlag(r.country), ts: r.ts } : null;
+                ? { name: r.name, flag: getCountryFlag(r.country), ts: r.ts }
+                : null;
         });
         var year = new Date().getUTCFullYear();
         return validSchedule(parsed, year) || validSchedule(parsed, year + 1) ? parsed : null;
@@ -772,7 +893,9 @@
                 if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== r.date) return null;
                 return { name: r.raceName.replace('Grand Prix', 'GP'), flag: flag, ts: date.getTime() };
             });
-        } catch (_) { return null; }
+        } catch (_) {
+            return null;
+        }
     }
 
     var liveRequested = false;
@@ -785,8 +908,13 @@
         var year = new Date(now).getUTCFullYear();
         try {
             var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
-            if (cached && typeof cached.ts === 'number' && now >= cached.ts && now - cached.ts < CACHE_TTL
-                && validSchedule(cached.races, year)) {
+            if (
+                cached &&
+                typeof cached.ts === 'number' &&
+                now >= cached.ts &&
+                now - cached.ts < CACHE_TTL &&
+                validSchedule(cached.races, year)
+            ) {
                 RACES = cached.races;
                 calendarSource = 'cache';
                 tickCountdown();
@@ -795,18 +923,24 @@
         } catch (_) {}
 
         fetch('https://api.jolpi.ca/ergast/f1/' + year + '.json')
-            .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(function (r) {
+                return r.ok ? r.json() : Promise.reject();
+            })
             .then(function (data) {
                 var parsed = parseJolpicaRaces(data);
                 if (validSchedule(parsed, year)) {
                     RACES = parsed;
                     calendarSource = 'live';
-                    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), races: parsed })); } catch (_) {}
+                    try {
+                        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), races: parsed }));
+                    } catch (_) {}
                     if (countdownTimer) window.clearTimeout(countdownTimer);
                     tickCountdown();
                 }
             })
-            .catch(function () { /* keep fallback */ });
+            .catch(function () {
+                /* keep fallback */
+            });
     }
 
     if (countdownNameEl || countdownEl || countdownMobileEl || countdownFlagEl) {
@@ -822,7 +956,10 @@
         });
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) {
-                if (countdownTimer) { window.clearTimeout(countdownTimer); countdownTimer = null; }
+                if (countdownTimer) {
+                    window.clearTimeout(countdownTimer);
+                    countdownTimer = null;
+                }
                 return;
             }
             tickCountdown();

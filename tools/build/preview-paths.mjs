@@ -7,8 +7,11 @@ const articleRoute = new RegExp(`^${PUBLIC_BLOG_ENTRIES_DIR}/([^/]+)/article\\.h
 
 function isPublished(root, id) {
     const index = renderedPath(root, BLOG_INDEX_REL);
-    return fs.existsSync(index) && JSON.parse(fs.readFileSync(index, 'utf8')).p.some(([publishedId]) => publishedId === id)
-        && fs.existsSync(renderedPath(root, retired.articlePath(id)));
+    return (
+        fs.existsSync(index) &&
+        JSON.parse(fs.readFileSync(index, 'utf8')).p.some(([publishedId]) => publishedId === id) &&
+        fs.existsSync(renderedPath(root, retired.articlePath(id)))
+    );
 }
 
 export function resolvePreviewPath(root, route) {

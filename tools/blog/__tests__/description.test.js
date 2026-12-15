@@ -8,16 +8,25 @@ test('htmlToText keeps word boundaries at block edges and joins inline markup', 
     assert.equal(D.htmlToText('<ul><li>Ένα</li><li>Δύο</li></ul><ol><li>Τρία</li></ol>'), 'Ένα Δύο Τρία');
     assert.equal(D.htmlToText('<div><section><p>α</p><blockquote><p>β</p></blockquote></section></div>'), 'α β');
     assert.equal(D.htmlToText('Γραμμή<br>δεύτερη<br/>τρίτη<br />τέλος'), 'Γραμμή δεύτερη τρίτη τέλος');
-    assert.equal(D.htmlToText('<p>F1 <strong>Stories</strong>. Mc<em>Laren</em> <a href="/x" title="a > b">εδώ</a></p>'), 'F1 Stories. McLaren εδώ');
+    assert.equal(
+        D.htmlToText('<p>F1 <strong>Stories</strong>. Mc<em>Laren</em> <a href="/x" title="a > b">εδώ</a></p>'),
+        'F1 Stories. McLaren εδώ'
+    );
 });
 
 test('htmlToText decodes entities once, and again only behind a doubled &amp;', () => {
     assert.equal(D.htmlToText('<p>McLaren &amp;amp; Mercedes</p>'), 'McLaren & Mercedes');
     assert.equal(D.htmlToText('<p>R&amp;D &amp;amp;amp; τέλος</p>'), 'R&D & τέλος');
-    assert.equal(D.htmlToText('&quot;Η ομάδα&quot; &#8217;70s &#x2014; &laquo;ναι&raquo; &ldquo;ok&rdquo; &hellip;'), '"Η ομάδα" ’70s — «ναι» “ok” …');
+    assert.equal(
+        D.htmlToText('&quot;Η ομάδα&quot; &#8217;70s &#x2014; &laquo;ναι&raquo; &ldquo;ok&rdquo; &hellip;'),
+        '"Η ομάδα" ’70s — «ναι» “ok” …'
+    );
     assert.equal(D.htmlToText('A&nbsp;B C D &#160; E'), 'A B C D E');
     // Unknown, invalid and control references are left as written; literal ampersands survive.
-    assert.equal(D.htmlToText('&bogus; &#0; &#xD800; &#99999999; AT&T R & D'), '&bogus; &#0; &#xD800; &#99999999; AT&T R & D');
+    assert.equal(
+        D.htmlToText('&bogus; &#0; &#xD800; &#99999999; AT&T R & D'),
+        '&bogus; &#0; &#xD800; &#99999999; AT&T R & D'
+    );
 });
 
 test('htmlToText preserves Greek text, punctuation and mixed scripts exactly', () => {
@@ -28,14 +37,42 @@ test('htmlToText preserves Greek text, punctuation and mixed scripts exactly', (
 
 test('htmlToText leaves no markup, comments, code or furniture in the text', () => {
     assert.equal(D.htmlToText('<p>Α<!-- κρυφό --> Β</p><!-- betcast-snapshot:x -->'), 'Α Β');
-    assert.equal(D.htmlToText('<p>Α</p><script>var s = "<p>x</p>";</script><style>p{color:red}</style><template><p>τ</p></template><p>Β</p>'), 'Α Β');
+    assert.equal(
+        D.htmlToText(
+            '<p>Α</p><script>var s = "<p>x</p>";</script><style>p{color:red}</style><template><p>τ</p></template><p>Β</p>'
+        ),
+        'Α Β'
+    );
     assert.equal(D.htmlToText('<img src=x onerror="alert(1)"><p>Κείμενο</p>'), 'Κείμενο');
     assert.equal(D.htmlToText('<p>Πριν</p><table><tr><td>A</td><td>B</td></tr></table><p>Μετά</p>'), 'Πριν Μετά');
-    assert.equal(D.htmlToText('<div class="gallery-carousel"><div class="gallery-slide"><picture><img alt="1 από 9"></picture></div><div class="gallery-carousel-counter">1 / 9</div></div>'), '');
-    assert.equal(D.htmlToText('<div class="youtube-embed-container"><a class="youtube-facade" href="#"><img alt=""></a><div class="video-caption">Video: YouTube</div></div><div class="embed-container"><iframe src="x"></iframe></div>'), '');
-    assert.equal(D.htmlToText('<section class="betcast-article-block"><p class="betcast-article-block__brand">BETCAST</p></section><p>Μετά <span aria-hidden="true">·</span>τέλος</p>'), 'Μετά τέλος');
-    assert.equal(D.htmlToText('<section class="rr-data"><header class="rr-data__head"><p>Data</p></header></section><figure><img><figcaption>Λεζάντα</figcaption></figure><p>Κείμενο</p>'), 'Κείμενο');
-    assert.equal(D.htmlToText('<p>Γράψε <code>a &lt; b &amp;&amp; c</code> και &lt;script&gt;alert(1)&lt;/script&gt;</p>'), 'Γράψε a < b && c και <script>alert(1)</script>');
+    assert.equal(
+        D.htmlToText(
+            '<div class="gallery-carousel"><div class="gallery-slide"><picture><img alt="1 από 9"></picture></div><div class="gallery-carousel-counter">1 / 9</div></div>'
+        ),
+        ''
+    );
+    assert.equal(
+        D.htmlToText(
+            '<div class="youtube-embed-container"><a class="youtube-facade" href="#"><img alt=""></a><div class="video-caption">Video: YouTube</div></div><div class="embed-container"><iframe src="x"></iframe></div>'
+        ),
+        ''
+    );
+    assert.equal(
+        D.htmlToText(
+            '<section class="betcast-article-block"><p class="betcast-article-block__brand">BETCAST</p></section><p>Μετά <span aria-hidden="true">·</span>τέλος</p>'
+        ),
+        'Μετά τέλος'
+    );
+    assert.equal(
+        D.htmlToText(
+            '<section class="rr-data"><header class="rr-data__head"><p>Data</p></header></section><figure><img><figcaption>Λεζάντα</figcaption></figure><p>Κείμενο</p>'
+        ),
+        'Κείμενο'
+    );
+    assert.equal(
+        D.htmlToText('<p>Γράψε <code>a &lt; b &amp;&amp; c</code> και &lt;script&gt;alert(1)&lt;/script&gt;</p>'),
+        'Γράψε a < b && c και <script>alert(1)</script>'
+    );
     assert.equal(D.htmlToText(''), '');
     assert.equal(D.htmlToText(null), '');
     assert.equal(D.htmlToText('<p></p><div> </div>'), '');
@@ -88,7 +125,10 @@ test('clampDescription counts emoji, flags and combining marks as one character 
 
 test('fallbackDescription describes the prose, drops a repeated title and never invents text', () => {
     const body = '<p>Η ιστορία της ομάδας</p><p>Η Ferrari κέρδισε στη Μόντσα μετά από μια δραματική μάχη.</p>';
-    assert.equal(D.fallbackDescription(body, 'Η ιστορία της ομάδας'), 'Η Ferrari κέρδισε στη Μόντσα μετά από μια δραματική μάχη.');
+    assert.equal(
+        D.fallbackDescription(body, 'Η ιστορία της ομάδας'),
+        'Η Ferrari κέρδισε στη Μόντσα μετά από μια δραματική μάχη.'
+    );
     // An image-only gallery has no prose: its title describes it.
     const gallery = '<div class="gallery-carousel"><div class="gallery-carousel-counter">1 / 9</div></div>';
     assert.equal(D.fallbackDescription(gallery, 'F1 Liveries 2026'), 'F1 Liveries 2026');
@@ -99,7 +139,10 @@ test('fallbackDescription describes the prose, drops a repeated title and never 
 test('editorial excerpts are normalised for whitespace only and validated, never truncated or decoded', () => {
     const excerpt = '  Πώς η διαχείριση   ενέργειας\nκαθορίζει την ταχύτητα — «McLaren & Mercedes»; ';
     const out = D.articleDescription({ excerpt, title: 'Τ' }, '<p>σώμα</p>');
-    assert.deepEqual(out, { excerpt: 'Πώς η διαχείριση ενέργειας καθορίζει την ταχύτητα — «McLaren & Mercedes»;', editorialExcerpt: true });
+    assert.deepEqual(out, {
+        excerpt: 'Πώς η διαχείριση ενέργειας καθορίζει την ταχύτητα — «McLaren & Mercedes»;',
+        editorialExcerpt: true,
+    });
     assert.deepEqual(D.excerptIssues(out.excerpt), []);
     const long = 'α'.repeat(150) + ' β γ δ ε ζ';
     assert.equal(D.articleDescription({ excerpt: long }, '').excerpt, long);
@@ -112,9 +155,12 @@ test('editorial excerpts are normalised for whitespace only and validated, never
     assert.deepEqual(D.excerptIssues('Η <b>Ferrari</b> κερδίζει στη Μόντσα'), [{ code: 'markup' }]);
     assert.deepEqual(D.excerptIssues('McLaren &amp; Mercedes στη μάχη'), [{ code: 'markup' }]);
     assert.deepEqual(D.excerptIssues('R&D, AT&T και 3 < 4 στη μάχη'), []);
-    assert.deepEqual(D.excerptIssues("Ο Lewis's \"τελευταίος\" γύρος στη Ferrari"), []);
+    assert.deepEqual(D.excerptIssues('Ο Lewis\'s "τελευταίος" γύρος στη Ferrari'), []);
     assert.equal(D.articleDescription({ title: 'Τίτλος' }, '<p>Ένα δύο τρία τέσσερα.</p>').editorialExcerpt, undefined);
-    assert.match(D.excerptMessage({ code: 'long', length: 170 }), /170 χαρακτήρες· το όριο είναι 155\. Συντόμευσέ τη κατά 15\./);
+    assert.match(
+        D.excerptMessage({ code: 'long', length: 170 }),
+        /170 χαρακτήρες· το όριο είναι 155\. Συντόμευσέ τη κατά 15\./
+    );
 });
 
 const fs = require('node:fs');
@@ -125,7 +171,8 @@ function entriesRoot(ids) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-excerpts-'));
     ids.forEach(id => {
         fs.mkdirSync(path.join(root, 'blog-module/blog-entries', id), { recursive: true });
-        if (!id.endsWith('gallery')) fs.writeFileSync(path.join(root, 'blog-module/blog-entries', id, 'source.txt'), '---\ntitle: T\n---\n');
+        if (!id.endsWith('gallery'))
+            fs.writeFileSync(path.join(root, 'blog-module/blog-entries', id, 'source.txt'), '---\ntitle: T\n---\n');
     });
     return root;
 }
@@ -148,7 +195,10 @@ const generated = (id, extra = {}) => ({ id, date: '2026-10-26', excerpt: 'αυ�
 
 test('a new article needs a valid editorial excerpt to publish', () => {
     assert.match(check([generated('20261026J')]), /20261026J: Λείπει η περιγραφή άρθρου \(excerpt\)\..*excerpt: …/);
-    assert.match(check([editorial('20261026J', 'α'.repeat(150) + ' β γ δ ε ζ')]), /20261026J: Η περιγραφή έχει 160 χαρακτήρες/);
+    assert.match(
+        check([editorial('20261026J', 'α'.repeat(150) + ' β γ δ ε ζ')]),
+        /20261026J: Η περιγραφή έχει 160 χαρακτήρες/
+    );
     assert.match(check([editorial('20261026J', 'Η <em>Ferrari</em> στη Μόντσα σήμερα')]), /HTML ή κωδικούς χαρακτήρων/);
     assert.match(check([editorial('20261026J', 'Ferrari')]), /πολύ σύντομη/);
     assert.equal(check([editorial('20261026J', valid)]), '');
@@ -162,7 +212,10 @@ test('a backdated or renamed folder is new: only the listed articles are grandfa
 test('historical articles stay buildable; an excerpt an editor adds to one is still validated', () => {
     assert.equal(check([generated('20250405G'), generated('20250525G')], ['20250405G', '20250525G']), '');
     assert.equal(check([editorial('20250405G', valid)], ['20250405G']), '');
-    assert.match(check([editorial('20250405G', 'McLaren &amp; Mercedes στη Suzuka')], ['20250405G']), /20250405G: Η περιγραφή περιέχει HTML/);
+    assert.match(
+        check([editorial('20250405G', 'McLaren &amp; Mercedes στη Suzuka')], ['20250405G']),
+        /20250405G: Η περιγραφή περιέχει HTML/
+    );
 });
 
 test('drafts, unpublished stories and source-less galleries are not blocked for a missing excerpt', () => {
@@ -185,23 +238,40 @@ test('the grandfathered list holds exactly the articles published before the rul
 test('the backlog report states its order, flags weak descriptions and never claims traffic data', () => {
     const root = entriesRoot(['20260101J', '20260102J', '20260103W']);
     const page = body => `<link rel="canonical" href="x"><div class="article-content">${body}</div>`;
-    const write = (id, body) => fs.writeFileSync(path.join(root, 'blog-module/blog-entries', id, 'article.html'), page(body));
+    const write = (id, body) =>
+        fs.writeFileSync(path.join(root, 'blog-module/blog-entries', id, 'article.html'), page(body));
     write('20260101J', `<p>${words(30)}</p>`);
     write('20260102J', '<div class="gallery-carousel"></div>');
     write('20260103W', `<p>${words(30)}</p>`);
     fs.rmSync(path.join(root, 'blog-module/blog-entries/20260103W/source.txt'));
     const posts = [
-        { id: '20260101J', date: '2026-01-01', title: 'Α', excerpt: 'Μια αρκετά μεγάλη περιγραφή για να μην είναι σύντομη, με πολλές λέξεις μέσα της ως εδώ.' },
+        {
+            id: '20260101J',
+            date: '2026-01-01',
+            title: 'Α',
+            excerpt: 'Μια αρκετά μεγάλη περιγραφή για να μην είναι σύντομη, με πολλές λέξεις μέσα της ως εδώ.',
+        },
         { id: '20260102J', date: '2026-01-02', title: 'Γκαλερί', excerpt: 'Γκαλερί' },
-        { id: '20260103W', date: '2026-01-03', title: 'Γ', excerpt: 'Μια αρκετά μεγάλη περιγραφή για να μην είναι σύντομη, με πολλές λέξεις μέσα της ως εκεί.' },
-        { id: '20260104J', date: '2099-01-01', title: 'Μελλοντικό', excerpt: 'x' }
+        {
+            id: '20260103W',
+            date: '2026-01-03',
+            title: 'Γ',
+            excerpt: 'Μια αρκετά μεγάλη περιγραφή για να μην είναι σύντομη, με πολλές λέξεις μέσα της ως εκεί.',
+        },
+        { id: '20260104J', date: '2099-01-01', title: 'Μελλοντικό', excerpt: 'x' },
     ];
     try {
         const rows = D.describeArticles(posts, { today: '2026-10-24', root, isPublic: () => true });
-        assert.deepEqual(rows.map(row => row.id), ['20260102J', '20260101J', '20260103W']);
+        assert.deepEqual(
+            rows.map(row => row.id),
+            ['20260102J', '20260101J', '20260103W']
+        );
         assert.deepEqual(rows[0].warnings, ['title only: no usable body prose', 'short (7 characters)']);
         const report = D.renderDescriptionReport(rows);
-        assert.match(report, /Generated descriptions: 3 \(2 editable in the author tools, 1 without a source document\)/);
+        assert.match(
+            report,
+            /Generated descriptions: 3 \(2 editable in the author tools, 1 without a source document\)/
+        );
         assert.match(report, /Traffic data: none in the repository\. The backlog is not a traffic ranking/);
         assert.match(report, /3\. 20260103W · 2026-01-03 · no source document/);
         assert.match(report, /2\. 20260101J · 2026-01-01 · blog-module\/blog-entries\/20260101J\/source\.txt/);
@@ -221,16 +291,36 @@ test('a built article carries one description in all four slots, never double-es
     async function build(id, front) {
         const dir = path.join(tempDir, id);
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, 'source.txt'), ['---', 'category: Technical', 'title: Η μάχη των φρένων', ...front, '---', '',
-            'McLaren & Mercedes "στη" μάχη των φρένων', '', 'και η Ferrari ακολουθεί με 3 < 4 βελτιώσεις.'].join('\n'));
+        fs.writeFileSync(
+            path.join(dir, 'source.txt'),
+            [
+                '---',
+                'category: Technical',
+                'title: Η μάχη των φρένων',
+                ...front,
+                '---',
+                '',
+                'McLaren & Mercedes "στη" μάχη των φρένων',
+                '',
+                'και η Ferrari ακολουθεί με 3 < 4 βελτιώσεις.',
+            ].join('\n')
+        );
         const post = await processBlogEntry(dir);
         const html = fs.readFileSync(path.join(dir, 'article.html'), 'utf8');
         const tag = re => [...html.matchAll(re)].map(match => attr(match[1]));
-        const lds = [...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g)].map(match => JSON.parse(match[1]));
+        const lds = [...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g)].map(match =>
+            JSON.parse(match[1])
+        );
         return {
-            post, body: articleBodyHtml(html), raw: html.slice(0, html.indexOf('</head>')),
-            values: [tag(/<meta name="description" content="([^"]*)">/g), tag(/<meta property="og:description" content="([^"]*)">/g),
-                tag(/<meta name="twitter:description" content="([^"]*)">/g), lds.filter(data => /Article$/.test(data['@type'])).map(data => data.description)]
+            post,
+            body: articleBodyHtml(html),
+            raw: html.slice(0, html.indexOf('</head>')),
+            values: [
+                tag(/<meta name="description" content="([^"]*)">/g),
+                tag(/<meta property="og:description" content="([^"]*)">/g),
+                tag(/<meta name="twitter:description" content="([^"]*)">/g),
+                lds.filter(data => /Article$/.test(data['@type'])).map(data => data.description),
+            ],
         };
     }
     try {

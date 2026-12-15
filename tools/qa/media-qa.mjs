@@ -32,23 +32,32 @@ const args = new Map(process.argv.slice(2).map(arg => arg.replace(/^--/, '').spl
 const ROOT = path.resolve(REPO_ROOT, args.get('root') || 'dist');
 const SITE_ROOT = ROOT === REPO_ROOT ? renderedPath(ROOT, '') : ROOT;
 const ENTRIES = path.join(SITE_ROOT, PUBLIC_BLOG_ENTRIES_DIR);
-const publicFile = rel => ROOT === REPO_ROOT ? resolvePublicPath(ROOT, rel) : path.join(ROOT, rel);
+const publicFile = rel => (ROOT === REPO_ROOT ? resolvePublicPath(ROOT, rel) : path.join(ROOT, rel));
 const media = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'config/editorial/media-metadata.json'), 'utf8'));
 
 try {
-    for (const [base, rel] of [[SITE_ROOT, 'index.html'], [SITE_ROOT, 'blog-module/blog/index.html'], [SITE_ROOT, BLOG_INDEX_REL], [ENTRIES, '']]) {
-        if (!fs.existsSync(rel ? path.join(base, rel) : base)) throw new Error(`missing ${rel || path.relative(ROOT, base)}`);
+    for (const [base, rel] of [
+        [SITE_ROOT, 'index.html'],
+        [SITE_ROOT, 'blog-module/blog/index.html'],
+        [SITE_ROOT, BLOG_INDEX_REL],
+        [ENTRIES, ''],
+    ]) {
+        if (!fs.existsSync(rel ? path.join(base, rel) : base))
+            throw new Error(`missing ${rel || path.relative(ROOT, base)}`);
     }
     const index = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, BLOG_INDEX_REL), 'utf8'));
     const posts = index.p || index.posts;
     if (!Array.isArray(posts) || !posts.length) throw new Error('empty article index');
     for (const post of posts) {
         const id = Array.isArray(post) ? post[0] : post.id;
-        if (!id || !fs.existsSync(path.join(ENTRIES, id, 'article.html'))) throw new Error(`missing article page ${id}`);
+        if (!id || !fs.existsSync(path.join(ENTRIES, id, 'article.html')))
+            throw new Error(`missing article page ${id}`);
     }
     assertPreservedPublicMedia(ROOT);
 } catch (error) {
-    console.error(`Media QA needs complete built output at ${ROOT}: ${error.message} Run npm run build:public first (or --root=. after generating source pages).`);
+    console.error(
+        `Media QA needs complete built output at ${ROOT}: ${error.message} Run npm run build:public first (or --root=. after generating source pages).`
+    );
     process.exit(1);
 }
 
@@ -60,7 +69,15 @@ const check = (group, name, ok, detail = '') => {
 const dimsCache = new Map();
 async function dims(file) {
     if (!dimsCache.has(file)) {
-        dimsCache.set(file, fs.existsSync(file) ? sharp(file).metadata().then(m => ({ width: m.width, height: m.height })).catch(() => null) : Promise.resolve(null));
+        dimsCache.set(
+            file,
+            fs.existsSync(file)
+                ? sharp(file)
+                      .metadata()
+                      .then(m => ({ width: m.width, height: m.height }))
+                      .catch(() => null)
+                : Promise.resolve(null)
+        );
     }
     return dimsCache.get(file);
 }
@@ -76,11 +93,14 @@ function walk(dir, out = []) {
 }
 
 const pages = [
-    ...fs.readdirSync(ENTRIES).map(id => path.join(ENTRIES, id, 'article.html')).filter(file => fs.existsSync(file)),
+    ...fs
+        .readdirSync(ENTRIES)
+        .map(id => path.join(ENTRIES, id, 'article.html'))
+        .filter(file => fs.existsSync(file)),
     path.join(SITE_ROOT, 'index.html'),
     path.join(SITE_ROOT, 'blog-module/blog/index.html'),
     ...walk(path.join(SITE_ROOT, 'blog-module/blog/section')),
-    ...walk(path.join(SITE_ROOT, 'blog-module/blog/archive'))
+    ...walk(path.join(SITE_ROOT, 'blog-module/blog/archive')),
 ].filter(file => fs.existsSync(file));
 
 const attr = (tag, name) => {
@@ -94,10 +114,25 @@ const localFile = (page, url) => {
     const asset = clean.startsWith('/') ? clean.slice(1) : path.posix.join(path.posix.dirname(pageRel), clean);
     return publicFile(asset);
 };
-const candidates = value => String(value || '').split(',').map(part => part.trim()).filter(Boolean)
-    .map(part => { const [url, descriptor = ''] = part.split(/\s+/); return { url, descriptor }; });
+const candidates = value =>
+    String(value || '')
+        .split(',')
+        .map(part => part.trim())
+        .filter(Boolean)
+        .map(part => {
+            const [url, descriptor = ''] = part.split(/\s+/);
+            return { url, descriptor };
+        });
 
-const stats = { pages: 0, images: 0, candidates: 0, falseDescriptors: 0, pagesWithFalseDescriptors: new Set(), missing: 0, ratioOff: 0 };
+const stats = {
+    pages: 0,
+    images: 0,
+    candidates: 0,
+    falseDescriptors: 0,
+    pagesWithFalseDescriptors: new Set(),
+    missing: 0,
+    ratioOff: 0,
+};
 const rel = file => path.relative(SITE_ROOT, file);
 
 for (const page of pages) {
@@ -114,7 +149,10 @@ for (const page of pages) {
         for (const url of named) {
             const file = localFile(page, url);
             if (!file) continue;
-            if (!fs.existsSync(file)) { stats.missing += 1; check('references', `${name}: ${url}`, false, 'file does not exist'); }
+            if (!fs.existsSync(file)) {
+                stats.missing += 1;
+                check('references', `${name}: ${url}`, false, 'file does not exist');
+            }
         }
         for (const { url, descriptor } of candidates(srcset)) {
             if (!/^\d+w$/.test(descriptor)) continue;
@@ -132,7 +170,7 @@ for (const page of pages) {
             const file = localFile(page, src);
             const w = Number(attr(tag, 'width'));
             const h = Number(attr(tag, 'height'));
-            const d = file && await dims(file);
+            const d = file && (await dims(file));
             if (d && w && h && Math.abs(w / h - d.width / d.height) > 0.02 * (d.width / d.height)) {
                 stats.ratioOff += 1;
                 check('dimensions', `${name}: ${src}`, false, `attrs ${w}×${h}, file ${d.width}×${d.height}`);
@@ -145,46 +183,99 @@ for (const page of pages) {
     const cover = /<figure class="rr-cover__media"[^>]*>[\s\S]*?<\/figure>/.exec(html);
     if (cover) {
         const img = /<img\b[^>]*>/.exec(cover[0])[0];
-        check('lcp', `${id}: cover eager + high priority`, attr(img, 'loading') === 'eager' && attr(img, 'fetchpriority') === 'high');
+        check(
+            'lcp',
+            `${id}: cover eager + high priority`,
+            attr(img, 'loading') === 'eager' && attr(img, 'fetchpriority') === 'high'
+        );
         const preload = /<link rel="preload" as="image"[^>]*>/.exec(html);
-        const offered = new Set([attr(img, 'src'), ...candidates(attr(img, 'srcset')).map(c => c.url),
-            ...[...cover[0].matchAll(/<source\b[^>]*>/g)].flatMap(s => candidates(attr(s[0], 'srcset')).map(c => c.url))]);
-        const preloaded = preload ? [attr(preload[0], 'href'), ...candidates(attr(preload[0], 'imagesrcset')).map(c => c.url)] : [];
-        check('lcp', `${id}: preload matches the cover`, preload && preloaded.every(url => offered.has(url)), preloaded.join(' '));
+        const offered = new Set([
+            attr(img, 'src'),
+            ...candidates(attr(img, 'srcset')).map(c => c.url),
+            ...[...cover[0].matchAll(/<source\b[^>]*>/g)].flatMap(s =>
+                candidates(attr(s[0], 'srcset')).map(c => c.url)
+            ),
+        ]);
+        const preloaded = preload
+            ? [attr(preload[0], 'href'), ...candidates(attr(preload[0], 'imagesrcset')).map(c => c.url)]
+            : [];
+        check(
+            'lcp',
+            `${id}: preload matches the cover`,
+            preload && preloaded.every(url => offered.has(url)),
+            preloaded.join(' ')
+        );
     }
-    const body = (/<div class="rr-body article-content" data-body>([\s\S]*?)<section class="rr-pitwall"/.exec(html) || [])[1] || '';
+    const body =
+        (/<div class="rr-body article-content" data-body>([\s\S]*?)<section class="rr-pitwall"/.exec(html) || [])[1] ||
+        '';
     // Charts: scroller present, focusable and labelled.
     const charts = [...body.matchAll(/<div class="rr-chart">[\s\S]*?<\/figure>\s*<\/div>/g)];
     charts.forEach((chart, i) => {
         const scroller = /<div class="rr-chart__scroll"[^>]*>/.exec(chart[0]);
-        check('charts', `${id}: chart ${i + 1} scroller`, scroller && /tabindex="0"/.test(scroller[0]) && /role="region"/.test(scroller[0]) && /aria-label="[^"]+"/.test(scroller[0]));
+        check(
+            'charts',
+            `${id}: chart ${i + 1} scroller`,
+            scroller &&
+                /tabindex="0"/.test(scroller[0]) &&
+                /role="region"/.test(scroller[0]) &&
+                /aria-label="[^"]+"/.test(scroller[0])
+        );
     });
     // No enlargement: every figure image is capped at its own pixel width (--nat-w = its width attribute).
     for (const fig of body.matchAll(/<figure class="article-figure">[\s\S]*?<\/figure>/g)) {
         const img = (/<img\b[^>]*\bclass="article-content-img"[^>]*>/.exec(fig[0]) || [])[0];
-        if (img) check('no-upscale', `${id}: ${attr(img, 'src')} capped at its width`, attr(img, 'style') === `--nat-w: ${attr(img, 'width')}px`, attr(img, 'style'));
+        if (img)
+            check(
+                'no-upscale',
+                `${id}: ${attr(img, 'src')} capped at its width`,
+                attr(img, 'style') === `--nat-w: ${attr(img, 'width')}px`,
+                attr(img, 'style')
+            );
     }
     // Generic captions count from 1.
     const generic = [...body.matchAll(/<figcaption>Εικ\. (\d+)/g)].map(m => Number(m[1]));
-    if (generic.length) check('captions', `${id}: figure numbers 1..n`, generic.every((n, i) => n === i + 1), generic.join(','));
+    if (generic.length)
+        check(
+            'captions',
+            `${id}: figure numbers 1..n`,
+            generic.every((n, i) => n === i + 1),
+            generic.join(',')
+        );
     // Media contract.
     const coverSrc = cover ? attr(/<img\b[^>]*>/.exec(cover[0])[0], 'src') : '';
     const coverSlot = /(?:^|\/)(\d+)(?:-mobile)?\.(?:webp|avif)/.exec(coverSrc || '')?.[1];
     const coverKey = coverSlot ? `${id}/${coverSlot}` : null;
     const coverMeta = coverKey ? media.images[coverKey] : null;
     const disclosed = /class="media-credit__ai"/.test(html);
-    const synthetic = Object.entries(media.images || {}).some(([key, m]) => key.startsWith(`${id}/`) && m.synthetic === 'confirmed');
+    const synthetic = Object.entries(media.images || {}).some(
+        ([key, m]) => key.startsWith(`${id}/`) && m.synthetic === 'confirmed'
+    );
     check('synthetic', `${id}: AI disclosure only where the register confirms it`, disclosed === synthetic);
     if (coverMeta?.synthetic === 'confirmed') {
-        check('synthetic', `${id}: approved visible cover disclosure`, cover[0].includes('Εικονογράφηση δημιουργημένη με AI'));
+        check(
+            'synthetic',
+            `${id}: approved visible cover disclosure`,
+            cover[0].includes('Εικονογράφηση δημιουργημένη με AI')
+        );
         const avif = publicFile(`${PUBLIC_BLOG_ENTRIES_DIR}/${id}/${coverSlot}.avif`);
         const metadata = fs.existsSync(avif) ? await sharp(avif).metadata() : null;
-        check('provenance', `${id}: published AVIF retains its verified AI marker`, metadata?.xmp?.toString().includes('trainedAlgorithmicMedia') && metadata.xmp.toString().includes('Made with Google AI'));
+        check(
+            'provenance',
+            `${id}: published AVIF retains its verified AI marker`,
+            metadata?.xmp?.toString().includes('trainedAlgorithmicMedia') &&
+                metadata.xmp.toString().includes('Made with Google AI')
+        );
     }
     if (coverMeta && coverMeta.type && coverMeta.type !== 'photo') {
-        check('graphic', `${id}: cover marked ${coverMeta.type}`, new RegExp(`<figure class="rr-cover__media"[^>]*data-media="${coverMeta.type}"`).test(html));
+        check(
+            'graphic',
+            `${id}: cover marked ${coverMeta.type}`,
+            new RegExp(`<figure class="rr-cover__media"[^>]*data-media="${coverMeta.type}"`).test(html)
+        );
     }
-    if (coverMeta && coverMeta.credit) check('credit', `${id}: cover credit rendered`, html.includes(coverMeta.credit.replace(/&/g, '&amp;')));
+    if (coverMeta && coverMeta.credit)
+        check('credit', `${id}: cover credit rendered`, html.includes(coverMeta.credit.replace(/&/g, '&amp;')));
 }
 
 // Every register entry must point at a real file and use the documented vocabulary.
@@ -192,7 +283,11 @@ const TYPES = new Set(['photo', 'archival', 'poster', 'graphic', 'diagram', 'cha
 for (const [key, m] of Object.entries(media.images || {})) {
     const [id, slot] = key.split('/');
     // The register describes authoritative originals; unreferenced originals need not ship.
-    check('register', `${key}: authoritative file exists`, fs.existsSync(path.join(REPO_ROOT, 'content/articles', id, `${slot}.webp`)));
+    check(
+        'register',
+        `${key}: authoritative file exists`,
+        fs.existsSync(path.join(REPO_ROOT, 'content/articles', id, `${slot}.webp`))
+    );
     if (m.type) check('register', `${key}: type`, TYPES.has(m.type), m.type);
 }
 
@@ -203,8 +298,14 @@ for (const r of results) {
     groups[r.group][r.ok ? 'pass' : 'fail'] += 1;
 }
 const summary = {
-    pages: stats.pages, images: stats.images, srcsetCandidates: stats.candidates, falseDescriptors: stats.falseDescriptors,
-    pagesWithFalseDescriptors: stats.pagesWithFalseDescriptors.size, missingFiles: stats.missing, ratioMismatches: stats.ratioOff, groups
+    pages: stats.pages,
+    images: stats.images,
+    srcsetCandidates: stats.candidates,
+    falseDescriptors: stats.falseDescriptors,
+    pagesWithFalseDescriptors: stats.pagesWithFalseDescriptors.size,
+    missingFiles: stats.missing,
+    ratioMismatches: stats.ratioOff,
+    groups,
 };
 console.log(JSON.stringify(summary, null, 2));
 failed.slice(0, Number(args.get('show') || 40)).forEach(r => console.error(`FAIL [${r.group}] ${r.name} ${r.detail}`));

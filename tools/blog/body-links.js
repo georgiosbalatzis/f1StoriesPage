@@ -30,7 +30,9 @@ function internalPath(href, pageUrl) {
     let pathname = url.pathname;
     try {
         pathname = decodeURIComponent(pathname);
-    } catch (_) { /* keep the encoded form; it will not resolve to a file */ }
+    } catch (_) {
+        /* keep the encoded form; it will not resolve to a file */
+    }
     return pathname.replace(/\/index\.html$/, '/');
 }
 
@@ -89,7 +91,13 @@ function analyzeArticles(posts, { today = athensDay(), root = ROOT, isPublic } =
     const roots = deployedRoots(root);
     return visible.map(post => {
         const file = articleHtmlPath(post.id, root);
-        return analyzeBody(post, fs.existsSync(file) ? articleBodyHtml(fs.readFileSync(file, 'utf8')) : '', published, root, roots);
+        return analyzeBody(
+            post,
+            fs.existsSync(file) ? articleBodyHtml(fs.readFileSync(file, 'utf8')) : '',
+            published,
+            root,
+            roots
+        );
     });
 }
 
@@ -98,13 +106,26 @@ function analyzeArticles(posts, { today = athensDay(), root = ROOT, isPublic } =
 function checkBodyLinks(posts, options = {}) {
     const reports = analyzeArticles(posts, options);
     const fresh = reports.filter(report => report.isNew);
-    const dead = fresh.flatMap(report => report.links.filter(link => ['broken', 'unpublished'].includes(link.kind))
-        .map(link => `${report.id}: the body link ${link.href} does not lead to a published F1 Stories page; correct or remove it`));
+    const dead = fresh.flatMap(report =>
+        report.links
+            .filter(link => ['broken', 'unpublished'].includes(link.kind))
+            .map(
+                link =>
+                    `${report.id}: the body link ${link.href} does not lead to a published F1 Stories page; correct or remove it`
+            )
+    );
     if (dead.length) throw new Error(`Article body links:\n  ${dead.join('\n  ')}`);
-    fresh.filter(report => report.contextual < RECOMMENDED).forEach(report => console.warn(
-        `⚠️  ${report.id}: ${report.contextual} contextual internal link${report.contextual === 1 ? '' : 's'} in the body; new articles should link 2–3 earlier stories, topic hubs or sections where they genuinely help the reader`));
+    fresh
+        .filter(report => report.contextual < RECOMMENDED)
+        .forEach(report =>
+            console.warn(
+                `⚠️  ${report.id}: ${report.contextual} contextual internal link${report.contextual === 1 ? '' : 's'} in the body; new articles should link 2–3 earlier stories, topic hubs or sections where they genuinely help the reader`
+            )
+        );
     const counts = summarize(reports);
-    console.log(`Body links: ${counts.inspected} published articles, ${counts.none} without contextual internal links, ${counts.one} with one, ${counts.twoPlus} with two or more (npm run links:report)`);
+    console.log(
+        `Body links: ${counts.inspected} published articles, ${counts.none} without contextual internal links, ${counts.one} with one, ${counts.twoPlus} with two or more (node tools/blog/body-links.js)`
+    );
     return reports;
 }
 
@@ -123,7 +144,7 @@ function summarize(reports) {
         pageLinks: count('page'),
         laterLinks: count('later'),
         unpublishedLinks: count('unpublished'),
-        attention: reports.filter(report => report.isNew && report.contextual < RECOMMENDED).map(report => report.id)
+        attention: reports.filter(report => report.isNew && report.contextual < RECOMMENDED).map(report => report.id),
     };
 }
 
@@ -140,31 +161,55 @@ function linkOpportunities(reports, posts, { subjects = new Map(), hubLinks = []
     const decoded = id => `/blog-module/blog-entries/${id}/article.html`;
     const has = (source, target) => linked.get(source)?.has(target) || false;
     const visible = reports.map(report => byId.get(report.id)).filter(Boolean);
-    const order = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    const order = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const suggestion = (source, target, reason, evidence, review) => ({
-        source: source.id, title: source.title, target: target.path, url: `https://f1-stories.gr${target.path}`, targetTitle: target.title,
-        reason, evidence, review
+        source: source.id,
+        title: source.title,
+        target: target.path,
+        url: `https://f1-stories.gr${target.path}`,
+        targetTitle: target.title,
+        reason,
+        evidence,
+        review,
     });
     const out = [];
     // 1. Both stories are approved subjects of the same entity: the newer can point to the older.
     for (const source of visible.slice().sort(order)) {
         for (const entity of [...(subjects.get(source.id) || [])].sort()) {
-            for (const target of visible.filter(other => other.id !== source.id && other.date <= source.date && subjects.get(other.id)?.has(entity)).sort(order)) {
+            for (const target of visible
+                .filter(
+                    other => other.id !== source.id && other.date <= source.date && subjects.get(other.id)?.has(entity)
+                )
+                .sort(order)) {
                 if (has(source.id, decoded(target.id))) continue;
-                out.push(suggestion(source, { path: storyPath(target.id), title: target.title },
-                    `Both stories are approved substantive subjects of ${entityNames.get(entity) || entity}`,
-                    `tools/blog/entities/associations.json: approved ${entity} associations for ${source.id} and ${target.id}`,
-                    'yes: choose the sentence and wording'));
+                out.push(
+                    suggestion(
+                        source,
+                        { path: storyPath(target.id), title: target.title },
+                        `Both stories are approved substantive subjects of ${entityNames.get(entity) || entity}`,
+                        `tools/blog/entities/associations.json: approved ${entity} associations for ${source.id} and ${target.id}`,
+                        'yes: choose the sentence and wording'
+                    )
+                );
             }
         }
     }
     // 2. An approved subject of a published topic hub that does not link the hub.
-    for (const hub of hubLinks.slice().sort((a, b) => a.href < b.href ? -1 : 1)) {
-        for (const source of (hub.articleIds || []).map(id => byId.get(id)).filter(post => post && linked.has(post.id)).sort(order)) {
+    for (const hub of hubLinks.slice().sort((a, b) => (a.href < b.href ? -1 : 1))) {
+        for (const source of (hub.articleIds || [])
+            .map(id => byId.get(id))
+            .filter(post => post && linked.has(post.id))
+            .sort(order)) {
             if (has(source.id, hub.href)) continue;
-            out.push(suggestion(source, { path: hub.href, title: hub.label }, `An approved subject of the published topic page ${hub.label}`,
-                'tools/blog/entities/registry.json: hub publication and introduction approved; associations.json: approved substantive subject',
-                'yes: choose the sentence and wording'));
+            out.push(
+                suggestion(
+                    source,
+                    { path: hub.href, title: hub.label },
+                    `An approved subject of the published topic page ${hub.label}`,
+                    'tools/blog/entities/registry.json: hub publication and introduction approved; associations.json: approved substantive subject',
+                    'yes: choose the sentence and wording'
+                )
+            );
         }
     }
     // 3. The strongest rare-tag overlaps with an earlier story (a shared tag on at most three stories).
@@ -175,7 +220,8 @@ function linkOpportunities(reports, posts, { subjects = new Map(), hubLinks = []
         const mine = new Set(topicTags(source));
         for (const target of visible) {
             if (target.id === source.id || target.date > source.date || has(source.id, decoded(target.id))) continue;
-            const theirs = topicTags(target), shared = theirs.filter(tag => mine.has(tag));
+            const theirs = topicTags(target),
+                shared = theirs.filter(tag => mine.has(tag));
             const uncommon = shared.filter(tag => (weights.get(tag) || 0) >= rare);
             if (!uncommon.length) continue;
             const union = [...new Set([...mine, ...theirs])].reduce((sum, tag) => sum + (weights.get(tag) || 0), 0);
@@ -193,33 +239,61 @@ function linkOpportunities(reports, posts, { subjects = new Map(), hubLinks = []
         if (seen.has(key)) continue;
         seen.add(key);
         tagged++;
-        out.push(suggestion(source, { path: storyPath(target.id), title: target.title }, 'The two stories share uncommon tags',
-            `shared uncommon tags: ${uncommon.map(tag => `${tag} (on ${stories(tag)} stories)`).join(', ')}`, 'yes: confirm the stories are really related before linking'));
+        out.push(
+            suggestion(
+                source,
+                { path: storyPath(target.id), title: target.title },
+                'The two stories share uncommon tags',
+                `shared uncommon tags: ${uncommon.map(tag => `${tag} (on ${stories(tag)} stories)`).join(', ')}`,
+                'yes: confirm the stories are really related before linking'
+            )
+        );
     }
     return out;
 }
 
 function renderReport(reports, opportunities = []) {
     const counts = summarize(reports);
-    const broken = reports.flatMap(report => report.links.filter(link => link.kind === 'broken').map(link => `  - ${report.id}: ${link.href}`));
-    const other = reports.flatMap(report => report.links.filter(link => ['self', 'later', 'unpublished'].includes(link.kind)).map(link => `  - ${report.id}: ${link.href} (${link.kind})`));
-    return [
-        `Contextual body links (new articles: published on or after ${CONTEXT_LINKS_SINCE}; recommended: 2–3)`,
-        `- Published articles inspected: ${counts.inspected}`,
-        `- With no contextual internal link: ${counts.none}`,
-        `- With one: ${counts.one}`,
-        `- With two or more: ${counts.twoPlus}`,
-        `- Broken internal body links: ${counts.broken}`, ...broken,
-        `- Body links to earlier articles: ${counts.articleLinks}`,
-        `- Body links to approved topic hubs: ${counts.hubLinks}`,
-        `- Body links to category sections: ${counts.sectionLinks}`,
-        `- Body links to other site pages, such as the data tools (not counted): ${counts.pageLinks}`,
-        `- Self, later-published or unpublished targets (not counted): ${other.length} (later-published: ${counts.laterLinks}, unpublished: ${counts.unpublishedLinks})`, ...other,
-        `- New articles needing editorial attention: ${counts.attention.length}${counts.attention.length ? ` (${counts.attention.join(', ')})` : ''}`,
-        ...(opportunities.length ? ['', `Editorial linking opportunities: ${opportunities.length} suggestions; nothing is changed, every one needs a human decision`,
-            ...opportunities.map(item => [`- ${item.source} (${item.title}) → ${item.url} (${item.targetTitle})`,
-                `  Reason: ${item.reason}.`, `  Evidence: ${item.evidence}.`, `  Human review: ${item.review}.`].join('\n'))] : [])
-    ].join('\n') + '\n';
+    const broken = reports.flatMap(report =>
+        report.links.filter(link => link.kind === 'broken').map(link => `  - ${report.id}: ${link.href}`)
+    );
+    const other = reports.flatMap(report =>
+        report.links
+            .filter(link => ['self', 'later', 'unpublished'].includes(link.kind))
+            .map(link => `  - ${report.id}: ${link.href} (${link.kind})`)
+    );
+    return (
+        [
+            `Contextual body links (new articles: published on or after ${CONTEXT_LINKS_SINCE}; recommended: 2–3)`,
+            `- Published articles inspected: ${counts.inspected}`,
+            `- With no contextual internal link: ${counts.none}`,
+            `- With one: ${counts.one}`,
+            `- With two or more: ${counts.twoPlus}`,
+            `- Broken internal body links: ${counts.broken}`,
+            ...broken,
+            `- Body links to earlier articles: ${counts.articleLinks}`,
+            `- Body links to approved topic hubs: ${counts.hubLinks}`,
+            `- Body links to category sections: ${counts.sectionLinks}`,
+            `- Body links to other site pages, such as the data tools (not counted): ${counts.pageLinks}`,
+            `- Self, later-published or unpublished targets (not counted): ${other.length} (later-published: ${counts.laterLinks}, unpublished: ${counts.unpublishedLinks})`,
+            ...other,
+            `- New articles needing editorial attention: ${counts.attention.length}${counts.attention.length ? ` (${counts.attention.join(', ')})` : ''}`,
+            ...(opportunities.length
+                ? [
+                      '',
+                      `Editorial linking opportunities: ${opportunities.length} suggestions; nothing is changed, every one needs a human decision`,
+                      ...opportunities.map(item =>
+                          [
+                              `- ${item.source} (${item.title}) → ${item.url} (${item.targetTitle})`,
+                              `  Reason: ${item.reason}.`,
+                              `  Evidence: ${item.evidence}.`,
+                              `  Human review: ${item.review}.`,
+                          ].join('\n')
+                      ),
+                  ]
+                : []),
+        ].join('\n') + '\n'
+    );
 }
 
 if (require.main === module) {
@@ -230,11 +304,34 @@ if (require.main === module) {
     const { registry, manifest, articles } = loadFoundation();
     const hubs = selectHubs(registry, manifest, articles);
     const { approvedSubjects } = require('./related-score');
-    const hubLinks = hubs.filter(hub => hub.eligible).map(hub => ({ href: hubPath(hub.entity), label: hub.entity.labelEl, articleIds: hub.posts.map(post => post.id) }));
+    const hubLinks = hubs
+        .filter(hub => hub.eligible)
+        .map(hub => ({
+            href: hubPath(hub.entity),
+            label: hub.entity.labelEl,
+            articleIds: hub.posts.map(post => post.id),
+        }));
     const reports = analyzeArticles(posts);
-    process.stdout.write(renderReport(reports, linkOpportunities(reports, posts, {
-        subjects: approvedSubjects(hubs), hubLinks, entityNames: new Map(registry.entities.map(entity => [entity.id, entity.name]))
-    })));
+    process.stdout.write(
+        renderReport(
+            reports,
+            linkOpportunities(reports, posts, {
+                subjects: approvedSubjects(hubs),
+                hubLinks,
+                entityNames: new Map(registry.entities.map(entity => [entity.id, entity.name])),
+            })
+        )
+    );
 }
 
-module.exports = { CONTEXT_LINKS_SINCE, RECOMMENDED, internalPath, analyzeBody, analyzeArticles, checkBodyLinks, summarize, linkOpportunities, renderReport };
+module.exports = {
+    CONTEXT_LINKS_SINCE,
+    RECOMMENDED,
+    internalPath,
+    analyzeBody,
+    analyzeArticles,
+    checkBodyLinks,
+    summarize,
+    linkOpportunities,
+    renderReport,
+};

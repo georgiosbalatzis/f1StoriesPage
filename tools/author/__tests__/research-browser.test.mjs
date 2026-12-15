@@ -18,13 +18,23 @@ before(async () => {
         const published = resolvePublicPath(root, rel);
         const siteUnmin = path.resolve(siteRoot, rel).replace(/\.min\.js$/, '.js');
         let file = published;
-        if (!fs.existsSync(file) && siteUnmin.startsWith(siteRoot + '/') && rel.startsWith('scripts/author/')) file = siteUnmin;
-        if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404).end(); return; }
+        if (!fs.existsSync(file) && siteUnmin.startsWith(siteRoot + '/') && rel.startsWith('scripts/author/'))
+            file = siteUnmin;
+        if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+            response.writeHead(404).end();
+            return;
+        }
         response.writeHead(200, {
-            'Content-Type': {
-                '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html',
-                '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp'
-            }[path.extname(file)] || 'application/octet-stream'
+            'Content-Type':
+                {
+                    '.js': 'text/javascript',
+                    '.css': 'text/css',
+                    '.html': 'text/html',
+                    '.json': 'application/json',
+                    '.woff2': 'font/woff2',
+                    '.svg': 'image/svg+xml',
+                    '.webp': 'image/webp',
+                }[path.extname(file)] || 'application/octet-stream',
         });
         fs.createReadStream(file).pipe(response);
     });
@@ -41,7 +51,10 @@ after(async () => {
 async function pageFor(t, width = 1440) {
     const context = await browser.newContext({ viewport: { width, height: 1000 } });
     t.after(() => context.close());
-    const external = [], requests = [], authHeaders = [], page = await context.newPage();
+    const external = [],
+        requests = [],
+        authHeaders = [],
+        page = await context.newPage();
     page.setDefaultTimeout(7000);
     await context.route('**/*', route => {
         const url = route.request().url();
@@ -56,7 +69,9 @@ async function pageFor(t, width = 1440) {
             if (request.headers().authorization) authHeaders.push(request.headers().authorization);
         }
     });
-    await page.addInitScript(() => { sessionStorage.setItem('f1stories-gh-token', 'dummy-research-token'); });
+    await page.addInitScript(() => {
+        sessionStorage.setItem('f1stories-gh-token', 'dummy-research-token');
+    });
     await page.goto(origin + '/generate.html');
     await page.waitForFunction(() => document.querySelector('[name="gen-author"]'));
     return { page, context, external, requests, authHeaders };
@@ -64,7 +79,8 @@ async function pageFor(t, width = 1440) {
 
 async function openFinder(page) {
     await page.waitForFunction(() => !document.getElementById('gen-app').hidden);
-    if (await page.locator('.gb-step[data-step="1"]').isVisible()) await page.locator('.gb-step[data-step="1"]').click();
+    if (await page.locator('.gb-step[data-step="1"]').isVisible())
+        await page.locator('.gb-step[data-step="1"]').click();
     else await page.locator('#gen-next').click();
     if (!(await page.locator('#research-notebook').isVisible())) await page.locator('#archive-toggle').click();
     await page.waitForSelector('#research-question');
@@ -133,8 +149,8 @@ test('copying URL and Markdown link reads selection without modifying the editor
                 writeText: async text => {
                     if (window.__denyClipboard) throw new DOMException('Denied', 'NotAllowedError');
                     window.__copied.push(text);
-                }
-            }
+                },
+            },
         });
     });
 
@@ -174,7 +190,9 @@ test('copying URL and Markdown link reads selection without modifying the editor
     assert.equal(await page.evaluate(() => window.__copied[2]), `[δείτε την ανάλυση](${url})`);
 
     // Clipboard denial reveals read-only fallback textarea.
-    await page.evaluate(() => { window.__denyClipboard = true; });
+    await page.evaluate(() => {
+        window.__denyClipboard = true;
+    });
     await first.getByRole('button', { name: 'Αντιγραφή URL', exact: true }).click();
     assert.equal(await page.locator('#research-copy-fallback').isVisible(), true);
     assert.equal(await page.locator('#research-copy-fallback').inputValue(), url);
@@ -183,15 +201,30 @@ test('copying URL and Markdown link reads selection without modifying the editor
 
 test('hostile HTML in index data renders safely as text and search does not dirty drafts or leak credentials', async t => {
     const { page, external, authHeaders } = await pageFor(t);
-    await page.route('**/blog-module/blog-index-data.json', route => route.fulfill({
-        json: {
-            v: 2,
-            a: ['<b>Author</b>'],
-            c: ['News'],
-            t: ['<img src=x onerror="window.__xss=1">'],
-            p: [['20261001G', '<script>window.__xss=1</script>Test', 0, '2026-10-01', 400, 188, '<svg onload="window.__xss=1">', '1 min', [0], [0]]]
-        }
-    }));
+    await page.route('**/blog-module/blog-index-data.json', route =>
+        route.fulfill({
+            json: {
+                v: 2,
+                a: ['<b>Author</b>'],
+                c: ['News'],
+                t: ['<img src=x onerror="window.__xss=1">'],
+                p: [
+                    [
+                        '20261001G',
+                        '<script>window.__xss=1</script>Test',
+                        0,
+                        '2026-10-01',
+                        400,
+                        188,
+                        '<svg onload="window.__xss=1">',
+                        '1 min',
+                        [0],
+                        [0],
+                    ],
+                ],
+            },
+        })
+    );
 
     const beforeStatus = await page.locator('#gen-draft-status').textContent();
     await openFinder(page);
@@ -217,8 +250,12 @@ test('layout has no horizontal overflow at 1440px and 390px in dark and light th
         await page.waitForSelector('.gb-research-results li');
 
         for (const theme of ['dark', 'light']) {
-            await page.evaluate(next => { document.documentElement.dataset.theme = next; }, theme);
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            await page.evaluate(next => {
+                document.documentElement.dataset.theme = next;
+            }, theme);
+            const overflow = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+            );
             assert.ok(overflow <= 1, `${width}px ${theme}: horizontal overflow ${overflow}px`);
         }
     }

@@ -14,7 +14,9 @@ test('the [lead] descriptor marks its paragraph and replaces the inferred lead',
         const converted = await convertTxtToHtml(sourcePath);
         assert.match(converted, /<p data-article-lead="true">Explicit lead paragraph\.<\/p>/);
 
-        const html = markArticleLead('<div class="article-content"><p class="article-lead">Opening paragraph.</p><p class="emphasis" data-article-lead="true">Explicit lead paragraph.</p></div>');
+        const html = markArticleLead(
+            '<div class="article-content"><p class="article-lead">Opening paragraph.</p><p class="emphasis" data-article-lead="true">Explicit lead paragraph.</p></div>'
+        );
         assert.match(html, /<p>Opening paragraph\.<\/p>/);
         assert.match(html, /<p class="emphasis article-lead" data-article-lead="true">Explicit lead paragraph\.<\/p>/);
     } finally {

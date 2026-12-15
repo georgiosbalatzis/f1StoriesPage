@@ -36,11 +36,16 @@ function workspace(t) {
 }
 
 test('historical cleanup removes the entire UI and both loaders, preserving adjacent content and scripts', () => {
-    const kept = '<script type="application/ld+json">{"headline":"Disqus history"}</script>\n<script src="/blog-module/blog/article-script.min.js"></script>\n<script src="https://platform.twitter.com/widgets.js"></script>\n';
+    const kept =
+        '<script type="application/ld+json">{"headline":"Disqus history"}</script>\n<script src="/blog-module/blog/article-script.min.js"></script>\n<script src="https://platform.twitter.com/widgets.js"></script>\n';
     const cleaned = removeRetiredComments(kept + sponsors + retired + next);
     assert.equal(cleaned, kept + sponsors + next);
     assert.equal(removeRetiredComments(cleaned), cleaned);
-    for (const src of ['article-comments.js', 'article-comments.min.js?v=123', 'https://f1stories-gr.disqus.com/embed.js']) {
+    for (const src of [
+        'article-comments.js',
+        'article-comments.min.js?v=123',
+        'https://f1stories-gr.disqus.com/embed.js',
+    ]) {
         assert.equal(removeRetiredComments(`<script defer src="${src}"></script>\n`), '');
     }
     assert.equal(removeRetiredComments('<script>window.disqus_config = function () {};</script>\n'), '');
@@ -50,7 +55,10 @@ test('a new source-backed article has no comments and retains content, SEO, shar
     const root = workspace(t);
     const entry = path.join(root, '20261019G');
     fs.mkdirSync(entry);
-    fs.writeFileSync(path.join(entry, 'source.txt'), '---\ntitle: Removal regression\nauthor: F1 Stories\n---\n\nOriginal editorial paragraph.');
+    fs.writeFileSync(
+        path.join(entry, 'source.txt'),
+        '---\ntitle: Removal regression\nauthor: F1 Stories\n---\n\nOriginal editorial paragraph.'
+    );
     const originalBlogDir = CONFIG.BLOG_DIR;
     try {
         CONFIG.BLOG_DIR = root;
@@ -60,7 +68,17 @@ test('a new source-backed article has no comments and retains content, SEO, shar
     }
     const html = fs.readFileSync(path.join(entry, 'article.html'), 'utf8');
     assert.doesNotMatch(html, forbidden);
-    for (const text of ['Removal regression', 'Original editorial paragraph.', 'application/ld+json', 'rel="canonical"', 'id="copy-link-btn"', 'id="web-share-btn"', 'id="prev-article-link"', 'id="next-article-link"']) assert.ok(html.includes(text), text);
+    for (const text of [
+        'Removal regression',
+        'Original editorial paragraph.',
+        'application/ld+json',
+        'rel="canonical"',
+        'id="copy-link-btn"',
+        'id="web-share-btn"',
+        'id="prev-article-link"',
+        'id="next-article-link"',
+    ])
+        assert.ok(html.includes(text), text);
     assert.match(html, /<section class="rr-partners"[\s\S]*?<\/section>\s*<section class="rr-next"/);
 });
 
@@ -70,7 +88,10 @@ test('the real stamper cleans source-less historical HTML without a comments man
     const dir = path.join(root, 'blog-module/blog-entries/historical');
     fs.mkdirSync(dir, { recursive: true });
     const article = path.join(dir, 'article.html');
-    fs.writeFileSync(article, `<!doctype html>\n<html><head><meta charset="utf-8"><title>Historical headline</title></head><body>\n<p>Original historical editorial text.</p>\n${sponsors}${retired}${next}<script defer src="/blog-module/blog/article-script.min.js"></script>\n</body></html>\n`);
+    fs.writeFileSync(
+        article,
+        `<!doctype html>\n<html><head><meta charset="utf-8"><title>Historical headline</title></head><body>\n<p>Original historical editorial text.</p>\n${sponsors}${retired}${next}<script defer src="/blog-module/blog/article-script.min.js"></script>\n</body></html>\n`
+    );
     const stamp = () => {
         run();
         assert.match(fs.readFileSync(article, 'utf8'), /disqus_thread/, 'tracked-style fixture stays intact');

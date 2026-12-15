@@ -10,7 +10,7 @@
         readTree: 'Reading base tree...',
         createCommit: 'Creating commit...',
         updateBranch: 'Updating branch...',
-        openPullRequest: 'Opening pull request...'
+        openPullRequest: 'Opening pull request...',
     };
 
     function utf8ToBase64(str) {
@@ -30,8 +30,12 @@
     function blobToBase64(blob) {
         return new Promise(function (resolve, reject) {
             var reader = new FileReader();
-            reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
-            reader.onerror = function () { reject(reader.error || new Error('Read failed')); };
+            reader.onload = function () {
+                resolve(String(reader.result).split(',')[1] || '');
+            };
+            reader.onerror = function () {
+                reject(reader.error || new Error('Read failed'));
+            };
             reader.readAsDataURL(blob);
         });
     }
@@ -46,7 +50,14 @@
     }
 
     function timestampForBranch() {
-        return new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
+        return (
+            new Date()
+                .toISOString()
+                .replace(/[-:.TZ]/g, '')
+                .slice(0, 14) +
+            '-' +
+            Math.random().toString(36).slice(2, 6)
+        );
     }
 
     function authorBranchName(kind, identifier) {
@@ -60,19 +71,29 @@
 
     function reviewPullRequest(folder, title, replaceExisting) {
         if (!/^[\p{L}\p{N}_-]+$/u.test(folder)) throw new Error('Invalid article folder');
-        function escapeMarkdown(value) { return String(value).replace(/([\\`*_{}\[\]()#+.!|>~\-])/g, '\\$1'); }
+        function escapeMarkdown(value) {
+            return String(value).replace(/([\\`*_{}[\]()#+.!|>~-])/g, '\\$1');
+        }
         var safeTitle = escapeMarkdown(String(title).replace(/[\r\n]+/g, ' '));
-        return { title: 'editorial(review): ' + escapeMarkdown(folder) + ' — ' + safeTitle,
-            body: 'Συντακτικός έλεγχος για `content/articles/' + folder + '`.\n\n' +
-                'Ενέργεια: ' + (replaceExisting ? 'επεξεργασία υπάρχοντος άρθρου' : 'νέα δημοσίευση') + '.\n' +
+        return {
+            title: 'editorial(review): ' + escapeMarkdown(folder) + ' — ' + safeTitle,
+            body:
+                'Συντακτικός έλεγχος για `content/articles/' +
+                folder +
+                '`.\n\n' +
+                'Ενέργεια: ' +
+                (replaceExisting ? 'επεξεργασία υπάρχοντος άρθρου' : 'νέα δημοσίευση') +
+                '.\n' +
                 'Ζητείται ανθρώπινος έλεγχος του δημόσιου diff.\n' +
                 'Οι επιτυχείς τεχνικοί έλεγχοι δεν αποτελούν συντακτική έγκριση.\n' +
-                'Merge από αρμόδιο άνθρωπο μετά την έγκριση του τελικού commit.' };
+                'Merge από αρμόδιο άνθρωπο μετά την έγκριση του τελικού commit.',
+        };
     }
 
     // Inverse of authorBranchName: the (lowercased) folder an author/* branch writes to.
     function folderFromAuthorBranch(ref) {
-        var match = String(ref || '').match(/^editorial\/review\/([\p{L}\p{N}_-]+)-\d{14}-[a-z0-9]+$/u) ||
+        var match =
+            String(ref || '').match(/^editorial\/review\/([\p{L}\p{N}_-]+)-\d{14}-[a-z0-9]+$/u) ||
             String(ref || '').match(/^author\/[^/]+\/(.+)-\d{14}-[a-z0-9]+$/);
         return match ? match[1].toLowerCase() : '';
     }
@@ -91,11 +112,14 @@
         async function fetchRepo(apiPath, token, opts) {
             opts = opts || {};
             var url = 'https://api.github.com/repos/' + owner + '/' + repo + apiPath;
-            var headers = Object.assign({
-                'Authorization': 'Bearer ' + token,
-                'Accept': 'application/vnd.github+json',
-                'X-GitHub-Api-Version': '2022-11-28'
-            }, opts.headers || {});
+            var headers = Object.assign(
+                {
+                    Authorization: 'Bearer ' + token,
+                    Accept: 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28',
+                },
+                opts.headers || {}
+            );
             if (opts.body && typeof opts.body !== 'string') {
                 headers['Content-Type'] = 'application/json';
                 opts.body = JSON.stringify(opts.body);
@@ -115,7 +139,7 @@
             var encoded = typeof content === 'string' ? utf8ToBase64(content) : await blobToBase64(content);
             var blob = await fetchRepo('/git/blobs', token, {
                 method: 'POST',
-                body: { content: encoded, encoding: 'base64' }
+                body: { content: encoded, encoding: 'base64' },
             });
             return blob.sha;
         }
@@ -130,8 +154,20 @@
             }
         }
 
-        async function createPullRequestFromTree(token, kind, identifier, treeEntries, commitMessage, prTitle, prBody, progress, needsEditorialReview) {
-            function tick(message) { if (progress) progress(message); }
+        async function createPullRequestFromTree(
+            token,
+            kind,
+            identifier,
+            treeEntries,
+            commitMessage,
+            prTitle,
+            prBody,
+            progress,
+            needsEditorialReview
+        ) {
+            function tick(message) {
+                if (progress) progress(message);
+            }
 
             tick(messages.readBase);
             var ref = await fetchRepo('/git/ref/heads/' + baseBranch, token);
@@ -141,36 +177,40 @@
             tick(messages.createBranch);
             await fetchRepo('/git/refs', token, {
                 method: 'POST',
-                body: { ref: 'refs/heads/' + branchName, sha: latestCommitSha }
+                body: { ref: 'refs/heads/' + branchName, sha: latestCommitSha },
             });
 
             tick(messages.readTree);
             var baseCommit = await fetchRepo('/git/commits/' + latestCommitSha, token);
             var newTree = await fetchRepo('/git/trees', token, {
                 method: 'POST',
-                body: { base_tree: baseCommit.tree.sha, tree: treeEntries }
+                body: { base_tree: baseCommit.tree.sha, tree: treeEntries },
             });
 
             tick(messages.createCommit);
             var newCommit = await fetchRepo('/git/commits', token, {
                 method: 'POST',
-                body: { message: commitMessage, tree: newTree.sha, parents: [latestCommitSha] }
+                body: { message: commitMessage, tree: newTree.sha, parents: [latestCommitSha] },
             });
 
             tick(messages.updateBranch);
             await fetchRepo(branchRefPath(branchName), token, {
                 method: 'PATCH',
-                body: { sha: newCommit.sha, force: false }
+                body: { sha: newCommit.sha, force: false },
             });
 
             tick(messages.openPullRequest);
             var prPayload = {
-                title: prTitle, head: branchName, base: baseBranch, body: prBody, maintainer_can_modify: true
+                title: prTitle,
+                head: branchName,
+                base: baseBranch,
+                body: prBody,
+                maintainer_can_modify: true,
             };
             if (needsEditorialReview) prPayload.draft = false;
             var pr = await fetchRepo('/pulls', token, {
                 method: 'POST',
-                body: prPayload
+                body: prPayload,
             });
 
             return { branchName: branchName, commitSha: newCommit.sha, pullRequest: pr };
@@ -185,7 +225,7 @@
             uploadBlob: uploadBlob,
             articleFolderExists: articleFolderExists,
             createPullRequestFromTree: createPullRequestFromTree,
-            pullRequestsUrl: 'https://github.com/' + owner + '/' + repo + '/pulls'
+            pullRequestsUrl: 'https://github.com/' + owner + '/' + repo + '/pulls',
         };
     }
 
@@ -197,8 +237,8 @@
                 readTree: 'Ανάγνωση δέντρου αρχείων…',
                 createCommit: 'Δημιουργία commit…',
                 updateBranch: 'Ενημέρωση branch…',
-                openPullRequest: 'Άνοιγμα Pull Request…'
-            }
+                openPullRequest: 'Άνοιγμα Pull Request…',
+            },
         });
     }
 
@@ -213,6 +253,6 @@
         reviewPullRequest: reviewPullRequest,
         slugForBranch: slugForBranch,
         timestampForBranch: timestampForBranch,
-        utf8ToBase64: utf8ToBase64
+        utf8ToBase64: utf8ToBase64,
     };
 })(window);

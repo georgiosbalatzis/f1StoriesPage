@@ -1,17 +1,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
-import { CSS_INPUTS, CSS_DEPENDENCIES, JS_INPUTS, STANDINGS_TAB_ENTRIES, repoSourcePath, resolvePublicPath } from './asset-sources.mjs';
+import {
+    CSS_INPUTS,
+    CSS_DEPENDENCIES,
+    JS_INPUTS,
+    STANDINGS_TAB_ENTRIES,
+    repoSourcePath,
+    resolvePublicPath,
+} from './asset-sources.mjs';
 import { hubFiles } from '../race-desk/hub-files.mjs';
 
 // Product shells/templates, generated discovery pages and final article bodies.
 // Runtime dependencies come from the same entry points as the asset build;
 // audit copies, authoring input, tests and scratch files are never entry points.
 const HTML_INPUTS = [
-    'index.html', '404.html', 'generate.html', 'housekeeping.html',
-    'authors/index.html', 'standings/index.html', 'blog-module/blog/index.html',
-    'blog-module/blog/template.html', 'privacy/privacy.html', 'privacy/terms.html',
-    'ghostcar/index.html', 'f1telemetry/index.html', 'tyres/index.html'
+    'index.html',
+    '404.html',
+    'generate.html',
+    'housekeeping.html',
+    'authors/index.html',
+    'standings/index.html',
+    'blog-module/blog/index.html',
+    'blog-module/blog/template.html',
+    'privacy/privacy.html',
+    'privacy/terms.html',
+    'ghostcar/index.html',
+    'f1telemetry/index.html',
+    'tyres/index.html',
 ];
 
 export async function productionIconSources(root) {
@@ -46,15 +62,19 @@ export async function productionIconSources(root) {
         ...JS_INPUTS.filter(file => file !== 'scripts/author/article-preview.js'),
         'standings/standings.js',
         'standings/standings-polish.js',
-        ...STANDINGS_TAB_ENTRIES.map(name => `standings/tabs/${name}.js`)
+        ...STANDINGS_TAB_ENTRIES.map(name => `standings/tabs/${name}.js`),
     ].map(toRootRel);
     const graph = await build({
         absWorkingDir: root,
         entryPoints: jsEntries,
-        bundle: true, write: false, metafile: true, outdir: 'icon-source-graph',
+        bundle: true,
+        write: false,
+        metafile: true,
+        outdir: 'icon-source-graph',
         // The generated projection contains race data only.
         external: ['./core/race-desk-links.generated.js'],
-        platform: 'browser', logLevel: 'silent'
+        platform: 'browser',
+        logLevel: 'silent',
     });
     for (const file of Object.keys(graph.metafile.inputs)) files.add(file);
     const sortKey = file => file.replace(/^site\//, '').replace(/^content\/articles\//, 'blog-module/blog-entries/');

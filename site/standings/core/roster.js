@@ -17,7 +17,7 @@ const OPENF1_TEAM_NAMES = {
     williams: 'Williams',
     mercedes: 'Mercedes',
     mclaren: 'McLaren',
-    ferrari: 'Ferrari'
+    ferrari: 'Ferrari',
 };
 
 export function teamDisplayName(constructorId, jolpicaName) {
@@ -26,7 +26,10 @@ export function teamDisplayName(constructorId, jolpicaName) {
 
 // OpenF1 writes names without diacritics ("PEREZ"); Jolpica has "Pérez".
 function upperFamily(name) {
-    return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    return String(name || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase();
 }
 
 // -> { '12': { driverNumber, firstName, lastName, fullName, acronym, teamName, constructorId } }
@@ -36,7 +39,7 @@ export function buildRosterByNumber(standingsPayload) {
     const lists = table && Array.isArray(table.StandingsLists) ? table.StandingsLists : [];
     const standings = lists[0] && Array.isArray(lists[0].DriverStandings) ? lists[0].DriverStandings : [];
 
-    standings.forEach(function(entry) {
+    standings.forEach(function (entry) {
         const driver = entry && entry.Driver;
         const number = driver && parseInt(driver.permanentNumber, 10);
         if (!driver || !Number.isFinite(number)) return;
@@ -50,7 +53,7 @@ export function buildRosterByNumber(standingsPayload) {
             fullName: [driver.givenName, upperFamily(driver.familyName)].filter(Boolean).join(' '),
             acronym: String(driver.code || '').toUpperCase(),
             teamName: teamDisplayName(constructorId, team ? team.name : ''),
-            constructorId: constructorId
+            constructorId: constructorId,
         };
     });
 
@@ -60,11 +63,13 @@ export function buildRosterByNumber(standingsPayload) {
 // Loads the roster from the standings snapshot. `fetchJSON` is passed in so this module stays pure.
 // Never rejects: no roster just means no fallback.
 export function loadDriverRoster(fetchJSON, snapshotUrl) {
-    return fetchJSON(snapshotUrl || 'standings-cache.json').then(function(snapshot) {
-        return buildRosterByNumber(snapshot && snapshot.driverStandings);
-    }).catch(function() {
-        return {};
-    });
+    return fetchJSON(snapshotUrl || 'standings-cache.json')
+        .then(function (snapshot) {
+            return buildRosterByNumber(snapshot && snapshot.driverStandings);
+        })
+        .catch(function () {
+            return {};
+        });
 }
 
 // OpenF1-shaped /drivers records for every requested session that came back with none (a rate-limited chunk
@@ -77,20 +82,20 @@ export function supplementDriverRecords(driverRecords, sessionKeys, roster, acti
     if (!numbers.length) return records;
 
     const answered = {};
-    records.forEach(function(record) {
+    records.forEach(function (record) {
         if (record && record.session_key != null) answered[String(record.session_key)] = true;
     });
 
     const present = {};
     const hasActivity = Array.isArray(activity);
-    (activity || []).forEach(function(record) {
+    (activity || []).forEach(function (record) {
         if (!record || record.session_key == null || record.driver_number == null) return;
         present[record.session_key + ':' + record.driver_number] = true;
     });
 
-    (sessionKeys || []).forEach(function(sessionKey) {
+    (sessionKeys || []).forEach(function (sessionKey) {
         if (answered[String(sessionKey)]) return;
-        numbers.forEach(function(number) {
+        numbers.forEach(function (number) {
             if (hasActivity && !present[sessionKey + ':' + number]) return;
             const entry = roster[number];
             records.push({
@@ -102,7 +107,7 @@ export function supplementDriverRecords(driverRecords, sessionKeys, roster, acti
                 name_acronym: entry.acronym,
                 team_name: entry.teamName,
                 team_colour: '',
-                headshot_url: ''
+                headshot_url: '',
             });
         });
     });

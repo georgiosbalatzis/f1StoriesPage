@@ -7,7 +7,7 @@ const {
     isStandaloneEmbedLine,
     splitParagraphsAroundStandaloneEmbeds,
     processStandaloneLinkEmbeds,
-    resolveEmbedPlaceholders
+    resolveEmbedPlaceholders,
 } = require('./embeds');
 const { buildResponsiveDocTable, processDocumentTables, processEmbeddedCSV } = require('./csv-to-table');
 const { formatInline } = require('../../site/blog-module/inline-markup');
@@ -21,9 +21,7 @@ function parsePipeTableRow(line) {
     const trimmed = String(line || '').trim();
     if (!trimmed.includes('|')) return null;
 
-    const normalized = trimmed
-        .replace(/^\|\s*/, '')
-        .replace(/\s*\|$/, '');
+    const normalized = trimmed.replace(/^\|\s*/, '').replace(/\s*\|$/, '');
 
     const cells = normalized.split('|').map(cell => cell.trim());
     return cells.length >= 2 ? cells : null;
@@ -56,14 +54,18 @@ function readPipeTable(lines, startIndex) {
     return {
         nextIndex: i - 1,
         headers: headers.map(inlineFormat),
-        rows: rows.map(row => row.map(inlineFormat))
+        rows: rows.map(row => row.map(inlineFormat)),
     };
 }
 
 async function convertTxtToHtml(filePath) {
     try {
         const entryPath = path.dirname(filePath);
-        let content = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trimStart();
+        let content = fs
+            .readFileSync(filePath, 'utf8')
+            .replace(/^\uFEFF/, '')
+            .replace(/\r\n?/g, '\n')
+            .trimStart();
         const frontMatter = content.match(/^---\n[\s\S]*?\n---(?:\n|$)/);
         if (frontMatter) {
             content = content.slice(frontMatter[0].length);
@@ -136,7 +138,10 @@ async function convertTxtToHtml(filePath) {
 
                 htmlContent += `<li>${inlineFormat(line.substring(2))}</li>\n`;
 
-                if (i === lines.length - 1 || !(lines[i + 1].trim().startsWith('- ') || lines[i + 1].trim().startsWith('* '))) {
+                if (
+                    i === lines.length - 1 ||
+                    !(lines[i + 1].trim().startsWith('- ') || lines[i + 1].trim().startsWith('* '))
+                ) {
                     htmlContent += '</ul>\n';
                     inList = false;
                 }
@@ -170,5 +175,5 @@ async function convertTxtToHtml(filePath) {
 }
 
 module.exports = {
-    convertTxtToHtml
+    convertTxtToHtml,
 };

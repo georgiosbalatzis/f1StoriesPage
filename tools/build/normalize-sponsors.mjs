@@ -15,7 +15,10 @@ fs.mkdirSync(output, { recursive: true });
 // screens through srcset (stamp-html addDensitySrcset).
 for (const name of sponsors) {
     const source = path.join(root, 'site/images/sponsors', `${name}.webp`);
-    for (const [suffix, width, height] of [['', 320, 160], ['-1x', 160, 80]]) {
+    for (const [suffix, width, height] of [
+        ['', 320, 160],
+        ['-1x', 160, 80],
+    ]) {
         const data = await sharp(source)
             .trim()
             .resize(width, height, { fit: 'contain', background: '#00000000', withoutEnlargement: true })

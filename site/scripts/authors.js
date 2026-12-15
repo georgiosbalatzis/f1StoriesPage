@@ -19,8 +19,10 @@
 
     var wanted = slug(requested);
     var selected = profiles.find(function (profile) {
-        return slug(profile.getAttribute('data-author-slug')) === wanted
-            || slug(profile.getAttribute('data-author-name')) === wanted;
+        return (
+            slug(profile.getAttribute('data-author-slug')) === wanted ||
+            slug(profile.getAttribute('data-author-name')) === wanted
+        );
     });
     if (!selected) return;
 
@@ -42,12 +44,15 @@
     var desk = selected.querySelector('.author-profile__kicker');
     var folioDesk = document.querySelector('.authors-edition > span:last-child');
     if (desk && folioDesk) {
-        folioDesk.textContent = desk.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().normalize('NFC');
+        folioDesk.textContent = desk.textContent
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+            .normalize('NFC');
     }
     var introCopy = document.querySelector('.authors-intro__copy');
     if (introCopy) introCopy.hidden = true;
 
     var back = document.querySelector('[data-author-directory-back]');
     if (back) back.hidden = false;
-
-}());
+})();

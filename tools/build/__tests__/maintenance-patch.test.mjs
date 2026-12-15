@@ -6,11 +6,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const workflow = fs.readFileSync(new URL('../../../.github/workflows/publish-blog.yml', import.meta.url), 'utf8');
-const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z_]+:\n/)[0];
+const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/\n {2}[a-z_]+:\n/)[0];
 function script(jobName, stepName) {
-    return job(jobName).split(`      - name: ${stepName}\n`)[1]
-        .split('        run: |\n')[1].split(/\n      - /)[0]
-        .split('\n').map(line => line.slice(10)).join('\n');
+    return job(jobName)
+        .split(`      - name: ${stepName}\n`)[1]
+        .split('        run: |\n')[1]
+        .split(/\n {6}- /)[0]
+        .split('\n')
+        .map(line => line.slice(10))
+        .join('\n');
 }
 
 function fixture(t) {
@@ -33,18 +37,25 @@ function fixture(t) {
         git('-c', 'user.name=Maintenance test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture');
     };
     git('init', '-q');
-    for (const file of ['site/standings/standings-cache.json',
-        'site/standings/dirty-air-cache.json', 'site/standings/dirty-air/index.json',
-        'site/standings/dirty-air/old-session.json', 'site/standings/rounds/2026-1.json',
-        'site/standings/debrief-cache.json']) write(file, '{"version":1}\n');
+    for (const file of [
+        'site/standings/standings-cache.json',
+        'site/standings/dirty-air-cache.json',
+        'site/standings/dirty-air/index.json',
+        'site/standings/dirty-air/old-session.json',
+        'site/standings/rounds/2026-1.json',
+        'site/standings/debrief-cache.json',
+    ])
+        write(file, '{"version":1}\n');
     write('README.md', 'original docs\n');
     commit();
     const output = path.join(root, 'output');
     const patch = path.join(root, 'maintenance.patch');
-    const run = code => spawnSync('bash', ['-c', code], {
-        cwd: repo, encoding: 'utf8', env: { ...process.env,
-            RUNNER_TEMP: root, GITHUB_OUTPUT: output, PATCH: patch }
-    });
+    const run = code =>
+        spawnSync('bash', ['-c', code], {
+            cwd: repo,
+            encoding: 'utf8',
+            env: { ...process.env, RUNNER_TEMP: root, GITHUB_OUTPUT: output, PATCH: patch },
+        });
     const prepare = (jobName, stepName) => {
         fs.writeFileSync(output, '');
         const result = run(script(jobName, stepName));
@@ -56,7 +67,7 @@ function fixture(t) {
 }
 
 test('slow fetching is read-only and only final publishing holds the article lock', () => {
-    assert.match(job('refresh_standings_data'), /permissions:\n      contents: read/);
+    assert.match(job('refresh_standings_data'), /permissions:\n {6}contents: read/);
     assert.doesNotMatch(job('refresh_standings_data'), /content-publishing|commit-and-push/);
     assert.match(job('publish_data'), /needs: refresh_standings_data\n/);
     assert.doesNotMatch(workflow, /youtube/i, 'the YouTube snapshot refresh was retired on 2026-11-02');
@@ -84,7 +95,10 @@ test('standings patches preserve a newer article and leave unrelated fetch-job e
     f.commit();
     const result = f.apply();
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(fs.readFileSync(path.join(f.repo, 'blog-module/blog-entries/new/source.txt'), 'utf8'), 'new article\n');
+    assert.equal(
+        fs.readFileSync(path.join(f.repo, 'blog-module/blog-entries/new/source.txt'), 'utf8'),
+        'new article\n'
+    );
     assert.equal(fs.readFileSync(path.join(f.repo, 'README.md'), 'utf8'), 'original docs\n');
     assert.equal(f.git('diff', '--cached', '--name-only'), 'site/standings/standings-cache.json');
 });

@@ -13,7 +13,7 @@ Choose the format by where the reader will see it. Each guide explains how to ed
 
 A manifest can contain drafts. Check the review status and content digest before publishing. A change to reviewed content requires a fresh approval. Build with `npm run build:public` and inspect the pages in `dist/`.
 
-Publishing a briefing sends no email. Newsletter signup and delivery are disabled. The [newsletter guide](newsletter.md) covers the local mock provider and consent flow. The [activation checklist](newsletter-activation-checklist.md) records the evidence needed before signup can open.
+Publishing a briefing sends no email—the site has no newsletter signup or email delivery.
 
 ## Measurement
 

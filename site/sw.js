@@ -7,12 +7,22 @@
    Delete this file together with scripts/sw-cleanup.js. */
 
 self.addEventListener('activate', function (event) {
-  event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (key) { return /^f1s-(?:shell|pages|assets|data)-v\d+$/.test(key); })
-        .map(function (key) { return caches.delete(key); }));
-    }).then(function () {
-      return self.registration.unregister();
-    })
-  );
+    event.waitUntil(
+        caches
+            .keys()
+            .then(function (keys) {
+                return Promise.all(
+                    keys
+                        .filter(function (key) {
+                            return /^f1s-(?:shell|pages|assets|data)-v\d+$/.test(key);
+                        })
+                        .map(function (key) {
+                            return caches.delete(key);
+                        })
+                );
+            })
+            .then(function () {
+                return self.registration.unregister();
+            })
+    );
 });

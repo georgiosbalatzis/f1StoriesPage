@@ -9,8 +9,10 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const publicRoot = path.join(root, 'dist');
 const origin = 'https://f1-stories.gr';
 const retiredDomain = ['f1stories', 'gr'].join('.');
-const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-    entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
+const walk = dir =>
+    fs
+        .readdirSync(dir, { withFileTypes: true })
+        .flatMap(entry => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
 
 test('public metadata and article routes use the primary domain without retired links', () => {
     assert.ok(fs.existsSync(publicRoot), 'Run npm run build:public first');

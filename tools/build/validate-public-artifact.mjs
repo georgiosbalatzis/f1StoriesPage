@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { loadNewsletterConfig, validateNewsletterConfig, validateNewsletterArtifact } from './newsletter-gate.mjs';
 import { prepareHubModels } from './race-desk-hubs.mjs';
 import { readGatewaySelection } from '../race-desk/gateway-files.mjs';
 import { readResultsContexts } from '../race-desk/results-files.mjs';
@@ -15,8 +14,12 @@ import search from '../../site/blog-module/search-destinations.js';
 import hubs from '../blog/entities/hubs.js';
 import { DIST_ROOT, REPO_ROOT, SITE_ORIGIN, toPosix } from './artifact-paths.mjs';
 import {
-    collectDiscovery, newDiscovery, validateDiscoveryGraph,
-    validateCollections, validateBriefings, validateJourneys
+    collectDiscovery,
+    newDiscovery,
+    validateDiscoveryGraph,
+    validateCollections,
+    validateBriefings,
+    validateJourneys,
 } from './validate-discovery.mjs';
 
 import briefings from '../blog/briefings/model.js';
@@ -26,7 +29,13 @@ import taxonomy from '../../site/blog-module/taxonomy.js';
 import { hubFiles, readHubRegistry, readHubEvidence } from '../race-desk/hub-files.mjs';
 import { validateHubOutput } from '../race-desk/hub-validation.mjs';
 import { SNAPSHOT_ARTIFACT_PATH, assertEnvelope } from '../intelligence/snapshot.mjs';
-import { REFERRER_POLICY, contentSecurityPolicyFor, cspProfileForPath, injectSecurityMeta, securityHeadersText } from './security-policy.mjs';
+import {
+    REFERRER_POLICY,
+    contentSecurityPolicyFor,
+    cspProfileForPath,
+    injectSecurityMeta,
+    securityHeadersText,
+} from './security-policy.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const BUILD_MANIFEST_PATH = fs.existsSync(path.join(REPO_ROOT, '.build', 'assets', 'asset-manifest.json'))
@@ -36,18 +45,14 @@ const GP_PUBLIC_FILES = new Set(hubFiles(REPO_ROOT));
 const MAX_FILE_BYTES = Number(process.env.PUBLIC_ARTIFACT_MAX_BYTES || 2 * 1024 * 1024);
 
 const FORBIDDEN_EXACT = new Set([
-    'appdev.txt',
-    'laststeps.txt',
-    'nextsteps.txt',
     'package-lock.json',
     'package.json',
     'README.md',
-    'test.sql',
     'blog-module/blog/template.html',
     'blog-module/blog-data.json',
     'blog-module/blog-source-cache.json',
     'asset-manifest.json',
-    'tools/build/asset-manifest.json'
+    'tools/build/asset-manifest.json',
 ]);
 
 const REQUIRED_EXACT = [
@@ -109,7 +114,7 @@ const REQUIRED_EXACT = [
     'scripts/author/image-tools.js',
     'scripts/author/session-token.js',
     'styles/author/generate.css',
-    'styles/author/housekeeping.css'
+    'styles/author/housekeeping.css',
 ];
 
 const SIZE_ALLOWLIST = new Set([
@@ -140,7 +145,13 @@ function forbiddenReason(relPath) {
     if (/\.(?:bak|docx|map|odt)$/i.test(relPath)) return 'source/backup artifact';
     if (/\.sql$/i.test(relPath)) return 'database/source artifact';
     const isFontLicense = /^assets\/fonts\/licenses\/(?:barlowcondensed|gfsdidot|ibmplexsans)-OFL\.txt$/.test(relPath);
-    if (/\.txt$/i.test(relPath) && relPath !== 'robots.txt' && !isFontLicense && relPath !== 'assets/licenses/web-vitals-Apache-2.0.txt') return 'raw text artifact';
+    if (
+        /\.txt$/i.test(relPath) &&
+        relPath !== 'robots.txt' &&
+        !isFontLicense &&
+        relPath !== 'assets/licenses/web-vitals-Apache-2.0.txt'
+    )
+        return 'raw text artifact';
     if (/^blog-module\/blog-entries\/.*\/(?:source|gallery)\.txt$/i.test(relPath)) return 'raw article source';
     if (/^blog-module\/blog-entries\/.*\.(?:jpe?g|png)$/i.test(relPath)) return 'raw article image';
     if (/^tools\//.test(relPath)) return 'build/tooling script';
@@ -167,9 +178,11 @@ function forbiddenReason(relPath) {
 
 // Credentials that must never be published: a retired Dashboard Access Key or verifier, a Google
 // OAuth access token, a private key, or a service-account / Workload Identity credentials file.
-const SECRET_PATTERN = /f1sdk_[a-z0-9]{8}_[A-Za-z0-9_-]{43}|sha256:[a-f0-9]{64}|\bya29\.[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"type"\s*:\s*"(?:service_account|external_account)"/;
+const SECRET_PATTERN =
+    /f1sdk_[a-z0-9]{8}_[A-Za-z0-9_-]{43}|sha256:[a-f0-9]{64}|\bya29\.[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"type"\s*:\s*"(?:service_account|external_account)"/;
 // Decrypted snapshot rows are keyed by model name (tools/intelligence/snapshot.mjs); public files hold them only encrypted.
-const PLAINTEXT_ANALYTICS_PATTERN = /"(?:10-article-pageviews|11-category-pageviews|13-article-discovery|20-daily-activity|26-acquisition-session|28-internal-navigation|29-audience-coverage|30-cwv-summary|33-rum-coverage)"\s*:|"format"\s*:\s*"f1s-dashboard-snapshot-payload"/;
+const PLAINTEXT_ANALYTICS_PATTERN =
+    /"(?:10-article-pageviews|11-category-pageviews|13-article-discovery|20-daily-activity|26-acquisition-session|28-internal-navigation|29-audience-coverage|30-cwv-summary|33-rum-coverage)"\s*:|"format"\s*:\s*"f1s-dashboard-snapshot-payload"/;
 
 function validateSnapshot(errors, relPath, abs) {
     if (relPath === SNAPSHOT_ARTIFACT_PATH) {
@@ -185,7 +198,10 @@ function validateSnapshot(errors, relPath, abs) {
 }
 
 function resolvePublicPath(fromRelPath, ref) {
-    const clean = String(ref || '').split('#')[0].split('?')[0].trim();
+    const clean = String(ref || '')
+        .split('#')[0]
+        .split('?')[0]
+        .trim();
     if (!clean || clean.startsWith('#')) return '';
     if (clean.startsWith('/cdn-cgi/')) return '';
     if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(clean)) return '';
@@ -260,8 +276,12 @@ function assertLocalRefExists(errors, fromRelPath, ref, { distRoot = DIST_ROOT, 
     const abs = path.resolve(distRoot, rel);
     const outside = path.relative(distRoot, abs);
     if (requireFile) {
-        if (!outside.startsWith(`..${path.sep}`) && !path.isAbsolute(outside)
-            && fs.statSync(abs, { throwIfNoEntry: false })?.isFile()) return;
+        if (
+            !outside.startsWith(`..${path.sep}`) &&
+            !path.isAbsolute(outside) &&
+            fs.statSync(abs, { throwIfNoEntry: false })?.isFile()
+        )
+            return;
     } else {
         if (fs.existsSync(abs)) return;
         if (!path.posix.extname(rel) && fs.existsSync(path.join(distRoot, rel, 'index.html'))) return;
@@ -282,13 +302,17 @@ function assertSiteUrlExists(errors, fromRelPath, value, label) {
 
 export function validateHtmlRefs(errors, abs, relPath, distRoot = DIST_ROOT) {
     // Inspect opening tags, never script bodies or commented-out markup.
-    const html = fs.readFileSync(abs, 'utf8')
+    const html = fs
+        .readFileSync(abs, 'utf8')
         .replace(/<!--[\s\S]*?-->|<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>[\s\S]*?<\/script\s*>/gi, (_, attributes) => {
             if (attributes !== undefined) {
                 const attrs = /([^\s"'=<>`]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
                 for (const match of attributes.matchAll(attrs)) {
                     if (match[1].toLowerCase() === 'src') {
-                        assertLocalRefExists(errors, relPath, match[2] ?? match[3] ?? match[4] ?? '', { distRoot, requireFile: true });
+                        assertLocalRefExists(errors, relPath, match[2] ?? match[3] ?? match[4] ?? '', {
+                            distRoot,
+                            requireFile: true,
+                        });
                         break;
                     }
                 }
@@ -323,14 +347,17 @@ export function validateJsRefs(errors, files, distRoot = DIST_ROOT) {
             write: false,
             metafile: true,
             sourcemap: false,
-            logLevel: 'silent'
+            logLevel: 'silent',
         });
         for (const output of Object.values(metafile.outputs)) {
             for (const dependency of output.imports) {
                 if (!['import-statement', 'dynamic-import'].includes(dependency.kind)) continue;
                 // With bundling disabled, even local imports are marked external.
                 if (!/^(?:\.{1,2}\/|\/|https?:\/\/)/i.test(dependency.path)) continue;
-                assertLocalRefExists(errors, toPosix(output.entryPoint), dependency.path, { distRoot, requireFile: true });
+                assertLocalRefExists(errors, toPosix(output.entryPoint), dependency.path, {
+                    distRoot,
+                    requireFile: true,
+                });
             }
         }
     } catch (error) {
@@ -406,7 +433,9 @@ function collectJsonLdUrls(value, urls) {
 }
 
 function validateJsonLd(errors, html, relPath, canonicalUrl) {
-    const blocks = Array.from(String(html).matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi));
+    const blocks = Array.from(
+        String(html).matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
+    );
     const allUrls = [];
     blocks.forEach((match, index) => {
         let parsed;
@@ -444,7 +473,9 @@ function validateHtmlMetadata(errors, html, relPath, sitemapUrls, indexedArticle
     if (canonicalUrl && sameOriginUrl(canonicalUrl)) {
         const normalizedCanonical = normalizeSiteUrl(canonicalUrl);
         if (normalizedCanonical !== normalizedExpected) {
-            errors.push(`${relPath}: canonical ${canonicalUrl} does not match output route ${expectedRouteUrl(relPath)}`);
+            errors.push(
+                `${relPath}: canonical ${canonicalUrl} does not match output route ${expectedRouteUrl(relPath)}`
+            );
         }
         const isArticle = /blog-module\/blog-entries\/[^/]+\/article\.html$/i.test(relPath);
         const shouldBeInSitemap = !isArticle || indexedArticleUrls.has(normalizedCanonical);
@@ -457,7 +488,8 @@ function validateHtmlMetadata(errors, html, relPath, sitemapUrls, indexedArticle
     const ogUrl = firstMetaContent(html, 'property', 'og:url');
     if (ogUrl && sameOriginUrl(ogUrl)) {
         const normalizedOg = normalizeSiteUrl(ogUrl);
-        const comparisonUrl = canonicalUrl && sameOriginUrl(canonicalUrl) ? normalizeSiteUrl(canonicalUrl) : normalizedExpected;
+        const comparisonUrl =
+            canonicalUrl && sameOriginUrl(canonicalUrl) ? normalizeSiteUrl(canonicalUrl) : normalizedExpected;
         if (normalizedOg !== comparisonUrl) {
             errors.push(`${relPath}: og:url ${ogUrl} does not match canonical/output route`);
         }
@@ -475,7 +507,14 @@ function validateHtmlMetadata(errors, html, relPath, sitemapUrls, indexedArticle
     validateJsonLd(errors, html, relPath, canonicalUrl);
 }
 
-const RESTRICTED_PAGES = new Set(['dashboard/index.html', 'generate.html', 'housekeeping.html','f1telemetry/index.html', 'ghostcar/index.html', 'tyres/index.html']);
+const RESTRICTED_PAGES = new Set([
+    'dashboard/index.html',
+    'generate.html',
+    'housekeeping.html',
+    'f1telemetry/index.html',
+    'ghostcar/index.html',
+    'tyres/index.html',
+]);
 
 function isArticleDate(value) {
     if (articleDates.isCalendarDay(value)) return true;
@@ -494,22 +533,29 @@ export function validateSearchMetadata(errors, html, relPath) {
     const robots = findMetaTags(head, 'name', 'robots').map(tag => attrValue(tag, 'content'));
     if (robots.length > 1) errors.push(`${relPath}: expected at most one robots meta tag, found ${robots.length}`);
     if (RESTRICTED_PAGES.has(relPath)) {
-        if (!robots.some(value => /\bnoindex\b/i.test(value))) errors.push(`${relPath}: restricted page lost its noindex`);
+        if (!robots.some(value => /\bnoindex\b/i.test(value)))
+            errors.push(`${relPath}: restricted page lost its noindex`);
         return;
     }
     if (robots.some(value => /\bnoindex\b/i.test(value)) || !findLinkTags(head, 'canonical').length) return;
 
-    if (robots[0] !== 'max-image-preview:large') errors.push(`${relPath}: public page robots must be "max-image-preview:large"`);
-    const properties = Array.from(head.matchAll(/<meta\b[^>]*\bproperty=["']([^"']+)["'][^>]*>/gi)).map(match => match[1]);
+    if (robots[0] !== 'max-image-preview:large')
+        errors.push(`${relPath}: public page robots must be "max-image-preview:large"`);
+    const properties = Array.from(head.matchAll(/<meta\b[^>]*\bproperty=["']([^"']+)["'][^>]*>/gi)).map(
+        match => match[1]
+    );
     const duplicated = [...new Set(properties.filter((name, index) => properties.indexOf(name) !== index))];
     if (duplicated.length) errors.push(`${relPath}: duplicate Open Graph properties ${duplicated.join(', ')}`);
     if (firstMetaContent(head, 'property', 'og:locale') !== 'el_GR') errors.push(`${relPath}: og:locale must be el_GR`);
-    if (firstMetaContent(head, 'property', 'og:site_name') !== 'F1 Stories') errors.push(`${relPath}: og:site_name must be F1 Stories`);
+    if (firstMetaContent(head, 'property', 'og:site_name') !== 'F1 Stories')
+        errors.push(`${relPath}: og:site_name must be F1 Stories`);
     if (!/blog-module\/blog-entries\/[^/]+\/article\.html$/i.test(relPath)) return;
 
     let article;
     try {
-        article = Array.from(head.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi))
+        article = Array.from(
+            head.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
+        )
             .map(match => JSON.parse(match[1].trim()))
             .filter(data => ['Article', 'NewsArticle'].includes(data['@type']));
     } catch (_) {
@@ -522,42 +568,74 @@ export function validateSearchMetadata(errors, html, relPath) {
     const data = article[0];
     const section = firstMetaContent(head, 'property', 'article:section');
     if (firstMetaContent(head, 'property', 'og:type') !== 'article') errors.push(`${relPath}: og:type must be article`);
-    if (!section || !(data.articleSection || []).includes(section)) errors.push(`${relPath}: article:section must be one of the JSON-LD articleSection values`);
-    if (data['@type'] === 'NewsArticle' && section !== 'News') errors.push(`${relPath}: NewsArticle requires the News primary section`);
-    if (data.publisher?.['@id'] !== `${SITE_ORIGIN}/#organization`) errors.push(`${relPath}: publisher must reference ${SITE_ORIGIN}/#organization`);
+    if (!section || !(data.articleSection || []).includes(section))
+        errors.push(`${relPath}: article:section must be one of the JSON-LD articleSection values`);
+    if (data['@type'] === 'NewsArticle' && section !== 'News')
+        errors.push(`${relPath}: NewsArticle requires the News primary section`);
+    if (data.publisher?.['@id'] !== `${SITE_ORIGIN}/#organization`)
+        errors.push(`${relPath}: publisher must reference ${SITE_ORIGIN}/#organization`);
     for (const key of ['datePublished', 'dateModified']) {
-        if (!isArticleDate(data[key])) errors.push(`${relPath}: ${key} "${data[key]}" is not a calendar date or an Athens-offset timestamp`);
+        if (!isArticleDate(data[key]))
+            errors.push(`${relPath}: ${key} "${data[key]}" is not a calendar date or an Athens-offset timestamp`);
     }
     const day = value => String(value || '').slice(0, 10);
     const instant = value => (articleDates.isCalendarDay(value) ? NaN : Date.parse(value));
-    const earlier = Number.isNaN(instant(data.dateModified)) || Number.isNaN(instant(data.datePublished))
-        ? day(data.dateModified) < day(data.datePublished) : instant(data.dateModified) < instant(data.datePublished);
+    const earlier =
+        Number.isNaN(instant(data.dateModified)) || Number.isNaN(instant(data.datePublished))
+            ? day(data.dateModified) < day(data.datePublished)
+            : instant(data.dateModified) < instant(data.datePublished);
     if (earlier) errors.push(`${relPath}: dateModified precedes datePublished`);
-    if (firstMetaContent(head, 'property', 'article:published_time') !== data.datePublished) errors.push(`${relPath}: article:published_time must equal datePublished`);
+    if (firstMetaContent(head, 'property', 'article:published_time') !== data.datePublished)
+        errors.push(`${relPath}: article:published_time must equal datePublished`);
     const modifiedTime = firstMetaContent(head, 'property', 'article:modified_time');
-    if (modifiedTime && modifiedTime !== data.dateModified) errors.push(`${relPath}: article:modified_time must equal dateModified`);
+    if (modifiedTime && modifiedTime !== data.dateModified)
+        errors.push(`${relPath}: article:modified_time must equal dateModified`);
     validateArticleBreadcrumb(errors, html, head, relPath, section);
 }
 
 // One hierarchy, Home → the primary section's page → this article, stated alike by the cover strip and BreadcrumbList.
 function validateArticleBreadcrumb(errors, html, head, relPath, section) {
-    const lists = Array.from(head.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi))
-        .map(match => JSON.parse(match[1].trim())).filter(data => data['@type'] === 'BreadcrumbList');
+    const lists = Array.from(
+        head.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
+    )
+        .map(match => JSON.parse(match[1].trim()))
+        .filter(data => data['@type'] === 'BreadcrumbList');
     const items = lists.length === 1 ? lists[0].itemListElement || [] : [];
     const canonical = attrValue(findLinkTags(head, 'canonical')[0] || '', 'href');
     const sectionPage = taxonomy.sectionPath(section);
     const expected = [`${SITE_ORIGIN}/`, `${SITE_ORIGIN}${sectionPage}`, canonical];
-    if (!sectionPage || items.length !== 3 || items.some((item, i) => item.position !== i + 1 || item.item !== expected[i] || !item.name)) {
-        errors.push(`${relPath}: BreadcrumbList must be Home → ${sectionPage || 'a public section'} → the canonical article`);
+    if (
+        !sectionPage ||
+        items.length !== 3 ||
+        items.some((item, i) => item.position !== i + 1 || item.item !== expected[i] || !item.name)
+    ) {
+        errors.push(
+            `${relPath}: BreadcrumbList must be Home → ${sectionPage || 'a public section'} → the canonical article`
+        );
         return;
     }
-    const text = value => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    const text = value =>
+        value
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, '&');
     const nav = /<nav class="rr-crumbs" aria-label="[^"]+"><ol>([\s\S]*?)<\/ol><\/nav>/.exec(html);
-    const links = nav ? Array.from(nav[1].matchAll(/<a href="([^"]+)">([^<]*)<\/a>/g)).map(match => [match[1], text(match[2])]) : [];
+    const links = nav
+        ? Array.from(nav[1].matchAll(/<a href="([^"]+)">([^<]*)<\/a>/g)).map(match => [match[1], text(match[2])])
+        : [];
     const current = nav && (/<li class="visually-hidden" aria-current="page">([^<]*)<\/li>/.exec(nav[1]) || [])[1];
-    if (links.length !== 2 || links[0][0] !== '/' || links[1][0] !== sectionPage || links[1][1] !== items[1].name
-        || current === undefined || text(current) !== items[2].name) {
-        errors.push(`${relPath}: the visible breadcrumb must match BreadcrumbList (Home, ${items[1].name}, the article)`);
+    if (
+        links.length !== 2 ||
+        links[0][0] !== '/' ||
+        links[1][0] !== sectionPage ||
+        links[1][1] !== items[1].name ||
+        current === undefined ||
+        text(current) !== items[2].name
+    ) {
+        errors.push(
+            `${relPath}: the visible breadcrumb must match BreadcrumbList (Home, ${items[1].name}, the article)`
+        );
     }
 }
 
@@ -566,7 +644,9 @@ function validateHtmlSecurityMeta(errors, html, relPath) {
     if (cspTags.length !== 1) {
         errors.push(`${relPath}: expected exactly one Content-Security-Policy meta tag`);
     } else if (attrValue(cspTags[0], 'content') !== contentSecurityPolicyFor(relPath)) {
-        errors.push(`${relPath}: Content-Security-Policy meta does not match the ${cspProfileForPath(relPath)} policy in tools/build/security-policy.mjs`);
+        errors.push(
+            `${relPath}: Content-Security-Policy meta does not match the ${cspProfileForPath(relPath)} policy in tools/build/security-policy.mjs`
+        );
     }
 
     const referrerTags = findMetaTags(html, 'name', 'referrer');
@@ -648,7 +728,9 @@ function loadIndexedArticleUrls(errors) {
         data.p.forEach(row => {
             const id = row && row[0];
             if (!id) return;
-            urls.add(normalizeSiteUrl(`${SITE_ORIGIN}/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`));
+            urls.add(
+                normalizeSiteUrl(`${SITE_ORIGIN}/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`)
+            );
         });
         return urls;
     }
@@ -656,7 +738,8 @@ function loadIndexedArticleUrls(errors) {
     const posts = data && Array.isArray(data.posts) ? data.posts : [];
     posts.forEach(post => {
         const id = post && (post.id || post.slug);
-        const url = post && post.url ? post.url : id ? `/blog-module/blog-entries/${encodeURIComponent(id)}/article.html` : '';
+        const url =
+            post && post.url ? post.url : id ? `/blog-module/blog-entries/${encodeURIComponent(id)}/article.html` : '';
         if (url) urls.add(normalizeSiteUrl(new URL(url, SITE_ORIGIN).href));
     });
 
@@ -668,7 +751,12 @@ function validateRobots(errors) {
     const abs = path.join(DIST_ROOT, relPath);
     if (!fs.existsSync(abs)) return;
     const text = fs.readFileSync(abs, 'utf8');
-    if (!new RegExp(`^Sitemap:\\s*${SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\/sitemap\\.xml\\s*$`, 'mi').test(text)) {
+    if (
+        !new RegExp(
+            `^Sitemap:\\s*${SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\/sitemap\\.xml\\s*$`,
+            'mi'
+        ).test(text)
+    ) {
         errors.push(`${relPath}: missing production sitemap declaration`);
     }
 }
@@ -698,16 +786,18 @@ function loadEditorialAssetRefs(errors) {
         'blog-module/blog/archive-editorial.css',
         'blog-module/blog/archive-front.css',
         'blog-module/blog/article-editorial.css',
-        'standings/standings-editorial.css'
+        'standings/standings-editorial.css',
     ];
-    return Object.fromEntries(sources.map(source => {
-        const entry = files?.[source];
-        if (!entry?.min || !entry?.hash) {
-            errors.push(`asset manifest missing editorial source ${source}`);
-            return [source, ''];
-        }
-        return [source, `/${entry.min}?v=${entry.hash}`];
-    }));
+    return Object.fromEntries(
+        sources.map(source => {
+            const entry = files?.[source];
+            if (!entry?.min || !entry?.hash) {
+                errors.push(`asset manifest missing editorial source ${source}`);
+                return [source, ''];
+            }
+            return [source, `/${entry.min}?v=${entry.hash}`];
+        })
+    );
 }
 
 function countLiteral(text, value) {
@@ -731,7 +821,8 @@ function validateEditorialRefs(errors, html, relPath, sources, editorialRefs) {
         if (!ref) return;
         const rooted = `href="${ref}"`;
         const relative = `href="${ref.slice(1)}"`;
-        const count = countLiteral(html, rooted) + countLiteral(html, relative) + countLiteral(html, currentInlineCss(ref));
+        const count =
+            countLiteral(html, rooted) + countLiteral(html, relative) + countLiteral(html, currentInlineCss(ref));
         if (count !== 1) {
             errors.push(`${relPath}: expected one current ${source} reference, found ${count}`);
         }
@@ -770,10 +861,9 @@ function extractElementAttribute(html, tagName, id, attribute) {
     const tag = String(tagName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const idPattern = String(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const attr = String(attribute).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = html.match(new RegExp(
-        `<${tag}\\b(?=[^>]*\\bid=["']${idPattern}["'])(?:[^>]*?)\\b${attr}=["']([^"']*)["'][^>]*>`,
-        'i'
-    ));
+    const match = html.match(
+        new RegExp(`<${tag}\\b(?=[^>]*\\bid=["']${idPattern}["'])(?:[^>]*?)\\b${attr}=["']([^"']*)["'][^>]*>`, 'i')
+    );
     return match ? match[1] : '';
 }
 
@@ -801,22 +891,41 @@ export function validateHomepageHero(errors, distRoot = DIST_ROOT) {
     const allowedImages = new Set([expectedImage, normalizeHeroRef(latest.heroAvif)]);
     allowedImages.delete('');
     const image = normalizeHeroRef(extractElementAttribute(html, 'img', 'hero-image', 'src'));
-    const webp = normalizeHeroRef(extractElementAttribute(html, 'source', 'hero-source-webp', 'srcset').split(/\s+/)[0]);
-    const avif = normalizeHeroRef(extractElementAttribute(html, 'source', 'hero-source-avif', 'srcset').split(/\s+/)[0]);
+    const webp = normalizeHeroRef(
+        extractElementAttribute(html, 'source', 'hero-source-webp', 'srcset').split(/\s+/)[0]
+    );
+    const avif = normalizeHeroRef(
+        extractElementAttribute(html, 'source', 'hero-source-avif', 'srcset').split(/\s+/)[0]
+    );
     const preload = normalizeHeroRef(extractElementAttribute(html, 'link', 'hero-image-preload', 'href'));
     const link = normalizeHeroRef(extractElementAttribute(html, 'a', 'hero-story-link', 'href'));
     const expectedLink = `/blog-module/blog-entries/${encodeURIComponent(latest.slug || latest.id || '')}/article.html`;
     const titleMatch = html.match(/<h2\b[^>]*\bid=["']hero-title["'][^>]*>([\s\S]*?)<\/h2>/i);
     const title = titleMatch
-        ? titleMatch[1].replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+        ? titleMatch[1]
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .replace(/<[^>]+>/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
         : '';
 
     if (!image || image !== expectedImage) errors.push(`${relPath}: hero image does not match the latest story image`);
-    if (webp && !allowedImages.has(webp)) errors.push(`${relPath}: hero WebP source does not match the latest story image`);
-    if (avif && !allowedImages.has(avif)) errors.push(`${relPath}: hero AVIF source does not match the latest story image`);
-    if (preload && !allowedImages.has(preload)) errors.push(`${relPath}: hero preload does not match the latest story image`);
+    if (webp && !allowedImages.has(webp))
+        errors.push(`${relPath}: hero WebP source does not match the latest story image`);
+    if (avif && !allowedImages.has(avif))
+        errors.push(`${relPath}: hero AVIF source does not match the latest story image`);
+    if (preload && !allowedImages.has(preload))
+        errors.push(`${relPath}: hero preload does not match the latest story image`);
     if (!link || link !== expectedLink) errors.push(`${relPath}: hero story link does not match the latest story`);
-    if (!title || !title.startsWith(String(latest.title || '').replace(/\s+/g, ' ').trim())) errors.push(`${relPath}: hero headline does not match the latest story`);
+    if (
+        !title ||
+        !title.startsWith(
+            String(latest.title || '')
+                .replace(/\s+/g, ' ')
+                .trim()
+        )
+    )
+        errors.push(`${relPath}: hero headline does not match the latest story`);
 
     const pictureMatch = html.match(/<picture\b[^>]*\bid=["']hero-picture["'][^>]*>([\s\S]*?)<\/picture>/i);
     if (pictureMatch && /\/images\/bg\//i.test(pictureMatch[1])) {
@@ -829,39 +938,80 @@ function validateRouteMarkers(errors, editorialRefs) {
         {
             relPath: 'index.html',
             label: 'home',
-            patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i, /<body\b[^>]*class=["'][^"']*\bhome-page\b/i, /id=["']about["']/i, /id=["']contact["']/i, /id=["']contact-form["']/i],
-            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'home.css']
+            patterns: [
+                /<main\b/i,
+                /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i,
+                /<body\b[^>]*class=["'][^"']*\bhome-page\b/i,
+                /id=["']about["']/i,
+                /id=["']contact["']/i,
+                /id=["']contact-form["']/i,
+            ],
+            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'home.css'],
         },
         {
             relPath: 'blog-module/blog/index.html',
             label: 'blog index',
-            patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i, /<body\b[^>]*class=["'][^"']*\barchive-page\b/i, /id=["']journal-archive["']/i, /class=["']ed-lead\b/i, /class=["']ed-row\b/i, /class=["']ed-contents\b/i],
-            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'blog-module/blog/archive-front.css', 'blog-module/blog/archive-editorial.css']
+            patterns: [
+                /<main\b/i,
+                /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i,
+                /<body\b[^>]*class=["'][^"']*\barchive-page\b/i,
+                /id=["']journal-archive["']/i,
+                /class=["']ed-lead\b/i,
+                /class=["']ed-row\b/i,
+                /class=["']ed-contents\b/i,
+            ],
+            editorialSources: [
+                'styles/home-fonts.css',
+                'styles/editorial.css',
+                'blog-module/blog/archive-front.css',
+                'blog-module/blog/archive-editorial.css',
+            ],
         },
         // The Edition Index's static routes: every public section page, the newest month and the archive hub.
         ...['section/technical/', 'section/news/page/2/', 'archive/', 'archive/2026/10/'].map(route => ({
             relPath: `blog-module/blog/${route}index.html`,
             label: `edition ${route}`,
-            patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\barchive-page\b/i, /<h1\b[^>]*class=["']ed-section__title/i, /class=["']ed-contents\b/i, /rel=["']canonical["']/i],
-            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'blog-module/blog/archive-editorial.css']
+            patterns: [
+                /<main\b/i,
+                /<body\b[^>]*class=["'][^"']*\barchive-page\b/i,
+                /<h1\b[^>]*class=["']ed-section__title/i,
+                /class=["']ed-contents\b/i,
+                /rel=["']canonical["']/i,
+            ],
+            editorialSources: [
+                'styles/home-fonts.css',
+                'styles/editorial.css',
+                'blog-module/blog/archive-editorial.css',
+            ],
         })),
         {
             relPath: 'standings/index.html',
             label: 'standings',
-            patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i, /<body\b[^>]*class=["'][^"']*\bstandings-page\b/i, /class=["'][^"']*standings-wrapper/i, /id=["']tab-drivers["']/i],
-            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'standings/standings-editorial.css']
+            patterns: [
+                /<main\b/i,
+                /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i,
+                /<body\b[^>]*class=["'][^"']*\bstandings-page\b/i,
+                /class=["'][^"']*standings-wrapper/i,
+                /id=["']tab-drivers["']/i,
+            ],
+            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'standings/standings-editorial.css'],
         },
         {
             relPath: 'authors/index.html',
             label: 'authors',
-            patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i, /<body\b[^>]*class=["'][^"']*\bauthors-page\b/i, /class=["'][^"']*author-profile/i],
-            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'styles/authors.css']
+            patterns: [
+                /<main\b/i,
+                /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i,
+                /<body\b[^>]*class=["'][^"']*\bauthors-page\b/i,
+                /class=["'][^"']*author-profile/i,
+            ],
+            editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'styles/authors.css'],
         },
         {
             relPath: '404.html',
             label: '404',
-            patterns: [/<h1\b/i, /href=["']\//i]
-        }
+            patterns: [/<h1\b/i, /href=["']\//i],
+        },
     ];
 
     const indexPath = path.join(DIST_ROOT, 'blog-module/blog-index-data.json');
@@ -873,8 +1023,18 @@ function validateRouteMarkers(errors, editorialRefs) {
                 checks.push({
                     relPath: `blog-module/blog-entries/${encodeURIComponent(id)}/article.html`,
                     label: 'article',
-                    patterns: [/<main\b/i, /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i, /<body\b[^>]*class=["'][^"']*\barticle-page\b/i, /class=["'][^"']*article-content/i, /rel=["']canonical["']/i],
-                    editorialSources: ['styles/home-fonts.css', 'styles/editorial.css', 'blog-module/blog/article-editorial.css']
+                    patterns: [
+                        /<main\b/i,
+                        /<body\b[^>]*class=["'][^"']*\beditorial-page\b/i,
+                        /<body\b[^>]*class=["'][^"']*\barticle-page\b/i,
+                        /class=["'][^"']*article-content/i,
+                        /rel=["']canonical["']/i,
+                    ],
+                    editorialSources: [
+                        'styles/home-fonts.css',
+                        'styles/editorial.css',
+                        'blog-module/blog/article-editorial.css',
+                    ],
                 });
             }
         } catch (error) {
@@ -899,23 +1059,31 @@ function validateRouteMarkers(errors, editorialRefs) {
 // Pages inline only the sprite symbols they use, so every icon reference must resolve in-page.
 function validateSpriteRefs(errors, html, relPath) {
     const symbols = new Set([...html.matchAll(/<symbol id="([^"]+)"/g)].map(m => m[1]));
-    const missing = [...new Set([...html.matchAll(/<use href="#([^"]+)"/g)].map(m => m[1]))].filter(id => !symbols.has(id));
+    const missing = [...new Set([...html.matchAll(/<use href="#([^"]+)"/g)].map(m => m[1]))].filter(
+        id => !symbols.has(id)
+    );
     if (missing.length) errors.push(`${relPath}: icon symbols missing from the inlined sprite: ${missing.join(', ')}`);
 }
 
 function validateEditorialArticle(errors, html, relPath, editorialRefs) {
     if (!/^blog-module\/blog-entries\/[^/]+\/article\.html$/i.test(relPath)) return;
-    if (!/<body\b[^>]*class=["'][^"']*\beditorial-page\b/i.test(html)
-        || !/<body\b[^>]*class=["'][^"']*\barticle-page\b/i.test(html)) {
+    if (
+        !/<body\b[^>]*class=["'][^"']*\beditorial-page\b/i.test(html) ||
+        !/<body\b[^>]*class=["'][^"']*\barticle-page\b/i.test(html)
+    ) {
         errors.push(`${relPath}: missing editorial article body classes`);
     }
-    validateEditorialRefs(errors, html, relPath, [
-        'styles/home-fonts.css',
-        'styles/editorial.css',
-        'blog-module/blog/article-editorial.css'
-    ], editorialRefs);
-    if (countLiteral(html, '<!-- f1s:article-editorial:begin -->') !== 1
-        || countLiteral(html, '<!-- f1s:article-editorial:end -->') !== 1) {
+    validateEditorialRefs(
+        errors,
+        html,
+        relPath,
+        ['styles/home-fonts.css', 'styles/editorial.css', 'blog-module/blog/article-editorial.css'],
+        editorialRefs
+    );
+    if (
+        countLiteral(html, '<!-- f1s:article-editorial:begin -->') !== 1 ||
+        countLiteral(html, '<!-- f1s:article-editorial:end -->') !== 1
+    ) {
         errors.push(`${relPath}: expected one editorial marker pair`);
     }
     if (/<!-- f1s:critical-css:(?:begin|end) -->/.test(html)) {
@@ -924,8 +1092,12 @@ function validateEditorialArticle(errors, html, relPath, editorialRefs) {
 }
 
 export {
-    collectDiscovery, newDiscovery, validateDiscoveryGraph,
-    validateCollections, validateBriefings, validateJourneys
+    collectDiscovery,
+    newDiscovery,
+    validateDiscoveryGraph,
+    validateCollections,
+    validateBriefings,
+    validateJourneys,
 };
 
 // The HTML reference crawl cannot see links in the search index.
@@ -940,22 +1112,34 @@ export function validateSearchDestinations(errors, distRoot = DIST_ROOT, approve
             if (!fs.existsSync(path.join(distRoot, file))) throw new Error(`Missing destination: ${file}`);
             if (record.type === 'entity' && !approvedFiles.has(file)) throw new Error(`Unapproved hub: ${file}`);
             const html = fs.readFileSync(path.join(distRoot, file), 'utf8');
-            if (!html.includes(`rel="canonical" href="${url.href}"`) || /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html)
-                || /<meta[^>]+http-equiv=["']refresh["']/i.test(html)) throw new Error(`Noncanonical destination: ${file}`);
+            if (
+                !html.includes(`rel="canonical" href="${url.href}"`) ||
+                /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html) ||
+                /<meta[^>]+http-equiv=["']refresh["']/i.test(html)
+            )
+                throw new Error(`Noncanonical destination: ${file}`);
         }
-        const actual = new Set(data.records.filter(record => record.type === 'entity').map(record => record.href.slice(1) + 'index.html'));
+        const actual = new Set(
+            data.records.filter(record => record.type === 'entity').map(record => record.href.slice(1) + 'index.html')
+        );
         const expected = [...approvedFiles].filter(file => !file.includes('/page/'));
-        if (actual.size !== expected.length || expected.some(file => !actual.has(file))) throw new Error('Search hub records do not match approved public hubs');
-    } catch (error) { errors.push(`${rel}: ${error.message}`); }
+        if (actual.size !== expected.length || expected.some(file => !actual.has(file)))
+            throw new Error('Search hub records do not match approved public hubs');
+    } catch (error) {
+        errors.push(`${rel}: ${error.message}`);
+    }
 }
 
 // A retired duplicate is exactly its hand-over page, to an article that is published and listed; it is never listed itself.
 function validateRetiredPage(errors, html, relPath, entry, sitemapUrls, indexedArticleUrls) {
-    if (html !== injectSecurityMeta(retired.stubHtml(entry), relPath)) errors.push(`${relPath}: retired article must be its hand-over page to ${entry.target}`);
+    if (html !== injectSecurityMeta(retired.stubHtml(entry), relPath))
+        errors.push(`${relPath}: retired article must be its hand-over page to ${entry.target}`);
     const target = normalizeSiteUrl(retired.articleUrl(entry.target));
-    if (!indexedArticleUrls.has(target) || !sitemapUrls.has(target)) errors.push(`${relPath}: hands over to ${entry.target}, which is not a published article`);
+    if (!indexedArticleUrls.has(target) || !sitemapUrls.has(target))
+        errors.push(`${relPath}: hands over to ${entry.target}, which is not a published article`);
     const own = normalizeSiteUrl(retired.articleUrl(entry.id));
-    if (indexedArticleUrls.has(own) || sitemapUrls.has(own)) errors.push(`${relPath}: a retired article must not be listed in the index or sitemap`);
+    if (indexedArticleUrls.has(own) || sitemapUrls.has(own))
+        errors.push(`${relPath}: a retired article must not be listed in the index or sitemap`);
 }
 
 export function briefingContentDigests(manifest = JSON.parse(fs.readFileSync(briefings.MANIFEST_FILE, 'utf8'))) {
@@ -963,7 +1147,12 @@ export function briefingContentDigests(manifest = JSON.parse(fs.readFileSync(bri
 }
 
 export function validatePublicText(errors, text, relPath, briefingDigests) {
-    if (text.includes('briefings.v1.json') || text.includes('"contentSha256"') || briefingDigests.some(digest => text.includes(digest))) errors.push(`${relPath}: briefing editorial data leaked`);
+    if (
+        text.includes('briefings.v1.json') ||
+        text.includes('"contentSha256"') ||
+        briefingDigests.some(digest => text.includes(digest))
+    )
+        errors.push(`${relPath}: briefing editorial data leaked`);
     if (SECRET_PATTERN.test(text)) errors.push(`${relPath}: contains a credential or key verifier`);
     if (PLAINTEXT_ANALYTICS_PATTERN.test(text)) errors.push(`${relPath}: contains plaintext dashboard analytics`);
 }
@@ -975,14 +1164,6 @@ function main() {
     }
 
     const errors = [];
-    try {
-        const config = loadNewsletterConfig();
-        errors.push(...validateNewsletterConfig(config).errors.map(error => `newsletter: ${error.code}: ${error.detail}`));
-        if (config.enabled !== false) errors.push('newsletter: enabled must be false');
-        errors.push(...validateNewsletterArtifact({ distRoot: DIST_ROOT }).errors.map(error => `newsletter: ${error.code}: ${error.detail}`));
-    } catch (error) {
-        errors.push(`newsletter: ${error.message}`);
-    }
     const today = taxonomy.athensDay();
     const briefingInputs = briefings.loadBriefingInputs();
     const briefingDigests = briefingContentDigests(briefingInputs.manifest);
@@ -994,7 +1175,8 @@ function main() {
     const indexedArticleUrls = loadIndexedArticleUrls(errors);
     const retiredPages = new Map(retired.loadRetired().map(entry => [retired.articlePath(entry.id), entry]));
     for (const relPath of retiredPages.keys()) {
-        if (!fs.existsSync(path.join(DIST_ROOT, relPath))) errors.push(`missing retired article hand-over page: ${relPath}`);
+        if (!fs.existsSync(path.join(DIST_ROOT, relPath)))
+            errors.push(`missing retired article hand-over page: ${relPath}`);
     }
 
     for (const relPath of REQUIRED_EXACT) {
@@ -1030,7 +1212,14 @@ function main() {
         validateSnapshot(errors, relPath, abs);
 
         if (/\.html$/i.test(relPath) && retiredPages.has(relPath)) {
-            validateRetiredPage(errors, fs.readFileSync(abs, 'utf8'), relPath, retiredPages.get(relPath), sitemapUrls, indexedArticleUrls);
+            validateRetiredPage(
+                errors,
+                fs.readFileSync(abs, 'utf8'),
+                relPath,
+                retiredPages.get(relPath),
+                sitemapUrls,
+                indexedArticleUrls
+            );
         } else if (/\.html$/i.test(relPath)) {
             const html = fs.readFileSync(abs, 'utf8');
             validateEditorialArticle(errors, html, relPath, editorialRefs);
@@ -1047,11 +1236,24 @@ function main() {
     validateCollections(errors, { sitemapUrls, today });
     validateBriefings(errors, { sitemapUrls, today: briefingDay, approvedFiles: approvedBriefingFiles });
     validateJourneys(errors, { today });
-    const currentYear = Number(today.slice(0, 4)), registry = readHubRegistry(REPO_ROOT);
+    const currentYear = Number(today.slice(0, 4)),
+        registry = readHubRegistry(REPO_ROOT);
     const { lock, models } = prepareHubModels(REPO_ROOT, { today, currentYear, publicRoot: DIST_ROOT });
     const gateways = readGatewaySelection(REPO_ROOT, registry, models, { today });
     errors.push(...validateResultsOutput(DIST_ROOT, readResultsContexts(REPO_ROOT, registry), gateways));
-    errors.push(...validateHubOutput(DIST_ROOT, registry, lock, currentYear, readHubEvidence(REPO_ROOT), new Map(models.map(m => [m.raceId, m.stories])), new Map(models.map(m => [m.raceId, m.timeline])), new Map(models.map(m => [m.raceId, m.pace])), gateways));
+    errors.push(
+        ...validateHubOutput(
+            DIST_ROOT,
+            registry,
+            lock,
+            currentYear,
+            readHubEvidence(REPO_ROOT),
+            new Map(models.map(m => [m.raceId, m.stories])),
+            new Map(models.map(m => [m.raceId, m.timeline])),
+            new Map(models.map(m => [m.raceId, m.pace])),
+            gateways
+        )
+    );
     for (const file of GP_PUBLIC_FILES) {
         if (!discovery.anchors.has(file)) errors.push(`${file}: GP absent from static discovery graph`);
     }

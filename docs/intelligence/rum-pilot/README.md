@@ -83,8 +83,6 @@ npm ci
 npm run build:public
 npm run test:consent
 npm run test:rum:browser
-# Separate clean baseline built from db470668:
-node tools/qa/rum-performance.mjs /path/to/baseline/dist /tmp/rum-performance.json 3
 ```
 
-Tests use deterministic observer fixtures plus independent official callback registrations, and real Chrome lifecycle fixtures with mocked GA4. The browser fixture requires actual BFCache restoration, trusted input and actual tab visibility changes. The paired performance harness uses cold contexts, gzip, Slow 4G (1.6Mbps down, 750kbps up, 150ms RTT), CPU ×4, returning consent, three alternating pairs per viewport on five routes. External requests are locally fulfilled/blocked; this controls transport and does not benchmark Google's live response time. Do not run other browser benchmarks concurrently.
+Tests use deterministic observer fixtures plus independent official callback registrations, and real Chrome lifecycle fixtures with mocked GA4. The browser fixture requires actual BFCache restoration, trusted input and actual tab visibility changes.

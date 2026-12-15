@@ -19,12 +19,26 @@ function articleBuildCache(root) {
             recipe.update(`${relative}\0${bytes.length}\0`).update(bytes);
         }
     }
-    for (const relative of ['package-lock.json', 'tools/blog', 'tools/build/asset-sources.mjs', 'tools/build/include.mjs',
-        'site/index.html', 'site/partials', 'site/blog-module/blog/template.html', 'site/blog-module/taxonomy.js',
-        'site/blog-module/inline-markup.js', 'site/blog-module/widgets/betcast', 'site/scripts/author/article-corrections.js',
-        'config/editorial', 'data/betcast-snapshots']) hashInputs(relative);
+    for (const relative of [
+        'package-lock.json',
+        'tools/blog',
+        'tools/build/asset-sources.mjs',
+        'tools/build/include.mjs',
+        'site/index.html',
+        'site/partials',
+        'site/blog-module/blog/template.html',
+        'site/blog-module/taxonomy.js',
+        'site/blog-module/inline-markup.js',
+        'site/blog-module/widgets/betcast',
+        'site/scripts/author/article-corrections.js',
+        'config/editorial',
+        'data/betcast-snapshots',
+    ])
+        hashInputs(relative);
     if (fs.existsSync(path.join(root, 'content/articles/data'))) hashInputs('content/articles/data');
-    recipe.update(JSON.stringify([process.versions.node, sharp.versions, process.env.TELEMETRY_BASE_URL, CONFIG.BETCAST_BASE_URL]));
+    recipe.update(
+        JSON.stringify([process.versions.node, sharp.versions, process.env.TELEMETRY_BASE_URL, CONFIG.BETCAST_BASE_URL])
+    );
     const revision = recipe.digest('hex');
     const copy = { recursive: true, mode: fs.constants.COPYFILE_FICLONE };
     fs.mkdirSync(directory, { recursive: true });
@@ -41,7 +55,8 @@ function articleBuildCache(root) {
                 throw error;
             }
             const files = path.join(entry, 'files');
-            if (record?.digest !== digest || record.post?.id !== id || !fs.existsSync(path.join(files, 'article.html'))) return null;
+            if (record?.digest !== digest || record.post?.id !== id || !fs.existsSync(path.join(files, 'article.html')))
+                return null;
             fs.cpSync(files, path.join(CONFIG.RENDERED_ENTRIES_DIR, id), copy);
             return record.post;
         },
@@ -61,7 +76,7 @@ function articleBuildCache(root) {
             for (const name of fs.readdirSync(directory)) {
                 if (!ids.has(name)) fs.rmSync(path.join(directory, name), { recursive: true, force: true });
             }
-        }
+        },
     };
 }
 

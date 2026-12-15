@@ -3,7 +3,7 @@
     const inline = factory();
     if (typeof module === 'object' && module.exports) module.exports = inline;
     else root.F1S_INLINE = inline;
-}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
     // Inline markup for article text, shared by the build (tools/blog/parse-txt.js) and the author
@@ -88,4 +88,4 @@
     }
 
     return Object.freeze({ formatInline, sanitizeLinkUrl, escapeHtml });
-}));
+});

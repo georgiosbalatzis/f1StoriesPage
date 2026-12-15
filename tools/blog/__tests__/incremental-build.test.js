@@ -24,9 +24,17 @@ function entry(root, id, files) {
 
 test('source, committed media and embed bytes invalidate an article with unchanged timestamps', t => {
     const root = workspace(t);
-    const files = { 'source.txt': 'v1', '1.jpg': 'red', '1-mobile.webp': 'v1', '1.avif': 'v1',
-        'race.csv': 'a,b\n1,2', 'widget.html': '<p>example</p>', 'embeds/lap.f1embed.json': '{}',
-        'embeds/widget.html': '<p>example</p>', 'embeds/widget.htm': '<p>example</p>' };
+    const files = {
+        'source.txt': 'v1',
+        '1.jpg': 'red',
+        '1-mobile.webp': 'v1',
+        '1.avif': 'v1',
+        'race.csv': 'a,b\n1,2',
+        'widget.html': '<p>example</p>',
+        'embeds/lap.f1embed.json': '{}',
+        'embeds/widget.html': '<p>example</p>',
+        'embeds/widget.htm': '<p>example</p>',
+    };
     const dir = entry(root, '20261025G', files);
     const digest = inputDigest(dir);
     assert.match(digest, /^[0-9a-f]{64}$/);
@@ -53,7 +61,11 @@ test('publication is selected from current inputs, including the authored legacy
     const noHtml = entry(root, '20250408G', { '3.webp': 'image' });
     const source = entry(root, '20261024G', { 'source.txt': 'story', '1.webp': 'image' });
     const gallery = entry(root, '20261025G', { '3.webp': 'image' });
-    const scan = () => classifyEntries(fs.readdirSync(root).map(id => path.join(root, id)), legacy);
+    const scan = () =>
+        classifyEntries(
+            fs.readdirSync(root).map(id => path.join(root, id)),
+            legacy
+        );
     assert.deepEqual([...scan().legacyIds], [path.basename(kept), path.basename(removed)]);
     assert.deepEqual(scan().buildable, [source, gallery]);
     fs.rmSync(removed, { recursive: true });
@@ -61,5 +73,8 @@ test('publication is selected from current inputs, including the authored legacy
     const after = scan();
     assert.deepEqual([...after.legacyIds], [path.basename(kept)]);
     assert.deepEqual(after.buildable, [gallery]);
-    assert.deepEqual(after.ignored, [noRecord, noHtml, source].map(dir => path.basename(dir)));
+    assert.deepEqual(
+        after.ignored,
+        [noRecord, noHtml, source].map(dir => path.basename(dir))
+    );
 });

@@ -16,7 +16,7 @@ import { guardContext } from './qa-network.mjs';
 // the providers' rate limits) and retry a tab that shows an error/empty state before failing it. Serves the working tree (or `--root=dist` for the published artifact) and needs a Chrome
 // install (CHROME_PATH to override).
 //
-//   npm run qa:embeds
+//   node tools/qa/embed-qa.mjs
 //   node tools/qa/embed-qa.mjs --theme=dark --widths=390 --only=lap1,pit --no-fail
 //   flags: --root=dist  --theme=dark|light|both  --widths=320,390,680  --only=<substring,...>  --json  --no-fail
 
@@ -54,14 +54,20 @@ const TARGETS = [
     { id: 'panel-track-dominance', tab: 'track-dominance' },
     { id: 'panel-pit-stops', tab: 'pit-stops' },
     { id: 'panel-debrief', tab: 'debrief' },
-    { id: 'drivers-chart', tab: 'drivers', label: 'drivers-chart-pinned', extra: `season=${new Date().getFullYear()}&round=1`, expectPinned: true }
+    {
+        id: 'drivers-chart',
+        tab: 'drivers',
+        label: 'drivers-chart-pinned',
+        extra: `season=${new Date().getFullYear()}&round=1`,
+        expectPinned: true,
+    },
 ];
 
 const DEFAULT_BUDGET = { wide: 1400, narrow: 1800 };
 // Known overruns, kept visible instead of silently loosening the default. Remove an entry once it is fixed.
 const BUDGET_EXCEPTIONS = {
     'panel-track-dominance': { wide: 1800, reason: 'two stacked driver cards plus the track map' },
-    'quali-overview': { wide: 1800, narrow: 1900, reason: 'five tall teammate pairs on the overview' }
+    'quali-overview': { wide: 1800, narrow: 1900, reason: 'five tall teammate pairs on the overview' },
 };
 
 // Host page backgrounds the embed sits on (styles/editorial.css tokens), for the contrast check.
@@ -72,7 +78,8 @@ function parseArgs(argv) {
     argv.forEach(arg => {
         if (arg.startsWith('--root=')) args.root = path.resolve(REPO_ROOT, arg.slice('--root='.length));
         else if (arg.startsWith('--theme=')) args.theme = arg.slice('--theme='.length);
-        else if (arg.startsWith('--widths=')) args.widths = arg.slice('--widths='.length).split(',').map(Number).filter(Boolean);
+        else if (arg.startsWith('--widths='))
+            args.widths = arg.slice('--widths='.length).split(',').map(Number).filter(Boolean);
         else if (arg.startsWith('--only=')) args.only = arg.slice('--only='.length).split(',').filter(Boolean);
         else if (arg === '--json') args.json = true;
         else if (arg === '--no-fail') args.failOnIssues = false;
@@ -80,9 +87,19 @@ function parseArgs(argv) {
     return args;
 }
 
-const MIME = new Map([['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
-    ['.json', 'application/json; charset=utf-8'], ['.webp', 'image/webp'], ['.avif', 'image/avif'], ['.png', 'image/png'],
-    ['.jpg', 'image/jpeg'], ['.svg', 'image/svg+xml; charset=utf-8'], ['.woff2', 'font/woff2'], ['.map', 'application/json']]);
+const MIME = new Map([
+    ['.html', 'text/html; charset=utf-8'],
+    ['.js', 'text/javascript; charset=utf-8'],
+    ['.css', 'text/css; charset=utf-8'],
+    ['.json', 'application/json; charset=utf-8'],
+    ['.webp', 'image/webp'],
+    ['.avif', 'image/avif'],
+    ['.png', 'image/png'],
+    ['.jpg', 'image/jpeg'],
+    ['.svg', 'image/svg+xml; charset=utf-8'],
+    ['.woff2', 'font/woff2'],
+    ['.map', 'application/json'],
+]);
 
 export function startServer(root = REPO_ROOT, repoRoot = REPO_ROOT) {
     const server = http.createServer((req, res) => {
@@ -98,7 +115,10 @@ export function startServer(root = REPO_ROOT, repoRoot = REPO_ROOT) {
             res.end('not found');
             return;
         }
-        res.writeHead(200, { 'content-type': MIME.get(path.extname(abs)) || 'application/octet-stream', 'cache-control': 'no-store' });
+        res.writeHead(200, {
+            'content-type': MIME.get(path.extname(abs)) || 'application/octet-stream',
+            'cache-control': 'no-store',
+        });
         fs.createReadStream(abs).pipe(res);
     });
     return new Promise((resolve, reject) => {
@@ -108,7 +128,10 @@ export function startServer(root = REPO_ROOT, repoRoot = REPO_ROOT) {
 }
 
 function luminance([r, g, b]) {
-    const lin = v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    const lin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
@@ -127,7 +150,12 @@ function budgetFor(target, width) {
 export function measurePage(gutter) {
     const vw = document.documentElement.clientWidth;
     const visible = el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
-    const scrollers = [...document.querySelectorAll('*')].filter(el => ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 2 && visible(el));
+    const scrollers = [...document.querySelectorAll('*')].filter(
+        el =>
+            ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) &&
+            el.scrollWidth > el.clientWidth + 2 &&
+            visible(el)
+    );
     const panel = document.querySelector('.standings-panel.active');
     const offenders = [];
     document.querySelectorAll('.standings-panel.active *, #embed-footer, #embed-footer *').forEach(el => {
@@ -136,7 +164,9 @@ export function measurePage(gutter) {
         const r = el.getBoundingClientRect();
         if (!r.width) return;
         if (r.right > vw - gutter + 1 || r.left < gutter - 1) {
-            offenders.push(`${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()} [${Math.round(r.left)},${Math.round(r.right)}]`);
+            offenders.push(
+                `${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()} [${Math.round(r.left)},${Math.round(r.right)}]`
+            );
         }
     });
     const count = sel => [...document.querySelectorAll(sel)].filter(visible).length;
@@ -148,7 +178,11 @@ export function measurePage(gutter) {
         docScroll: document.documentElement.scrollWidth,
         height: Math.ceil(document.body.getBoundingClientRect().height),
         offenders: [...new Set(offenders)].slice(0, 6),
-        scrollers: scrollers.map(el => (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+        scrollers: scrollers.map(el =>
+            typeof el.className === 'string' && el.className
+                ? '.' + el.className.split(' ')[0]
+                : el.tagName.toLowerCase()
+        ),
         hint: !!panel && [...panel.querySelectorAll('[class*="scroll-hint"], .horizontal-scroll-cue')].some(visible),
         selects: count('select'),
         viewTabs: count('[class*="view-tab"], [class*="view-switch"]'),
@@ -163,7 +197,7 @@ export function measurePage(gutter) {
         colorScheme: getComputedStyle(document.documentElement).colorScheme,
         htmlBg: getComputedStyle(document.documentElement).backgroundColor,
         bodyBg: getComputedStyle(document.body).backgroundColor,
-        headingColor: getComputedStyle(heading).color
+        headingColor: getComputedStyle(heading).color,
     };
 }
 
@@ -178,7 +212,8 @@ export function assess(target, width, theme, m, errors) {
     if (m.height > budget) issues.push(`height ${m.height}px exceeds ${budget}px`);
     if (m.docScroll > m.vw) issues.push(`page scrolls sideways (${m.docScroll}px in ${m.vw}px)`);
     if (m.offenders.length) issues.push(`outside the ${GUTTER}px gutters: ${m.offenders.join(', ')}`);
-    if (m.scrollers.length && !m.hint) issues.push(`horizontal scroller without a swipe hint: ${[...new Set(m.scrollers)].join(', ')}`);
+    if (m.scrollers.length && !m.hint)
+        issues.push(`horizontal scroller without a swipe hint: ${[...new Set(m.scrollers)].join(', ')}`);
     if (m.selects) issues.push(`${m.selects} visible select(s)`);
     if (m.viewTabs) issues.push(`${m.viewTabs} visible view tab/switch element(s)`);
     if (m.interactiveRows) issues.push('rows still expandable in an embed');
@@ -188,10 +223,12 @@ export function assess(target, width, theme, m, errors) {
         if (m.linkHeight < 44) issues.push(`footer link ${m.linkHeight}px tall (< 44px)`);
         if (m.linkTarget !== '_top') issues.push(`footer link target is "${m.linkTarget}", expected _top`);
     }
-    if (target.expectPinned && !/Σημερινή βαθμολογία/.test(m.linkText)) issues.push('pinned embed does not link to today\'s standings');
+    if (target.expectPinned && !/Σημερινή βαθμολογία/.test(m.linkText))
+        issues.push("pinned embed does not link to today's standings");
     if (m.dataEmbed !== '1') issues.push('html[data-embed] not set');
     if (m.theme !== theme) issues.push(`theme is ${m.theme}, expected ${theme}`);
-    if (m.colorScheme !== theme) issues.push(`color-scheme is "${m.colorScheme}", expected ${theme} (opaque canvas risk)`);
+    if (m.colorScheme !== theme)
+        issues.push(`color-scheme is "${m.colorScheme}", expected ${theme} (opaque canvas risk)`);
     const bg = parseRgb(m.bodyBg);
     if (!bg || bg.alpha > 0) issues.push(`body background is not transparent (${m.bodyBg})`);
     const html = parseRgb(m.htmlBg);
@@ -212,13 +249,22 @@ async function waitUntilSettled(page, timeoutMs = 45000) {
     let last = -1;
     let stable = 0;
     while (Date.now() < deadline) {
-        const state = await page.evaluate(() => {
-            const visible = el => el.offsetParent !== null;
-            const panel = document.querySelector('.standings-panel.active');
-            const loading = panel ? [...panel.querySelectorAll('.skel, [class*="skeleton"], [class*="loading"]')].filter(visible).length : 1;
-            const failed = panel ? [...panel.querySelectorAll('.standings-error, .standings-empty, [class*="-empty"]')].filter(visible).length : 0;
-            return { loading, failed, height: Math.ceil(document.body.getBoundingClientRect().height) };
-        }).catch(() => null);
+        const state = await page
+            .evaluate(() => {
+                const visible = el => el.offsetParent !== null;
+                const panel = document.querySelector('.standings-panel.active');
+                const loading = panel
+                    ? [...panel.querySelectorAll('.skel, [class*="skeleton"], [class*="loading"]')].filter(visible)
+                          .length
+                    : 1;
+                const failed = panel
+                    ? [...panel.querySelectorAll('.standings-error, .standings-empty, [class*="-empty"]')].filter(
+                          visible
+                      ).length
+                    : 0;
+                return { loading, failed, height: Math.ceil(document.body.getBoundingClientRect().height) };
+            })
+            .catch(() => null);
         if (state) {
             if (state.failed) return 'showing an error or empty state';
             stable = state.loading === 0 && state.height === last ? stable + 1 : 0;
@@ -238,7 +284,8 @@ async function run(context, origin, target, width, theme) {
     const errors = [];
     page.on('pageerror', error => errors.push(`page error: ${error.message}`));
     page.on('response', response => {
-        if (response.status() >= 400 && response.url().startsWith(origin)) errors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`);
+        if (response.status() >= 400 && response.url().startsWith(origin))
+            errors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`);
     });
     const query = [`tab=${target.tab}`, `focus=${target.id}`, 'embed=1'];
     if (target.extra) query.push(target.extra);
@@ -247,7 +294,10 @@ async function run(context, origin, target, width, theme) {
         await page.waitForSelector('#embed-footer-meta', { state: 'attached', timeout: 15000 }).catch(() => {});
         const unsettled = await waitUntilSettled(page);
         const measured = await page.evaluate(measurePage, GUTTER);
-        return { issues: assess(target, width, theme, measured, unsettled ? [unsettled, ...errors] : errors), measured };
+        return {
+            issues: assess(target, width, theme, measured, unsettled ? [unsettled, ...errors] : errors),
+            measured,
+        };
     } catch (error) {
         return { issues: [`could not measure: ${error.message}`], measured: null };
     } finally {
@@ -270,35 +320,68 @@ async function runWithRetry(context, origin, target, width, theme) {
 
 async function main() {
     const args = parseArgs(process.argv.slice(2));
-    const hasStandings = fs.existsSync(path.join(args.root, 'standings', 'index.html'))
-        || (path.resolve(args.root) === REPO_ROOT && fs.existsSync(path.join(args.root, 'site', 'standings', 'index.html')));
-    if (!hasStandings) throw new Error(`No standings/index.html under ${args.root}. For --root=dist run \`npm run build:public\` first.`);
-    const chromePath = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
+    const hasStandings =
+        fs.existsSync(path.join(args.root, 'standings', 'index.html')) ||
+        (path.resolve(args.root) === REPO_ROOT &&
+            fs.existsSync(path.join(args.root, 'site', 'standings', 'index.html')));
+    if (!hasStandings)
+        throw new Error(
+            `No standings/index.html under ${args.root}. For --root=dist run \`npm run build:public\` first.`
+        );
+    const chromePath =
+        process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
     if (!chromePath) throw new Error('No Chrome installation found for embed QA.');
 
     const themes = args.theme === 'both' ? ['dark', 'light'] : [args.theme];
     const targets = TARGETS.filter(t => !args.only.length || args.only.some(o => (t.label || t.id).includes(o)));
     const started = await startServer(args.root);
     let browser;
-    try { browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] }); }
-    catch (error) { started.server.closeAllConnections?.(); await new Promise(resolve => started.server.close(resolve)); throw error; }
+    try {
+        browser = await chromium.launch({
+            executablePath: chromePath,
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+        });
+    } catch (error) {
+        started.server.closeAllConnections?.();
+        await new Promise(resolve => started.server.close(resolve));
+        throw error;
+    }
     const rows = [];
     const networkViolations = [];
 
     try {
         console.log(`Serving ${args.root} at ${started.origin} (recorded provider data)`);
         for (const theme of themes) {
-            const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: args.widths[0], height: VIEWPORT_HEIGHT } });
+            const context = await browser.newContext({
+                serviceWorkers: 'block',
+                viewport: { width: args.widths[0], height: VIEWPORT_HEIGHT },
+            });
             await guardContext(context, started.origin, networkViolations);
-            await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_) {} }, [THEME_KEY, theme]);
+            await context.addInitScript(
+                ([key, value]) => {
+                    try {
+                        localStorage.setItem(key, value);
+                    } catch (_) {}
+                },
+                [THEME_KEY, theme]
+            );
             try {
                 for (const width of args.widths) {
                     for (const target of targets) {
-                        const { issues, measured, retries } = await runWithRetry(context, started.origin, target, width, theme);
+                        const { issues, measured, retries } = await runWithRetry(
+                            context,
+                            started.origin,
+                            target,
+                            width,
+                            theme
+                        );
                         const name = target.label || target.id;
                         rows.push({ target: name, width, theme, height: measured && measured.height, issues });
                         const status = issues.length ? `FAIL (${issues.length})` : 'ok';
-                        console.log(`${theme.padEnd(5)} ${String(width).padStart(3)}px ${name.padEnd(24)} ${String(measured ? measured.height : '-').padStart(5)}px  ${status}${retries ? ` (after ${retries} retr${retries === 1 ? 'y' : 'ies'})` : ''}`);
+                        console.log(
+                            `${theme.padEnd(5)} ${String(width).padStart(3)}px ${name.padEnd(24)} ${String(measured ? measured.height : '-').padStart(5)}px  ${status}${retries ? ` (after ${retries} retr${retries === 1 ? 'y' : 'ies'})` : ''}`
+                        );
                         issues.forEach(issue => console.log(`        - ${issue}`));
                         await new Promise(resolve => setTimeout(resolve, 400));
                     }

@@ -8,7 +8,7 @@ const {
     normalizeHtmlFragmentForMatching,
     buildEmbedHtml,
     processRawHtmlEmbeds,
-    resolveEmbedPlaceholders
+    resolveEmbedPlaceholders,
 } = require('./embed-render');
 
 function normalizeUrlCandidate(value) {
@@ -94,7 +94,7 @@ function getXEmbedInfo(url) {
     return {
         type: 'social',
         platform: 'x',
-        url: `https://x.com${canonicalPath}`
+        url: `https://x.com${canonicalPath}`,
     };
 }
 
@@ -113,7 +113,7 @@ function getInstagramEmbedInfo(url) {
     return {
         type: 'social',
         platform: 'instagram',
-        url: `https://www.instagram.com/${entryType}/${shortcode}/`
+        url: `https://www.instagram.com/${entryType}/${shortcode}/`,
     };
 }
 
@@ -129,7 +129,7 @@ function getThreadsEmbedInfo(url) {
         return {
             type: 'social',
             platform: 'threads',
-            url: `https://www.threads.net/${parts[0]}/post/${parts[2]}`
+            url: `https://www.threads.net/${parts[0]}/post/${parts[2]}`,
         };
     }
 
@@ -137,7 +137,7 @@ function getThreadsEmbedInfo(url) {
         return {
             type: 'social',
             platform: 'threads',
-            url: `https://www.threads.net/t/${parts[1]}`
+            url: `https://www.threads.net/t/${parts[1]}`,
         };
     }
 
@@ -145,7 +145,14 @@ function getThreadsEmbedInfo(url) {
 }
 
 function isFacebookHost(host) {
-    return ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'mbasic.facebook.com', 'fb.watch', 'www.fb.watch'].includes(host);
+    return [
+        'facebook.com',
+        'www.facebook.com',
+        'm.facebook.com',
+        'mbasic.facebook.com',
+        'fb.watch',
+        'www.fb.watch',
+    ].includes(host);
 }
 
 function getFacebookEmbedInfo(url) {
@@ -160,12 +167,14 @@ function getFacebookEmbedInfo(url) {
 
     if (host === 'fb.watch' || host === 'www.fb.watch') {
         const slug = parts[0] || '';
-        return slug ? {
-            type: 'social',
-            platform: 'facebook',
-            kind: 'video',
-            url: `https://fb.watch/${slug}/`
-        } : null;
+        return slug
+            ? {
+                  type: 'social',
+                  platform: 'facebook',
+                  kind: 'video',
+                  url: `https://fb.watch/${slug}/`,
+              }
+            : null;
     }
 
     let kind = 'post';
@@ -204,7 +213,7 @@ function getFacebookEmbedInfo(url) {
         type: 'social',
         platform: 'facebook',
         kind,
-        url: canonical.toString()
+        url: canonical.toString(),
     };
 }
 
@@ -212,11 +221,13 @@ function getStandaloneEmbedInfo(textOrHtml) {
     const url = extractStandaloneLinkUrl(textOrHtml);
     if (!url) return null;
 
-    return getYouTubeEmbedInfo(url)
-        || getXEmbedInfo(url)
-        || getInstagramEmbedInfo(url)
-        || getThreadsEmbedInfo(url)
-        || getFacebookEmbedInfo(url);
+    return (
+        getYouTubeEmbedInfo(url) ||
+        getXEmbedInfo(url) ||
+        getInstagramEmbedInfo(url) ||
+        getThreadsEmbedInfo(url) ||
+        getFacebookEmbedInfo(url)
+    );
 }
 
 function isEmbedPlaceholderToken(text) {
@@ -276,20 +287,24 @@ function extractRawSocialBlocks(text) {
     const patterns = [
         {
             regex: /<blockquote\b[^>]*class=["'][^"']*\btwitter-tweet\b[^"']*["'][^>]*>[\s\S]*?<\/blockquote>(?:\s*<script\b[^>]*src=["'][^"']*platform\.twitter\.com\/widgets\.js[^"']*["'][^>]*>\s*<\/script>)?/gi,
-            platform: 'x', attribute: 'href'
+            platform: 'x',
+            attribute: 'href',
         },
         {
             regex: /<blockquote\b[^>]*class=["'][^"']*\binstagram-media\b[^"']*["'][^>]*>[\s\S]*?<\/blockquote>(?:\s*<script\b[^>]*src=["'][^"']*(?:www\.)?instagram\.com\/embed\.js[^"']*["'][^>]*>\s*<\/script>)?/gi,
-            platform: 'instagram', attribute: 'data-instgrm-permalink'
+            platform: 'instagram',
+            attribute: 'data-instgrm-permalink',
         },
         {
             regex: /<blockquote\b[^>]*class=["'][^"']*\btext-post-media\b[^"']*["'][^>]*>[\s\S]*?<\/blockquote>(?:\s*<script\b[^>]*src=["'][^"']*(?:www\.)?threads\.(?:net|com)\/embed\.js[^"']*["'][^>]*>\s*<\/script>)?/gi,
-            platform: 'threads', attribute: 'data-text-post-permalink'
+            platform: 'threads',
+            attribute: 'data-text-post-permalink',
         },
         {
             regex: /(?:<div\b[^>]*id=["']fb-root["'][^>]*>\s*<\/div>\s*)?(?:<script\b[^>]*src=["'][^"']*connect\.facebook\.net\/[^"']*sdk\.js[^"']*["'][^>]*>\s*<\/script>\s*)?(<div\b[^>]*class=["'][^"']*\bfb-(post|video)\b[^"']*["'][^>]*>[\s\S]*?<\/div>)/gi,
-            platform: 'facebook', attribute: 'data-href'
-        }
+            platform: 'facebook',
+            attribute: 'data-href',
+        },
     ];
 
     patterns.forEach(pattern => {
@@ -298,19 +313,22 @@ function extractRawSocialBlocks(text) {
         let match;
         while ((match = pattern.regex.exec(text)) !== null) {
             const value = match[0];
-            const tags = platform === 'x'
-                ? (value.match(/<a\s[^>]*>/gi) || []).reverse()
-                : [(match[1] || value).split('>', 1)[0]];
-            const social = tags.map(tag => {
-                const href = tag.match(linkAttribute);
-                const url = href && normalizeUrlCandidate(href[1] ?? href[2]);
-                return /^https:\/\//i.test(url) ? getStandaloneEmbedInfo(url) : null;
-            }).find(info => info && info.platform === platform);
+            const tags =
+                platform === 'x'
+                    ? (value.match(/<a\s[^>]*>/gi) || []).reverse()
+                    : [(match[1] || value).split('>', 1)[0]];
+            const social = tags
+                .map(tag => {
+                    const href = tag.match(linkAttribute);
+                    const url = href && normalizeUrlCandidate(href[1] ?? href[2]);
+                    return /^https:\/\//i.test(url) ? getStandaloneEmbedInfo(url) : null;
+                })
+                .find(info => info && info.platform === platform);
             matches.push({
                 start: match.index,
                 end: match.index + value.length,
                 fullBlock: value,
-                info: { type: 'raw-social', platform, value, social }
+                info: { type: 'raw-social', platform, value, social },
             });
         }
     });
@@ -427,10 +445,16 @@ function extractEmbedPlaceholders(rawText, entryPath, insertTokens) {
             return;
         }
 
-        const betcastChartMatch = trimmed.match(/^BETCAST_CHART:([A-Za-z0-9][A-Za-z0-9_-]{0,79})(?:\|view=(budget|weeklyProfit|weeklyRoi|winRate))?$/i);
+        const betcastChartMatch = trimmed.match(
+            /^BETCAST_CHART:([A-Za-z0-9][A-Za-z0-9_-]{0,79})(?:\|view=(budget|weeklyProfit|weeklyRoi|winRate))?$/i
+        );
         if (betcastChartMatch) {
             const key = makeKey(trimmed);
-            placeholders[key] = { type: 'betcast-chart', value: betcastChartMatch[1], view: betcastChartMatch[2] || 'budget' };
+            placeholders[key] = {
+                type: 'betcast-chart',
+                value: betcastChartMatch[1],
+                view: betcastChartMatch[2] || 'budget',
+            };
             processedLines.push(insertTokens ? key : line);
             return;
         }
@@ -502,5 +526,5 @@ module.exports = {
     normalizeHtmlFragmentForMatching,
     buildEmbedHtml,
     processRawHtmlEmbeds,
-    resolveEmbedPlaceholders
+    resolveEmbedPlaceholders,
 };

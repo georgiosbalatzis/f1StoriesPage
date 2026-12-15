@@ -7,7 +7,7 @@ const {
     withArticleFiles,
     utils,
     assertNoInlineDataImages,
-    getImageDimensionsForPublicPath
+    getImageDimensionsForPublicPath,
 } = require('./shared');
 const { extractMetadata, stripLeadingArticleBoilerplate } = require('./metadata');
 const { convertDocxToHtml } = require('./parse-docx');
@@ -25,7 +25,7 @@ const {
     createImageGallery,
     mergeConsecutiveFigures,
     isImagesOnlyContent,
-    appendOrphanContentImagesGallery
+    appendOrphanContentImagesGallery,
 } = require('./media');
 
 async function processBlogEntry(entryPath, outputPath = entryPath) {
@@ -110,11 +110,11 @@ async function processBlogEntry(entryPath, outputPath = entryPath) {
     const metadata = docFile
         ? extractMetadata(docFile, rawContent)
         : {
-            title: `Gallery — ${fullDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
-            author: 'F1 Stories Team',
-            tag: 'Images',
-            category: 'Gallery'
-        };
+              title: `Gallery — ${fullDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
+              author: 'F1 Stories Team',
+              tag: 'Images',
+              category: 'Gallery',
+          };
     if (authorName) metadata.author = authorName;
 
     let content = '';
@@ -142,7 +142,10 @@ async function processBlogEntry(entryPath, outputPath = entryPath) {
 
     assertNoInlineDataImages(content, folderName);
 
-    const plainText = content.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const plainText = content
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
     const wordCount = countWords(plainText);
     const readingTime = readingTimeFromWords(wordCount);
 
@@ -159,13 +162,17 @@ async function processBlogEntry(entryPath, outputPath = entryPath) {
         displayDate: fullDate.toLocaleDateString('el-GR', {
             year: 'numeric',
             month: 'long',
-            day: 'numeric'
+            day: 'numeric',
         }),
         image: primaryImage,
         backgroundImage: headerImage,
         ...articleDescription(metadata, content),
         // Optional `publishedAtISO` / `updatedDateISO` front matter: editor-recorded instants, validated by article-dates.js.
-        ...Object.fromEntries(['draft', 'published', 'status', 'publishedAtISO', 'updatedDateISO', 'corrections'].filter(key => metadata[key] !== undefined).map(key => [key, metadata[key]])),
+        ...Object.fromEntries(
+            ['draft', 'published', 'status', 'publishedAtISO', 'updatedDateISO', 'corrections']
+                .filter(key => metadata[key] !== undefined)
+                .map(key => [key, metadata[key]])
+        ),
         // Optional front matter contract for transparent article citations:
         // `sources: Label | https://example.com; Another source | https://…`
         // The renderer validates URLs before anything reaches public HTML.
@@ -182,7 +189,8 @@ async function processBlogEntry(entryPath, outputPath = entryPath) {
         imageWidth: primaryImageDimensions && primaryImageDimensions.width ? primaryImageDimensions.width : 848,
         imageHeight: primaryImageDimensions && primaryImageDimensions.height ? primaryImageDimensions.height : 400,
         backgroundImageWidth: headerImageDimensions && headerImageDimensions.width ? headerImageDimensions.width : 848,
-        backgroundImageHeight: headerImageDimensions && headerImageDimensions.height ? headerImageDimensions.height : 400
+        backgroundImageHeight:
+            headerImageDimensions && headerImageDimensions.height ? headerImageDimensions.height : 400,
     };
 
     await renderArticleHtml(postData, entryPath, folderName);
@@ -203,5 +211,5 @@ if (!isMainThread) {
 }
 
 module.exports = {
-    processBlogEntry
+    processBlogEntry,
 };

@@ -87,26 +87,22 @@ runs:
       shell: bash
       run: |
         node_modules/.bin/playwright-core install --with-deps chromium
-        npm run test:integration -- --deploy --site dist --reports .build/priority6/reports
+        npm run test:integration -- --deploy --site dist --reports .build/integration/reports
 
     - name: Verify Race Desk navigation before publication
       if: steps.assembly.outputs.mode != 'ARTICLE_FAST_PATH'
       shell: bash
-      run: npm run test:race-desk:browser -- --site dist ${{ steps.assembly.outputs.enabled == 'true' && '--assembled' || '' }} --reports .build/race-desk-r02c
+      run: npm run test:race-desk:browser -- --site dist ${{ steps.assembly.outputs.enabled == 'true' && '--assembled' || '' }} --reports .build/race-desk-browser
 
     - name: Verify Grand Prix pilot pages before publication
       if: steps.assembly.outputs.mode != 'ARTICLE_FAST_PATH'
       shell: bash
-      run: npm run test:race-desk:hubs -- --site dist ${{ steps.assembly.outputs.enabled == 'true' && '--assembled' || '' }} --deploy --reports .build/race-desk-r03
-
-    - name: Verify newsletter remains disabled
-      shell: bash
-      run: npm run newsletter:check -- --artifact dist
+      run: npm run test:race-desk:hubs -- --site dist ${{ steps.assembly.outputs.enabled == 'true' && '--assembled' || '' }} --deploy --reports .build/race-desk-hubs
 
     - name: Write deployment summary
       if: ${{ !cancelled() && steps.assembly.outputs.enabled == 'true' }}
       shell: bash
-      run: node tools/deploy/summary.mjs --site dist --reports .build/priority6/reports >> "$GITHUB_STEP_SUMMARY"
+      run: node tools/deploy/summary.mjs --site dist --reports .build/integration/reports >> "$GITHUB_STEP_SUMMARY"
 
     - name: Verify dashboard snapshot envelope
       shell: bash

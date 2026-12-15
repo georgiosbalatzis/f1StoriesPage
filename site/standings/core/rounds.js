@@ -31,15 +31,22 @@ export function jolpicaRoundUrls(base, season, round) {
     return {
         drivers: root + '/driverstandings.json?limit=30',
         constructors: root + '/constructorstandings.json?limit=30',
-        race: root + '.json'
+        race: root + '.json',
     };
 }
 
 function requireRound(driver, constructor, pin) {
-    if (![driver, constructor].every(function(payload) {
-        const list = payload && payload.MRData && payload.MRData.StandingsTable && payload.MRData.StandingsTable.StandingsLists[0];
-        return list && String(list.season) === pin.season && String(list.round) === pin.round;
-    })) throw new Error('standings do not match the requested round');
+    if (
+        ![driver, constructor].every(function (payload) {
+            const list =
+                payload &&
+                payload.MRData &&
+                payload.MRData.StandingsTable &&
+                payload.MRData.StandingsTable.StandingsLists[0];
+            return list && String(list.season) === pin.season && String(list.round) === pin.round;
+        })
+    )
+        throw new Error('standings do not match the requested round');
 }
 
 function raceNameOf(payload) {
@@ -50,24 +57,38 @@ function raceNameOf(payload) {
 // Resolves { driverStandings, constructorStandings, raceName, source }.
 // io: { fetchSnapshot(url), fetchLive(url), validateSnapshot(payload), validateStandings(payload, label), jolpicaBase }
 export function loadPinnedStandings(pin, io) {
-    return io.fetchSnapshot(roundSnapshotUrl(pin.season, pin.round)).then(function(snapshot) {
-        io.validateSnapshot(snapshot);
-        requireRound(snapshot.driverStandings, snapshot.constructorStandings, pin);
-        return {
-            driverStandings: snapshot.driverStandings,
-            constructorStandings: snapshot.constructorStandings,
-            raceName: typeof snapshot.raceName === 'string' ? snapshot.raceName : '',
-            source: 'snapshot'
-        };
-    }).catch(function() {
-        const urls = jolpicaRoundUrls(io.jolpicaBase, pin.season, pin.round);
-        return Promise.all([
-            io.fetchLive(urls.drivers).then(function(p) { return io.validateStandings(p, 'driver standings for round ' + pin.round); }),
-            io.fetchLive(urls.constructors).then(function(p) { return io.validateStandings(p, 'constructor standings for round ' + pin.round); }),
-            io.fetchLive(urls.race).then(raceNameOf, function() { return ''; })
-        ]).then(function(results) {
-            requireRound(results[0], results[1], pin);
-            return { driverStandings: results[0], constructorStandings: results[1], raceName: results[2], source: 'jolpica' };
+    return io
+        .fetchSnapshot(roundSnapshotUrl(pin.season, pin.round))
+        .then(function (snapshot) {
+            io.validateSnapshot(snapshot);
+            requireRound(snapshot.driverStandings, snapshot.constructorStandings, pin);
+            return {
+                driverStandings: snapshot.driverStandings,
+                constructorStandings: snapshot.constructorStandings,
+                raceName: typeof snapshot.raceName === 'string' ? snapshot.raceName : '',
+                source: 'snapshot',
+            };
+        })
+        .catch(function () {
+            const urls = jolpicaRoundUrls(io.jolpicaBase, pin.season, pin.round);
+            return Promise.all([
+                io.fetchLive(urls.drivers).then(function (p) {
+                    return io.validateStandings(p, 'driver standings for round ' + pin.round);
+                }),
+                io.fetchLive(urls.constructors).then(function (p) {
+                    return io.validateStandings(p, 'constructor standings for round ' + pin.round);
+                }),
+                io.fetchLive(urls.race).then(raceNameOf, function () {
+                    return '';
+                }),
+            ]).then(function (results) {
+                requireRound(results[0], results[1], pin);
+                return {
+                    driverStandings: results[0],
+                    constructorStandings: results[1],
+                    raceName: results[2],
+                    source: 'jolpica',
+                };
+            });
         });
-    });
 }

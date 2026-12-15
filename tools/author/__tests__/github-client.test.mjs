@@ -14,7 +14,7 @@ function response(json, status = 200) {
         ok: status >= 200 && status < 300,
         status,
         text: async () => JSON.stringify(json),
-        json: async () => json
+        json: async () => json,
     };
 }
 
@@ -31,10 +31,10 @@ function loadClientWithFetch(fetchImpl) {
         FileReader: class {},
         TextDecoder,
         TextEncoder,
-        window: {}
+        window: {},
     };
     vm.runInNewContext(fs.readFileSync(CLIENT_PATH, 'utf8'), context, {
-        filename: CLIENT_PATH
+        filename: CLIENT_PATH,
     });
     return context.window.F1S_AUTHOR_GITHUB;
 }
@@ -50,7 +50,8 @@ async function testCreatePullRequestFromTree() {
         if (apiPath === 'git/commits/base-sha') return response({ tree: { sha: 'base-tree' } });
         if (apiPath === 'git/trees') return response({ sha: 'new-tree' }, 201);
         if (apiPath === 'git/commits') return response({ sha: 'new-commit' }, 201);
-        if (apiPath.startsWith('git/refs/heads/author/blog/test-entry-')) return response({ object: { sha: 'new-commit' } });
+        if (apiPath.startsWith('git/refs/heads/author/blog/test-entry-'))
+            return response({ object: { sha: 'new-commit' } });
         if (apiPath === 'pulls') return response({ number: 7, html_url: 'https://github.com/acme/f1/pull/7' }, 201);
 
         throw new Error(`Unexpected API path: ${apiPath}`);
@@ -66,8 +67,8 @@ async function testCreatePullRequestFromTree() {
             readTree: 'tree',
             createCommit: 'commit',
             updateBranch: 'update',
-            openPullRequest: 'pr'
-        }
+            openPullRequest: 'pr',
+        },
     });
 
     const progress = [];
@@ -85,15 +86,18 @@ async function testCreatePullRequestFromTree() {
     assert.equal(result.commitSha, 'new-commit');
     assert.equal(result.pullRequest.number, 7);
     assert.deepEqual(progress, ['read', 'branch', 'tree', 'commit', 'update', 'pr']);
-    assert.deepEqual(calls.map(call => call.apiPath), [
-        'git/ref/heads/main',
-        'git/refs',
-        'git/commits/base-sha',
-        'git/trees',
-        'git/commits',
-        calls[5].apiPath,
-        'pulls'
-    ]);
+    assert.deepEqual(
+        calls.map(call => call.apiPath),
+        [
+            'git/ref/heads/main',
+            'git/refs',
+            'git/commits/base-sha',
+            'git/trees',
+            'git/commits',
+            calls[5].apiPath,
+            'pulls',
+        ]
+    );
 
     const branchBody = JSON.parse(calls[1].opts.body);
     assert.match(branchBody.ref, /^refs\/heads\/author\/blog\/test-entry-/);

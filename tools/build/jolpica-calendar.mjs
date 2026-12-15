@@ -3,8 +3,12 @@ export const jolpicaCalendarUrl = year => `https://api.jolpi.ca/ergast/f1/${year
 export function jolpicaCalendarRows(schedule, year) {
     const table = schedule?.MRData?.RaceTable;
     const races = table?.Races;
-    if (!Array.isArray(races) || races.length > 32
-        || table.season !== String(year) || schedule.MRData.total !== String(races.length)) {
+    if (
+        !Array.isArray(races) ||
+        races.length > 32 ||
+        table.season !== String(year) ||
+        schedule.MRData.total !== String(races.length)
+    ) {
         throw new Error(`Jolpica returned an incomplete or invalid ${year} calendar`);
     }
     return races;

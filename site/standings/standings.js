@@ -5,27 +5,18 @@ import { SHARE_TARGETS, readStandingsURLState, sanitizeStandingsTab, standingsUR
 import { handleShareAction, setupEmbedDialog, showShareFeedback } from './core/sharing.js';
 import { esc, escAttr, formatWinsLabel, formatEditorialDate } from './core/format.js';
 import { parseNumberValue } from './tabs/_shared.js';
-import {
-    getCanonicalTeamColor,
-    getTeamLogo
-} from './core/teams.js';
-import {
-    getCachedHeadshotResult,
-    normalizeDriverLookupKey
-} from './core/drivers-meta.js';
+import { getCanonicalTeamColor, getTeamLogo } from './core/teams.js';
+import { getCachedHeadshotResult, normalizeDriverLookupKey } from './core/drivers-meta.js';
 import { cacheClear, cachePurgeExpired } from './core/cache.js';
 import { fetchJSON, fetchJSONNoCache } from './core/fetchers.js';
 import { IS_EMBED, EMBED_ROW_CAP, embedCapLinkHTML, wireEmbedCapLinks } from './core/embed.js';
 import { loadPinnedStandings, parseRoundPin } from './core/rounds.js';
 import { acceptRaceDeskScopes, clearRaceDeskScopes, setRaceDeskYear } from './core/race-desk-bridge.js';
-import {
-    renderMessage,
-    renderTrustedHtml
-} from './core/rendering.js';
+import { renderMessage, renderTrustedHtml } from './core/rendering.js';
 import {
     validateJolpicaStandingsPayload,
     validateOpenF1ArrayPayload,
-    validateStandingsSnapshotPayload
+    validateStandingsSnapshotPayload,
 } from './core/payloads.js';
 import {
     detailRowHTML,
@@ -34,12 +25,12 @@ import {
     pointsText,
     renderConstructorStandingsPolish,
     renderDriverStandingsPolish,
-    tableHeadHTML
+    tableHeadHTML,
 } from './standings-polish.js';
 
 const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
-const OPENF1  = 'https://api.openf1.org/v1';
-const YEAR    = new Date().getFullYear();
+const OPENF1 = 'https://api.openf1.org/v1';
+const YEAR = new Date().getFullYear();
 const STANDINGS_SNAPSHOT_URL = 'standings-cache.json';
 
 const driversTable = document.getElementById('drivers-table');
@@ -65,26 +56,40 @@ const LAZY_IMAGE_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///y
 
 const LIGHTWEIGHT_TABS = ['drivers', 'constructors'];
 const REPORT_DETAILS = {
-    'drivers': { label: 'Οδηγοί', note: 'Βαθμολογία πρωταθλήματος · Jolpica F1' },
-    'constructors': { label: 'Κατασκευαστές', note: 'Βαθμολογία ομάδων · Jolpica F1' },
+    drivers: { label: 'Οδηγοί', note: 'Βαθμολογία πρωταθλήματος · Jolpica F1' },
+    constructors: { label: 'Κατασκευαστές', note: 'Βαθμολογία ομάδων · Jolpica F1' },
     'quali-gaps': { label: 'Κενά κατατακτήριων', note: 'Σύγκριση με τον συμπαίκτη · Jolpica F1' },
     'lap1-gains': { label: 'Κέρδη 1ου γύρου', note: 'Κινήσεις στην εκκίνηση · OpenF1' },
     'tyre-pace': { label: 'Ρυθμός ελαστικών', note: 'Κατανομές ρυθμού αγώνα · OpenF1' },
     'dirty-air': { label: 'Dirty Air', note: 'Ανάλυση κίνησης και απόστασης · OpenF1' },
     'track-dominance': { label: 'Κυριαρχία πίστας', note: 'Σύγκριση τομέων ταχύτερου γύρου · OpenF1' },
     'pit-stops': { label: 'Pit Stops', note: 'Κατάταξη χρόνων στάσης · OpenF1' },
-    'debrief': { label: 'Debrief', note: 'Ανάλυση ελεύθερων δοκιμών Παρασκευής · FIA / OpenF1' }
+    debrief: { label: 'Debrief', note: 'Ανάλυση ελεύθερων δοκιμών Παρασκευής · FIA / OpenF1' },
 };
 // Keep each lazy import as a literal so esbuild can place every tab in its
 // own split chunk and hoist shared core utilities into common chunks.
 const TAB_LOADERS = {
-    'pit-stops': function() { return import('./tabs/pit-stops.js'); },
-    'quali-gaps': function() { return import('./tabs/quali-gaps.js'); },
-    'lap1-gains': function() { return import('./tabs/lap1-gains.js'); },
-    'tyre-pace': function() { return import('./tabs/tyre-pace.js'); },
-    'dirty-air': function() { return import('./tabs/dirty-air.js'); },
-    'track-dominance': function() { return import('./tabs/track-dominance.js'); },
-    'debrief': function() { return import('./tabs/debrief.js'); }
+    'pit-stops': function () {
+        return import('./tabs/pit-stops.js');
+    },
+    'quali-gaps': function () {
+        return import('./tabs/quali-gaps.js');
+    },
+    'lap1-gains': function () {
+        return import('./tabs/lap1-gains.js');
+    },
+    'tyre-pace': function () {
+        return import('./tabs/tyre-pace.js');
+    },
+    'dirty-air': function () {
+        return import('./tabs/dirty-air.js');
+    },
+    'track-dominance': function () {
+        return import('./tabs/track-dominance.js');
+    },
+    debrief: function () {
+        return import('./tabs/debrief.js');
+    },
 };
 let activeStandingsTab = 'drivers';
 let currentFocusTarget = '';
@@ -98,7 +103,7 @@ let latestStandingsSignature = '';
 let latestStandingsMeta = {
     updatedAt: '',
     source: 'Jolpica F1',
-    raceName: ''
+    raceName: '',
 };
 let latestStandingsRound = '';
 let latestStandingsSeason = '';
@@ -112,7 +117,7 @@ const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const tabModulePromises = Object.create(null);
 const tabModuleInstances = Object.create(null);
 
-document.addEventListener('click', function(event) {
+document.addEventListener('click', function (event) {
     const button = event.target.closest('[data-standings-retry]');
     if (!button) return;
 
@@ -129,16 +134,17 @@ initStandingsPolish();
 
 function skelRows(n) {
     const rowHeight = STANDINGS_ROW_HEIGHT;
-    let h = '<div style="min-height:' + (n * rowHeight) + 'px;">';
+    let h = '<div style="min-height:' + n * rowHeight + 'px;">';
     for (let i = 0; i < n; i++) {
-        h += '<div class="skeleton-row">'
-            + '<div class="skel" style="width:22px;height:18px;margin:0 auto;"></div>'
-            + '<div style="display:flex;align-items:center;gap:0.7rem;">'
-            + '<div class="skel skel-circle"></div>'
-            + '<div><div class="skel" style="width:110px;height:11px;"></div><div class="skel" style="width:70px;height:9px;margin-top:5px;"></div></div>'
-            + '</div>'
-            + '<div class="skel" style="width:44px;height:20px;margin-left:auto;"></div>'
-            + '</div>';
+        h +=
+            '<div class="skeleton-row">' +
+            '<div class="skel" style="width:22px;height:18px;margin:0 auto;"></div>' +
+            '<div style="display:flex;align-items:center;gap:0.7rem;">' +
+            '<div class="skel skel-circle"></div>' +
+            '<div><div class="skel" style="width:110px;height:11px;"></div><div class="skel" style="width:70px;height:9px;margin-top:5px;"></div></div>' +
+            '</div>' +
+            '<div class="skel" style="width:44px;height:20px;margin-left:auto;"></div>' +
+            '</div>';
     }
     return h + '</div>';
 }
@@ -146,10 +152,13 @@ function skelRows(n) {
 function skelChartRows(n) {
     let h = '';
     for (let i = 0; i < n; i++) {
-        h += '<div class="chart-bar-row">'
-            + '<div class="skel" style="width:34px;height:12px;flex-shrink:0;"></div>'
-            + '<div class="chart-track"><div class="skel" style="width:' + Math.max(24, 100 - (i * 7)) + '%;height:100%;"></div></div>'
-            + '</div>';
+        h +=
+            '<div class="chart-bar-row">' +
+            '<div class="skel" style="width:34px;height:12px;flex-shrink:0;"></div>' +
+            '<div class="chart-track"><div class="skel" style="width:' +
+            Math.max(24, 100 - i * 7) +
+            '%;height:100%;"></div></div>' +
+            '</div>';
     }
     return h;
 }
@@ -161,7 +170,7 @@ function buildStandingsURL(target, embed) {
         pending: pendingSelection,
         pinnedRound,
         season: latestStandingsSeason || String(YEAR),
-        round: latestStandingsRound
+        round: latestStandingsRound,
     });
 }
 
@@ -185,12 +194,12 @@ function prefersReducedMotion() {
 
 function scrollStandingsTabIntoView(tabName, smooth) {
     if (!standingsTablist) return;
-    const tab = standingsTabs.find(function(item) {
+    const tab = standingsTabs.find(function (item) {
         return item.getAttribute('data-tab') === tabName;
     });
     if (!tab) return;
 
-    window.requestAnimationFrame(function() {
+    window.requestAnimationFrame(function () {
         const tabRect = tab.getBoundingClientRect();
         const listRect = standingsTablist.getBoundingClientRect();
         const isOutside = tabRect.left < listRect.left + 4 || tabRect.right > listRect.right - 4;
@@ -199,7 +208,7 @@ function scrollStandingsTabIntoView(tabName, smooth) {
         // sequential-focus starting point, so the first Tab on load skipped the masthead and Race Desk.
         standingsTablist.scrollTo({
             left: standingsTablist.scrollLeft + tabRect.left - listRect.left - (listRect.width - tabRect.width) / 2,
-            behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto'
+            behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
         });
     });
 }
@@ -214,7 +223,7 @@ function updateStandingsReportContext(tabName) {
     // A pinned championship round describes the standings tables only; other reports show the current
     // season without its badge. Readers use latestStandingsSeason, never this header text.
     const championship = !pinnedRound || LIGHTWEIGHT_TABS.includes(tabName);
-    const season = championship && latestStandingsSeason || String(YEAR);
+    const season = (championship && latestStandingsSeason) || String(YEAR);
     const round = championship ? latestStandingsRound : '';
     document.getElementById('season-year').textContent = season;
     document.getElementById('round-badge').classList.toggle('is-visible', !!round);
@@ -228,16 +237,19 @@ function handleClearCacheAction() {
     clearCacheButton.disabled = true;
     clearCacheButton.setAttribute('aria-busy', 'true');
 
-    return cacheClear().then(function() {
-        standingsPromise = null;
-        showShareFeedback('Η αποθηκευμένη cache βαθμολογιών καθαρίστηκε.');
-    }).catch(function(error) {
-        console.error('Could not clear standings cache:', error);
-        showShareFeedback('Δεν ήταν δυνατή η εκκαθάριση της cache βαθμολογιών.');
-    }).finally(function() {
-        clearCacheButton.disabled = false;
-        clearCacheButton.removeAttribute('aria-busy');
-    });
+    return cacheClear()
+        .then(function () {
+            standingsPromise = null;
+            showShareFeedback('Η αποθηκευμένη cache βαθμολογιών καθαρίστηκε.');
+        })
+        .catch(function (error) {
+            console.error('Could not clear standings cache:', error);
+            showShareFeedback('Δεν ήταν δυνατή η εκκαθάριση της cache βαθμολογιών.');
+        })
+        .finally(function () {
+            clearCacheButton.disabled = false;
+            clearCacheButton.removeAttribute('aria-busy');
+        });
 }
 
 function revealRequestedTarget() {
@@ -246,21 +258,21 @@ function revealRequestedTarget() {
     if (!target || target.offsetParent === null) return;
 
     target.classList.add('share-focus-target');
-    window.setTimeout(function() {
+    window.setTimeout(function () {
         target.classList.remove('share-focus-target');
     }, 1800);
 
     if (!isEmbedMode) {
         target.scrollIntoView({
             behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-            block: 'start'
+            block: 'start',
         });
     }
     pendingRevealTarget = '';
 }
 
 function refreshEmbedVisibility() {
-    ['drivers-table', 'drivers-chart', 'constructors-table', 'constructors-chart'].forEach(function(id) {
+    ['drivers-table', 'drivers-chart', 'constructors-table', 'constructors-chart'].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.removeAttribute('data-embed-hidden');
     });
@@ -292,7 +304,8 @@ function refreshEmbedFooter() {
     const roundEl = document.getElementById('round-num');
     const season = latestStandingsSeason || String(YEAR);
     const round = roundEl && roundEl.textContent ? roundEl.textContent.trim() : '';
-    const target = currentFocusTarget && SHARE_TARGETS[currentFocusTarget] ? currentFocusTarget : 'panel-' + activeStandingsTab;
+    const target =
+        currentFocusTarget && SHARE_TARGETS[currentFocusTarget] ? currentFocusTarget : 'panel-' + activeStandingsTab;
     const isStandingsTarget = SHARE_TARGETS[target] && LIGHTWEIGHT_TABS.includes(SHARE_TARGETS[target].tab);
 
     // Season-cumulative views are "as of round N". Session-scoped tabs (tyre pace, dirty air, track
@@ -304,14 +317,15 @@ function refreshEmbedFooter() {
     if (isStandingsTarget) parts.push(String(latestStandingsMeta.source || 'Jolpica F1').split(' · ')[0]);
     parts.push('Σεζόν ' + (pinnedRound && !isStandingsTarget ? YEAR : season));
     if (isSeasonView && round && (!pinnedRound || isStandingsTarget)) {
-        const raceName = isStandingsTarget && latestStandingsMeta.raceName
-            ? ' · ' + String(latestStandingsMeta.raceName).replace(/ Grand Prix/, ' GP')
-            : '';
+        const raceName =
+            isStandingsTarget && latestStandingsMeta.raceName
+                ? ' · ' + String(latestStandingsMeta.raceName).replace(/ Grand Prix/, ' GP')
+                : '';
         parts.push('Δεδομένα έως Γύρο ' + round + raceName);
     }
     // One span per part so a narrow frame wraps between parts, never inside "Γύρο 16".
     meta.textContent = '';
-    parts.forEach(function(text, index) {
+    parts.forEach(function (text, index) {
         const span = document.createElement('span');
         span.textContent = text + (index < parts.length - 1 ? ' ·' : '');
         meta.appendChild(span);
@@ -350,12 +364,20 @@ function setupEmbedHeightReporter() {
             report(true);
             return;
         }
-        if (!frameRequested) frameRequested = window.requestAnimationFrame(function() { report(false); });
+        if (!frameRequested)
+            frameRequested = window.requestAnimationFrame(function () {
+                report(false);
+            });
     }
 
-    if (typeof ResizeObserver === 'function') new ResizeObserver(function() { schedule(false); }).observe(document.body);
-    window.addEventListener('load', function() { schedule(false); });
-    window.addEventListener('message', function(event) {
+    if (typeof ResizeObserver === 'function')
+        new ResizeObserver(function () {
+            schedule(false);
+        }).observe(document.body);
+    window.addEventListener('load', function () {
+        schedule(false);
+    });
+    window.addEventListener('message', function (event) {
         if (event.source !== window.parent || event.origin !== window.location.origin) return;
         if (event.data && event.data.type === 'f1s-standings:measure') schedule(true);
     });
@@ -375,7 +397,7 @@ const TAB_STYLESHEETS = {
     'dirty-air': 'dirty-air.min.css',
     'track-dominance': 'track-dominance.min.css',
     'pit-stops': 'pit-stops.min.css',
-    'debrief': 'debrief.min.css'
+    debrief: 'debrief.min.css',
 };
 const injectedTabStyles = Object.create(null);
 
@@ -416,37 +438,47 @@ function loadTabModule(tabName) {
     const loadModule = TAB_LOADERS[tabName];
     if (!loadModule) return Promise.resolve(null);
 
-    tabModulePromises[tabName] = loadModule().then(function(mod) {
-        tabModuleInstances[tabName] = mod;
-        initTab(tabName, mod, pendingSelection, finalizeRenderedPanel, () => {
-            if (activeStandingsTab === tabName) writeStandingsURLState(true);
+    tabModulePromises[tabName] = loadModule()
+        .then(function (mod) {
+            tabModuleInstances[tabName] = mod;
+            initTab(tabName, mod, pendingSelection, finalizeRenderedPanel, () => {
+                if (activeStandingsTab === tabName) writeStandingsURLState(true);
+            });
+            return mod;
+        })
+        .catch(function (error) {
+            console.error('Tab module failed:', tabName, error);
+            showActivePanelError();
+            return null;
         });
-        return mod;
-    }).catch(function(error) {
-        console.error('Tab module failed:', tabName, error);
-        showActivePanelError();
-        return null;
-    });
     return tabModulePromises[tabName];
 }
 
 function activateTabModule(tabName) {
-    loadTabModule(tabName).then(function(mod) {
+    loadTabModule(tabName).then(function (mod) {
         if (mod && typeof mod.ensureLoaded === 'function') mod.ensureLoaded();
     });
 }
 
 function showActivePanelError() {
     const activePanel = document.getElementById('panel-' + activeStandingsTab);
-    const target = activePanel && activePanel.querySelector('[aria-live="polite"], .standings-table-wrap, .quali-gaps-wrap, .tyre-pace-wrap, .dirty-air-wrap, .track-dom-wrap, .debrief-wrap');
+    const target =
+        activePanel &&
+        activePanel.querySelector(
+            '[aria-live="polite"], .standings-table-wrap, .quali-gaps-wrap, .tyre-pace-wrap, .dirty-air-wrap, .track-dom-wrap, .debrief-wrap'
+        );
     if (!target) return;
-    renderMessage(target, {
-        stateClass: 'standings-error',
-        icon: 'fa-exclamation-triangle',
-        message: 'Δεν ήταν δυνατή η φόρτωση αυτής της ανάλυσης.',
-        retryAction: 'reload',
-        retryLabel: 'Νέα προσπάθεια'
-    }, 'standings active tab module error');
+    renderMessage(
+        target,
+        {
+            stateClass: 'standings-error',
+            icon: 'fa-exclamation-triangle',
+            message: 'Δεν ήταν δυνατή η φόρτωση αυτής της ανάλυσης.',
+            retryAction: 'reload',
+            retryLabel: 'Νέα προσπάθεια',
+        },
+        'standings active tab module error'
+    );
 }
 
 function scheduleStandingsModuleActivation(tabName) {
@@ -456,7 +488,7 @@ function scheduleStandingsModuleActivation(tabName) {
     }
 
     scheduledModuleTab = tabName;
-    scheduledModuleFrame = window.requestAnimationFrame(function() {
+    scheduledModuleFrame = window.requestAnimationFrame(function () {
         const nextTab = scheduledModuleTab;
         scheduledModuleFrame = 0;
         scheduledModuleTab = '';
@@ -473,7 +505,7 @@ function activateStandingsTab(tabName, options) {
     activeStandingsTab = nextTab;
     syncSectionNavigation(nextTab);
 
-    standingsTabs.forEach(function(tab) {
+    standingsTabs.forEach(function (tab) {
         const isActive = tab.getAttribute('data-tab') === nextTab;
         tab.classList.toggle('active', isActive);
         tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
@@ -485,7 +517,7 @@ function activateStandingsTab(tabName, options) {
     updateStandingsReportContext(nextTab);
     scrollStandingsTabIntoView(nextTab, !options || !options.skipFocus);
 
-    standingsPanels.forEach(function(panel) {
+    standingsPanels.forEach(function (panel) {
         const isActive = panel.id === 'panel-' + nextTab;
         if (!isActive && !panel.hidden) panel.querySelectorAll(PLAYING_MOTION_SELECTOR).forEach(finishStandingsMotion);
         panel.classList.toggle('active', isActive);
@@ -519,16 +551,14 @@ function finalizeRenderedPanel(tabName, animate = true, revealPending = false) {
     refreshEmbedVisibility();
     if (animate !== null) {
         const panel = document.getElementById('panel-' + tabName);
-        const groups = panel?.querySelectorAll(
-            '.st-motion, .standings-table-wrap, [id$="-chart-bars"]'
-        ) ?? [];
+        const groups = panel?.querySelectorAll('.st-motion, .standings-table-wrap, [id$="-chart-bars"]') ?? [];
         if (!animate) {
             groups.forEach(retireStandingsMotion);
         } else if (!prefersReducedMotion()) {
             const newGroups = Array.from(groups).filter(group => !group.dataset.stEnter);
             const inView = newGroups.map(group => isStandingsGroupInView(group));
             if (revealPending) releasePendingStandingsMotion(panel);
-            newGroups.forEach(function(group, index) {
+            newGroups.forEach(function (group, index) {
                 if (inView[index]) {
                     playStandingsMotion(group);
                 } else if (observeStandingsElement(group)) {
@@ -546,15 +576,21 @@ function finalizeRenderedPanel(tabName, animate = true, revealPending = false) {
 }
 
 function releasePendingStandingsMotion(panel) {
-    [...pendingStandingsMotion].filter(group =>
-        panel?.contains(group) && isStandingsGroupInView(group, STANDINGS_OBSERVER_MARGIN)
-    ).forEach(playStandingsMotion);
+    [...pendingStandingsMotion]
+        .filter(group => panel?.contains(group) && isStandingsGroupInView(group, STANDINGS_OBSERVER_MARGIN))
+        .forEach(playStandingsMotion);
 }
 
 function isStandingsGroupInView(group, margin = 0) {
     const { top, bottom, left, right } = group.getBoundingClientRect();
-    return top < bottom && left < right && top < window.innerHeight + margin
-        && bottom > -margin && left < window.innerWidth && right > 0;
+    return (
+        top < bottom &&
+        left < right &&
+        top < window.innerHeight + margin &&
+        bottom > -margin &&
+        left < window.innerWidth &&
+        right > 0
+    );
 }
 
 function unobserveStandingsMotion(group) {
@@ -580,29 +616,37 @@ function playStandingsMotion(group) {
     }
 }
 
-reducedMotion?.addListener(function(event) {
+reducedMotion?.addListener(function (event) {
     if (event.matches) document.querySelectorAll(PLAYING_MOTION_SELECTOR).forEach(finishStandingsMotion);
 });
 
-document.addEventListener('focusin', function(event) {
-    finishStandingsMotion(event.target.closest(PLAYING_MOTION_SELECTOR));
-}, true);
+document.addEventListener(
+    'focusin',
+    function (event) {
+        finishStandingsMotion(event.target.closest(PLAYING_MOTION_SELECTOR));
+    },
+    true
+);
 
-document.addEventListener('animationcancel', function(event) {
+document.addEventListener('animationcancel', function (event) {
     const group = event.target.closest(PLAYING_MOTION_SELECTOR);
     if (group && !group.getClientRects().length) finishStandingsMotion(group);
 });
 
 function showError(el) {
-    renderMessage(el, {
-        stateClass: 'standings-error',
-        icon: 'fa-exclamation-triangle',
-        message: 'Δεν ήταν δυνατή η φόρτωση των βαθμολογιών.',
-        detail: 'Η σεζόν μπορεί να μην έχει ξεκινήσει ακόμη ή το API να είναι προσωρινά μη διαθέσιμο.',
-        detailClass: 'standings-error-detail',
-        retryAction: 'reload',
-        retryLabel: 'Νέα προσπάθεια'
-    }, 'standings table error');
+    renderMessage(
+        el,
+        {
+            stateClass: 'standings-error',
+            icon: 'fa-exclamation-triangle',
+            message: 'Δεν ήταν δυνατή η φόρτωση των βαθμολογιών.',
+            detail: 'Η σεζόν μπορεί να μην έχει ξεκινήσει ακόμη ή το API να είναι προσωρινά μη διαθέσιμο.',
+            detailClass: 'standings-error-detail',
+            retryAction: 'reload',
+            retryLabel: 'Νέα προσπάθεια',
+        },
+        'standings table error'
+    );
     if (el === driversTable) finalizeRenderedPanel('drivers', false);
     if (el === constructorsTable) finalizeRenderedPanel('constructors', false);
 }
@@ -618,7 +662,13 @@ function imageSourceAttrs(url, index, eagerLimit, highPriority) {
     if (index < eagerLimit) {
         return ' src="' + escAttr(url) + '"' + imageLoadAttrs(index, eagerLimit, highPriority);
     }
-    return ' src="' + LAZY_IMAGE_PLACEHOLDER + '" data-standings-lazy-src="' + escAttr(url) + '" loading="lazy" decoding="async" fetchpriority="low"';
+    return (
+        ' src="' +
+        LAZY_IMAGE_PLACEHOLDER +
+        '" data-standings-lazy-src="' +
+        escAttr(url) +
+        '" loading="lazy" decoding="async" fetchpriority="low"'
+    );
 }
 
 function loadStandingsLazyImage(img) {
@@ -632,17 +682,20 @@ function loadStandingsLazyImage(img) {
 
 function observeStandingsElement(element) {
     if (!('IntersectionObserver' in window)) return false;
-    standingsObserver ||= new IntersectionObserver(function(entries) {
-        for (const { target, isIntersecting } of entries) {
-            if (!isIntersecting) continue;
-            if (pendingStandingsMotion.has(target)) {
-                if (target.isConnected) playStandingsMotion(target);
-                else unobserveStandingsMotion(target);
-            } else {
-                loadStandingsLazyImage(target);
+    standingsObserver ||= new IntersectionObserver(
+        function (entries) {
+            for (const { target, isIntersecting } of entries) {
+                if (!isIntersecting) continue;
+                if (pendingStandingsMotion.has(target)) {
+                    if (target.isConnected) playStandingsMotion(target);
+                    else unobserveStandingsMotion(target);
+                } else {
+                    loadStandingsLazyImage(target);
+                }
             }
-        }
-    }, { rootMargin: `${STANDINGS_OBSERVER_MARGIN}px 0px` });
+        },
+        { rootMargin: `${STANDINGS_OBSERVER_MARGIN}px 0px` }
+    );
     standingsObserver.observe(element);
     return true;
 }
@@ -653,7 +706,7 @@ function hydrateStandingsLazyImages(root) {
     if (!imgs.length) return;
 
     if (!('IntersectionObserver' in window)) {
-        window.setTimeout(function() {
+        window.setTimeout(function () {
             imgs.forEach(loadStandingsLazyImage);
         }, 0);
         return;
@@ -663,33 +716,24 @@ function hydrateStandingsLazyImages(root) {
 }
 
 function getStandingsLists(payload) {
-    return payload
-        && payload.MRData
-        && payload.MRData.StandingsTable
-        && payload.MRData.StandingsTable.StandingsLists
+    return payload && payload.MRData && payload.MRData.StandingsTable && payload.MRData.StandingsTable.StandingsLists
         ? payload.MRData.StandingsTable.StandingsLists
         : [];
 }
 
 function standingsSignature(season, round, driverStandings, constructorStandings) {
-    const drivers = (driverStandings || []).map(function(s) {
-        const driver = s.Driver || {};
-        return [
-            s.position || '',
-            driver.driverId || '',
-            s.points || '',
-            s.wins || ''
-        ].join(':');
-    }).join('|');
-    const constructors = (constructorStandings || []).map(function(s) {
-        const constructor = s.Constructor || {};
-        return [
-            s.position || '',
-            constructor.constructorId || '',
-            s.points || '',
-            s.wins || ''
-        ].join(':');
-    }).join('|');
+    const drivers = (driverStandings || [])
+        .map(function (s) {
+            const driver = s.Driver || {};
+            return [s.position || '', driver.driverId || '', s.points || '', s.wins || ''].join(':');
+        })
+        .join('|');
+    const constructors = (constructorStandings || [])
+        .map(function (s) {
+            const constructor = s.Constructor || {};
+            return [s.position || '', constructor.constructorId || '', s.points || '', s.wins || ''].join(':');
+        })
+        .join('|');
     return [season || '', round || '', drivers, constructors].join('::');
 }
 
@@ -699,14 +743,12 @@ function standingsSignature(season, round, driverStandings, constructorStandings
 function setStandingsDataStatus(state, source) {
     if (!standingsDataStatus) return;
     const updated = new Date(latestStandingsMeta.updatedAt);
-    const date = Number.isFinite(updated.getTime())
-        ? formatEditorialDate(updated)
-        : '';
+    const date = Number.isFinite(updated.getTime()) ? formatEditorialDate(updated) : '';
     const labels = {
         live: source || latestStandingsMeta.source || 'Jolpica F1',
         snapshot: date ? 'Στιγμιότυπο ' + date : 'Στιγμιότυπο',
         stale: date ? 'Στιγμιότυπο ' + date : 'Στιγμιότυπο',
-        error: 'Χωρίς δεδομένα'
+        error: 'Χωρίς δεδομένα',
     };
     standingsDataStatus.textContent = labels[state];
     if (standingsLiveDot) standingsLiveDot.hidden = true;
@@ -719,7 +761,7 @@ function renderStandingsPayload(driverData, constructorData, meta) {
     if (!dList || !dList.length) throw new Error('No driver standings data');
 
     const dStandings = dList[0].DriverStandings || [];
-    const cStandings = cList && cList.length ? (cList[0].ConstructorStandings || []) : [];
+    const cStandings = cList && cList.length ? cList[0].ConstructorStandings || [] : [];
     const round = dList[0].round;
     const season = dList[0].season;
     const signature = standingsSignature(season, round, dStandings, cStandings);
@@ -733,13 +775,18 @@ function renderStandingsPayload(driverData, constructorData, meta) {
     }
     latestStandingsSignature = signature;
     // The snapshot names the race; the live API payload doesn't, so keep the name while the round is unchanged.
-    const raceName = meta && meta.raceName ? meta.raceName : (latestStandingsRound === String(round) ? latestStandingsMeta.raceName : '');
+    const raceName =
+        meta && meta.raceName
+            ? meta.raceName
+            : latestStandingsRound === String(round)
+              ? latestStandingsMeta.raceName
+              : '';
     latestStandingsRound = String(round || '');
     latestStandingsSeason = String(season || '');
     latestStandingsMeta = {
         updatedAt: meta && meta.updatedAt ? meta.updatedAt : latestStandingsMeta.updatedAt,
         source: source,
-        raceName: raceName
+        raceName: raceName,
     };
     setStandingsDataStatus(meta && meta.live ? 'live' : 'snapshot');
 
@@ -748,7 +795,8 @@ function renderStandingsPayload(driverData, constructorData, meta) {
     if (sameStandings) {
         const seasonText = latestStandingsSeason || YEAR;
         renderDriverStandingsPolish(dStandings, latestStandingsMeta, seasonText);
-        if (cStandings.length) renderConstructorStandingsPolish(cStandings, teamDriverCodes(dStandings), latestStandingsMeta, seasonText);
+        if (cStandings.length)
+            renderConstructorStandingsPolish(cStandings, teamDriverCodes(dStandings), latestStandingsMeta, seasonText);
         acceptRaceDeskScopes(dList[0], dStandings, cList && cList[0], cStandings);
         return true;
     }
@@ -769,58 +817,64 @@ function fetchPrimaryStandings() {
     const constructorUrl = JOLPICA + '/' + YEAR + '/constructorstandings.json?limit=30';
 
     return Promise.all([
-        fetchJSON(driverUrl).catch(function() {
-            return fetchJSON(JOLPICA + '/current/driverstandings.json?limit=30');
-        }).then(function(payload) {
-            return validateJolpicaStandingsPayload(payload, 'driver standings API payload');
-        }),
-        fetchJSON(constructorUrl).catch(function() {
-            return fetchJSON(JOLPICA + '/current/constructorstandings.json?limit=30');
-        }).then(function(payload) {
-            return validateJolpicaStandingsPayload(payload, 'constructor standings API payload');
-        })
-    ]).then(function(results) {
+        fetchJSON(driverUrl)
+            .catch(function () {
+                return fetchJSON(JOLPICA + '/current/driverstandings.json?limit=30');
+            })
+            .then(function (payload) {
+                return validateJolpicaStandingsPayload(payload, 'driver standings API payload');
+            }),
+        fetchJSON(constructorUrl)
+            .catch(function () {
+                return fetchJSON(JOLPICA + '/current/constructorstandings.json?limit=30');
+            })
+            .then(function (payload) {
+                return validateJolpicaStandingsPayload(payload, 'constructor standings API payload');
+            }),
+    ]).then(function (results) {
         return {
             driverStandings: results[0],
-            constructorStandings: results[1]
+            constructorStandings: results[1],
         };
     });
 }
 
 function renderPrimaryStandings(useFallback) {
-    return fetchPrimaryStandings().then(function(payload) {
-        renderStandingsPayload(payload.driverStandings, payload.constructorStandings, {
-            updatedAt: new Date().toISOString(),
-            source: 'Jolpica F1',
-            live: true,
-            background: !useFallback
+    return fetchPrimaryStandings()
+        .then(function (payload) {
+            renderStandingsPayload(payload.driverStandings, payload.constructorStandings, {
+                updatedAt: new Date().toISOString(),
+                source: 'Jolpica F1',
+                live: true,
+                background: !useFallback,
+            });
+        })
+        .catch(function (err) {
+            if (!useFallback) {
+                console.warn('Live standings refresh skipped:', err);
+                setStandingsDataStatus('stale');
+                return;
+            }
+            console.error('Standings error:', err);
+            return loadFromOpenF1Fallback();
         });
-    }).catch(function(err) {
-        if (!useFallback) {
-            console.warn('Live standings refresh skipped:', err);
-            setStandingsDataStatus('stale');
-            return;
-        }
-        console.error('Standings error:', err);
-        return loadFromOpenF1Fallback();
-    });
 }
 
 function scheduleLiveStandingsRefresh() {
     if (liveStandingsRefreshTimer) return;
-    liveStandingsRefreshTimer = window.setTimeout(function() {
+    liveStandingsRefreshTimer = window.setTimeout(function () {
         liveStandingsRefreshTimer = 0;
         renderPrimaryStandings(false);
     }, LIVE_STANDINGS_REFRESH_DELAY_MS);
 }
 
 function loadStandingsSnapshot() {
-    return fetchJSONNoCache(STANDINGS_SNAPSHOT_URL, 4500).then(function(snapshot) {
+    return fetchJSONNoCache(STANDINGS_SNAPSHOT_URL, 4500).then(function (snapshot) {
         validateStandingsSnapshotPayload(snapshot);
         renderStandingsPayload(snapshot.driverStandings, snapshot.constructorStandings, {
             updatedAt: snapshot.generatedAt || '',
             source: snapshot.source && snapshot.source.name ? snapshot.source.name : 'Jolpica F1 · στιγμιότυπο',
-            raceName: typeof snapshot.raceName === 'string' ? snapshot.raceName : ''
+            raceName: typeof snapshot.raceName === 'string' ? snapshot.raceName : '',
         });
         scheduleLiveStandingsRefresh();
     });
@@ -828,23 +882,27 @@ function loadStandingsSnapshot() {
 
 function loadPinnedRoundStandings() {
     return loadPinnedStandings(pinnedRound, {
-        fetchSnapshot: function(url) { return fetchJSONNoCache(url, 4500); },
+        fetchSnapshot: function (url) {
+            return fetchJSONNoCache(url, 4500);
+        },
         fetchLive: fetchJSON,
         validateSnapshot: validateStandingsSnapshotPayload,
         validateStandings: validateJolpicaStandingsPayload,
-        jolpicaBase: JOLPICA
-    }).then(function(pinned) {
-        renderStandingsPayload(pinned.driverStandings, pinned.constructorStandings, {
-            updatedAt: '',
-            source: 'Jolpica F1 · Γύρος ' + pinnedRound.round,
-            raceName: pinned.raceName
+        jolpicaBase: JOLPICA,
+    })
+        .then(function (pinned) {
+            renderStandingsPayload(pinned.driverStandings, pinned.constructorStandings, {
+                updatedAt: '',
+                source: 'Jolpica F1 · Γύρος ' + pinnedRound.round,
+                raceName: pinned.raceName,
+            });
+        })
+        .catch(function (error) {
+            console.error('Pinned round standings failed:', error);
+            showError(driversTable);
+            showError(constructorsTable);
+            setStandingsDataStatus('error');
         });
-    }).catch(function(error) {
-        console.error('Pinned round standings failed:', error);
-        showError(driversTable);
-        showError(constructorsTable);
-        setStandingsDataStatus('error');
-    });
 }
 
 function loadStandings() {
@@ -854,7 +912,7 @@ function loadStandings() {
         return standingsPromise;
     }
 
-    standingsPromise = loadStandingsSnapshot().catch(function(snapshotError) {
+    standingsPromise = loadStandingsSnapshot().catch(function (snapshotError) {
         console.warn('Standings snapshot unavailable:', snapshotError);
         return renderPrimaryStandings(true);
     });
@@ -865,24 +923,32 @@ function loadStandings() {
 function loadFromOpenF1Fallback() {
     clearRaceDeskScopes();
     return fetchJSON(OPENF1 + '/sessions?session_type=Race&year=' + YEAR)
-        .then(function(sessions) {
+        .then(function (sessions) {
             validateOpenF1ArrayPayload(sessions, 'OpenF1 race sessions');
             if (!sessions || !sessions.length) throw new Error('No sessions');
-            sessions.sort(function(a, b) { return new Date(b.date_start || b.date) - new Date(a.date_start || a.date); });
+            sessions.sort(function (a, b) {
+                return new Date(b.date_start || b.date) - new Date(a.date_start || a.date);
+            });
             const now = new Date();
             let sk = null;
             for (let i = 0; i < sessions.length; i++) {
-                if (new Date(sessions[i].date_start || sessions[i].date) <= now) { sk = sessions[i].session_key; break; }
+                if (new Date(sessions[i].date_start || sessions[i].date) <= now) {
+                    sk = sessions[i].session_key;
+                    break;
+                }
             }
             if (!sk) throw new Error('No completed race');
             return Promise.all([
                 fetchJSON(OPENF1 + '/championship_drivers?session_key=' + sk),
                 fetchJSON(OPENF1 + '/championship_teams?session_key=' + sk),
-                fetchJSON(OPENF1 + '/drivers?session_key=' + sk)
+                fetchJSON(OPENF1 + '/drivers?session_key=' + sk),
             ]);
         })
-        .then(function(r) {
-            const championshipFields = { numericFields: ['position_current', 'points_current'], optionalPositionFields: ['position_current'] };
+        .then(function (r) {
+            const championshipFields = {
+                numericFields: ['position_current', 'points_current'],
+                optionalPositionFields: ['position_current'],
+            };
             validateOpenF1ArrayPayload(r[0], 'OpenF1 championship drivers', championshipFields);
             validateOpenF1ArrayPayload(r[1], 'OpenF1 championship teams', championshipFields);
             validateOpenF1ArrayPayload(r[2], 'OpenF1 drivers');
@@ -890,7 +956,7 @@ function loadFromOpenF1Fallback() {
             renderConstructorsFromOpenF1(r[1], r[2]);
             setStandingsDataStatus('live', 'OpenF1');
         })
-        .catch(function(err) {
+        .catch(function (err) {
             console.error('OpenF1 fallback failed:', err);
             showError(driversTable);
             showError(constructorsTable);
@@ -906,22 +972,42 @@ function positionLabel(value) {
 
 // Rows expand to a detail row on the full page; in an embed they are static.
 function rowInteractionAttrs(detailId) {
-    return IS_EMBED ? '' : ' role="button" tabindex="0" aria-expanded="false" aria-controls="' + detailId + '" data-detail-target="' + detailId + '"';
+    return IS_EMBED
+        ? ''
+        : ' role="button" tabindex="0" aria-expanded="false" aria-controls="' +
+              detailId +
+              '" data-detail-target="' +
+              detailId +
+              '"';
 }
 
 function chartBarRowHTML(label, tc, pts, maxPts) {
     const pct = Math.max(4, (pts / maxPts) * 100);
-    return '<div class="chart-bar-row"><span class="chart-label">' + esc(label) + '</span>'
-        + '<div class="chart-track"><div class="chart-fill" style="width:' + pct + '%;background:#' + esc(tc) + ';"><span class="chart-pts-label">' + pts + '</span></div></div></div>';
+    return (
+        '<div class="chart-bar-row"><span class="chart-label">' +
+        esc(label) +
+        '</span>' +
+        '<div class="chart-track"><div class="chart-fill" style="width:' +
+        pct +
+        '%;background:#' +
+        esc(tc) +
+        ';"><span class="chart-pts-label">' +
+        pts +
+        '</span></div></div></div>'
+    );
 }
 
 function renderDrivers(standings, openf1Map, animate) {
     if (!standings || !standings.length) {
-        renderMessage(driversTable, {
-            stateClass: 'standings-empty',
-            icon: 'fa-flag-checkered',
-            message: 'Δεν υπάρχουν ακόμη διαθέσιμες βαθμολογίες οδηγών.'
-        }, 'empty driver standings table');
+        renderMessage(
+            driversTable,
+            {
+                stateClass: 'standings-empty',
+                icon: 'fa-flag-checkered',
+                message: 'Δεν υπάρχουν ακόμη διαθέσιμες βαθμολογίες οδηγών.',
+            },
+            'empty driver standings table'
+        );
         finalizeRenderedPanel('drivers', false);
         return;
     }
@@ -930,7 +1016,7 @@ function renderDrivers(standings, openf1Map, animate) {
     renderDriverStandingsPolish(standings, latestStandingsMeta, latestStandingsSeason || YEAR);
     let html = tableHeadHTML('Οδηγός / Ομάδα');
 
-    standings.forEach(function(s, index) {
+    standings.forEach(function (s, index) {
         if (IS_EMBED && index >= EMBED_ROW_CAP) return;
         const driver = s.Driver;
         const constructor = s.Constructors && s.Constructors[0];
@@ -954,24 +1040,59 @@ function renderDrivers(standings, openf1Map, animate) {
         const imgAttrs = hs.url ? imageSourceAttrs(hs.url, index, ABOVE_FOLD_DRIVER_IMAGES, index === 0) : '';
         const detailId = 'driver-detail-' + escAttr(driverId || index);
 
-        html += '<div class="st-row st-rank-' + esc(pos) + '"' + rowInteractionAttrs(detailId) + ' style="--team-color:#' + esc(tc) + ';">'
-            + '<div class="st-pos">' + pos + '</div>'
-            + '<div class="st-info">'
-            + (hs.url ? '<img class="st-headshot" alt="' + esc(name) + '" width="40" height="40"' + hs.style + imgAttrs + '>'
-                   + '<div class="st-avatar-fallback" style="display:none;">' + esc(acr) + '</div>'
-                  : '<div class="st-avatar-fallback">' + esc(acr) + '</div>')
-            + '<div class="st-name-block"><div class="st-name">' + esc(name) + '</div><div class="st-team-label">' + esc(teamName) + '</div></div></div>'
-            + '<div class="st-points-area"><div class="st-points">' + pts + '</div>'
-            + (wins > 0 ? '<div class="st-wins">' + formatWinsLabel(wins) + '</div>' : '')
-            + '</div>'
-            + '<div class="st-bar-wrap"><div class="st-bar" style="width:' + barPct + '%;background:#' + esc(tc) + ';"></div></div>'
-            + '</div>'
-            + (IS_EMBED ? '' : detailRowHTML(detailId, [
-                { label: 'Φόρμα', value: wins > 0 ? formatWinsLabel(wins) : 'Χωρίς νίκες ακόμη' },
-                { label: 'Ομάδα', value: teamName || 'Άγνωστη' },
-                { label: 'Διαφορά από τον προηγούμενο', value: index === 0 ? 'Πρωτοπόρος' : '+' + pointsText(gapAhead) + ' βαθ.' },
-                { label: 'Διαφορά από τον επόμενο', value: next ? pointsText(gapBehind) + ' βαθ.' : 'Τελευταία καταχώριση' }
-            ]));
+        html +=
+            '<div class="st-row st-rank-' +
+            esc(pos) +
+            '"' +
+            rowInteractionAttrs(detailId) +
+            ' style="--team-color:#' +
+            esc(tc) +
+            ';">' +
+            '<div class="st-pos">' +
+            pos +
+            '</div>' +
+            '<div class="st-info">' +
+            (hs.url
+                ? '<img class="st-headshot" alt="' +
+                  esc(name) +
+                  '" width="40" height="40"' +
+                  hs.style +
+                  imgAttrs +
+                  '>' +
+                  '<div class="st-avatar-fallback" style="display:none;">' +
+                  esc(acr) +
+                  '</div>'
+                : '<div class="st-avatar-fallback">' + esc(acr) + '</div>') +
+            '<div class="st-name-block"><div class="st-name">' +
+            esc(name) +
+            '</div><div class="st-team-label">' +
+            esc(teamName) +
+            '</div></div></div>' +
+            '<div class="st-points-area"><div class="st-points">' +
+            pts +
+            '</div>' +
+            (wins > 0 ? '<div class="st-wins">' + formatWinsLabel(wins) + '</div>' : '') +
+            '</div>' +
+            '<div class="st-bar-wrap"><div class="st-bar" style="width:' +
+            barPct +
+            '%;background:#' +
+            esc(tc) +
+            ';"></div></div>' +
+            '</div>' +
+            (IS_EMBED
+                ? ''
+                : detailRowHTML(detailId, [
+                      { label: 'Φόρμα', value: wins > 0 ? formatWinsLabel(wins) : 'Χωρίς νίκες ακόμη' },
+                      { label: 'Ομάδα', value: teamName || 'Άγνωστη' },
+                      {
+                          label: 'Διαφορά από τον προηγούμενο',
+                          value: index === 0 ? 'Πρωτοπόρος' : '+' + pointsText(gapAhead) + ' βαθ.',
+                      },
+                      {
+                          label: 'Διαφορά από τον επόμενο',
+                          value: next ? pointsText(gapBehind) + ' βαθ.' : 'Τελευταία καταχώριση',
+                      },
+                  ]));
     });
     html += embedCapLinkHTML(standings.length, EMBED_ROW_CAP);
     renderTrustedHtml(driversTable, html, 'driver standings rows from validated standings payload');
@@ -979,7 +1100,7 @@ function renderDrivers(standings, openf1Map, animate) {
 
     const top10 = standings.slice(0, 10);
     let chartHTML = '';
-    top10.forEach(function(s) {
+    top10.forEach(function (s) {
         const driver = s.Driver;
         const constructor = s.Constructors && s.Constructors[0];
         const cId = constructor ? constructor.constructorId : '';
@@ -996,7 +1117,7 @@ function renderDrivers(standings, openf1Map, animate) {
 
 function teamDriverCodes(driverStandings) {
     const teamDrivers = {};
-    (driverStandings || []).forEach(function(ds) {
+    (driverStandings || []).forEach(function (ds) {
         const c = ds.Constructors && ds.Constructors[0];
         if (!c) return;
         const cId = c.constructorId;
@@ -1009,11 +1130,15 @@ function teamDriverCodes(driverStandings) {
 
 function renderConstructors(standings, driverStandings, animate) {
     if (!standings || !standings.length) {
-        renderMessage(constructorsTable, {
-            stateClass: 'standings-empty',
-            icon: 'fa-flag-checkered',
-            message: 'Δεν υπάρχουν ακόμη διαθέσιμες βαθμολογίες κατασκευαστών.'
-        }, 'empty constructor standings table');
+        renderMessage(
+            constructorsTable,
+            {
+                stateClass: 'standings-empty',
+                icon: 'fa-flag-checkered',
+                message: 'Δεν υπάρχουν ακόμη διαθέσιμες βαθμολογίες κατασκευαστών.',
+            },
+            'empty constructor standings table'
+        );
         finalizeRenderedPanel('constructors', false);
         return;
     }
@@ -1024,7 +1149,7 @@ function renderConstructors(standings, driverStandings, animate) {
     renderConstructorStandingsPolish(standings, teamDrivers, latestStandingsMeta, latestStandingsSeason || YEAR);
     let html = tableHeadHTML('Κατασκευαστής / Οδηγοί');
 
-    standings.forEach(function(s, index) {
+    standings.forEach(function (s, index) {
         const c = s.Constructor;
         const cId = c.constructorId;
         const teamName = c.name || '';
@@ -1041,34 +1166,68 @@ function renderConstructors(standings, driverStandings, animate) {
         const barPct = Math.max(2, (pts / maxPts) * 100);
         const shortName = teamName.substring(0, 3).toUpperCase();
         const eagerLimit = activeStandingsTab === 'constructors' ? ABOVE_FOLD_CONSTRUCTOR_LOGOS : 0;
-        const imgAttrs = logo ? imageSourceAttrs(logo, index, eagerLimit, activeStandingsTab === 'constructors' && index === 0) : '';
+        const imgAttrs = logo
+            ? imageSourceAttrs(logo, index, eagerLimit, activeStandingsTab === 'constructors' && index === 0)
+            : '';
         const detailId = 'constructor-detail-' + escAttr(cId || index);
 
-        html += '<div class="st-row st-rank-' + esc(pos) + '"' + rowInteractionAttrs(detailId) + ' style="--team-color:#' + esc(tc) + ';">'
-            + '<div class="st-pos">' + pos + '</div>'
-            + '<div class="st-info">'
-            + '<div class="st-team-swatch" data-team-short="' + escAttr(shortName) + '" style="border-color:#' + esc(tc) + '60;">'
-            + (logo ? '<img alt="' + esc(teamName) + '" width="40" height="40"' + imgAttrs + '>'
-                    : '<span class="swatch-text">' + esc(shortName) + '</span>')
-            + '</div>'
-            + '<div class="st-name-block"><div class="st-name">' + esc(teamName) + '</div><div class="st-drivers-list">' + drivers.map(esc).join(' · ') + '</div></div></div>'
-            + '<div class="st-points-area"><div class="st-points">' + pts + '</div>'
-            + (wins > 0 ? '<div class="st-wins">' + formatWinsLabel(wins) + '</div>' : '')
-            + '</div>'
-            + '<div class="st-bar-wrap"><div class="st-bar" style="width:' + barPct + '%;background:#' + esc(tc) + ';"></div></div>'
-            + '</div>'
-            + (IS_EMBED ? '' : detailRowHTML(detailId, [
-                { label: 'Φόρμα', value: wins > 0 ? formatWinsLabel(wins) : 'Χωρίς νίκες ακόμη' },
-                { label: 'Οδηγοί', value: drivers.length ? drivers.join(' / ') : 'Δεν έχει οριστεί' },
-                { label: 'Διαφορά από τον προηγούμενο', value: index === 0 ? 'Πρωτοπόρος' : '+' + pointsText(gapAhead) + ' βαθ.' },
-                { label: 'Διαφορά από τον επόμενο', value: next ? pointsText(gapBehind) + ' βαθ.' : 'Τελευταία καταχώριση' }
-            ]));
+        html +=
+            '<div class="st-row st-rank-' +
+            esc(pos) +
+            '"' +
+            rowInteractionAttrs(detailId) +
+            ' style="--team-color:#' +
+            esc(tc) +
+            ';">' +
+            '<div class="st-pos">' +
+            pos +
+            '</div>' +
+            '<div class="st-info">' +
+            '<div class="st-team-swatch" data-team-short="' +
+            escAttr(shortName) +
+            '" style="border-color:#' +
+            esc(tc) +
+            '60;">' +
+            (logo
+                ? '<img alt="' + esc(teamName) + '" width="40" height="40"' + imgAttrs + '>'
+                : '<span class="swatch-text">' + esc(shortName) + '</span>') +
+            '</div>' +
+            '<div class="st-name-block"><div class="st-name">' +
+            esc(teamName) +
+            '</div><div class="st-drivers-list">' +
+            drivers.map(esc).join(' · ') +
+            '</div></div></div>' +
+            '<div class="st-points-area"><div class="st-points">' +
+            pts +
+            '</div>' +
+            (wins > 0 ? '<div class="st-wins">' + formatWinsLabel(wins) + '</div>' : '') +
+            '</div>' +
+            '<div class="st-bar-wrap"><div class="st-bar" style="width:' +
+            barPct +
+            '%;background:#' +
+            esc(tc) +
+            ';"></div></div>' +
+            '</div>' +
+            (IS_EMBED
+                ? ''
+                : detailRowHTML(detailId, [
+                      { label: 'Φόρμα', value: wins > 0 ? formatWinsLabel(wins) : 'Χωρίς νίκες ακόμη' },
+                      { label: 'Οδηγοί', value: drivers.length ? drivers.join(' / ') : 'Δεν έχει οριστεί' },
+                      {
+                          label: 'Διαφορά από τον προηγούμενο',
+                          value: index === 0 ? 'Πρωτοπόρος' : '+' + pointsText(gapAhead) + ' βαθ.',
+                      },
+                      {
+                          label: 'Διαφορά από τον επόμενο',
+                          value: next ? pointsText(gapBehind) + ' βαθ.' : 'Τελευταία καταχώριση',
+                      },
+                  ]));
     });
     renderTrustedHtml(constructorsTable, html, 'constructor standings rows from validated standings payload');
     hydrateStandingsLazyImages(constructorsTable);
 
     let chartHTML = '';
-    standings.forEach(function(s) {
+    standings.forEach(function (s) {
         const c = s.Constructor;
         const cId = c.constructorId;
         const tc = getCanonicalTeamColor(cId, c.name || '', '');
@@ -1082,17 +1241,24 @@ function renderConstructors(standings, driverStandings, animate) {
 }
 
 function renderDriversFromOpenF1(standings, driverInfo) {
-    if (!standings || !standings.length) { showError(driversTable); return; }
+    if (!standings || !standings.length) {
+        showError(driversTable);
+        return;
+    }
     const dMap = {};
-    (driverInfo || []).forEach(function(d) { dMap[d.driver_number] = d; });
-    standings.sort(function(a, b) { return a.position_current - b.position_current; });
+    (driverInfo || []).forEach(function (d) {
+        dMap[d.driver_number] = d;
+    });
+    standings.sort(function (a, b) {
+        return a.position_current - b.position_current;
+    });
     const maxPts = normalizePoints(standings[0].points_current) || 1;
     let html = '';
 
-    standings.forEach(function(s, index) {
+    standings.forEach(function (s, index) {
         const d = dMap[s.driver_number] || {};
         const tc = getCanonicalTeamColor('', d.team_name || '', d.team_colour);
-        const name = d.full_name || ('Οδηγός #' + s.driver_number);
+        const name = d.full_name || 'Οδηγός #' + s.driver_number;
         const hs = getCachedHeadshotResult('', name, d.headshot_url || '');
         const team = d.team_name || '';
         const acr = d.name_acronym || '';
@@ -1101,25 +1267,48 @@ function renderDriversFromOpenF1(standings, driverInfo) {
         const barPct = Math.max(2, (pts / maxPts) * 100);
         const imgAttrs = hs.url ? imageSourceAttrs(hs.url, index, ABOVE_FOLD_DRIVER_IMAGES, index === 0) : '';
 
-        html += '<div class="st-row" style="--team-color:#' + esc(tc) + ';">'
-            + '<div class="st-pos">' + pos + '</div>'
-            + '<div class="st-info">'
-            + (hs.url ? '<img class="st-headshot" alt="' + esc(name) + '" width="40" height="40"' + hs.style + imgAttrs + '>'
-                   + '<div class="st-avatar-fallback" style="display:none;">' + esc(acr) + '</div>'
-                  : '<div class="st-avatar-fallback">' + esc(acr) + '</div>')
-            + '<div class="st-name-block"><div class="st-name">' + esc(name) + '</div><div class="st-team-label">' + esc(team) + '</div></div></div>'
-            + '<div class="st-points-area"><div class="st-points">' + pts + '</div></div>'
-            + '<div class="st-bar-wrap"><div class="st-bar" style="width:' + barPct + '%;background:#' + esc(tc) + ';"></div></div>'
-            + '</div>';
+        html +=
+            '<div class="st-row" style="--team-color:#' +
+            esc(tc) +
+            ';">' +
+            '<div class="st-pos">' +
+            pos +
+            '</div>' +
+            '<div class="st-info">' +
+            (hs.url
+                ? '<img class="st-headshot" alt="' +
+                  esc(name) +
+                  '" width="40" height="40"' +
+                  hs.style +
+                  imgAttrs +
+                  '>' +
+                  '<div class="st-avatar-fallback" style="display:none;">' +
+                  esc(acr) +
+                  '</div>'
+                : '<div class="st-avatar-fallback">' + esc(acr) + '</div>') +
+            '<div class="st-name-block"><div class="st-name">' +
+            esc(name) +
+            '</div><div class="st-team-label">' +
+            esc(team) +
+            '</div></div></div>' +
+            '<div class="st-points-area"><div class="st-points">' +
+            pts +
+            '</div></div>' +
+            '<div class="st-bar-wrap"><div class="st-bar" style="width:' +
+            barPct +
+            '%;background:#' +
+            esc(tc) +
+            ';"></div></div>' +
+            '</div>';
     });
     renderTrustedHtml(driversTable, html, 'OpenF1 fallback driver standings rows');
     hydrateStandingsLazyImages(driversTable);
 
     let chartHTML = '';
-    standings.slice(0, 10).forEach(function(s) {
+    standings.slice(0, 10).forEach(function (s) {
         const d = dMap[s.driver_number] || {};
         const tc = getCanonicalTeamColor('', d.team_name || '', d.team_colour);
-        const label = d.name_acronym || ('P' + positionLabel(s.position_current));
+        const label = d.name_acronym || 'P' + positionLabel(s.position_current);
         const pts = normalizePoints(s.points_current);
         chartHTML += chartBarRowHTML(label, tc, pts, maxPts);
     });
@@ -1129,20 +1318,25 @@ function renderDriversFromOpenF1(standings, driverInfo) {
 }
 
 function renderConstructorsFromOpenF1(standings, driverInfo) {
-    if (!standings || !standings.length) { showError(constructorsTable); return; }
+    if (!standings || !standings.length) {
+        showError(constructorsTable);
+        return;
+    }
     const teamDrivers = {};
     const teamColors = {};
-    (driverInfo || []).forEach(function(d) {
+    (driverInfo || []).forEach(function (d) {
         if (!d.team_name) return;
         if (!teamDrivers[d.team_name]) teamDrivers[d.team_name] = [];
-        teamDrivers[d.team_name].push(d.name_acronym || ('#' + d.driver_number));
+        teamDrivers[d.team_name].push(d.name_acronym || '#' + d.driver_number);
         teamColors[d.team_name] = getCanonicalTeamColor('', d.team_name, d.team_colour);
     });
-    standings.sort(function(a, b) { return a.position_current - b.position_current; });
+    standings.sort(function (a, b) {
+        return a.position_current - b.position_current;
+    });
     const maxPts = normalizePoints(standings[0].points_current) || 1;
     let html = '';
 
-    standings.forEach(function(s) {
+    standings.forEach(function (s) {
         const tc = teamColors[s.team_name] || getCanonicalTeamColor('', s.team_name, '');
         const drivers = teamDrivers[s.team_name] || [];
         const shortName = (s.team_name || '').substring(0, 3).toUpperCase();
@@ -1150,66 +1344,93 @@ function renderConstructorsFromOpenF1(standings, driverInfo) {
         const pos = positionLabel(s.position_current);
         const barPct = Math.max(2, (pts / maxPts) * 100);
 
-        html += '<div class="st-row" style="--team-color:#' + esc(tc) + ';">'
-            + '<div class="st-pos">' + pos + '</div>'
-            + '<div class="st-info">'
-            + '<div class="st-team-swatch" data-team-short="' + escAttr(shortName) + '" style="background:#' + esc(tc) + ';"><span class="swatch-text">' + esc(shortName) + '</span></div>'
-            + '<div class="st-name-block"><div class="st-name">' + esc(s.team_name) + '</div><div class="st-drivers-list">' + drivers.map(esc).join(' · ') + '</div></div></div>'
-            + '<div class="st-points-area"><div class="st-points">' + pts + '</div></div>'
-            + '<div class="st-bar-wrap"><div class="st-bar" style="width:' + barPct + '%;background:#' + esc(tc) + ';"></div></div>'
-            + '</div>';
+        html +=
+            '<div class="st-row" style="--team-color:#' +
+            esc(tc) +
+            ';">' +
+            '<div class="st-pos">' +
+            pos +
+            '</div>' +
+            '<div class="st-info">' +
+            '<div class="st-team-swatch" data-team-short="' +
+            escAttr(shortName) +
+            '" style="background:#' +
+            esc(tc) +
+            ';"><span class="swatch-text">' +
+            esc(shortName) +
+            '</span></div>' +
+            '<div class="st-name-block"><div class="st-name">' +
+            esc(s.team_name) +
+            '</div><div class="st-drivers-list">' +
+            drivers.map(esc).join(' · ') +
+            '</div></div></div>' +
+            '<div class="st-points-area"><div class="st-points">' +
+            pts +
+            '</div></div>' +
+            '<div class="st-bar-wrap"><div class="st-bar" style="width:' +
+            barPct +
+            '%;background:#' +
+            esc(tc) +
+            ';"></div></div>' +
+            '</div>';
     });
     renderTrustedHtml(constructorsTable, html, 'OpenF1 fallback constructor standings rows');
 
     let chartHTML = '';
-    standings.forEach(function(s) {
+    standings.forEach(function (s) {
         const tc = teamColors[s.team_name] || getCanonicalTeamColor('', s.team_name, '');
         const label = (s.team_name || '').substring(0, 3).toUpperCase();
         const pts = normalizePoints(s.points_current);
         chartHTML += chartBarRowHTML(label, tc, pts, maxPts);
     });
-    if (constructorsChartBars) renderTrustedHtml(constructorsChartBars, chartHTML, 'OpenF1 fallback constructor chart rows');
+    if (constructorsChartBars)
+        renderTrustedHtml(constructorsChartBars, chartHTML, 'OpenF1 fallback constructor chart rows');
     if (constructorsChart) constructorsChart.style.display = 'block';
     finalizeRenderedPanel('constructors');
 }
 
 function bindEvents() {
-    document.addEventListener('error', function(event) {
-        const img = event.target;
-        if (!img || img.tagName !== 'IMG') return;
+    document.addEventListener(
+        'error',
+        function (event) {
+            const img = event.target;
+            if (!img || img.tagName !== 'IMG') return;
 
-        const fallback = img.nextElementSibling;
-        if (fallback && (
-            fallback.classList.contains('st-avatar-fallback')
-            || fallback.classList.contains('debrief-avatar-fallback')
-            || fallback.classList.contains('quali-avatar-fallback')
-            || fallback.classList.contains('track-dom-team-logo-fallback')
-            || fallback.classList.contains('lap1-bubble-fallback')
-            || fallback.classList.contains('lap1-driver-chip-avatar-fallback')
-            || fallback.classList.contains('lap1-race-avatar-fallback')
-            || fallback.classList.contains('quali-race-avatar-fallback')
-            || fallback.classList.contains('pit-stops-avatar-fallback')
-            || fallback.classList.contains('pit-stops-team-badge-text')
-        )) {
-            img.style.display = 'none';
-            fallback.style.display = 'flex';
-            return;
-        }
-
-        const swatch = img.closest('.st-team-swatch');
-        if (swatch) {
-            img.style.display = 'none';
-            if (!swatch.querySelector('.swatch-text')) {
-                const span = document.createElement('span');
-                span.className = 'swatch-text';
-                span.textContent = swatch.getAttribute('data-team-short') || '';
-                swatch.appendChild(span);
+            const fallback = img.nextElementSibling;
+            if (
+                fallback &&
+                (fallback.classList.contains('st-avatar-fallback') ||
+                    fallback.classList.contains('debrief-avatar-fallback') ||
+                    fallback.classList.contains('quali-avatar-fallback') ||
+                    fallback.classList.contains('track-dom-team-logo-fallback') ||
+                    fallback.classList.contains('lap1-bubble-fallback') ||
+                    fallback.classList.contains('lap1-driver-chip-avatar-fallback') ||
+                    fallback.classList.contains('lap1-race-avatar-fallback') ||
+                    fallback.classList.contains('quali-race-avatar-fallback') ||
+                    fallback.classList.contains('pit-stops-avatar-fallback') ||
+                    fallback.classList.contains('pit-stops-team-badge-text'))
+            ) {
+                img.style.display = 'none';
+                fallback.style.display = 'flex';
+                return;
             }
-        }
-    }, true);
 
-    standingsTabs.forEach(function(tab) {
-        tab.addEventListener('click', function(event) {
+            const swatch = img.closest('.st-team-swatch');
+            if (swatch) {
+                img.style.display = 'none';
+                if (!swatch.querySelector('.swatch-text')) {
+                    const span = document.createElement('span');
+                    span.className = 'swatch-text';
+                    span.textContent = swatch.getAttribute('data-team-short') || '';
+                    swatch.appendChild(span);
+                }
+            }
+        },
+        true
+    );
+
+    standingsTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
             const tabName = tab.getAttribute('data-tab');
             ensureTabStylesheet(tabName);
             activateStandingsTab(tabName);
@@ -1217,12 +1438,13 @@ function bindEvents() {
     });
 
     if (standingsTablist) {
-        standingsTablist.addEventListener('keydown', function(event) {
+        standingsTablist.addEventListener('keydown', function (event) {
             const current = standingsTabs.indexOf(document.activeElement);
             if (current < 0) return;
             let next = -1;
             if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % standingsTabs.length;
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + standingsTabs.length) % standingsTabs.length;
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
+                next = (current - 1 + standingsTabs.length) % standingsTabs.length;
             if (event.key === 'Home') next = 0;
             if (event.key === 'End') next = standingsTabs.length - 1;
             if (next >= 0) {
@@ -1240,28 +1462,33 @@ function bindEvents() {
     }
 
     if (standingsReportSelector) {
-        standingsReportSelector.addEventListener('change', function(event) {
+        standingsReportSelector.addEventListener('change', function (event) {
             const tabName = event.target.value;
             ensureTabStylesheet(tabName);
             activateStandingsTab(tabName);
         });
     }
 
-    document.addEventListener('click', function(event) {
+    document.addEventListener('click', function (event) {
         const button = event.target.closest('[data-share-kind][data-share-target]');
         if (!button) return;
         event.preventDefault();
-        handleShareAction(button.getAttribute('data-share-kind'), button.getAttribute('data-share-target'), buildStandingsURL, isEmbedMode);
+        handleShareAction(
+            button.getAttribute('data-share-kind'),
+            button.getAttribute('data-share-target'),
+            buildStandingsURL,
+            isEmbedMode
+        );
     });
 
     if (clearCacheButton) {
-        clearCacheButton.addEventListener('click', function(event) {
+        clearCacheButton.addEventListener('click', function (event) {
             event.preventDefault();
             handleClearCacheAction();
         });
     }
 
-    window.addEventListener('popstate', function(event) {
+    window.addEventListener('popstate', function () {
         const nextPin = parseRoundPin(window.location.search, YEAR);
         if (JSON.stringify(nextPin) !== JSON.stringify(pinnedRound)) {
             window.location.reload();
@@ -1290,8 +1517,9 @@ function init() {
     pinnedRound = parseRoundPin(window.location.search, YEAR);
     if (isEmbedMode) {
         pendingSelection.lap1View = 'race-detail';
-        if (initialURLState.qualiSession && !new URLSearchParams(window.location.search).has('qualiView')) pendingSelection.qualiView = 'race-detail';
-        wireEmbedCapLinks(function() {
+        if (initialURLState.qualiSession && !new URLSearchParams(window.location.search).has('qualiView'))
+            pendingSelection.qualiView = 'race-detail';
+        wireEmbedCapLinks(function () {
             refreshEmbedFooter();
             return document.getElementById('embed-footer-link').href;
         });
@@ -1306,12 +1534,20 @@ function init() {
     if (driversChart) driversChart.style.display = 'block';
     if (driversChartBars) renderTrustedHtml(driversChartBars, skelChartRows(2), 'loading driver standings chart rows');
 
-    ['qualifying-gaps-year', 'lap1-gains-year', 'tyre-pace-year', 'dirty-air-year', 'track-dominance-year', 'pit-stops-year', 'debrief-year'].forEach(function(id) {
+    [
+        'qualifying-gaps-year',
+        'lap1-gains-year',
+        'tyre-pace-year',
+        'dirty-air-year',
+        'track-dominance-year',
+        'pit-stops-year',
+        'debrief-year',
+    ].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.textContent = YEAR;
     });
 
-    cachePurgeExpired().catch(function(error) {
+    cachePurgeExpired().catch(function (error) {
         console.warn('Standings cache cleanup skipped:', error);
     });
 
@@ -1323,7 +1559,10 @@ function init() {
         refreshEmbedFooter();
         // Tab modules settle their session/round after load: rebuild the link at the moment it is used.
         const footerLink = document.getElementById('embed-footer-link');
-        if (footerLink) ['pointerdown', 'focus', 'mouseenter', 'touchstart', 'contextmenu', 'auxclick'].forEach(function(type) { footerLink.addEventListener(type, refreshEmbedFooter); });
+        if (footerLink)
+            ['pointerdown', 'focus', 'mouseenter', 'touchstart', 'contextmenu', 'auxclick'].forEach(function (type) {
+                footerLink.addEventListener(type, refreshEmbedFooter);
+            });
     }
 
     // Always hydrate drivers/constructors in the background so adjacent

@@ -10,18 +10,24 @@ test('hero validation ignores collapsed whitespace but rejects a different headl
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     fs.mkdirSync(path.join(root, 'blog-module'));
     const title = 'Kimi Raikkonen και  Antonio Giovinazzi: Η απρόσμενη φιλία του Iceman';
-    fs.writeFileSync(path.join(root, 'blog-module/home-latest.json'), JSON.stringify([
-        { title, slug: '20261002W', heroImage: '/hero.webp' }
-    ]));
+    fs.writeFileSync(
+        path.join(root, 'blog-module/home-latest.json'),
+        JSON.stringify([{ title, slug: '20261002W', heroImage: '/hero.webp' }])
+    );
     for (const headline of [title, title.replace(/\s+/g, ' '), title.replace('  ', '\n\t'), 'An older story']) {
-        fs.writeFileSync(path.join(root, 'index.html'), `
+        fs.writeFileSync(
+            path.join(root, 'index.html'),
+            `
             <img id="hero-image" src="/hero.webp">
             <a id="hero-story-link" href="/blog-module/blog-entries/20261002W/article.html"></a>
             <h2 id="hero-title"><!-- headline -->${headline}<span>.</span></h2>
-        `);
+        `
+        );
         const errors = [];
         validateHomepageHero(errors, root);
-        assert.deepEqual(errors, headline === 'An older story'
-            ? ['index.html: hero headline does not match the latest story'] : []);
+        assert.deepEqual(
+            errors,
+            headline === 'An older story' ? ['index.html: hero headline does not match the latest story'] : []
+        );
     }
 });

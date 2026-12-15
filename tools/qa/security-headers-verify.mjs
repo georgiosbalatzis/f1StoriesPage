@@ -21,7 +21,7 @@ import {
     X_CONTENT_TYPE_OPTIONS,
     contentSecurityPolicyFor,
     cspProfileForPath,
-    parseCsp
+    parseCsp,
 } from '../build/security-policy.mjs';
 
 export const DEFAULT_BASE_URL = 'https://f1-stories.gr';
@@ -31,7 +31,7 @@ export const DEFAULT_PATHS = [
     '/standings/',
     '/generate.html',
     '/housekeeping.html',
-    '/dashboard/'
+    '/dashboard/',
 ];
 export const MIN_HSTS_MAX_AGE = 31536000;
 
@@ -42,7 +42,7 @@ const HOSTS = {
     'github-pages': { label: 'GitHub Pages', customHeaders: false },
     cloudflare: { label: 'Cloudflare', customHeaders: true },
     netlify: { label: 'Netlify', customHeaders: true },
-    unknown: { label: 'unknown host', customHeaders: true }
+    unknown: { label: 'unknown host', customHeaders: true },
 };
 
 export function detectHost(headers) {
@@ -82,7 +82,12 @@ function decodeEntities(value) {
 }
 
 function normalizeList(value) {
-    return String(value || '').split(',').map(part => part.trim().toLowerCase()).filter(Boolean).sort().join(', ');
+    return String(value || '')
+        .split(',')
+        .map(part => part.trim().toLowerCase())
+        .filter(Boolean)
+        .sort()
+        .join(', ');
 }
 
 // Directive-level diff, so a report says what is broader or missing.
@@ -93,8 +98,14 @@ export function cspDiff(expected, actual) {
     for (const name of new Set([...want.keys(), ...got.keys()])) {
         const a = new Set(want.get(name) || []);
         const b = new Set(got.get(name) || []);
-        if (!want.has(name)) { diffs.push(`+${name}`); continue; }
-        if (!got.has(name)) { diffs.push(`-${name}`); continue; }
+        if (!want.has(name)) {
+            diffs.push(`+${name}`);
+            continue;
+        }
+        if (!got.has(name)) {
+            diffs.push(`-${name}`);
+            continue;
+        }
         const extra = [...b].filter(token => !a.has(token));
         const missing = [...a].filter(token => !b.has(token));
         if (extra.length) diffs.push(`${name} +${extra.join(' +')}`);
@@ -121,33 +132,59 @@ export function evaluatePage({ urlPath, protocol = 'https:', headers, body, host
 
     function unsupported(name, detail) {
         return hostInfo.customHeaders
-            ? { header: name, status: 'missing', ok: false, detail: `${detail}; ${hostInfo.label} can serve it, so configure it there` }
-            : { header: name, status: 'host-limit', ok: true, detail: `${detail}; ${hostInfo.label} cannot serve custom response headers` };
+            ? {
+                  header: name,
+                  status: 'missing',
+                  ok: false,
+                  detail: `${detail}; ${hostInfo.label} can serve it, so configure it there`,
+              }
+            : {
+                  header: name,
+                  status: 'host-limit',
+                  ok: true,
+                  detail: `${detail}; ${hostInfo.label} cannot serve custom response headers`,
+              };
     }
 
     const csp = headers.get('content-security-policy');
     const metaCsp = metaContent(body, 'http-equiv', 'Content-Security-Policy');
     if (csp) {
         const diff = cspDiff(expectedCsp, csp);
-        rows.push(diff.length
-            ? { header: 'Content-Security-Policy', status: 'mismatch', ok: false, detail: `header differs from the ${cspProfileForPath(relPath)} policy: ${diff.join('; ')}` }
-            : { header: 'Content-Security-Policy', status: 'pass', ok: true, detail: `header matches the ${cspProfileForPath(relPath)} policy` });
+        rows.push(
+            diff.length
+                ? {
+                      header: 'Content-Security-Policy',
+                      status: 'mismatch',
+                      ok: false,
+                      detail: `header differs from the ${cspProfileForPath(relPath)} policy: ${diff.join('; ')}`,
+                  }
+                : {
+                      header: 'Content-Security-Policy',
+                      status: 'pass',
+                      ok: true,
+                      detail: `header matches the ${cspProfileForPath(relPath)} policy`,
+                  }
+        );
     } else if (metaCsp != null && sameCsp(expectedCsp, metaCsp)) {
         rows.push({
             header: 'Content-Security-Policy',
             status: 'meta-fallback',
             ok: true,
-            detail: `no header; the <meta> ${cspProfileForPath(relPath)} policy applies (meta cannot express frame-ancestors, sandbox or reporting)`
-                + (hostInfo.customHeaders ? `; ${hostInfo.label} could serve it as a header` : `; ${hostInfo.label} cannot serve custom response headers`)
+            detail:
+                `no header; the <meta> ${cspProfileForPath(relPath)} policy applies (meta cannot express frame-ancestors, sandbox or reporting)` +
+                (hostInfo.customHeaders
+                    ? `; ${hostInfo.label} could serve it as a header`
+                    : `; ${hostInfo.label} cannot serve custom response headers`),
         });
     } else {
         rows.push({
             header: 'Content-Security-Policy',
             status: 'mismatch',
             ok: false,
-            detail: metaCsp == null
-                ? 'no header and no <meta> fallback'
-                : `no header, and the <meta> fallback differs from the ${cspProfileForPath(relPath)} policy: ${cspDiff(expectedCsp, metaCsp).join('; ')}`
+            detail:
+                metaCsp == null
+                    ? 'no header and no <meta> fallback'
+                    : `no header, and the <meta> fallback differs from the ${cspProfileForPath(relPath)} policy: ${cspDiff(expectedCsp, metaCsp).join('; ')}`,
         });
     }
 
@@ -155,17 +192,37 @@ export function evaluatePage({ urlPath, protocol = 'https:', headers, body, host
     const metaReferrer = metaContent(body, 'name', 'referrer');
     if (referrer) {
         const ok = normalizeList(referrer).split(', ').pop() === REFERRER_POLICY;
-        rows.push({ header: 'Referrer-Policy', status: ok ? 'pass' : 'mismatch', ok, detail: ok ? REFERRER_POLICY : `got "${referrer}", want "${REFERRER_POLICY}"` });
+        rows.push({
+            header: 'Referrer-Policy',
+            status: ok ? 'pass' : 'mismatch',
+            ok,
+            detail: ok ? REFERRER_POLICY : `got "${referrer}", want "${REFERRER_POLICY}"`,
+        });
     } else if (metaReferrer === REFERRER_POLICY) {
-        rows.push({ header: 'Referrer-Policy', status: 'meta-fallback', ok: true, detail: `no header; <meta name="referrer"> sets ${REFERRER_POLICY}` });
+        rows.push({
+            header: 'Referrer-Policy',
+            status: 'meta-fallback',
+            ok: true,
+            detail: `no header; <meta name="referrer"> sets ${REFERRER_POLICY}`,
+        });
     } else {
-        rows.push({ header: 'Referrer-Policy', status: 'mismatch', ok: false, detail: `no header and ${metaReferrer == null ? 'no' : 'a different'} <meta name="referrer">` });
+        rows.push({
+            header: 'Referrer-Policy',
+            status: 'mismatch',
+            ok: false,
+            detail: `no header and ${metaReferrer == null ? 'no' : 'a different'} <meta name="referrer">`,
+        });
     }
 
     const xcto = headers.get('x-content-type-options');
     if (xcto) {
         const ok = xcto.trim().toLowerCase() === X_CONTENT_TYPE_OPTIONS;
-        rows.push({ header: 'X-Content-Type-Options', status: ok ? 'pass' : 'mismatch', ok, detail: ok ? X_CONTENT_TYPE_OPTIONS : `got "${xcto}"` });
+        rows.push({
+            header: 'X-Content-Type-Options',
+            status: ok ? 'pass' : 'mismatch',
+            ok,
+            detail: ok ? X_CONTENT_TYPE_OPTIONS : `got "${xcto}"`,
+        });
     } else {
         rows.push(unsupported('X-Content-Type-Options', 'no header (there is no <meta> equivalent)'));
     }
@@ -173,18 +230,33 @@ export function evaluatePage({ urlPath, protocol = 'https:', headers, body, host
     const permissions = headers.get('permissions-policy');
     if (permissions) {
         const ok = normalizeList(permissions) === normalizeList(PERMISSIONS_POLICY);
-        rows.push({ header: 'Permissions-Policy', status: ok ? 'pass' : 'mismatch', ok, detail: ok ? 'matches security-policy.mjs' : `got "${permissions}"` });
+        rows.push({
+            header: 'Permissions-Policy',
+            status: ok ? 'pass' : 'mismatch',
+            ok,
+            detail: ok ? 'matches security-policy.mjs' : `got "${permissions}"`,
+        });
     } else {
         rows.push(unsupported('Permissions-Policy', 'no header (there is no <meta> equivalent)'));
     }
 
     const hsts = headers.get('strict-transport-security');
     if (protocol !== 'https:') {
-        rows.push({ header: 'Strict-Transport-Security', status: 'not-applicable', ok: true, detail: 'browsers ignore HSTS on plain-HTTP responses' });
+        rows.push({
+            header: 'Strict-Transport-Security',
+            status: 'not-applicable',
+            ok: true,
+            detail: 'browsers ignore HSTS on plain-HTTP responses',
+        });
     } else if (hsts) {
         const maxAge = hstsMaxAge(hsts);
         const ok = maxAge != null && maxAge >= MIN_HSTS_MAX_AGE;
-        rows.push({ header: 'Strict-Transport-Security', status: ok ? 'pass' : 'weak', ok, detail: ok ? hsts : `"${hsts}": max-age below ${MIN_HSTS_MAX_AGE}` });
+        rows.push({
+            header: 'Strict-Transport-Security',
+            status: ok ? 'pass' : 'weak',
+            ok,
+            detail: ok ? hsts : `"${hsts}": max-age below ${MIN_HSTS_MAX_AGE}`,
+        });
     } else {
         rows.push(unsupported('Strict-Transport-Security', 'no header (there is no <meta> equivalent)'));
     }
@@ -199,11 +271,22 @@ export async function verifySite({ baseUrl = DEFAULT_BASE_URL, paths = DEFAULT_P
 
     for (const urlPath of paths) {
         const url = new URL(urlPath, base);
-        const response = await fetchImpl(url, { redirect: 'follow', headers: { 'user-agent': 'f1stories-security-headers-verify' } });
+        const response = await fetchImpl(url, {
+            redirect: 'follow',
+            headers: { 'user-agent': 'f1stories-security-headers-verify' },
+        });
         const body = await response.text();
         if (!response.ok) throw new Error(`${url.href}: HTTP ${response.status}`);
         host = detectHost(response.headers);
-        pages.push(evaluatePage({ urlPath, protocol: new URL(response.url || url.href).protocol, headers: response.headers, body, host }));
+        pages.push(
+            evaluatePage({
+                urlPath,
+                protocol: new URL(response.url || url.href).protocol,
+                headers: response.headers,
+                body,
+                host,
+            })
+        );
     }
 
     // Plain HTTP must redirect to HTTPS before HSTS can take over.
@@ -215,7 +298,12 @@ export async function verifySite({ baseUrl = DEFAULT_BASE_URL, paths = DEFAULT_P
             const response = await fetchImpl(httpUrl, { redirect: 'manual' });
             const location = response.headers.get('location') || '';
             const ok = response.status >= 300 && response.status < 400 && location.startsWith('https://');
-            redirect = { ok, detail: ok ? `${httpUrl.href} → ${response.status} ${location}` : `${httpUrl.href} → HTTP ${response.status} without an HTTPS redirect` };
+            redirect = {
+                ok,
+                detail: ok
+                    ? `${httpUrl.href} → ${response.status} ${location}`
+                    : `${httpUrl.href} → HTTP ${response.status} without an HTTPS redirect`,
+            };
         } catch (error) {
             redirect = { ok: false, detail: `${httpUrl.href}: ${error.message}` };
         }
@@ -244,21 +332,27 @@ function printReport(report, summary) {
     for (const page of report.pages) {
         console.log(`\n${page.urlPath}  [CSP profile: ${page.profile}]`);
         for (const row of page.rows) {
-            console.log(`  ${row.ok ? (row.status === 'pass' ? '✓' : '·') : '✗'} ${row.header.padEnd(26)} ${row.status.padEnd(14)} ${row.detail}`);
+            console.log(
+                `  ${row.ok ? (row.status === 'pass' ? '✓' : '·') : '✗'} ${row.header.padEnd(26)} ${row.status.padEnd(14)} ${row.detail}`
+            );
         }
     }
     if (report.redirect) console.log(`\n${report.redirect.ok ? '✓' : '✗'} HTTP→HTTPS  ${report.redirect.detail}`);
 
     const hostLimited = summary.limits.some(line => /cannot serve custom response headers/.test(line));
     if (hostLimited) {
-        console.log(`\n${report.hostLabel} cannot add response headers, so HSTS, X-Content-Type-Options and`
-            + ' Permissions-Policy are not served, and CSP/Referrer-Policy rely on the <meta> fallback.'
-            + ' To serve them: proxy the domain through Cloudflare and add the values from dist/_headers as a'
-            + ' Response Header Transform Rule, or deploy dist/ to a host that applies _headers.');
+        console.log(
+            `\n${report.hostLabel} cannot add response headers, so HSTS, X-Content-Type-Options and` +
+                ' Permissions-Policy are not served, and CSP/Referrer-Policy rely on the <meta> fallback.' +
+                ' To serve them: proxy the domain through Cloudflare and add the values from dist/_headers as a' +
+                ' Response Header Transform Rule, or deploy dist/ to a host that applies _headers.'
+        );
     }
-    console.log(summary.failures.length
-        ? `\n✗ ${summary.failures.length} problem(s)`
-        : `\n✓ no drift; ${summary.limits.length} item(s) limited by the hosting layer or covered by <meta>`);
+    console.log(
+        summary.failures.length
+            ? `\n✗ ${summary.failures.length} problem(s)`
+            : `\n✓ no drift; ${summary.limits.length} item(s) limited by the hosting layer or covered by <meta>`
+    );
 }
 
 function parseArgs(argv) {

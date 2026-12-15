@@ -14,7 +14,7 @@ Publication requires editorial approval. Claims about audience impact require se
 | [Reading journeys](journeys.md) | Read the transitions in each article and check for overlapping journeys. | Existing events cannot attribute a click to a particular placement. |
 | [Race weekend guides](race-gateways.md) | Verify each target against the Race Desk registry and the article evidence. Check date-sensitive copy. | A click to a tool cannot confirm its use. |
 | [Briefings](briefings.md) | Review the complete edition, dates and both exports. Retiring an edition must remove its page and archive entry. | Web publication gives no evidence of email delivery. |
-| [Newsletter](newsletter.md) | Signup is disabled. Resolve the [activation checklist](newsletter-activation-checklist.md) and review delivery separately. | Contact submissions and analytics consent cannot authorize email. |
+| Newsletter | Not implemented. Any future signup or email delivery requires a fresh design and privacy review. | Contact submissions and analytics consent cannot authorize email. |
 
 ## Before reporting results
 

@@ -45,7 +45,9 @@
     function send(params) {
         if (typeof gtag !== 'function') return;
         if (!hasAnalyticsConsent()) return;
-        try { gtag('event', 'js_error', params); } catch (_) {}
+        try {
+            gtag('event', 'js_error', params);
+        } catch (_) {}
     }
 
     function report(message, source, lineno, colno, error) {
@@ -56,7 +58,7 @@
         } catch (_) {}
         if (count && Math.random() >= 0.1) return;
 
-        var frame = firstFrame(error && error.stack || error);
+        var frame = firstFrame((error && error.stack) || error);
         send({
             message: cleanText(message || 'Unknown error', 140),
             source: cleanUrl(source),
@@ -64,30 +66,27 @@
             colno: Number(colno) || 0,
             stack: frame,
             page_path: location.pathname,
-            rating: count ? 'sampled' : 'first'
+            rating: count ? 'sampled' : 'first',
         });
     }
 
-    addEventListener('error', function (event) {
-        if (event.target && event.target !== window && !event.message && !event.error) return;
-        report(
-            event.message || event.error && event.error.message || 'Script error',
-            event.filename || event.error && (event.error.fileName || event.error.sourceURL),
-            event.lineno,
-            event.colno,
-            event.error
-        );
-    }, true);
+    addEventListener(
+        'error',
+        function (event) {
+            if (event.target && event.target !== window && !event.message && !event.error) return;
+            report(
+                event.message || (event.error && event.error.message) || 'Script error',
+                event.filename || (event.error && (event.error.fileName || event.error.sourceURL)),
+                event.lineno,
+                event.colno,
+                event.error
+            );
+        },
+        true
+    );
 
     addEventListener('unhandledrejection', function (event) {
         event = event.reason || {};
-        report(
-            event.message || event,
-            event.fileName || event.sourceURL,
-            event.line,
-            event.column,
-            event
-        );
+        report(event.message || event, event.fileName || event.sourceURL, event.line, event.column, event);
     });
-
 })();

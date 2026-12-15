@@ -23,7 +23,7 @@ import {
     pageRoutes,
     parseCsp,
     securityHeadersText,
-    securityMetaHtml
+    securityMetaHtml,
 } from '../security-policy.mjs';
 import { resolvePublicPath } from '../asset-sources.mjs';
 
@@ -41,7 +41,7 @@ const TOOL_BASE = {
     'worker-src': ["'none'"],
     'manifest-src': ["'none'"],
     'media-src': ["'none'"],
-    'upgrade-insecure-requests': []
+    'upgrade-insecure-requests': [],
 };
 
 // The reviewed allowlists. Keep sorted.
@@ -51,12 +51,18 @@ const REVIEWED = {
         'script-src': ["'self'"],
         'img-src': ["'self'", 'blob:', 'data:'],
         'connect-src': ["'self'", 'https://api.github.com'],
-        'frame-src': ["'none'"]
+        'frame-src': ["'none'"],
     },
     'author-generate': {
         ...TOOL_BASE,
         // Embed SDKs of the live preview (processSocialEmbeds in generate-page.js).
-        'script-src': ["'self'", 'https://connect.facebook.net', 'https://platform.twitter.com', 'https://www.instagram.com', 'https://www.threads.net'],
+        'script-src': [
+            "'self'",
+            'https://connect.facebook.net',
+            'https://platform.twitter.com',
+            'https://www.instagram.com',
+            'https://www.threads.net',
+        ],
         'img-src': ["'self'", 'blob:', 'data:'],
         'connect-src': [
             "'self'",
@@ -70,7 +76,7 @@ const REVIEWED = {
             'https://www.facebook.com',
             'https://www.instagram.com',
             'https://www.threads.net',
-            'https://x.com'
+            'https://x.com',
         ],
         // Isolated script-disabled article preview plus approved embed origins.
         'frame-src': [
@@ -93,8 +99,8 @@ const REVIEWED = {
             'https://www.sketchfab.com',
             'https://www.threads.net',
             'https://www.youtube.com',
-            'https://youtube.com'
-        ]
+            'https://youtube.com',
+        ],
     },
     // The dashboard: nothing but its own files and its own encrypted snapshot.
     dashboard: {
@@ -113,8 +119,8 @@ const REVIEWED = {
         'worker-src': ["'none'"],
         'manifest-src': ["'none'"],
         'media-src': ["'none'"],
-        'upgrade-insecure-requests': []
-    }
+        'upgrade-insecure-requests': [],
+    },
 };
 
 const TOOL_PROFILES = Object.keys(REVIEWED);
@@ -135,7 +141,7 @@ const FORBIDDEN_ON_TOOL_PAGES = [
     /unpkg\.com/,
     /cdnjs\./,
     /jolpi\.ca/,
-    /openf1\.org/
+    /openf1\.org/,
 ];
 
 function asObject(policy) {
@@ -157,26 +163,42 @@ function notBroaderThanPublic(profilePolicy) {
 
 test('the public policy is unchanged by the profile split', () => {
     assert.equal(CSP_PROFILES.public, CONTENT_SECURITY_POLICY);
-    assert.match(CONTENT_SECURITY_POLICY, /^default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https:\/\/formspree\.io;/);
+    assert.match(
+        CONTENT_SECURITY_POLICY,
+        /^default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https:\/\/formspree\.io;/
+    );
 });
 
 test('tool pages map to their own profiles; everything else is public', () => {
-    assert.deepEqual({ ...PAGE_CSP_PROFILES }, {
-        'dashboard/index.html': 'dashboard',
-        'generate.html': 'author-generate',
-        'housekeeping.html': 'author-tools'
-    });
+    assert.deepEqual(
+        { ...PAGE_CSP_PROFILES },
+        {
+            'dashboard/index.html': 'dashboard',
+            'generate.html': 'author-generate',
+            'housekeeping.html': 'author-tools',
+        }
+    );
     assert.equal(contentSecurityPolicyFor('generate.html'), AUTHOR_GENERATE_CSP);
     assert.equal(contentSecurityPolicyFor('/housekeeping.html'), AUTHOR_TOOLS_CSP);
-    for (const relPath of ['index.html', '404.html', 'standings/index.html', 'blog-module/blog-entries/20260926G/article.html', 'privacy/generate.html', '']) {
+    for (const relPath of [
+        'index.html',
+        '404.html',
+        'standings/index.html',
+        'blog-module/blog-entries/20260926G/article.html',
+        'privacy/generate.html',
+        '',
+    ]) {
         assert.equal(cspProfileForPath(relPath), 'public', relPath);
     }
 });
 
 for (const profile of TOOL_PROFILES) {
     test(`${profile}: matches the reviewed allowlist exactly`, () => {
-        assert.deepEqual(asObject(CSP_PROFILES[profile]), REVIEWED[profile],
-            `${profile} CSP changed. If intended, update REVIEWED in this test with the reason for each new source.`);
+        assert.deepEqual(
+            asObject(CSP_PROFILES[profile]),
+            REVIEWED[profile],
+            `${profile} CSP changed. If intended, update REVIEWED in this test with the reason for each new source.`
+        );
     });
 
     test(`${profile}: sets every directive that would otherwise be open or implicit`, () => {
@@ -192,7 +214,11 @@ for (const profile of TOOL_PROFILES) {
         const directives = parseCsp(CSP_PROFILES[profile]);
         for (const name of ['script-src', 'default-src']) {
             for (const token of directives.get(name) || []) {
-                assert.doesNotMatch(token, /^'(?:unsafe-inline|unsafe-eval|unsafe-hashes|wasm-unsafe-eval|strict-dynamic)'$/, `${name} ${token}`);
+                assert.doesNotMatch(
+                    token,
+                    /^'(?:unsafe-inline|unsafe-eval|unsafe-hashes|wasm-unsafe-eval|strict-dynamic)'$/,
+                    `${name} ${token}`
+                );
                 assert.doesNotMatch(token, /^(?:\*|https?:|data:|blob:|filesystem:)$/, `${name} ${token}`);
                 assert.doesNotMatch(token, /\*/, `${name} ${token}`);
             }
@@ -223,16 +249,21 @@ test('injectSecurityMeta gives each page its own policy and drops any other', ()
     const pages = {
         'with public block': `<!DOCTYPE html>\n<html>\n<head>\n    <meta charset="UTF-8">\n${publicBlock}\n    <title>x</title>\n</head>\n</html>\n`,
         'with bare meta': `<!DOCTYPE html>\n<html>\n<head>\n    <meta charset="UTF-8">\n    <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">\n    <meta name="referrer" content="no-referrer">\n</head>\n</html>\n`,
-        'without meta': '<!DOCTYPE html>\n<html>\n<head>\n    <title>x</title>\n</head>\n</html>\n'
+        'without meta': '<!DOCTYPE html>\n<html>\n<head>\n    <title>x</title>\n</head>\n</html>\n',
     };
     for (const [label, html] of Object.entries(pages)) {
         for (const relPath of ['generate.html', 'housekeeping.html', 'index.html']) {
             const out = injectSecurityMeta(html, relPath);
             const csps = [...out.matchAll(/http-equiv="Content-Security-Policy" content="([^"]*)"/g)].map(m => m[1]);
             assert.deepEqual(csps, [contentSecurityPolicyFor(relPath)], `${label} / ${relPath}`);
-            assert.equal([...out.matchAll(/<meta name="referrer" content="([^"]*)"/g)].map(m => m[1]).join(), REFERRER_POLICY, `${label} / ${relPath}`);
+            assert.equal(
+                [...out.matchAll(/<meta name="referrer" content="([^"]*)"/g)].map(m => m[1]).join(),
+                REFERRER_POLICY,
+                `${label} / ${relPath}`
+            );
             // Every shipped page has <meta charset>; the no-charset fallback only inserts.
-            if (/<meta charset/.test(html)) assert.equal(injectSecurityMeta(out, relPath), out, `idempotent: ${label} / ${relPath}`);
+            if (/<meta charset/.test(html))
+                assert.equal(injectSecurityMeta(out, relPath), out, `idempotent: ${label} / ${relPath}`);
         }
     }
 });
@@ -260,16 +291,30 @@ test('_headers keeps the public rule and adds each tool page policy', () => {
 test('dashboard: reaches only its own origin, and its script requests only the encrypted snapshot', () => {
     assert.deepEqual(parseCsp(CSP_PROFILES.dashboard).get('connect-src'), ["'self'"]);
     const html = fs.readFileSync(path.join(REPO_ROOT, 'site/dashboard/index.html'), 'utf8');
-    const scripts = ['dashboard.js', 'snapshot-crypto.js'].map(file => fs.readFileSync(path.join(REPO_ROOT, 'site/dashboard', file), 'utf8'));
+    const scripts = ['dashboard.js', 'snapshot-crypto.js'].map(file =>
+        fs.readFileSync(path.join(REPO_ROOT, 'site/dashboard', file), 'utf8')
+    );
     // One fetch, of one same-origin path; no XHR, beacon, socket, worker, import, form post or old API.
-    assert.deepEqual(scripts.map(source => [...source.matchAll(/\bfetch\(/g)].length), [1, 0]);
+    assert.deepEqual(
+        scripts.map(source => [...source.matchAll(/\bfetch\(/g)].length),
+        [1, 0]
+    );
     assert.match(scripts[0], /var SNAPSHOT_URL = '\/dashboard\/data\/snapshot\.json';\n[\s\S]*\bfetch\(SNAPSHOT_URL, /);
     for (const source of scripts) {
-        assert.doesNotMatch(source, /XMLHttpRequest|sendBeacon|WebSocket|EventSource|Worker\(|import\(|\.submit\(|\/api\/|https?:\/\/(?!www\.w3\.org\/2000\/svg')/);
+        assert.doesNotMatch(
+            source,
+            /XMLHttpRequest|sendBeacon|WebSocket|EventSource|Worker\(|import\(|\.submit\(|\/api\/|https?:\/\/(?!www\.w3\.org\/2000\/svg')/
+        );
     }
     assert.doesNotMatch(html, /f1s-dashboard-api|method="post"|action=/);
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
     // Nothing inline: the page has its own script and stylesheet only, and no analytics or consent code.
-    assert.doesNotMatch(html.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g, ''), /<script|<style|\sstyle=|\son[a-z]+=/i);
-    assert.deepEqual([...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match => match[1]), ['/scripts/theme-init.min.js', '/dashboard/snapshot-crypto.js', '/dashboard/dashboard.js']);
+    assert.doesNotMatch(
+        html.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g, ''),
+        /<script|<style|\sstyle=|\son[a-z]+=/i
+    );
+    assert.deepEqual(
+        [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match => match[1]),
+        ['/scripts/theme-init.min.js', '/dashboard/snapshot-crypto.js', '/dashboard/dashboard.js']
+    );
 });

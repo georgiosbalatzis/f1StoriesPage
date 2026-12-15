@@ -18,7 +18,7 @@ export function escapeRegex(s) {
 // The minified replacement mirrors the same prefix form to keep the page
 // happy regardless of its own location in the tree.
 function buildPatternsFor(sourceRel) {
-    const basename = path.basename(sourceRel);                  // e.g. styles.css
+    const basename = path.basename(sourceRel); // e.g. styles.css
     const minBasename = path.basename(sourceRel).replace(/\.(css|js)$/, '.min.$1');
     const minRel = sourceRel.replace(/\.(css|js)$/, '.min.$1');
     const refs = [];
@@ -49,12 +49,9 @@ function buildPatternsFor(sourceRel) {
     }
 
     return refs.map(ref => ({
-        regex: new RegExp(
-            `(href|src)=("|')(` + escapeRegex(ref.from) + `)(\\?[^"']*)?(\\2)`,
-            'g'
-        ),
+        regex: new RegExp(`(href|src)=("|')(` + escapeRegex(ref.from) + `)(\\?[^"']*)?(\\2)`, 'g'),
         toRef: ref.to,
-        source: sourceRel
+        source: sourceRel,
     }));
 }
 

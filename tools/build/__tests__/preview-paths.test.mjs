@@ -27,9 +27,15 @@ test('article preview uses the built index and serves explicit retirements', t =
     write(renderedPath(root, route('unarchived')), 'stale HTML');
     write(renderedPath(root, route('current')), 'published HTML');
     write(renderedPath(root, BLOG_INDEX_REL), JSON.stringify({ p: [['current']] }));
-    write(path.join(root, 'config/editorial/retired-articles.json'), JSON.stringify({
-        retired: [{ id: 'old', target: 'current' }, { id: 'lost', target: 'unarchived' }]
-    }));
+    write(
+        path.join(root, 'config/editorial/retired-articles.json'),
+        JSON.stringify({
+            retired: [
+                { id: 'old', target: 'current' },
+                { id: 'lost', target: 'unarchived' },
+            ],
+        })
+    );
 
     assert.equal(resolvePreviewPath(root, route('current')), renderedPath(root, route('current')));
     assert.equal(resolvePreviewPath(root, route('unarchived')), null);

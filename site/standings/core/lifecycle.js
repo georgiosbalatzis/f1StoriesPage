@@ -32,15 +32,15 @@ export function runExclusiveLoad(state, options) {
 
     return Promise.resolve()
         .then(config.load)
-        .then(function(result) {
+        .then(function (result) {
             if (typeof config.onSuccess === 'function') return config.onSuccess(result);
             return result;
         })
-        .catch(function(error) {
+        .catch(function (error) {
             if (typeof config.onError === 'function') return config.onError(error);
             throw error;
         })
-        .finally(function() {
+        .finally(function () {
             state.loading = false;
             if (state.pendingReload && typeof config.onPendingReload === 'function') {
                 state.pendingReload = false;

@@ -45,18 +45,83 @@ export const KEY_CHECK_LABEL = 'f1s-dashboard-snapshot-key-check-v1\u0000';
 // Columns the dashboard reads; a result without them is incomplete. Exact row counts where the model fixes them.
 export const SNAPSHOT_MODELS = {
     // Article-level editorial reporting; title/category are metadata from the public article catalog.
-    '10-article-pageviews': { columns: ['article_id', 'title', 'published_day', 'primary_category', 'author', 'page_view_events', 'via_retired_url_events', 'days_with_events', 'unmapped_keys', 'meets_min_events'] },
-    '11-category-pageviews': { columns: ['category', 'page_view_events', 'articles_with_events', 'catalog_articles', 'meets_min_events'] },
+    '10-article-pageviews': {
+        columns: [
+            'article_id',
+            'title',
+            'published_day',
+            'primary_category',
+            'author',
+            'page_view_events',
+            'via_retired_url_events',
+            'days_with_events',
+            'unmapped_keys',
+            'meets_min_events',
+        ],
+    },
+    '11-category-pageviews': {
+        columns: ['category', 'page_view_events', 'articles_with_events', 'catalog_articles', 'meets_min_events'],
+    },
     // Internal discovery clicks, refreshed weekly over the primary window and carried in between (schedule()).
-    '13-article-discovery': { columns: ['destination_article_id', 'title', 'primary_category', 'source_surface', 'link_section', 'click_events', 'meets_min_events'] },
-    '20-daily-activity': { columns: ['event_day', 'page_view_events', 'session_start_events', 'first_visit_events', 'meets_min_events'], rows: 'days' },
+    '13-article-discovery': {
+        columns: [
+            'destination_article_id',
+            'title',
+            'primary_category',
+            'source_surface',
+            'link_section',
+            'click_events',
+            'meets_min_events',
+        ],
+    },
+    '20-daily-activity': {
+        columns: ['event_day', 'page_view_events', 'session_start_events', 'first_visit_events', 'meets_min_events'],
+        rows: 'days',
+    },
     // Models 26 and 29 are an inseparable session-attribution and data-quality pair over at most 7 mature days.
-    '26-acquisition-session': { columns: ['attribution_scope', 'channel_class', 'medium_class', 'source_family', 'session_start_events', 'page_view_events', 'meets_min_events'] },
+    '26-acquisition-session': {
+        columns: [
+            'attribution_scope',
+            'channel_class',
+            'medium_class',
+            'source_family',
+            'session_start_events',
+            'page_view_events',
+            'meets_min_events',
+        ],
+    },
     // Section-to-section internal clicks, on the same weekly rotation as 13.
-    '28-internal-navigation': { columns: ['source_section', 'destination_section', 'link_section', 'click_events', 'meets_min_events'] },
-    '29-audience-coverage': { columns: ['event_name', 'events_in_tables', 'consented_events', 'primary_host_events', 'site_events', 'session_source_unattributed_or_other', 'session_channel_unattributed_or_other'] },
-    '30-cwv-summary': { columns: ['cohort_truncated', 'coverage', 'metric', 'core_web_vital', 'observations', 'p75', 'good', 'needs_improvement', 'poor', 'good_share', 'meets_min_observations'], rows: 15 },
-    '33-rum-coverage': { columns: ['cohort_truncated', 'stage', 'category', 'count'] }
+    '28-internal-navigation': {
+        columns: ['source_section', 'destination_section', 'link_section', 'click_events', 'meets_min_events'],
+    },
+    '29-audience-coverage': {
+        columns: [
+            'event_name',
+            'events_in_tables',
+            'consented_events',
+            'primary_host_events',
+            'site_events',
+            'session_source_unattributed_or_other',
+            'session_channel_unattributed_or_other',
+        ],
+    },
+    '30-cwv-summary': {
+        columns: [
+            'cohort_truncated',
+            'coverage',
+            'metric',
+            'core_web_vital',
+            'observations',
+            'p75',
+            'good',
+            'needs_improvement',
+            'poor',
+            'good_share',
+            'meets_min_observations',
+        ],
+        rows: 15,
+    },
+    '33-rum-coverage': { columns: ['cohort_truncated', 'stage', 'category', 'count'] },
 };
 
 // On a normal day, run every model except discovery (1560 MiB worst-case floor). Discovery day, at most once
@@ -94,10 +159,13 @@ export function validateKnownGaps(entries) {
         if (keys.join() !== KNOWN_GAP_KEYS.join()) {
             throw new Error(`known-gaps.json: entry ${index} must have exact keys ${KNOWN_GAP_KEYS.join(', ')}`);
         }
-        if (!isValidIsoDay(entry.date)) throw new Error(`known-gaps.json: entry ${index} has invalid date "${entry.date}"`);
+        if (!isValidIsoDay(entry.date))
+            throw new Error(`known-gaps.json: entry ${index} has invalid date "${entry.date}"`);
         const expectedTable = `events_${entry.date.replaceAll('-', '')}`;
         if (entry.table !== expectedTable) {
-            throw new Error(`known-gaps.json: entry ${index} table "${entry.table}" must match date ${entry.date} (${expectedTable})`);
+            throw new Error(
+                `known-gaps.json: entry ${index} table "${entry.table}" must match date ${entry.date} (${expectedTable})`
+            );
         }
         if (typeof entry.reason !== 'string' || !entry.reason.trim()) {
             throw new Error(`known-gaps.json: entry ${index} must have a non-empty reason`);
@@ -105,7 +173,8 @@ export function validateKnownGaps(entries) {
         if (typeof entry.verified_by !== 'string' || !entry.verified_by.trim()) {
             throw new Error(`known-gaps.json: entry ${index} must have a non-empty verified_by`);
         }
-        if (!isValidIsoDay(entry.added)) throw new Error(`known-gaps.json: entry ${index} has invalid added date "${entry.added}"`);
+        if (!isValidIsoDay(entry.added))
+            throw new Error(`known-gaps.json: entry ${index} has invalid added date "${entry.added}"`);
         if (seen.has(entry.date)) throw new Error(`known-gaps.json: duplicate date ${entry.date}`);
         seen.add(entry.date);
         return {
@@ -113,7 +182,7 @@ export function validateKnownGaps(entries) {
             table: entry.table,
             reason: entry.reason.trim(),
             verified_by: entry.verified_by.trim(),
-            added: entry.added
+            added: entry.added,
         };
     });
     return normalized.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -125,7 +194,7 @@ export function parseKnownGaps(text) {
     try {
         parsed = JSON.parse(text);
     } catch (error) {
-        throw new Error(`known-gaps.json: invalid JSON (${error.message})`);
+        throw new Error(`known-gaps.json: invalid JSON (${error.message})`, { cause: error });
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).join() !== 'gaps') {
         throw new Error('known-gaps.json: top-level must be an object with only a "gaps" array');
@@ -138,7 +207,7 @@ export function loadKnownGaps(filePath = KNOWN_GAPS_PATH) {
     try {
         text = fs.readFileSync(filePath, 'utf8');
     } catch (error) {
-        throw new Error(`known-gaps.json: missing or unreadable (${error.message})`);
+        throw new Error(`known-gaps.json: missing or unreadable (${error.message})`, { cause: error });
     }
     return parseKnownGaps(text);
 }
@@ -153,7 +222,7 @@ export function buildCoverage(window, missingDays = []) {
         window_end: window.end,
         expected_days: expected,
         covered_days: expected - missing.length,
-        missing_days: missing
+        missing_days: missing,
     };
 }
 
@@ -169,7 +238,9 @@ function isMissingTableError(error) {
 
 // The calendar day in the property time zone: the as_of_day the models expect.
 export function propertyDay(now, timeZone = REPORT_TIMEZONE) {
-    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+        now
+    );
 }
 
 // The latest mature days for an as_of day: through as_of_day - MATURITY_DAYS, at most WINDOW_DAYS of them, and
@@ -199,31 +270,54 @@ export function scannedTables(model, window, excludedDays = []) {
 
 export function parseKey(text) {
     if (typeof text !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(text)) {
-        throw new Error('DASHBOARD_SNAPSHOT_KEY is missing or is not 32 random bytes in base64 (openssl rand -base64 32)');
+        throw new Error(
+            'DASHBOARD_SNAPSHOT_KEY is missing or is not 32 random bytes in base64 (openssl rand -base64 32)'
+        );
     }
     return Buffer.from(text, 'base64');
 }
 
 export function keyCheck(key) {
-    return crypto.createHash('sha256').update(KEY_CHECK_LABEL).update(key).digest().subarray(0, 16).toString('base64url');
+    return crypto
+        .createHash('sha256')
+        .update(KEY_CHECK_LABEL)
+        .update(key)
+        .digest()
+        .subarray(0, 16)
+        .toString('base64url');
 }
 
 // Fail-closed configuration check, before any credential is minted or any network call is made.
 export function requireConfiguration(env, { needsToken = false } = {}) {
     parseKey(env.DASHBOARD_SNAPSHOT_KEY);
-    if (!/^projects\/\d+\/locations\/global\/workloadIdentityPools\/[a-z0-9-]+\/providers\/[a-z0-9-]+$/.test(env.WIF_PROVIDER || '')) {
+    if (
+        !/^projects\/\d+\/locations\/global\/workloadIdentityPools\/[a-z0-9-]+\/providers\/[a-z0-9-]+$/.test(
+            env.WIF_PROVIDER || ''
+        )
+    ) {
         throw new Error('vars.INTELLIGENCE_WIF_PROVIDER is missing or malformed');
     }
-    if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\.iam\.gserviceaccount\.com$/.test(env.WIF_SERVICE_ACCOUNT || '')) {
+    if (
+        !/^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\.iam\.gserviceaccount\.com$/.test(
+            env.WIF_SERVICE_ACCOUNT || ''
+        )
+    ) {
         throw new Error('vars.INTELLIGENCE_SERVICE_ACCOUNT is missing or malformed');
     }
-    if (needsToken && !env.BIGQUERY_ACCESS_TOKEN) throw new Error('no BigQuery access token: Workload Identity Federation did not authenticate');
+    if (needsToken && !env.BIGQUERY_ACCESS_TOKEN)
+        throw new Error('no BigQuery access token: Workload Identity Federation did not authenticate');
 }
 
 // Named query parameters for exactly the ones a rendered model references, each validated.
 export function parametersFor(sql, window) {
-    const values = { start_day: window.start, end_day: window.end, as_of_day: window.asOf, report_timezone: REPORT_TIMEZONE,
-        min_events: String(MIN_SAMPLE), min_observations: String(MIN_SAMPLE) };
+    const values = {
+        start_day: window.start,
+        end_day: window.end,
+        as_of_day: window.asOf,
+        report_timezone: REPORT_TIMEZONE,
+        min_events: String(MIN_SAMPLE),
+        min_observations: String(MIN_SAMPLE),
+    };
     return queryParameters(sql).map(name => {
         const [type, valid] = PARAMETERS[name] || [];
         if (!type || !valid.test(values[name] ?? '')) throw new Error(`malformed or unknown query parameter @${name}`);
@@ -239,16 +333,26 @@ export function conservativeBytes(dryRunJob, scanned) {
     if (!Number.isInteger(scanned) || scanned < 1) throw new Error('no scanned table count for the estimate');
     const referenced = (dryRunJob.statistics.query?.referencedTables || []).length;
     const tables = Math.max(referenced, scanned);
-    return { processed: Number(processed), referenced, tables,
-        estimate: Math.max(Math.ceil(Number(processed) / 1048576) * 1048576, tables * MIN_BYTES_PER_TABLE) };
+    return {
+        processed: Number(processed),
+        referenced,
+        tables,
+        estimate: Math.max(Math.ceil(Number(processed) / 1048576) * 1048576, tables * MIN_BYTES_PER_TABLE),
+    };
 }
 
 export function preflight(estimates) {
     for (const { model, estimate } of estimates) {
-        if (estimate > MAX_BYTES_BILLED) throw new Error(`${model}: estimate ${mib(estimate)} exceeds the ${mib(MAX_BYTES_BILLED)} per-query cap; nothing was run`);
+        if (estimate > MAX_BYTES_BILLED)
+            throw new Error(
+                `${model}: estimate ${mib(estimate)} exceeds the ${mib(MAX_BYTES_BILLED)} per-query cap; nothing was run`
+            );
     }
     const total = estimates.reduce((sum, { estimate }) => sum + estimate, 0);
-    if (total > DAILY_MAX_BYTES) throw new Error(`combined estimate ${mib(total)} exceeds the ${mib(DAILY_MAX_BYTES)} daily ceiling; nothing was run`);
+    if (total > DAILY_MAX_BYTES)
+        throw new Error(
+            `combined estimate ${mib(total)} exceeds the ${mib(DAILY_MAX_BYTES)} daily ceiling; nothing was run`
+        );
     return total;
 }
 
@@ -268,7 +372,8 @@ function cell(type, value) {
 // A complete, in-window result for one model, as plain objects. Anything else fails the refresh.
 export function resultRows(model, result, window, { excludedDays = [] } = {}) {
     const spec = SNAPSHOT_MODELS[model];
-    if (!result?.jobComplete || result.pageToken || !Array.isArray(result.schema?.fields)) throw new Error(`${model}: incomplete result`);
+    if (!result?.jobComplete || result.pageToken || !Array.isArray(result.schema?.fields))
+        throw new Error(`${model}: incomplete result`);
     const rows = result.rows || [];
     if (rows.length !== Number(result.totalRows)) throw new Error(`${model}: incomplete result`);
     const fields = result.schema.fields;
@@ -276,10 +381,13 @@ export function resultRows(model, result, window, { excludedDays = [] } = {}) {
     for (const column of ['from_day', 'through_day', ...spec.columns]) {
         if (!names.includes(column)) throw new Error(`${model}: result has no ${column} column`);
     }
-    const objects = rows.map(row => Object.fromEntries(fields.map((field, i) => [field.name, cell(field.type, row.f?.[i]?.v)])));
+    const objects = rows.map(row =>
+        Object.fromEntries(fields.map((field, i) => [field.name, cell(field.type, row.f?.[i]?.v)]))
+    );
     const excludedInScope = excludedDays.filter(day => day >= window.start && day <= window.end);
     const expected = spec.rows === 'days' ? windowDays(window) - excludedInScope.length : spec.rows;
-    if (expected !== undefined && objects.length !== expected) throw new Error(`${model}: expected ${expected} rows, got ${objects.length}`);
+    if (expected !== undefined && objects.length !== expected)
+        throw new Error(`${model}: expected ${expected} rows, got ${objects.length}`);
     for (const row of objects) {
         if (row.from_day !== window.start || row.through_day !== window.end || row.cohort_truncated === true) {
             throw new Error(`${model}: result does not cover ${window.start} → ${window.end}`);
@@ -295,8 +403,16 @@ export function resultRows(model, result, window, { excludedDays = [] } = {}) {
 }
 
 export function sealSnapshot(payload, key, { generatedAt, window }) {
-    const header = JSON.stringify({ format: ENVELOPE_FORMAT, v: 1, alg: 'AES-256-GCM', generatedAt,
-        asOf: window.asOf, start: window.start, end: window.end, keyCheck: keyCheck(key) });
+    const header = JSON.stringify({
+        format: ENVELOPE_FORMAT,
+        v: 1,
+        alg: 'AES-256-GCM',
+        generatedAt,
+        asOf: window.asOf,
+        start: window.start,
+        end: window.end,
+        keyCheck: keyCheck(key),
+    });
     const iv = crypto.randomBytes(12); // fresh for every seal; never reused with a key
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     cipher.setAAD(Buffer.from(header, 'utf8'));
@@ -306,28 +422,46 @@ export function sealSnapshot(payload, key, { generatedAt, window }) {
 
 // The public file's whole allowed shape: a header with dates and a key check, a nonce, and ciphertext.
 export function assertEnvelope(text, { allowPreviousLag = false } = {}) {
-    if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_ENVELOPE_BYTES) throw new Error('snapshot envelope: missing or too large');
+    if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_ENVELOPE_BYTES)
+        throw new Error('snapshot envelope: missing or too large');
     const envelope = JSON.parse(text);
     if (!envelope || typeof envelope !== 'object' || Object.keys(envelope).sort().join() !== 'data,header,iv') {
         throw new Error('snapshot envelope: unexpected fields');
     }
     const { header: headerText, iv, data } = envelope;
     const header = JSON.parse(headerText);
-    if (!header || Object.keys(header).join() !== HEADER_KEYS.join()) throw new Error('snapshot envelope: unexpected header fields');
-    if (header.format !== ENVELOPE_FORMAT || header.v !== 1 || header.alg !== 'AES-256-GCM') throw new Error('snapshot envelope: unsupported version');
+    if (!header || Object.keys(header).join() !== HEADER_KEYS.join())
+        throw new Error('snapshot envelope: unexpected header fields');
+    if (header.format !== ENVELOPE_FORMAT || header.v !== 1 || header.alg !== 'AES-256-GCM')
+        throw new Error('snapshot envelope: unsupported version');
     const legacyEnd = ISO_DAY.test(header.asOf) ? addDays(header.asOf, -4) : '';
     const legacyStart = legacyEnd ? [addDays(legacyEnd, -(WINDOW_DAYS - 1)), EXPORT_START].sort().at(-1) : '';
-    const currentWindow = ISO_DAY.test(header.asOf) && header.end === addDays(header.asOf, -MATURITY_DAYS) && header.start === windowFor(header.asOf).start;
+    const currentWindow =
+        ISO_DAY.test(header.asOf) &&
+        header.end === addDays(header.asOf, -MATURITY_DAYS) &&
+        header.start === windowFor(header.asOf).start;
     const previousWindow = allowPreviousLag && header.end === legacyEnd && header.start === legacyStart;
-    if (![header.asOf, header.start, header.end].every(day => ISO_DAY.test(day))
-        || !(currentWindow || previousWindow) || header.start > header.end) {
+    if (
+        ![header.asOf, header.start, header.end].every(day => ISO_DAY.test(day)) ||
+        !(currentWindow || previousWindow) ||
+        header.start > header.end
+    ) {
         throw new Error('snapshot envelope: window is not the mature window of its as_of day');
     }
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(header.generatedAt) || !/^[A-Za-z0-9_-]{22}$/.test(header.keyCheck)) {
+    if (
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(header.generatedAt) ||
+        !/^[A-Za-z0-9_-]{22}$/.test(header.keyCheck)
+    ) {
         throw new Error('snapshot envelope: malformed header');
     }
-    if (typeof iv !== 'string' || !BASE64.test(iv) || Buffer.from(iv, 'base64').length !== 12
-        || typeof data !== 'string' || !BASE64.test(data) || Buffer.from(data, 'base64').length < 17) {
+    if (
+        typeof iv !== 'string' ||
+        !BASE64.test(iv) ||
+        Buffer.from(iv, 'base64').length !== 12 ||
+        typeof data !== 'string' ||
+        !BASE64.test(data) ||
+        Buffer.from(data, 'base64').length < 17
+    ) {
         throw new Error('snapshot envelope: malformed nonce or ciphertext');
     }
     return { header };
@@ -337,11 +471,17 @@ export function assertEnvelope(text, { allowPreviousLag = false } = {}) {
 export function verifyEnvelope(text, now = new Date()) {
     const { header } = assertEnvelope(text, { allowPreviousLag: true });
     const generated = Date.parse(header.generatedAt);
-    if (!Number.isFinite(generated) || new Date(generated).toISOString() !== header.generatedAt
-        || [header.asOf, header.start, header.end].some(day => new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day)) {
+    if (
+        !Number.isFinite(generated) ||
+        new Date(generated).toISOString() !== header.generatedAt ||
+        [header.asOf, header.start, header.end].some(
+            day => new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
+        )
+    ) {
         throw new Error('snapshot envelope: invalid dates');
     }
-    if (header.asOf > propertyDay(new Date(+now + CLOCK_SKEW_MS)) || generated > +now + CLOCK_SKEW_MS) throw new Error('snapshot envelope: future date');
+    if (header.asOf > propertyDay(new Date(+now + CLOCK_SKEW_MS)) || generated > +now + CLOCK_SKEW_MS)
+        throw new Error('snapshot envelope: future date');
     return { header, stale: +now - generated > STALE_MS };
 }
 
@@ -355,7 +495,9 @@ export function openSnapshot(text, key) {
         const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
         decipher.setAAD(Buffer.from(headerText, 'utf8'));
         decipher.setAuthTag(bytes.subarray(-16));
-        const payload = JSON.parse(Buffer.concat([decipher.update(bytes.subarray(0, -16)), decipher.final()]).toString('utf8'));
+        const payload = JSON.parse(
+            Buffer.concat([decipher.update(bytes.subarray(0, -16)), decipher.final()]).toString('utf8')
+        );
         return payload?.format === PAYLOAD_FORMAT ? { header, payload } : null;
     } catch {
         return null;
@@ -384,67 +526,124 @@ export function schedule(window, previous) {
     const all = Object.keys(SNAPSHOT_MODELS);
     const normal = all.filter(model => !DISCOVERY_MODELS.includes(model));
     const discovery = DISCOVERY_MODELS.map(model => carriedModel(previous, model, window.asOf));
-    const discoveryAge = discovery.every(Boolean) && discovery[0].scope.asOf === discovery[1].scope.asOf
-        ? ageDays(discovery[0].scope.asOf, window.asOf) : Infinity;
+    const discoveryAge =
+        discovery.every(Boolean) && discovery[0].scope.asOf === discovery[1].scope.asOf
+            ? ageDays(discovery[0].scope.asOf, window.asOf)
+            : Infinity;
     const rum = ROTATED_FOR_DISCOVERY.map(model => carriedModel(previous, model, window.asOf));
-    if (discoveryAge >= DISCOVERY_EVERY_DAYS && rum.every(item => item && ageDays(item.scope.asOf, window.asOf) === 1)) {
-        return { run: all.filter(model => !ROTATED_FOR_DISCOVERY.includes(model)), carried: Object.fromEntries(ROTATED_FOR_DISCOVERY.map((model, i) => [model, rum[i]])) };
+    if (
+        discoveryAge >= DISCOVERY_EVERY_DAYS &&
+        rum.every(item => item && ageDays(item.scope.asOf, window.asOf) === 1)
+    ) {
+        return {
+            run: all.filter(model => !ROTATED_FOR_DISCOVERY.includes(model)),
+            carried: Object.fromEntries(ROTATED_FOR_DISCOVERY.map((model, i) => [model, rum[i]])),
+        };
     }
-    return { run: normal, carried: discoveryAge <= DISCOVERY_MAX_AGE_DAYS ? Object.fromEntries(DISCOVERY_MODELS.map((model, i) => [model, discovery[i]])) : {} };
+    return {
+        run: normal,
+        carried:
+            discoveryAge <= DISCOVERY_MAX_AGE_DAYS
+                ? Object.fromEntries(DISCOVERY_MODELS.map((model, i) => [model, discovery[i]]))
+                : {},
+    };
 }
 
 const publishedPath = root => path.join(root, SNAPSHOT_PATH);
 
 export function publishedHeader(root = REPO_ROOT) {
     const file = publishedPath(root);
-    return fs.existsSync(file) ? assertEnvelope(fs.readFileSync(file, 'utf8'), { allowPreviousLag: true }).header : null;
+    return fs.existsSync(file)
+        ? assertEnvelope(fs.readFileSync(file, 'utf8'), { allowPreviousLag: true }).header
+        : null;
 }
 
 // Whether this run has work to do. A refresh runs once per as_of day: reruns and late schedules are no-ops.
-export function plan({ mode, env, now, root = REPO_ROOT, enabled = ENABLED, knownGapsPath = KNOWN_GAPS_PATH, knownGaps }) {
+export function plan({
+    mode,
+    env,
+    now,
+    root = REPO_ROOT,
+    enabled = ENABLED,
+    knownGapsPath = KNOWN_GAPS_PATH,
+    knownGaps,
+}) {
     if (mode !== 'refresh' && mode !== 'dry-run') throw new Error(`unknown mode ${mode}`);
     if (knownGaps === undefined) loadKnownGaps(knownGapsPath);
     else validateKnownGaps(knownGaps);
     const window = snapshotWindow(now);
-    if (window.start > window.end) return { due: false, window, reason: `no mature daily export yet (the first, ${EXPORT_START}, matures ${MATURITY_DAYS} days later)` };
-    if (mode === 'refresh' && !enabled) return { due: false, window, reason: 'billable refreshes are disabled (snapshot.mjs ENABLED)' };
+    if (window.start > window.end)
+        return {
+            due: false,
+            window,
+            reason: `no mature daily export yet (the first, ${EXPORT_START}, matures ${MATURITY_DAYS} days later)`,
+        };
+    if (mode === 'refresh' && !enabled)
+        return { due: false, window, reason: 'billable refreshes are disabled (snapshot.mjs ENABLED)' };
     const published = publishedHeader(root);
     if (mode === 'refresh' && published && published.asOf >= window.asOf) {
         return { due: false, window, reason: `the snapshot for as_of ${published.asOf} is already published` };
     }
     requireConfiguration(env);
-    return { due: true, window, reason: `${mode} for ${window.start} → ${window.end}, ${windowDays(window)} day(s) (as_of ${window.asOf})` };
+    return {
+        due: true,
+        window,
+        reason: `${mode} for ${window.start} → ${window.end}, ${windowDays(window)} day(s) (as_of ${window.asOf})`,
+    };
 }
 
 // The BigQuery REST API, with the job id fixed per day, model and SQL: a rerun finds the earlier job instead of
 // billing a second one, and a failed job is never re-run.
-export function bigQuery({ token, fetch = globalThis.fetch, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+export function bigQuery({
+    token,
+    fetch = globalThis.fetch,
+    sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
+}) {
     async function call(method, url, body) {
-        const response = await fetch(url, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-            body: body ? JSON.stringify(body) : undefined });
+        const response = await fetch(url, {
+            method,
+            headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+            body: body ? JSON.stringify(body) : undefined,
+        });
         const json = await response.json().catch(() => ({}));
         return { status: response.status, json };
     }
-    const failure = (what, { status, json }) => Object.assign(new Error(`${what}: HTTP ${status} ${String(json?.error?.message || '').slice(0, 300)}`), { status });
-    const queryConfig = (sql, parameters) => ({ query: sql, useLegacySql: false, parameterMode: 'NAMED', queryParameters: parameters,
-        maximumBytesBilled: String(MAX_BYTES_BILLED) });
+    const failure = (what, { status, json }) =>
+        Object.assign(new Error(`${what}: HTTP ${status} ${String(json?.error?.message || '').slice(0, 300)}`), {
+            status,
+        });
+    const queryConfig = (sql, parameters) => ({
+        query: sql,
+        useLegacySql: false,
+        parameterMode: 'NAMED',
+        queryParameters: parameters,
+        maximumBytesBilled: String(MAX_BYTES_BILLED),
+    });
 
     return {
         async table(day) {
             const id = `events_${day.replaceAll('-', '')}`;
-            const response = await call('GET', `${API}/projects/${PROJECT}/datasets/analytics_${PROPERTY}/tables/${id}`);
+            const response = await call(
+                'GET',
+                `${API}/projects/${PROJECT}/datasets/analytics_${PROPERTY}/tables/${id}`
+            );
             if (response.status !== 200) throw failure(`daily export table ${id} is missing or unreadable`, response);
         },
         async dryRun(sql, parameters) {
             const response = await call('POST', `${API}/projects/${PROJECT}/jobs`, {
-                configuration: { dryRun: true, query: queryConfig(sql, parameters) }, jobReference: { projectId: PROJECT, location: LOCATION } });
+                configuration: { dryRun: true, query: queryConfig(sql, parameters) },
+                jobReference: { projectId: PROJECT, location: LOCATION },
+            });
             if (response.status !== 200) throw failure('dry-run failed', response);
             return response.json;
         },
         async run(jobId, sql, parameters) {
             const inserted = await call('POST', `${API}/projects/${PROJECT}/jobs`, {
-                configuration: { query: queryConfig(sql, parameters) }, jobReference: { projectId: PROJECT, location: LOCATION, jobId } });
-            if (inserted.status !== 200 && inserted.status !== 409) throw failure(`query ${jobId} was not accepted`, inserted);
+                configuration: { query: queryConfig(sql, parameters) },
+                jobReference: { projectId: PROJECT, location: LOCATION, jobId },
+            });
+            if (inserted.status !== 200 && inserted.status !== 409)
+                throw failure(`query ${jobId} was not accepted`, inserted);
             let job;
             for (let attempt = 0; ; attempt++) {
                 const got = await call('GET', `${API}/projects/${PROJECT}/jobs/${jobId}?location=${LOCATION}`);
@@ -454,19 +653,34 @@ export function bigQuery({ token, fetch = globalThis.fetch, sleep = ms => new Pr
                 if (attempt >= 150) throw new Error(`query ${jobId} did not finish in time`);
                 await sleep(2000);
             }
-            if (job.status.errorResult) throw new Error(`query ${jobId} failed: ${String(job.status.errorResult.message || '').slice(0, 300)}`);
+            if (job.status.errorResult)
+                throw new Error(`query ${jobId} failed: ${String(job.status.errorResult.message || '').slice(0, 300)}`);
             const billed = Number(job.statistics?.query?.totalBytesBilled ?? NaN);
             if (!Number.isFinite(billed)) throw new Error(`query ${jobId}: no billed byte count`);
-            const results = await call('GET', `${API}/projects/${PROJECT}/queries/${jobId}?location=${LOCATION}&maxResults=10000&timeoutMs=0`);
+            const results = await call(
+                'GET',
+                `${API}/projects/${PROJECT}/queries/${jobId}?location=${LOCATION}&maxResults=10000&timeoutMs=0`
+            );
             if (results.status !== 200) throw failure(`query ${jobId} results unavailable`, results);
             return { billed, result: results.json };
-        }
+        },
     };
 }
 
 // Dry-run everything, cost it, and only then (refresh mode) run each model once. Returns the sealed envelope.
-export async function refresh({ mode, env, now, client, root, enabled, inputs = readInputs(), log = console.log, summary = operationalSummary({ mode, now }),
-    knownGapsPath = KNOWN_GAPS_PATH, knownGaps }) {
+export async function refresh({
+    mode,
+    env,
+    now,
+    client,
+    root,
+    enabled,
+    inputs = readInputs(),
+    log = console.log,
+    summary = operationalSummary({ mode, now }),
+    knownGapsPath = KNOWN_GAPS_PATH,
+    knownGaps,
+}) {
     summary.stage = 'configuration';
     const gaps = knownGaps === undefined ? loadKnownGaps(knownGapsPath) : validateKnownGaps(knownGaps);
     const { due, window, reason } = plan({ mode, env, now, root, enabled, knownGaps: gaps });
@@ -478,7 +692,9 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
     // Check every daily table in the window. Allowlisted missing (404) tables are skipped with a warning;
     // any unallowlisted missing table fails closed. A dry-run (free) reports unallowlisted gaps, still costs
     // the queries, and then fails closed. Allowlist entries outside the current window are ignored silently.
-    const gapByDate = new Map(gaps.filter(entry => entry.date >= window.start && entry.date <= window.end).map(entry => [entry.date, entry]));
+    const gapByDate = new Map(
+        gaps.filter(entry => entry.date >= window.start && entry.date <= window.end).map(entry => [entry.date, entry])
+    );
     const missing = [];
     const allowlistedMissing = [];
     summary.stage = 'export_tables';
@@ -487,11 +703,15 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
         try {
             await client.table(day);
             if (allowlisted) {
-                log(`WARN: allowlist entry for ${day} (${allowlisted.table}) is stale — table exists in BigQuery and will be used`);
+                log(
+                    `WARN: allowlist entry for ${day} (${allowlisted.table}) is stale — table exists in BigQuery and will be used`
+                );
             }
         } catch (error) {
             if (allowlisted && isMissingTableError(error)) {
-                log(`WARN: skipping allowlisted missing export table ${allowlisted.table} (${day}): ${allowlisted.reason}`);
+                log(
+                    `WARN: skipping allowlisted missing export table ${allowlisted.table} (${day}): ${allowlisted.reason}`
+                );
                 allowlistedMissing.push({ date: day, reason: allowlisted.reason });
             } else {
                 if (mode === 'refresh') throw error;
@@ -506,14 +726,27 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
     }
     const excludedDays = allowlistedMissing.map(item => item.date);
     if (allowlistedMissing.length) {
-        log(`coverage: ${coverage.covered_days}/${coverage.expected_days} day(s) covered (${allowlistedMissing.length} allowlisted gap(s): ${excludedDays.join(', ')})`);
+        log(
+            `coverage: ${coverage.covered_days}/${coverage.expected_days} day(s) covered (${allowlistedMissing.length} allowlisted gap(s): ${excludedDays.join(', ')})`
+        );
     }
 
     const file = publishedPath(root ?? REPO_ROOT);
-    const { run, carried } = schedule(window, fs.existsSync(file) ? openSnapshot(fs.readFileSync(file, 'utf8'), key) : null);
+    const { run, carried } = schedule(
+        window,
+        fs.existsSync(file) ? openSnapshot(fs.readFileSync(file, 'utf8'), key) : null
+    );
     summary.runModels = run;
     summary.carriedModels = Object.entries(carried).map(([model, item]) => ({ model, asOf: item.scope.asOf }));
-    log(`running ${run.join(', ')}${Object.keys(carried).length ? `; carrying ${Object.entries(carried).map(([model, item]) => `${model} (as_of ${item.scope.asOf})`).join(', ')}` : ''}`);
+    log(
+        `running ${run.join(', ')}${
+            Object.keys(carried).length
+                ? `; carrying ${Object.entries(carried)
+                      .map(([model, item]) => `${model} (as_of ${item.scope.asOf})`)
+                      .join(', ')}`
+                : ''
+        }`
+    );
     summary.stage = 'dry_run';
     const queries = run.map(model => {
         const scope = modelWindow(model, window);
@@ -521,24 +754,37 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
         if (scopeExcluded.length >= windowDays(scope)) {
             throw new Error(`${model}: no covered export tables remain in ${scope.start} → ${scope.end}`);
         }
-        const sql = renderModel(model, { project: PROJECT, property: PROPERTY, ...inputs, excludedDays: scopeExcluded });
+        const sql = renderModel(model, {
+            project: PROJECT,
+            property: PROPERTY,
+            ...inputs,
+            excludedDays: scopeExcluded,
+        });
         return { model, sql, scope, excludedDays: scopeExcluded, parameters: parametersFor(sql, scope) };
     });
     const estimates = [];
     for (const query of queries) {
-        const { processed, referenced, tables, estimate } = conservativeBytes(await client.dryRun(query.sql, query.parameters),
-            scannedTables(query.model, query.scope, query.excludedDays));
+        const { processed, referenced, tables, estimate } = conservativeBytes(
+            await client.dryRun(query.sql, query.parameters),
+            scannedTables(query.model, query.scope, query.excludedDays)
+        );
         estimates.push({ model: query.model, estimate });
         summary.queries.push({ model: query.model, estimateBytes: estimate, billedBytes: null });
-        log(`dry-run ${query.model}: ${mib(processed)} processed, ${referenced} table(s) listed, ${tables} counted, ≤ ${mib(estimate)} billed`);
+        log(
+            `dry-run ${query.model}: ${mib(processed)} processed, ${referenced} table(s) listed, ${tables} counted, ≤ ${mib(estimate)} billed`
+        );
     }
     summary.estimateBytes = estimates.reduce((sum, item) => sum + item.estimate, 0);
     summary.stage = 'preflight';
     const total = preflight(estimates);
-    log(`preflight passed: ≤ ${mib(total)} of the ${mib(DAILY_MAX_BYTES)} daily ceiling; per-query cap ${mib(MAX_BYTES_BILLED)}`);
+    log(
+        `preflight passed: ≤ ${mib(total)} of the ${mib(DAILY_MAX_BYTES)} daily ceiling; per-query cap ${mib(MAX_BYTES_BILLED)}`
+    );
     if (missing.length) {
         summary.stage = 'export_tables';
-        throw new Error(`${missing.length} daily export table(s) missing (first ${missing[0]}): a refresh would fail closed`);
+        throw new Error(
+            `${missing.length} daily export table(s) missing (first ${missing[0]}): a refresh would fail closed`
+        );
     }
     if (mode === 'dry-run') {
         summary.stage = 'ok';
@@ -550,7 +796,12 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
     let billed = 0;
     summary.billedBytes = 0;
     for (const { model, sql, scope, excludedDays: scopeExcluded, parameters } of queries) {
-        const digest = crypto.createHash('sha256').update(sql).update(JSON.stringify(parameters)).digest('hex').slice(0, 16);
+        const digest = crypto
+            .createHash('sha256')
+            .update(sql)
+            .update(JSON.stringify(parameters))
+            .digest('hex')
+            .slice(0, 16);
         const jobId = `f1s_snapshot_${window.asOf.replaceAll('-', '')}_${model.replaceAll('-', '_')}_${digest}`;
         summary.stage = 'query';
         summary.queryCount++;
@@ -564,14 +815,22 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
         log(`ran ${model}: ${mib(run.billed)} billed, ${models[model].length} aggregate rows`);
     }
     const generatedAt = now.toISOString();
-    const payload = { format: PAYLOAD_FORMAT, v: 1, generatedAt, window: { ...window, timezone: REPORT_TIMEZONE },
+    const payload = {
+        format: PAYLOAD_FORMAT,
+        v: 1,
+        generatedAt,
+        window: { ...window, timezone: REPORT_TIMEZONE },
         coverage,
-        minEvents: MIN_SAMPLE, minObservations: MIN_SAMPLE,
+        minEvents: MIN_SAMPLE,
+        minObservations: MIN_SAMPLE,
         modelWindows: Object.fromEntries([
-            ...queries.filter(q => q.scope.start !== window.start).map(q => [q.model, { start: q.scope.start, end: q.scope.end }]),
-            ...Object.entries(carried).map(([model, item]) => [model, item.scope])
+            ...queries
+                .filter(q => q.scope.start !== window.start)
+                .map(q => [q.model, { start: q.scope.start, end: q.scope.end }]),
+            ...Object.entries(carried).map(([model, item]) => [model, item.scope]),
         ]),
-        models };
+        models,
+    };
     summary.stage = 'encryption';
     const envelope = sealSnapshot(payload, key, { generatedAt, window });
     summary.stage = 'ok';
@@ -581,9 +840,22 @@ export async function refresh({ mode, env, now, client, root, enabled, inputs = 
 
 // Only operational metadata belongs in the public artifact; never copy errors, SQL, rows or environment values.
 export function operationalSummary({ mode, now }) {
-    return { version: 1, observedAt: now.toISOString(), mode, window: snapshotWindow(now), stage: 'configuration', outcome: 'pending',
-        runModels: [], carriedModels: [], queries: [], queryCount: 0, estimateBytes: null, billedBytes: null,
-        perQueryCapBytes: MAX_BYTES_BILLED, dailyCapBytes: DAILY_MAX_BYTES };
+    return {
+        version: 1,
+        observedAt: now.toISOString(),
+        mode,
+        window: snapshotWindow(now),
+        stage: 'configuration',
+        outcome: 'pending',
+        runModels: [],
+        carriedModels: [],
+        queries: [],
+        queryCount: 0,
+        estimateBytes: null,
+        billedBytes: null,
+        perQueryCapBytes: MAX_BYTES_BILLED,
+        dailyCapBytes: DAILY_MAX_BYTES,
+    };
 }
 
 // Publish a sealed envelope over the committed one only when it is valid and newer; otherwise leave it untouched.
@@ -600,15 +872,23 @@ export function install(text, root = REPO_ROOT) {
 
 async function main(argv, env) {
     const [command, ...rest] = argv;
-    const options = Object.fromEntries(rest.map(arg => arg.match(/^--([a-z-]+)=(.*)$/)).filter(Boolean).map(m => [m[1], m[2]]));
+    const options = Object.fromEntries(
+        rest
+            .map(arg => arg.match(/^--([a-z-]+)=(.*)$/))
+            .filter(Boolean)
+            .map(m => [m[1], m[2]])
+    );
     const output = (name, value) => env.GITHUB_OUTPUT && fs.appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
     const now = new Date();
     const summary = operationalSummary({ mode: options.mode, now });
     const metadataUnavailable = () => console.error('Operational metadata unavailable; production result unchanged.');
     const saveSummary = () => {
         try {
-            if (env.SNAPSHOT_SUMMARY_PATH) fs.writeFileSync(env.SNAPSHOT_SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\n`);
-        } catch { metadataUnavailable(); }
+            if (env.SNAPSHOT_SUMMARY_PATH)
+                fs.writeFileSync(env.SNAPSHOT_SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\n`);
+        } catch {
+            metadataUnavailable();
+        }
     };
     try {
         if (command === 'plan') {
@@ -620,7 +900,13 @@ async function main(argv, env) {
             output('as_of', window.asOf);
         } else if (command === 'refresh') {
             if (options.mode === 'refresh' && !options.out) throw new Error('--out is required');
-            const envelope = await refresh({ mode: options.mode, env, now, summary, client: bigQuery({ token: env.BIGQUERY_ACCESS_TOKEN }) });
+            const envelope = await refresh({
+                mode: options.mode,
+                env,
+                now,
+                summary,
+                client: bigQuery({ token: env.BIGQUERY_ACCESS_TOKEN }),
+            });
             // Written outside the repository; only the publish job copies it into site/dashboard/data/.
             if (envelope) {
                 summary.stage = 'encryption';
@@ -632,7 +918,8 @@ async function main(argv, env) {
             if (!env.SNAPSHOT_SUMMARY_PATH) return;
             // No summary means the plan step never ran (checkout or setup failed): never report that as pending.
             try {
-                if (fs.existsSync(env.SNAPSHOT_SUMMARY_PATH)) Object.assign(summary, JSON.parse(fs.readFileSync(env.SNAPSHOT_SUMMARY_PATH, 'utf8')));
+                if (fs.existsSync(env.SNAPSHOT_SUMMARY_PATH))
+                    Object.assign(summary, JSON.parse(fs.readFileSync(env.SNAPSHOT_SUMMARY_PATH, 'utf8')));
                 else Object.assign(summary, { stage: 'configuration', outcome: 'unknown' });
             } catch {
                 metadataUnavailable();
@@ -644,12 +931,17 @@ async function main(argv, env) {
             if (rest.length !== 1) throw new Error('usage: snapshot.mjs verify <file>');
             const artifact = snapshotArtifact(rest[0]);
             const result = artifact === null ? null : verifyEnvelope(artifact.toString('utf8'), now);
-            const message = result ? `Snapshot envelope valid: as_of ${result.header.asOf}, generated ${result.header.generatedAt}.${result.stale ? ' WARNING: older than 48 hours; refresh may be delayed.' : ''}`
+            const message = result
+                ? `Snapshot envelope valid: as_of ${result.header.asOf}, generated ${result.header.generatedAt}.${result.stale ? ' WARNING: older than 48 hours; refresh may be delayed.' : ''}`
                 : 'No dashboard snapshot deployed (withdrawn or not yet published).';
             console.log(message);
             if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${message}\n`);
         } else if (command === 'install') {
-            console.log(install(fs.readFileSync(rest[0], 'utf8')) ? `published ${SNAPSHOT_PATH}` : 'unchanged: the published snapshot is as new or newer');
+            console.log(
+                install(fs.readFileSync(rest[0], 'utf8'))
+                    ? `published ${SNAPSHOT_PATH}`
+                    : 'unchanged: the published snapshot is as new or newer'
+            );
         } else {
             throw new Error('usage: snapshot.mjs plan|refresh --mode=dry-run|refresh [--out=<file>] | install <file>');
         }

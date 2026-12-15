@@ -15,7 +15,9 @@ function createStorage(initial = {}) {
     const writes = [];
     return {
         writes,
-        get size() { return values.size; },
+        get size() {
+            return values.size;
+        },
         getItem(key) {
             return values.has(key) ? values.get(key) : null;
         },
@@ -25,7 +27,7 @@ function createStorage(initial = {}) {
         setItem(key, value) {
             writes.push(key);
             values.set(key, String(value));
-        }
+        },
     };
 }
 
@@ -35,7 +37,7 @@ function loadTokenModule(sessionStorage, localStorage, { framed = false } = {}) 
     window.top = framed ? {} : window;
     const context = { console, window };
     vm.runInNewContext(fs.readFileSync(TOKEN_PATH, 'utf8'), context, {
-        filename: TOKEN_PATH
+        filename: TOKEN_PATH,
     });
     return context.window.F1S_AUTHOR_SESSION_TOKEN;
 }

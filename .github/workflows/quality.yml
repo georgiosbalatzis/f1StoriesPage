@@ -44,10 +44,6 @@ jobs:
       - name: Build public artifact
         run: npm run build:public
 
-      - name: Run newsletter foundation tests (mock provider only, no network)
-        if: ${{ steps.changes.outputs.content_only != 'true' }}
-        run: npm run test:newsletter
-
       - name: Run race desk contract tests
         if: ${{ steps.changes.outputs.content_only != 'true' }}
         run: npm run test:race-desk
@@ -102,14 +98,14 @@ jobs:
 
       - name: Verify Race Desk navigation and offline URL compatibility
         if: ${{ steps.changes.outputs.content_only != 'true' }}
-        run: npm run test:race-desk:browser -- --site dist --reports .build/race-desk-r02c
+        run: npm run test:race-desk:browser -- --site dist --reports .build/race-desk-browser
 
       - name: Upload Race Desk navigation diagnostics
         if: ${{ failure() && steps.changes.outputs.content_only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: race-desk-navigation-reports
-          path: .build/race-desk-r02c/
+          path: .build/race-desk-browser/
           if-no-files-found: warn
 
   artifact:
@@ -170,14 +166,14 @@ jobs:
 
       - name: Verify static Grand Prix pilot pages
         if: ${{ steps.changes.outputs.content_only != 'true' }}
-        run: npm run test:race-desk:hubs -- --site dist --reports .build/race-desk-r03
+        run: npm run test:race-desk:hubs -- --site dist --reports .build/race-desk-hubs
 
       - name: Upload Grand Prix pilot diagnostics
         if: ${{ failure() && steps.changes.outputs.content_only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: race-desk-gp-reports
-          path: .build/race-desk-r03/
+          path: .build/race-desk-hubs/
           if-no-files-found: warn
 
   browser:

@@ -27,7 +27,7 @@ const MIME_TYPES = new Map([
     ['.webmanifest', 'application/manifest+json; charset=utf-8'],
     ['.webp', 'image/webp'],
     ['.woff2', 'font/woff2'],
-    ['.zip', 'application/zip']
+    ['.zip', 'application/zip'],
 ]);
 
 const BLOCKED_ROOTS = new Set([
@@ -42,11 +42,11 @@ const BLOCKED_ROOTS = new Set([
     'docs',
     'experiments',
     'site',
-    'tools'
+    'tools',
 ]);
 
 function normalizeUrlPath(rawPath) {
-    let decoded = '/';
+    let decoded;
     try {
         decoded = decodeURIComponent(rawPath || '/');
     } catch (_) {
@@ -70,13 +70,16 @@ function isBlocked(relPath) {
 function sendText(res, status, body, contentType = 'text/plain; charset=utf-8') {
     res.writeHead(status, {
         'Content-Type': contentType,
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
     });
     res.end(body);
 }
 
 function sendAuthorIndex(res) {
-    sendText(res, 200, `<!doctype html>
+    sendText(
+        res,
+        200,
+        `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -100,7 +103,9 @@ function sendAuthorIndex(res) {
     </p>
   </main>
 </body>
-</html>`, 'text/html; charset=utf-8');
+</html>`,
+        'text/html; charset=utf-8'
+    );
 }
 
 function serveFile(req, res) {
@@ -137,7 +142,7 @@ function serveFile(req, res) {
     res.writeHead(200, {
         'Content-Type': MIME_TYPES.get(ext) || 'application/octet-stream',
         'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
+        'X-Content-Type-Options': 'nosniff',
     });
     fs.createReadStream(absPath).pipe(res);
 }

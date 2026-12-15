@@ -38,14 +38,34 @@ function fixture(t) {
         const head = git('rev-parse', 'HEAD');
         if (!existingMerge) {
             // Model GitHub's tested merge without changing the PR's file tree.
-            const merge = git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid',
-                'commit-tree', `${head}^{tree}`, '-p', base, '-p', head, '-m', 'tested merge');
+            const merge = git(
+                '-c',
+                'user.name=Quality test',
+                '-c',
+                'user.email=test@example.invalid',
+                'commit-tree',
+                `${head}^{tree}`,
+                '-p',
+                base,
+                '-p',
+                head,
+                '-m',
+                'tested merge'
+            );
             git('update-ref', '--no-deref', 'HEAD', merge);
         }
         fs.writeFileSync(output, '');
-        const result = spawnSync(process.execPath, [classifier], { cwd, encoding: 'utf8',
-            env: { ...process.env, GITHUB_EVENT_NAME: 'pull_request',
-                PR_HEAD_SHA: head, GITHUB_OUTPUT: output, ...env } });
+        const result = spawnSync(process.execPath, [classifier], {
+            cwd,
+            encoding: 'utf8',
+            env: {
+                ...process.env,
+                GITHUB_EVENT_NAME: 'pull_request',
+                PR_HEAD_SHA: head,
+                GITHUB_OUTPUT: output,
+                ...env,
+            },
+        });
         if (!existingMerge) git('update-ref', '--no-deref', 'HEAD', head);
         assert.equal(result.status, 0, result.stderr);
         return fs.readFileSync(output, 'utf8').trim();
@@ -58,23 +78,39 @@ test('article-only PRs use content checks on scheduled, author and ordinary bran
     f.write('content/articles/new/source.txt', 'new article\n');
     f.write('content/articles/new/hero.webp', Buffer.from([0, 1, 255]));
     f.commit();
-    for (const branch of ['author/blog/new', 'author/import/new', 'author/delete/new',
-        'author/edit/new', 'editorial/new']) {
+    for (const branch of [
+        'author/blog/new',
+        'author/import/new',
+        'author/delete/new',
+        'author/edit/new',
+        'editorial/new',
+    ]) {
         assert.equal(f.classify({ GITHUB_HEAD_REF: branch }), 'content_only=true\nmode=ARTICLE_FAST_PATH', branch);
     }
 });
 
 test('mixed changes and integration-pinned articles require full checks even on author branches', t => {
     const f = fixture(t);
-    for (const file of ['package.json', 'package-lock.json', 'site/scripts/author/generate-page.js',
-        'site/blog-module/blog/template.html', '.github/workflows/quality.yml', 'README.md',
-        'content/articles/20260329G/source.txt', 'content/articles/20261012W/source.txt']) {
+    for (const file of [
+        'package.json',
+        'package-lock.json',
+        'site/scripts/author/generate-page.js',
+        'site/blog-module/blog/template.html',
+        '.github/workflows/quality.yml',
+        'README.md',
+        'content/articles/20260329G/source.txt',
+        'content/articles/20261012W/source.txt',
+    ]) {
         f.git('reset', '--hard', f.base);
         f.write('content/articles/entry/source.txt', 'edited article\n');
         f.write(file, 'changed code or configuration\n');
         f.commit();
         for (const branch of ['author/blog/edit']) {
-            assert.equal(f.classify({ GITHUB_HEAD_REF: branch }), 'content_only=false\nmode=FULL_RELEASE', `${branch}: ${file}`);
+            assert.equal(
+                f.classify({ GITHUB_HEAD_REF: branch }),
+                'content_only=false\nmode=FULL_RELEASE',
+                `${branch}: ${file}`
+            );
         }
     }
 });
@@ -133,7 +169,16 @@ test('large diffs cannot hide a code change behind a changed-file limit', t => {
 
 test('manual runs, empty diffs and unavailable comparisons fall back to full checks', t => {
     const f = fixture(t);
-    f.git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-m', 'empty PR');
+    f.git(
+        '-c',
+        'user.name=Quality test',
+        '-c',
+        'user.email=test@example.invalid',
+        'commit',
+        '--allow-empty',
+        '-m',
+        'empty PR'
+    );
     assert.equal(f.classify(), 'content_only=false\nmode=FULL_RELEASE');
     f.write('content/articles/entry/source.txt', 'edited article\n');
     f.commit();
@@ -141,8 +186,9 @@ test('manual runs, empty diffs and unavailable comparisons fall back to full che
         { GITHUB_EVENT_NAME: 'workflow_dispatch' },
         { PR_HEAD_SHA: '' },
         { PR_HEAD_SHA: '--help' },
-        { PR_HEAD_SHA: 'f'.repeat(40) }
-    ]) assert.equal(f.classify(env), 'content_only=false\nmode=FULL_RELEASE');
+        { PR_HEAD_SHA: 'f'.repeat(40) },
+    ])
+        assert.equal(f.classify(env), 'content_only=false\nmode=FULL_RELEASE');
     assert.equal(f.classify({}, f.root), 'content_only=false\nmode=FULL_RELEASE');
     assert.equal(f.classify({}, f.repo, true), 'content_only=false\nmode=FULL_RELEASE');
 });
@@ -151,24 +197,39 @@ test('full history classifies content while missing parents fall back to full ch
     const f = fixture(t);
     f.write('content/articles/entry/source.txt', 'edited article\n');
     const head = f.commit();
-    const merge = f.git('-c', 'user.name=Quality test', '-c', 'user.email=test@example.invalid',
-        'commit-tree', `${head}^{tree}`, '-p', f.base, '-p', head, '-m', 'tested merge');
+    const merge = f.git(
+        '-c',
+        'user.name=Quality test',
+        '-c',
+        'user.email=test@example.invalid',
+        'commit-tree',
+        `${head}^{tree}`,
+        '-p',
+        f.base,
+        '-p',
+        head,
+        '-m',
+        'tested merge'
+    );
     f.git('update-ref', 'refs/heads/ci', merge);
     for (const depth of [0, 1]) {
         const clone = path.join(f.root, `depth-${depth}`);
         const depthArgs = depth ? ['--depth', String(depth)] : [];
         f.git('clone', '--quiet', '--branch', 'ci', ...depthArgs, pathToFileURL(f.repo).href, clone);
-        assert.equal(f.classify({ PR_HEAD_SHA: head }, clone, true), `content_only=${depth === 0}\nmode=${depth === 0 ? 'ARTICLE_FAST_PATH' : 'FULL_RELEASE'}`);
+        assert.equal(
+            f.classify({ PR_HEAD_SHA: head }, clone, true),
+            `content_only=${depth === 0}\nmode=${depth === 0 ? 'ARTICLE_FAST_PATH' : 'FULL_RELEASE'}`
+        );
     }
 });
 
 const jobs = '\n' + workflow.split('\njobs:\n')[1];
-const jobIds = [...jobs.matchAll(/\n  ([a-z_]+):\n/g)].map(m => m[1]);
-const job = id => jobs.split(`\n  ${id}:\n`)[1].split(/\n  [a-z_]+:\n/)[0];
+const jobIds = [...jobs.matchAll(/\n {2}([a-z_]+):\n/g)].map(m => m[1]);
+const job = id => jobs.split(`\n  ${id}:\n`)[1].split(/\n {2}[a-z_]+:\n/)[0];
 function step(jobId, name) {
     const body = job(jobId).split(`      - name: ${name}\n`)[1];
     assert.ok(body, `${jobId}: step "${name}" missing`);
-    return body.split(/\n      - /)[0];
+    return body.split(/\n {6}- /)[0];
 }
 const runsFor = (jobId, name, contentOnly) => {
     const condition = step(jobId, name).match(/if: \$\{\{(.*?)\}\}/);
@@ -178,15 +239,22 @@ const runsFor = (jobId, name, contentOnly) => {
 
 test('Quality gates reports one conclusion that requires every suite job', () => {
     const gates = job('gates');
-    assert.match(gates, /^    name: Quality gates$/m);
-    assert.match(gates, /^    if: \$\{\{ always\(\) \}\}$/m);
+    assert.match(gates, /^ {4}name: Quality gates$/m);
+    assert.match(gates, /^ {4}if: \$\{\{ always\(\) \}\}$/m);
     const suites = jobIds.filter(id => id !== 'gates');
     assert.deepEqual(suites, ['modules', 'artifact', 'browser']);
-    assert.equal(gates.match(/^    needs: \[(.*)\]$/m)[1], suites.join(', '));
+    assert.equal(gates.match(/^ {4}needs: \[(.*)\]$/m)[1], suites.join(', '));
     assert.equal((workflow.match(/name: Quality gates/g) || []).length, 1);
-    const script = gates.split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n');
-    const gate = needs => spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8',
-        env: { ...process.env, NEEDS: typeof needs === 'string' ? needs : JSON.stringify(needs) } }).status;
+    const script = gates
+        .split('        run: |\n')[1]
+        .split('\n')
+        .map(line => line.slice(10))
+        .join('\n');
+    const gate = needs =>
+        spawnSync('bash', ['-e', '-c', script], {
+            encoding: 'utf8',
+            env: { ...process.env, NEEDS: typeof needs === 'string' ? needs : JSON.stringify(needs) },
+        }).status;
     const all = result => Object.fromEntries(suites.map(id => [id, { result }]));
     assert.equal(gate(all('success')), 0);
     for (const result of ['failure', 'cancelled', 'skipped']) {
@@ -213,35 +281,62 @@ test('every suite job builds before testing; only full checks run packaging gate
         assert.ok(build > 0, `${id}: builds`);
         const restore = body.indexOf('uses: ./.github/actions/restore-article-images');
         assert.ok(restore > 0 && restore < build, `${id}: restores images before building`);
-        const runs = [...body.matchAll(/\n        run: (.*)/g)].map(m => [m.index, m[1]]);
+        const runs = [...body.matchAll(/\n {8}run: (.*)/g)].map(m => [m.index, m[1]]);
         for (const [at, command] of runs) {
-            if (!/classify-quality|build:public/.test(command)) assert.ok(at > build, `${id}: "${command}" runs before the build`);
+            if (!/classify-quality|build:public/.test(command))
+                assert.ok(at > build, `${id}: "${command}" runs before the build`);
         }
     }
     const always = {
-        modules: ['Build public artifact', 'Run standings module tests', 'Run countdown schedule tests',
-            'Run security policy tests', 'Run aggregate deployment gate tests', 'Run tablet CLS guard tests',
-            'Run article-dependent author tests', 'Run publishing regression tests'],
-        artifact: ['Build public artifact', 'Check that the build left sources unchanged', 'Run static source guard', 'Verify asset size budgets', 'Verify generated editorial media',
-            'Run blog module tests', 'Verify next-race countdown'],
+        modules: [
+            'Build public artifact',
+            'Run standings module tests',
+            'Run countdown schedule tests',
+            'Run security policy tests',
+            'Run aggregate deployment gate tests',
+            'Run tablet CLS guard tests',
+            'Run article-dependent author tests',
+            'Run publishing regression tests',
+        ],
+        artifact: [
+            'Build public artifact',
+            'Check that the build left sources unchanged',
+            'Run static source guard',
+            'Verify asset size budgets',
+            'Verify generated editorial media',
+            'Run blog module tests',
+            'Verify next-race countdown',
+        ],
     };
     const full = {
-        modules: ['Run newsletter foundation tests (mock provider only, no network)', 'Run race desk contract tests',
+        modules: [
+            'Run race desk contract tests',
             'Run visual focus capture regression',
             'Run dashboard snapshot tests (synthetic data and generated keys only, no network)',
-            'Run author module tests', 'Run consent and RUM regressions',
-            'Verify Race Desk navigation and offline URL compatibility'],
-        artifact: ['Verify release media and primary domain', 'Audit runtime dependencies', 'Verify static Grand Prix pilot pages'],
-        browser: ['Setup dependencies for browser regressions', 'Restore optimized article images',
-            'Build public artifact for browser regressions', 'Run Edition discovery regression',
-            'Run tablet CLS regression (both themes, edition font swap)'],
+            'Run author module tests',
+            'Run consent and RUM regressions',
+            'Verify Race Desk navigation and offline URL compatibility',
+        ],
+        artifact: [
+            'Verify release media and primary domain',
+            'Audit runtime dependencies',
+            'Verify static Grand Prix pilot pages',
+        ],
+        browser: [
+            'Setup dependencies for browser regressions',
+            'Restore optimized article images',
+            'Build public artifact for browser regressions',
+            'Run Edition discovery regression',
+            'Run tablet CLS regression (both themes, edition font swap)',
+        ],
     };
     for (const contentOnly of ['true', 'false', undefined]) {
         for (const [id, names] of Object.entries(always)) {
             for (const name of names) assert.equal(runsFor(id, name, contentOnly), true, `${id}: ${name}`);
         }
         for (const [id, names] of Object.entries(full)) {
-            for (const name of names) assert.equal(runsFor(id, name, contentOnly), contentOnly !== 'true', `${id}: ${name}`);
+            for (const name of names)
+                assert.equal(runsFor(id, name, contentOnly), contentOnly !== 'true', `${id}: ${name}`);
         }
     }
     assert.match(step('modules', 'Run publishing regression tests'), /quality-routing.test.mjs/);
@@ -253,33 +348,65 @@ test('every suite job builds before testing; only full checks run packaging gate
 test('author steps cover each test once, with article-dependent checks always enabled', () => {
     const root = fileURLToPath(new URL('../../../', import.meta.url));
     const command = step => step.match(/run: node --test (.*)/)[1];
-    const list = script => spawnSync('bash', ['-c', `printf '%s\n' ${script}`], { cwd: root, encoding: 'utf8' }).stdout.trim().split('\n');
+    const list = script =>
+        spawnSync('bash', ['-c', `printf '%s\n' ${script}`], { cwd: root, encoding: 'utf8' })
+            .stdout.trim()
+            .split('\n');
     const article = list(command(step('modules', 'Run article-dependent author tests')));
-    const script = step('modules', 'Run author module tests').split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n');
-    const full = spawnSync('bash', ['-c', script.replace('node --test', `printf '%s\\n'`)], { cwd: root, encoding: 'utf8' }).stdout.trim().split('\n');
-    const all = list(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts['test:author'].replace('node --test ', ''));
+    const script = step('modules', 'Run author module tests')
+        .split('        run: |\n')[1]
+        .split('\n')
+        .map(line => line.slice(10))
+        .join('\n');
+    const full = spawnSync('bash', ['-c', script.replace('node --test', `printf '%s\\n'`)], {
+        cwd: root,
+        encoding: 'utf8',
+    })
+        .stdout.trim()
+        .split('\n');
+    const all = list(
+        JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts['test:author'].replace(
+            'node --test ',
+            ''
+        )
+    );
     assert.deepEqual([...article, ...full].sort(), [...all].sort());
     assert.ok(full.includes('tools/author/__tests__/research-browser.test.mjs'));
     assert.ok(!article.includes('tools/author/__tests__/research-browser.test.mjs'));
 });
 
 test('race desk diagnostics upload only after failure in full checks', () => {
-    for (const [id, name] of [['modules', 'Upload Race Desk navigation diagnostics'], ['artifact', 'Upload Grand Prix pilot diagnostics']]) {
+    for (const [id, name] of [
+        ['modules', 'Upload Race Desk navigation diagnostics'],
+        ['artifact', 'Upload Grand Prix pilot diagnostics'],
+    ]) {
         assert.match(step(id, name), /if: \$\{\{ failure\(\) && steps\.changes\.outputs\.content_only != 'true' \}\}/);
     }
 });
 
 test('PRs restore the same image cache key deployment saves, and never save one', () => {
-    const restore = fs.readFileSync(new URL('../../../.github/actions/restore-article-images/action.yml', import.meta.url), 'utf8');
-    const publisher = fs.readFileSync(new URL('../../../.github/actions/build-pages/action.yml', import.meta.url), 'utf8');
-    const cacheKeys = text => [...text.matchAll(/\n\s+path: \.build\/public-images\n\s+key: (.*)\n\s+restore-keys: \|\n\s+(.*)\n/g)].map(m => [m[1], m[2]]);
+    const restore = fs.readFileSync(
+        new URL('../../../.github/actions/restore-article-images/action.yml', import.meta.url),
+        'utf8'
+    );
+    const publisher = fs.readFileSync(
+        new URL('../../../.github/actions/build-pages/action.yml', import.meta.url),
+        'utf8'
+    );
+    const cacheKeys = text =>
+        [...text.matchAll(/\n\s+path: \.build\/public-images\n\s+key: (.*)\n\s+restore-keys: \|\n\s+(.*)\n/g)].map(
+            m => [m[1], m[2]]
+        );
     assert.equal(cacheKeys(restore).length, 1);
     assert.deepEqual(cacheKeys(publisher), cacheKeys(restore));
     const [[key]] = cacheKeys(restore);
     assert.match(key, /'content\/articles\/\*\*\/\*\.txt'/);
     assert.match(key, /'content\/articles\/\*\*\/\*\.docx'/);
     assert.match(key, /'content\/articles\/\*\*\/article\.html'/);
-    assert.doesNotMatch(key, /blog-source-cache|blog-index-data|home-latest|search-destinations|sitemap\.xml|feed\.xml/);
+    assert.doesNotMatch(
+        key,
+        /blog-source-cache|blog-index-data|home-latest|search-destinations|sitemap\.xml|feed\.xml/
+    );
     assert.match(restore, /uses: actions\/cache\/restore@/);
     assert.doesNotMatch(workflow + restore, /actions\/cache@|actions\/cache\/save@/);
 });

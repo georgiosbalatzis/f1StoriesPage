@@ -14,50 +14,52 @@
     var DEFAULT_CATEGORY = 'News';
 
     // ── DOM refs ──────────────────────────────────────────
-    function byId(id) { return document.getElementById(id); }
-    var titleInput        = byId('gen-title');
-    var titleWarningsEl   = byId('gen-title-warnings');
-    var excerptInput      = byId('gen-excerpt');
-    var excerptCountEl    = byId('gen-excerpt-count');
+    function byId(id) {
+        return document.getElementById(id);
+    }
+    var titleInput = byId('gen-title');
+    var titleWarningsEl = byId('gen-title-warnings');
+    var excerptInput = byId('gen-excerpt');
+    var excerptCountEl = byId('gen-excerpt-count');
     var excerptWarningsEl = byId('gen-excerpt-warnings');
-    var authorGroup       = byId('gen-author-group');
-    var categoryGroup     = byId('gen-category-group');
-    var tagInput          = byId('gen-tag');
-    var contentArea       = byId('gen-content');
-    var heroInput         = byId('gen-hero-input');
-    var fileLabel         = byId('gen-file-label');
-    var fileText          = byId('gen-file-text');
-    var heroThumb         = byId('gen-hero-thumb');
-    var headerInput       = byId('gen-header-input');
-    var headerLabel       = byId('gen-header-label');
-    var headerText        = byId('gen-header-text');
-    var headerThumb       = byId('gen-header-thumb');
-    var contentInput      = byId('gen-content-input');
-    var contentFileLabel  = byId('gen-content-file-label');
-    var contentFileText   = byId('gen-content-file-text');
+    var authorGroup = byId('gen-author-group');
+    var categoryGroup = byId('gen-category-group');
+    var tagInput = byId('gen-tag');
+    var contentArea = byId('gen-content');
+    var heroInput = byId('gen-hero-input');
+    var fileLabel = byId('gen-file-label');
+    var fileText = byId('gen-file-text');
+    var heroThumb = byId('gen-hero-thumb');
+    var headerInput = byId('gen-header-input');
+    var headerLabel = byId('gen-header-label');
+    var headerText = byId('gen-header-text');
+    var headerThumb = byId('gen-header-thumb');
+    var contentInput = byId('gen-content-input');
+    var contentFileLabel = byId('gen-content-file-label');
+    var contentFileText = byId('gen-content-file-text');
     var contentImagesList = byId('gen-content-images-list');
-    var insertMarkerBtn   = byId('gen-insert-img-marker');
-    var markerCountEl     = byId('gen-marker-count');
-    var exportBtn         = byId('gen-export-btn');
-    var importInput       = byId('gen-import-input');
-    var importLabel       = byId('gen-import-label');
-    var importText        = byId('gen-import-text');
-    var publishBtn        = byId('gen-publish-btn');
+    var insertMarkerBtn = byId('gen-insert-img-marker');
+    var markerCountEl = byId('gen-marker-count');
+    var exportBtn = byId('gen-export-btn');
+    var importInput = byId('gen-import-input');
+    var importLabel = byId('gen-import-label');
+    var importText = byId('gen-import-text');
+    var publishBtn = byId('gen-publish-btn');
     var editorialReview = byId('gen-editorial-review');
-    var tokenBtn          = byId('gen-token-btn');
-    var tokenStateEl      = byId('gen-token-state');
-    var clearBtn          = byId('gen-clear-btn');
-    var prevBtn           = byId('gen-prev');
-    var nextBtn           = byId('gen-next');
-    var reviewList        = byId('gen-review');
-    var reviewFolder      = byId('gen-review-folder');
-    var progressList      = byId('gen-progress');
-    var resultBox         = byId('gen-result');
-    var previewFrame      = byId('gen-preview-frame');
-    var mobileProgress    = byId('gen-mobile-progress');
+    var tokenBtn = byId('gen-token-btn');
+    var tokenStateEl = byId('gen-token-state');
+    var clearBtn = byId('gen-clear-btn');
+    var prevBtn = byId('gen-prev');
+    var nextBtn = byId('gen-next');
+    var reviewList = byId('gen-review');
+    var reviewFolder = byId('gen-review-folder');
+    var progressList = byId('gen-progress');
+    var resultBox = byId('gen-result');
+    var previewFrame = byId('gen-preview-frame');
+    var mobileProgress = byId('gen-mobile-progress');
     var mobileProgressLbl = byId('gen-mobile-progress-label');
-    var stepButtons  = Array.prototype.slice.call(document.querySelectorAll('.gb-step'));
-    var panels       = Array.prototype.slice.call(document.querySelectorAll('.gb-panel'));
+    var stepButtons = Array.prototype.slice.call(document.querySelectorAll('.gb-step'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('.gb-panel'));
     var deviceButtons = Array.prototype.slice.call(document.querySelectorAll('.gb-device-btn'));
     var authorDom = window.F1S_AUTHOR_DOM_TOOLS;
     var authorDialogs = window.F1S_AUTHOR_DIALOGS;
@@ -143,14 +145,21 @@
             radio.checked = radio.value === value;
         });
     }
-    function getAuthor() { return checkedValue('gen-author', DEFAULT_AUTHOR); }
-    function getCategory() { return checkedValue('gen-category', DEFAULT_CATEGORY); }
+    function getAuthor() {
+        return checkedValue('gen-author', DEFAULT_AUTHOR);
+    }
+    function getCategory() {
+        return checkedValue('gen-category', DEFAULT_CATEGORY);
+    }
 
     function needsEditorialReview() {
         if (editorialReview.checked) return true;
         if (!Object.prototype.hasOwnProperty.call(sourceMetadata, 'corrections')) return false;
-        try { return window.F1S_ARTICLE_CORRECTIONS.parse(sourceMetadata.corrections).length > 0; }
-        catch (_) { return true; }
+        try {
+            return window.F1S_ARTICLE_CORRECTIONS.parse(sourceMetadata.corrections).length > 0;
+        } catch (_) {
+            return true;
+        }
     }
 
     function setExportReady() {
@@ -158,13 +167,21 @@
     }
 
     function setPublishReady() {
-        authorDom.setIconText(publishBtn, 'fa-rocket', needsEditorialReview() ? 'Αποστολή για συντακτικό έλεγχο' : 'Δημοσίευση τώρα');
+        authorDom.setIconText(
+            publishBtn,
+            'fa-rocket',
+            needsEditorialReview() ? 'Αποστολή για συντακτικό έλεγχο' : 'Δημοσίευση τώρα'
+        );
     }
 
     var restoredHeroFile = null;
     var restoredHeaderFile = null;
-    function getHeroFile() { return (heroInput.files && heroInput.files[0]) || restoredHeroFile; }
-    function getHeaderFile() { return (headerInput.files && headerInput.files[0]) || restoredHeaderFile; }
+    function getHeroFile() {
+        return (heroInput.files && heroInput.files[0]) || restoredHeroFile;
+    }
+    function getHeaderFile() {
+        return (headerInput.files && headerInput.files[0]) || restoredHeaderFile;
+    }
 
     var heroObjectUrl = null;
     var heroImageMeta = { width: 848, height: 400 };
@@ -177,7 +194,7 @@
             probe.onload = function () {
                 resolve({
                     width: probe.naturalWidth || 0,
-                    height: probe.naturalHeight || 0
+                    height: probe.naturalHeight || 0,
                 });
             };
             probe.onerror = function () {
@@ -215,7 +232,15 @@
     }
     function paintHeader() {
         var file = getHeaderFile();
-        paintDrop(headerLabel, headerThumb, headerText, headerObjectUrl, file ? file.name : '', HEADER_EMPTY, 'fa-layer-group');
+        paintDrop(
+            headerLabel,
+            headerThumb,
+            headerText,
+            headerObjectUrl,
+            file ? file.name : '',
+            HEADER_EMPTY,
+            'fa-layer-group'
+        );
     }
 
     // ── Hero image handler ────────────────────────────────
@@ -259,7 +284,9 @@
         return matches ? matches.length : 0;
     }
 
-    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function plural(n, one, many) {
+        return n + ' ' + (n === 1 ? one : many);
+    }
 
     function updateMarkerCount() {
         var markers = countMarkers();
@@ -296,7 +323,9 @@
         }
         contentImagesList.replaceChildren.apply(contentImagesList, items);
         contentImagesList.hidden = rows === 0;
-        contentFileText.textContent = contentImageFiles.length ? 'Προσθήκη εικόνων (' + contentImageFiles.length + ')' : 'Προσθήκη εικόνων';
+        contentFileText.textContent = contentImageFiles.length
+            ? 'Προσθήκη εικόνων (' + contentImageFiles.length + ')'
+            : 'Προσθήκη εικόνων';
         contentFileLabel.classList.toggle('has-file', contentImageFiles.length > 0);
         updateMarkerCount();
         refresh();
@@ -321,21 +350,30 @@
         img.decoding = 'async';
         applyImageMeta(img, item, 1600, 900);
         row.appendChild(img);
-        var file = el('span', 'gb-map-file', (idx + 3) + '.webp');
+        var file = el('span', 'gb-map-file', idx + 3 + '.webp');
         file.appendChild(el('small', '', item.file.name + (idx >= markers ? ' · carousel στο τέλος' : '')));
         row.appendChild(file);
         var actions = el('span', 'gb-map-actions');
-        actions.appendChild(iconButton('fa-chevron-up', 'Μετακίνηση πάνω', function () {
-            var tmp = contentImageFiles[idx - 1];
-            contentImageFiles[idx - 1] = contentImageFiles[idx];
-            contentImageFiles[idx] = tmp;
-            renderContentImagesList();
-        }, idx === 0));
-        actions.appendChild(iconButton('fa-times', 'Αφαίρεση ' + item.file.name, function () {
-            URL.revokeObjectURL(item.url);
-            contentImageFiles.splice(idx, 1);
-            renderContentImagesList();
-        }));
+        actions.appendChild(
+            iconButton(
+                'fa-chevron-up',
+                'Μετακίνηση πάνω',
+                function () {
+                    var tmp = contentImageFiles[idx - 1];
+                    contentImageFiles[idx - 1] = contentImageFiles[idx];
+                    contentImageFiles[idx] = tmp;
+                    renderContentImagesList();
+                },
+                idx === 0
+            )
+        );
+        actions.appendChild(
+            iconButton('fa-times', 'Αφαίρεση ' + item.file.name, function () {
+                URL.revokeObjectURL(item.url);
+                contentImageFiles.splice(idx, 1);
+                renderContentImagesList();
+            })
+        );
         row.appendChild(actions);
         return row;
     }
@@ -348,7 +386,10 @@
             var f = files[i];
             var url = URL.createObjectURL(f);
             var meta = await readImageMeta(url);
-            if (epoch !== editorEpoch) { URL.revokeObjectURL(url); return; }
+            if (epoch !== editorEpoch) {
+                URL.revokeObjectURL(url);
+                return;
+            }
             contentImageFiles.push({ file: f, url: url, width: meta.width, height: meta.height });
         }
         // Reset so picking the same file again still fires 'change'
@@ -357,17 +398,15 @@
     });
 
     insertMarkerBtn.addEventListener('click', function () {
-        var start  = contentArea.selectionStart;
-        var end    = contentArea.selectionEnd;
-        var val    = contentArea.value;
+        var start = contentArea.selectionStart;
+        var end = contentArea.selectionEnd;
+        var val = contentArea.value;
         var before = val.substring(0, start);
-        var after  = val.substring(end);
+        var after = val.substring(end);
 
         // Put the marker on its own paragraph
-        var prefix = (before.length === 0 || /\n\n$/.test(before))
-            ? '' : (/\n$/.test(before) ? '\n' : '\n\n');
-        var suffix = (after.length === 0 || /^\n\n/.test(after))
-            ? '' : (/^\n/.test(after) ? '\n' : '\n\n');
+        var prefix = before.length === 0 || /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n';
+        var suffix = after.length === 0 || /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
         var insertion = prefix + MARKER_TOKEN + suffix;
 
         contentArea.value = before + insertion + after;
@@ -399,16 +438,28 @@
         var images = contentImageFiles.length;
         // A blocking issue names the field that fixes it.
         if (!title) issues.push({ step: 0, text: 'Λείπει ο τίτλος', block: true, field: titleInput });
-        articleSource.titleWarnings(title, body).forEach(function (text) { issues.push({ step: 0, text: text }); });
+        articleSource.titleWarnings(title, body).forEach(function (text) {
+            issues.push({ step: 0, text: text });
+        });
         // Every article published from here is new, so its description is required (tools/blog/description.js).
         articleSource.excerptIssues(sourceMetadata.excerpt).forEach(function (issue) {
             issues.push({ step: 0, text: articleSource.excerptMessage(issue), block: true, field: excerptInput });
         });
         if (!body) issues.push({ step: 1, text: 'Λείπει το κείμενο', block: true, field: contentArea });
-        articleSource.linkWarnings(body).forEach(function (text) { issues.push({ step: 1, text: text }); });
-        if (!(getHeroFile())) issues.push({ step: 2, text: 'Χωρίς κεντρική εικόνα — θα μπει η προεπιλεγμένη' });
-        if (markers > images) issues.push({ step: 2, text: plural(markers - images, 'δείκτης', 'δείκτες') + ' χωρίς εικόνα — κενή θέση στο άρθρο' });
-        if (images > markers) issues.push({ step: 2, text: plural(images - markers, 'εικόνα', 'εικόνες') + ' χωρίς δείκτη → carousel στο τέλος' });
+        articleSource.linkWarnings(body).forEach(function (text) {
+            issues.push({ step: 1, text: text });
+        });
+        if (!getHeroFile()) issues.push({ step: 2, text: 'Χωρίς κεντρική εικόνα — θα μπει η προεπιλεγμένη' });
+        if (markers > images)
+            issues.push({
+                step: 2,
+                text: plural(markers - images, 'δείκτης', 'δείκτες') + ' χωρίς εικόνα — κενή θέση στο άρθρο',
+            });
+        if (images > markers)
+            issues.push({
+                step: 2,
+                text: plural(images - markers, 'εικόνα', 'εικόνες') + ' χωρίς δείκτη → carousel στο τέλος',
+            });
         return issues;
     }
 
@@ -426,7 +477,9 @@
         currentStep = step;
         ++previewRevision;
         visited[step] = true;
-        panels.forEach(function (panel, index) { panel.hidden = index !== step; });
+        panels.forEach(function (panel, index) {
+            panel.hidden = index !== step;
+        });
         if (step === 3) renderPreview();
         refresh();
         window.scrollTo({ top: 0, behavior: 'auto' });
@@ -437,16 +490,22 @@
     }
 
     stepButtons.forEach(function (button) {
-        button.addEventListener('click', function () { goToStep(Number(button.dataset.step)); });
+        button.addEventListener('click', function () {
+            goToStep(Number(button.dataset.step));
+        });
     });
-    prevBtn.addEventListener('click', function () { goToStep(currentStep - 1); });
+    prevBtn.addEventListener('click', function () {
+        goToStep(currentStep - 1);
+    });
     function finishAndClose() {
         closing = true;
         // Empty the form first so the unsaved-work guard does not ask to confirm.
         resetForm();
         window.close();
         // Browsers only let a script close a tab it opened; otherwise leave the tool.
-        setTimeout(function () { location.assign('/'); }, 150);
+        setTimeout(function () {
+            location.assign('/');
+        }, 150);
     }
 
     nextBtn.addEventListener('click', async function () {
@@ -455,8 +514,13 @@
             return;
         }
         if (currentStep === panels.length - 1) {
-            var blocking = collectIssues().filter(function (issue) { return issue.block; })[0];
-            if (!blocking) { publishBtn.click(); return; }
+            var blocking = collectIssues().filter(function (issue) {
+                return issue.block;
+            })[0];
+            if (!blocking) {
+                publishBtn.click();
+                return;
+            }
             // On a phone this is the only publish button: say what stops the article, then open the field that fixes it.
             await showAlert(blocking.text, { title: 'Δεν μπορεί να δημοσιευτεί ακόμη' });
             goToStep(blocking.step, false);
@@ -468,7 +532,9 @@
 
     deviceButtons.forEach(function (button) {
         button.addEventListener('click', function () {
-            deviceButtons.forEach(function (other) { other.setAttribute('aria-pressed', String(other === button)); });
+            deviceButtons.forEach(function (other) {
+                other.setAttribute('aria-pressed', String(other === button));
+            });
             previewFrame.classList.toggle('is-phone', button.dataset.device === 'phone');
             byId('gen-article-preview').width = button.dataset.device === 'phone' ? 390 : 1440;
         });
@@ -476,7 +542,9 @@
 
     function renderSteps(issues) {
         stepButtons.forEach(function (button, index) {
-            var hasIssue = issues.some(function (issue) { return issue.step === index; });
+            var hasIssue = issues.some(function (issue) {
+                return issue.step === index;
+            });
             var done = visited[index] && index !== currentStep;
             if (index === currentStep) button.setAttribute('aria-current', 'step');
             else button.removeAttribute('aria-current');
@@ -484,7 +552,8 @@
             button.classList.toggle('is-warn', done && hasIssue);
             button.querySelector('.gb-step-n').textContent = done && !hasIssue ? '✓' : String(index + 1);
         });
-        mobileProgressLbl.textContent = 'Βήμα ' + (currentStep + 1) + ' από ' + panels.length + ' · ' + STEP_TITLES[currentStep];
+        mobileProgressLbl.textContent =
+            'Βήμα ' + (currentStep + 1) + ' από ' + panels.length + ' · ' + STEP_TITLES[currentStep];
         Array.prototype.forEach.call(mobileProgress.querySelectorAll('i'), function (bar, index) {
             bar.className = index === currentStep ? 'is-now' : index < currentStep ? 'is-done' : '';
         });
@@ -493,10 +562,17 @@
             authorDom.setIconText(nextBtn, 'fa-check', 'Τέλος');
             nextBtn.classList.add('gb-nav-publish');
         } else if (currentStep === panels.length - 1) {
-            authorDom.setIconText(nextBtn, 'fa-rocket', needsEditorialReview() ? 'Αποστολή για συντακτικό έλεγχο' : 'Δημοσίευση τώρα');
+            authorDom.setIconText(
+                nextBtn,
+                'fa-rocket',
+                needsEditorialReview() ? 'Αποστολή για συντακτικό έλεγχο' : 'Δημοσίευση τώρα'
+            );
             nextBtn.classList.add('gb-nav-publish');
         } else {
-            nextBtn.replaceChildren(document.createTextNode('Επόμενο: ' + STEP_TITLES[currentStep + 1] + ' '), authorDom.createSvgIcon('fa-arrow-right'));
+            nextBtn.replaceChildren(
+                document.createTextNode('Επόμενο: ' + STEP_TITLES[currentStep + 1] + ' '),
+                authorDom.createSvgIcon('fa-arrow-right')
+            );
             nextBtn.classList.remove('gb-nav-publish');
         }
     }
@@ -506,36 +582,77 @@
         var rows = [];
         rows.push({ ok: Boolean(title), text: title ? 'Τίτλος: «' + title + '»' : 'Λείπει ο τίτλος', step: 0 });
         var excerptIssue = articleSource.excerptIssues(sourceMetadata.excerpt)[0];
-        rows.push({ ok: !excerptIssue, step: 0, text: excerptIssue ? articleSource.excerptMessage(excerptIssue)
-            : 'Περιγραφή · ' + articleSource.descriptionLength(sourceMetadata.excerpt) + ' / ' + articleSource.DESCRIPTION_MAX + ' χαρακτήρες' });
-        rows.push({ ok: Boolean(contentArea.value.trim()), text: contentArea.value.trim() ? 'Κείμενο · ' + plural(wordCount(), 'λέξη', 'λέξεις') : 'Λείπει το κείμενο', step: 1 });
-        if (!issues.some(function (issue) { return issue.step === 2; })) {
-            rows.push({ ok: true, text: 'Εικόνες: 1.webp' + (headerObjectUrl ? ', 2.webp' : '') + (contentImageFiles.length ? ' + ' + plural(contentImageFiles.length, 'εικόνα', 'εικόνες') + ' κειμένου' : ''), step: 2 });
+        rows.push({
+            ok: !excerptIssue,
+            step: 0,
+            text: excerptIssue
+                ? articleSource.excerptMessage(excerptIssue)
+                : 'Περιγραφή · ' +
+                  articleSource.descriptionLength(sourceMetadata.excerpt) +
+                  ' / ' +
+                  articleSource.DESCRIPTION_MAX +
+                  ' χαρακτήρες',
+        });
+        rows.push({
+            ok: Boolean(contentArea.value.trim()),
+            text: contentArea.value.trim() ? 'Κείμενο · ' + plural(wordCount(), 'λέξη', 'λέξεις') : 'Λείπει το κείμενο',
+            step: 1,
+        });
+        if (
+            !issues.some(function (issue) {
+                return issue.step === 2;
+            })
+        ) {
+            rows.push({
+                ok: true,
+                text:
+                    'Εικόνες: 1.webp' +
+                    (headerObjectUrl ? ', 2.webp' : '') +
+                    (contentImageFiles.length
+                        ? ' + ' + plural(contentImageFiles.length, 'εικόνα', 'εικόνες') + ' κειμένου'
+                        : ''),
+                step: 2,
+            });
         }
-        reviewList.replaceChildren.apply(reviewList, rows.map(function (row) {
-            var li = el('li', 'gb-review-row ' + (row.ok ? 'is-ok' : 'is-warn'));
-            li.appendChild(el('span', 'gb-review-text', row.text));
-            var jump = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Βήμα ' + (row.step + 1));
-            jump.type = 'button';
-            jump.addEventListener('click', function () { goToStep(row.step); });
-            li.appendChild(jump);
-            return li;
-        }));
+        reviewList.replaceChildren.apply(
+            reviewList,
+            rows.map(function (row) {
+                var li = el('li', 'gb-review-row ' + (row.ok ? 'is-ok' : 'is-warn'));
+                li.appendChild(el('span', 'gb-review-text', row.text));
+                var jump = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Βήμα ' + (row.step + 1));
+                jump.type = 'button';
+                jump.addEventListener('click', function () {
+                    goToStep(row.step);
+                });
+                li.appendChild(jump);
+                return li;
+            })
+        );
         if (currentStep === 4) renderAdvisories(issues);
         reviewFolder.textContent = 'content/articles/' + folderPreview() + '/';
-        publishBtn.disabled = publishing || published || issues.some(function (issue) { return issue.block; });
+        publishBtn.disabled =
+            publishing ||
+            published ||
+            issues.some(function (issue) {
+                return issue.block;
+            });
     }
 
     function renderAdvisories(issues) {
-        var wrap = byId('gen-advisories-wrap'), list = byId('gen-preflight-advisories');
-        var advisories = issues.filter(function (issue) { return !issue.block; });
+        var wrap = byId('gen-advisories-wrap'),
+            list = byId('gen-preflight-advisories');
+        var advisories = issues.filter(function (issue) {
+            return !issue.block;
+        });
         list.replaceChildren();
         advisories.forEach(function (issue) {
             var row = el('li', 'gb-review-row is-warn');
             row.appendChild(el('span', 'gb-review-text', issue.text));
             var jump = el('button', 'gb-btn gb-btn-sm gb-btn-ghost', 'Βήμα ' + (issue.step + 1));
             jump.type = 'button';
-            jump.addEventListener('click', function () { goToStep(issue.step); });
+            jump.addEventListener('click', function () {
+                goToStep(issue.step);
+            });
             row.appendChild(jump);
             list.appendChild(row);
         });
@@ -546,7 +663,10 @@
         var author = getAuthor();
         var tags = taxonomy.normalizeTags(tagInput.value);
         byId('gen-card-img').src = heroObjectUrl || '/blog-module/images/default-blog.jpg';
-        byId('gen-card-meta').textContent = getCategory() + ' · ' + new Date().toLocaleDateString('el-GR', { day: 'numeric', month: 'short', year: 'numeric' });
+        byId('gen-card-meta').textContent =
+            getCategory() +
+            ' · ' +
+            new Date().toLocaleDateString('el-GR', { day: 'numeric', month: 'short', year: 'numeric' });
         byId('gen-card-title').textContent = titleInput.value.trim() || 'Χωρίς τίτλο';
         byId('gen-card-excerpt').textContent = sourceMetadata.excerpt || '';
         byId('gen-card-excerpt').hidden = !sourceMetadata.excerpt;
@@ -561,9 +681,12 @@
 
     function renderTitleWarnings() {
         var warnings = articleSource.titleWarnings(titleInput.value, '');
-        titleWarningsEl.replaceChildren.apply(titleWarningsEl, warnings.map(function (text) {
-            return el('span', 'gb-badge gb-badge-warn', text + ' (δεν μπλοκάρει)');
-        }));
+        titleWarningsEl.replaceChildren.apply(
+            titleWarningsEl,
+            warnings.map(function (text) {
+                return el('span', 'gb-badge gb-badge-warn', text + ' (δεν μπλοκάρει)');
+            })
+        );
     }
 
     var publishing = false;
@@ -580,14 +703,19 @@
     // The description lives in the source metadata as `excerpt`, so drafts, ZIP export/import and the PR carry it
     // with every other front-matter field. Only the editor's own text is ever stored.
     function renderExcerpt() {
-        var issues = articleSource.excerptIssues(sourceMetadata.excerpt).filter(function (issue) { return issue.code !== 'missing'; });
+        var issues = articleSource.excerptIssues(sourceMetadata.excerpt).filter(function (issue) {
+            return issue.code !== 'missing';
+        });
         var length = articleSource.descriptionLength(sourceMetadata.excerpt);
         excerptCountEl.textContent = length + ' / ' + articleSource.DESCRIPTION_MAX;
         excerptCountEl.classList.toggle('is-warn', length > articleSource.DESCRIPTION_MAX);
         excerptInput.setAttribute('aria-invalid', String(issues.length > 0));
-        excerptWarningsEl.replaceChildren.apply(excerptWarningsEl, issues.map(function (issue) {
-            return el('span', 'gb-badge gb-badge-warn', articleSource.excerptMessage(issue));
-        }));
+        excerptWarningsEl.replaceChildren.apply(
+            excerptWarningsEl,
+            issues.map(function (issue) {
+                return el('span', 'gb-badge gb-badge-warn', articleSource.excerptMessage(issue));
+            })
+        );
     }
     function loadExcerpt() {
         excerptInput.value = sourceMetadata.excerpt || '';
@@ -603,10 +731,16 @@
         renderExcerpt();
     }
     ['input', 'change'].forEach(function (type) {
-        excerptInput.addEventListener(type, function () { syncExcerpt(); refresh(); });
+        excerptInput.addEventListener(type, function () {
+            syncExcerpt();
+            refresh();
+        });
     });
 
-    titleInput.addEventListener('input', function () { renderTitleWarnings(); refresh(); });
+    titleInput.addEventListener('input', function () {
+        renderTitleWarnings();
+        refresh();
+    });
     tagInput.addEventListener('input', refresh);
     authorGroup.addEventListener('change', refresh);
     categoryGroup.addEventListener('change', refresh);
@@ -627,13 +761,21 @@
         contentArea.value = '';
         heroInput.value = '';
         restoredHeroFile = null;
-        if (heroObjectUrl) { URL.revokeObjectURL(heroObjectUrl); heroObjectUrl = null; }
+        if (heroObjectUrl) {
+            URL.revokeObjectURL(heroObjectUrl);
+            heroObjectUrl = null;
+        }
         heroImageMeta = { width: 848, height: 400 };
         headerInput.value = '';
         restoredHeaderFile = null;
-        if (headerObjectUrl) { URL.revokeObjectURL(headerObjectUrl); headerObjectUrl = null; }
+        if (headerObjectUrl) {
+            URL.revokeObjectURL(headerObjectUrl);
+            headerObjectUrl = null;
+        }
         headerImageMeta = { width: 848, height: 400 };
-        contentImageFiles.forEach(function (item) { URL.revokeObjectURL(item.url); });
+        contentImageFiles.forEach(function (item) {
+            URL.revokeObjectURL(item.url);
+        });
         contentImageFiles = [];
         contentInput.value = '';
         if (importInput) importInput.value = '';
@@ -650,7 +792,9 @@
         published = false;
     }
 
-    clearBtn.addEventListener('click', function () { drafts.newDraft(); });
+    clearBtn.addEventListener('click', function () {
+        drafts.newDraft();
+    });
 
     // ── Import ZIP (reverse of Export) ────────────────────
     function parseSourceTxtForImport(text, folderName) {
@@ -683,7 +827,10 @@
     }
 
     importInput.addEventListener('change', async function () {
-        if (publishing || drafts.busy()) { importInput.value = ''; return; }
+        if (publishing || drafts.busy()) {
+            importInput.value = '';
+            return;
+        }
         var startingEpoch = editorEpoch;
         // The editor epoch this import owns: its own resetForm() moves it, another draft opening moves it again.
         var importEpoch = startingEpoch;
@@ -701,8 +848,16 @@
             return;
         }
 
-        var dirty = titleInput.value.trim() || contentArea.value.trim() || contentImageFiles.length || heroObjectUrl || headerObjectUrl;
-        if (dirty && !(await showConfirm('Θα αντικατασταθούν τα τρέχοντα πεδία και οι εικόνες από το ZIP. Συνέχεια;'))) {
+        var dirty =
+            titleInput.value.trim() ||
+            contentArea.value.trim() ||
+            contentImageFiles.length ||
+            heroObjectUrl ||
+            headerObjectUrl;
+        if (
+            dirty &&
+            !(await showConfirm('Θα αντικατασταθούν τα τρέχοντα πεδία και οι εικόνες από το ZIP. Συνέχεια;'))
+        ) {
             return;
         }
 
@@ -718,7 +873,6 @@
             var sourceText = await archive.source.async('string');
             var meta = parseSourceTxtForImport(sourceText, folderName);
             var imageEntries = archive.images;
-
 
             // Populate text fields
             if (startingEpoch !== editorEpoch) return;
@@ -743,12 +897,15 @@
                 var blob = await ent.entry.async('blob');
                 var ext = sanitizeImageExtension(ent.name);
                 var file = new File([blob], ent.name, {
-                    type: blob.type || ('image/' + (ext === 'jpg' ? 'jpeg' : ext)),
-                    lastModified: Date.now()
+                    type: blob.type || 'image/' + (ext === 'jpg' ? 'jpeg' : ext),
+                    lastModified: Date.now(),
                 });
                 var url = URL.createObjectURL(file);
                 var meta2 = await readImageMeta(url);
-                if (importEpoch !== editorEpoch) { URL.revokeObjectURL(url); return; }
+                if (importEpoch !== editorEpoch) {
+                    URL.revokeObjectURL(url);
+                    return;
+                }
                 if (ent.slot === 1) {
                     heroObjectUrl = url;
                     heroImageMeta = meta2;
@@ -775,7 +932,10 @@
             importText.textContent = folderName;
         } catch (err) {
             if (importEpoch !== editorEpoch) return;
-            if (previousReview !== undefined) { editorialReview.checked = previousReview; setPublishReady(); }
+            if (previousReview !== undefined) {
+                editorialReview.checked = previousReview;
+                setPublishReady();
+            }
             console.error('Import failed', err);
             await showAlert('Η εισαγωγή απέτυχε: ' + (err && err.message ? err.message : err));
             importText.textContent = originalText;
@@ -783,7 +943,9 @@
     });
 
     // ── Export ZIP ────────────────────────────────────────
-    function pad2(n) { return String(n).padStart(2, '0'); }
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
 
     function dateYYYYMMDD(d) {
         return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
@@ -794,7 +956,9 @@
     }
 
     function sanitizeImageExtension(name) {
-        var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+        var m = String(name || '')
+            .toLowerCase()
+            .match(/\.([a-z0-9]+)$/);
         if (!m) return 'jpg';
         var ext = m[1];
         // Normalise jpeg → jpg; processor handles {webp,jpg,jpeg,png,gif}
@@ -875,23 +1039,44 @@
             }
 
             for (var j = 0; j < zippedContentFiles.length; j++) {
-                folder.file((j + 3) + '.webp', zippedContentFiles[j]);
+                folder.file(j + 3 + '.webp', zippedContentFiles[j]);
             }
 
             var readme =
                 'F1 Stories — Article Package\n' +
                 '================================\n\n' +
-                'Folder:   ' + folderName + '\n' +
-                'Title:    ' + title + '\n' +
-                'Author:   ' + author + (authorCode ? ' (code: ' + authorCode + ')' : ' (no code)') + '\n' +
-                'Internal tags: ' + tag + '\n' +
-                'Category: ' + category + '\n' +
-                'Content images: ' + contentImageFiles.length + ' (markers in source.txt: ' + countMarkers() + ')\n\n' +
+                'Folder:   ' +
+                folderName +
+                '\n' +
+                'Title:    ' +
+                title +
+                '\n' +
+                'Author:   ' +
+                author +
+                (authorCode ? ' (code: ' + authorCode + ')' : ' (no code)') +
+                '\n' +
+                'Internal tags: ' +
+                tag +
+                '\n' +
+                'Category: ' +
+                category +
+                '\n' +
+                'Content images: ' +
+                contentImageFiles.length +
+                ' (markers in source.txt: ' +
+                countMarkers() +
+                ')\n\n' +
                 'To publish:\n' +
                 '1. Unzip this file into content/articles/ so you get:\n' +
-                '     content/articles/' + folderName + '/source.txt\n' +
-                '     content/articles/' + folderName + '/1.webp   (hero image)\n' +
-                '     content/articles/' + folderName + '/3.webp…  (content images, in order)\n' +
+                '     content/articles/' +
+                folderName +
+                '/source.txt\n' +
+                '     content/articles/' +
+                folderName +
+                '/1.webp   (hero image)\n' +
+                '     content/articles/' +
+                folderName +
+                '/3.webp…  (content images, in order)\n' +
                 '2. Delete this README.txt from that folder (optional, keeps it tidy).\n' +
                 '3. Commit on a branch and open a pull request (or use Housekeeping → Import ZIP).\n' +
                 '4. After merge, the publish workflow builds article.html and the JSON feeds.\n';
@@ -905,7 +1090,9 @@
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+            setTimeout(function () {
+                URL.revokeObjectURL(link.href);
+            }, 1000);
         } catch (err) {
             console.error('Export failed', err);
             await showAlert('Η εξαγωγή απέτυχε: ' + (err && err.message ? err.message : err));
@@ -917,7 +1104,7 @@
 
     // ── GitHub token (memory only) ────────────────────────
     var github = window.F1S_AUTHOR_GITHUB.createAuthorClient();
-    var TOKEN_KEY  = 'f1stories-gh-token';
+    var TOKEN_KEY = 'f1stories-gh-token';
     // Never written to Web Storage; a copy left by an older version is moved
     // into memory once and deleted (session-token.js).
     var tokenStore = sessionTokens.createSessionTokenStore(TOKEN_KEY);
@@ -934,8 +1121,12 @@
             (hint ? hint + '\n\n' : '') +
             'GitHub Personal Access Token (fine-grained):\n\n' +
             '- Δημιούργησέ το στο: github.com/settings/personal-access-tokens/new\n' +
-            '- Resource owner: ' + github.owner + '\n' +
-            '- Only select repository: ' + github.repo + '\n' +
+            '- Resource owner: ' +
+            github.owner +
+            '\n' +
+            '- Only select repository: ' +
+            github.repo +
+            '\n' +
             '- Repository permissions -> Contents: Read and write\n' +
             '- Repository permissions -> Pull requests: Read and write\n' +
             '- Διάρκεια: όσο πιο σύντομη σε βολεύει\n\n' +
@@ -944,7 +1135,7 @@
         var input = await showPrompt(msg, '', {
             title: 'GitHub Token',
             inputLabel: 'GitHub Personal Access Token',
-            inputType: 'password'
+            inputType: 'password',
         });
         if (input === null) return null; // cancelled
         input = input.trim();
@@ -959,7 +1150,11 @@
 
     tokenBtn.addEventListener('click', async function () {
         var existing = tokenStore.get();
-        await promptForToken(existing ? 'Υπάρχει ήδη token σε αυτή τη σελίδα. Επικόλλησε νέο για αντικατάσταση ή άφησε κενό για διαγραφή.' : '');
+        await promptForToken(
+            existing
+                ? 'Υπάρχει ήδη token σε αυτή τη σελίδα. Επικόλλησε νέο για αντικατάσταση ή άφησε κενό για διαγραφή.'
+                : ''
+        );
     });
 
     // ── Publish via branch + pull request ─────────────────
@@ -968,7 +1163,13 @@
             return '\n\nΈλεγξε τη σύνδεση και ότι το site επιτρέπει requests προς api.github.com. Αν το πρόβλημα εμφανίζεται μόνο στο live site, πιθανό αίτιο είναι το Content-Security-Policy.';
         }
         if (err.status === 401 || err.status === 403) {
-            return '\n\nΈλεγξε το token — χρειάζεται πρόσβαση στο repo ' + github.owner + '/' + github.repo + ' με Contents: Read and write και Pull requests: Read and write.';
+            return (
+                '\n\nΈλεγξε το token — χρειάζεται πρόσβαση στο repo ' +
+                github.owner +
+                '/' +
+                github.repo +
+                ' με Contents: Read and write και Pull requests: Read and write.'
+            );
         }
         return '';
     }
@@ -989,7 +1190,8 @@
         var folders = {};
         var reviewFolders = {};
         try {
-            var page = 1, data;
+            var page = 1,
+                data;
             do {
                 data = await github.fetch('/pulls?state=open&per_page=100' + (page > 1 ? '&page=' + page : ''), token);
                 if (!Array.isArray(data)) throw new Error('Invalid pull request listing');
@@ -1006,7 +1208,11 @@
                 page++;
             } while (data.length === 100);
         } catch (e) {
-            if (strict) throw new Error('Δεν ήταν δυνατός ο πλήρης έλεγχος ανοικτών PR. Έλεγξε τη σύνδεση και το token και δοκίμασε ξανά.');
+            if (strict)
+                throw new Error(
+                    'Δεν ήταν δυνατός ο πλήρης έλεγχος ανοικτών PR. Έλεγξε τη σύνδεση και το token και δοκίμασε ξανά.',
+                    { cause: e }
+                );
             console.warn('Could not list open pull requests', e);
         }
         return { folders: folders, reviewFolders: reviewFolders };
@@ -1023,8 +1229,22 @@
         throw new Error('Δεν βρέθηκε ελεύθερο suffix (-2 έως -99) για άρθρο της ' + baseDate + '.');
     }
 
-    async function publishToGitHub(token, folderName, sourceTxt, heroFile, headerFile, contentImages, commitMessage, progress, replaceExisting, needsReview, title) {
-        function tick(msg) { if (progress) progress(msg); }
+    async function publishToGitHub(
+        token,
+        folderName,
+        sourceTxt,
+        heroFile,
+        headerFile,
+        contentImages,
+        commitMessage,
+        progress,
+        replaceExisting,
+        needsReview,
+        title
+    ) {
+        function tick(msg) {
+            if (progress) progress(msg);
+        }
 
         // Content-addressed blobs can be reused on retry.
         var treeEntries = [];
@@ -1094,11 +1314,23 @@
     function showResult(publishResult, folderName, needsReview) {
         var pr = publishResult.pullRequest || {};
         resultBox.replaceChildren();
-        resultBox.appendChild(el('h2', 'gb-result-title', 'Το Pull Request' + (pr.number ? ' #' + pr.number : '') + ' άνοιξε'));
+        resultBox.appendChild(
+            el('h2', 'gb-result-title', 'Το Pull Request' + (pr.number ? ' #' + pr.number : '') + ' άνοιξε')
+        );
         var branch = el('p', 'gb-result-branch');
         branch.appendChild(el('code', '', publishResult.branchName));
         resultBox.appendChild(branch);
-        var note = el('p', '', needsReview ? 'Το PR για content/articles/' + folderName + '/ αναμένει ανθρώπινο έλεγχο και χειροκίνητο merge μετά την έγκριση του τελικού commit. Το τοπικό πρόχειρο διατηρείται.' : 'Το PR για content/articles/' + folderName + '/ άνοιξε. Η δημοσίευση εκκρεμεί: μετά τους ελέγχους γίνονται αυτόματα merge, build και deploy. Το τοπικό πρόχειρο διατηρείται.');
+        var note = el(
+            'p',
+            '',
+            needsReview
+                ? 'Το PR για content/articles/' +
+                      folderName +
+                      '/ αναμένει ανθρώπινο έλεγχο και χειροκίνητο merge μετά την έγκριση του τελικού commit. Το τοπικό πρόχειρο διατηρείται.'
+                : 'Το PR για content/articles/' +
+                      folderName +
+                      '/ άνοιξε. Η δημοσίευση εκκρεμεί: μετά τους ελέγχους γίνονται αυτόματα merge, build και deploy. Το τοπικό πρόχειρο διατηρείται.'
+        );
         if (pr.html_url) {
             var link = el('a', '', 'Προβολή PR στο GitHub');
             link.href = pr.html_url;
@@ -1118,14 +1350,24 @@
 
     publishBtn.addEventListener('click', async function () {
         if (publishing || (drafts && drafts.busy())) return;
-        if (collectIssues().some(function (issue) { return issue.block; })) { goToStep(4); return; }
+        if (
+            collectIssues().some(function (issue) {
+                return issue.block;
+            })
+        ) {
+            goToStep(4);
+            return;
+        }
         if (!(await requireTitleAndBody('τη δημοσίευση'))) return;
         goToStep(4, false);
 
         var token = tokenStore.get();
         if (!token) {
             token = await promptForToken('');
-            if (!token) { await showAlert('Δεν είναι δυνατή η δημοσίευση χωρίς token.'); return; }
+            if (!token) {
+                await showAlert('Δεν είναι δυνατή η δημοσίευση χωρίς token.');
+                return;
+            }
         }
 
         var title = titleInput.value.trim();
@@ -1142,7 +1384,9 @@
         var needsReview = needsEditorialReview();
 
         publishing = true;
-        panels.forEach(function (panel) { panel.inert = true; });
+        panels.forEach(function (panel) {
+            panel.inert = true;
+        });
         publishBtn.disabled = true;
         nextBtn.disabled = true;
         resultBox.hidden = true;
@@ -1159,17 +1403,32 @@
                     'Υπάρχει ήδη άρθρο για ' + 'σήμερα' + ' στο content/articles/' + folderName + '.',
                     [
                         { value: 'new', label: 'Νέα έκδοση με επόμενο -N', detail: 'Το υπάρχον άρθρο μένει ανέπαφο.' },
-                        { value: 'replace', label: 'Αντικατάσταση του ' + folderName, detail: 'Τα αρχεία του φακέλου που δεν ξαναγράφονται θα διαγραφούν στο PR.' }
+                        {
+                            value: 'replace',
+                            label: 'Αντικατάσταση του ' + folderName,
+                            detail: 'Τα αρχεία του φακέλου που δεν ξαναγράφονται θα διαγραφούν στο PR.',
+                        },
                     ],
                     { title: 'Ο φάκελος υπάρχει ήδη', okLabel: 'Συνέχεια' }
                 );
-                if (!choice) { logProgress('Ακυρώθηκε.'); return; }
+                if (!choice) {
+                    logProgress('Ακυρώθηκε.');
+                    return;
+                }
                 if (choice === 'new') {
                     authorDom.setBusyText(publishBtn, 'Εύρεση suffix…');
                     folderName = await nextNumberedFolder(token, baseDate, authorCode, pendingFolders);
                 } else {
-                    if (pending.reviewFolders[folderName.toLowerCase()]) throw new Error('Ο φάκελος αναμένει ήδη συντακτικό έλεγχο σε ανοικτό PR. Επίλεξε νέα έκδοση ή ολοκλήρωσε πρώτα τον έλεγχο.');
-                    if (!(await showConfirm('Σίγουρα να αντικατασταθούν τα αρχεία στο ' + folderName + ';', { title: 'Αντικατάσταση φακέλου', okLabel: 'Αντικατάσταση' }))) {
+                    if (pending.reviewFolders[folderName.toLowerCase()])
+                        throw new Error(
+                            'Ο φάκελος αναμένει ήδη συντακτικό έλεγχο σε ανοικτό PR. Επίλεξε νέα έκδοση ή ολοκλήρωσε πρώτα τον έλεγχο.'
+                        );
+                    if (
+                        !(await showConfirm('Σίγουρα να αντικατασταθούν τα αρχεία στο ' + folderName + ';', {
+                            title: 'Αντικατάσταση φακέλου',
+                            okLabel: 'Αντικατάσταση',
+                        }))
+                    ) {
                         logProgress('Ακυρώθηκε.');
                         return;
                     }
@@ -1184,10 +1443,16 @@
             var markerCount = countMarkers();
             var confirmMsg = 'Άνοιγμα Pull Request για το «' + title + '» στο content/articles/' + folderName + '/.';
             if (contentImageFiles.length) {
-                confirmMsg += '\n\nΠεριλαμβάνει ' + plural(contentImageFiles.length, 'εικόνα', 'εικόνες') +
-                    ' κειμένου + ' + plural(markerCount, 'δείκτη', 'δείκτες') + '.';
+                confirmMsg +=
+                    '\n\nΠεριλαμβάνει ' +
+                    plural(contentImageFiles.length, 'εικόνα', 'εικόνες') +
+                    ' κειμένου + ' +
+                    plural(markerCount, 'δείκτη', 'δείκτες') +
+                    '.';
             }
-            confirmMsg += needsReview ? '\n\nΑπαιτείται ανθρώπινος έλεγχος και χειροκίνητο merge μετά την έγκριση του τελικού commit.' : '\n\nΤο main αλλάζει μόνο μετά τους ελέγχους και το αυτόματο merge.';
+            confirmMsg += needsReview
+                ? '\n\nΑπαιτείται ανθρώπινος έλεγχος και χειροκίνητο merge μετά την έγκριση του τελικού commit.'
+                : '\n\nΤο main αλλάζει μόνο μετά τους ελέγχους και το αυτόματο merge.';
             if (!(await showConfirm(confirmMsg, { title: 'Άνοιγμα Pull Request', okLabel: 'Άνοιγμα PR' }))) {
                 logProgress('Ακυρώθηκε.');
                 return;
@@ -1200,16 +1465,24 @@
             var publishContentImages = [];
             for (var i = 0; i < contentImageFiles.length; i++) {
                 publishContentImages.push({
-                    file: await ensureWebpFile(contentImageFiles[i].file, 'Content image ' + (i + 1))
+                    file: await ensureWebpFile(contentImageFiles[i].file, 'Content image ' + (i + 1)),
                 });
             }
             var sourceTxt = buildSourceTxt(tag, category, title, body);
             var commitMessage = 'publish(blog): ' + title + ' (' + folderName + ')';
 
             var publishResult = await publishToGitHub(
-                token, folderName, sourceTxt, publishHeroFile, publishHeaderFile, publishContentImages, commitMessage,
+                token,
+                folderName,
+                sourceTxt,
+                publishHeroFile,
+                publishHeaderFile,
+                publishContentImages,
+                commitMessage,
                 logProgress,
-                replaceExisting, needsReview, title
+                replaceExisting,
+                needsReview,
+                title
             );
             logProgress('Ολοκληρώθηκε.');
             progressList.lastChild.className = 'is-done';
@@ -1223,7 +1496,9 @@
             await showAlert('Η δημοσίευση απέτυχε: ' + (err && err.message ? err.message : err) + hint);
         } finally {
             publishing = false;
-            panels.forEach(function (panel) { panel.inert = false; });
+            panels.forEach(function (panel) {
+                panel.inert = false;
+            });
             nextBtn.disabled = false;
             setPublishReady();
             refresh();
@@ -1236,13 +1511,18 @@
     var previewLoader = null;
     function loadPreviewRenderer() {
         if (window.F1S_ARTICLE_PREVIEW) return Promise.resolve();
-        if (!previewLoader) previewLoader = new Promise(function (resolve, reject) {
-            var script = document.createElement('script');
-            script.src = byId('gen-article-preview').dataset.rendererSrc;
-            script.onload = resolve;
-            script.onerror = function () { previewLoader = null; script.remove(); reject(new Error('Δεν φορτώθηκε ο μετατροπέας. Δοκίμασε ξανά την προεπισκόπηση.')); };
-            document.head.appendChild(script);
-        });
+        if (!previewLoader)
+            previewLoader = new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = byId('gen-article-preview').dataset.rendererSrc;
+                script.onload = resolve;
+                script.onerror = function () {
+                    previewLoader = null;
+                    script.remove();
+                    reject(new Error('Δεν φορτώθηκε ο μετατροπέας. Δοκίμασε ξανά την προεπισκόπηση.'));
+                };
+                document.head.appendChild(script);
+            });
         return previewLoader;
     }
     async function renderPreview() {
@@ -1254,13 +1534,19 @@
             var state = captureDraft();
             delete state.needsEditorialReview;
             var result = await window.F1S_ARTICLE_PREVIEW.render(state);
-            if (revision !== previewRevision) { result.dispose(); return; }
+            if (revision !== previewRevision) {
+                result.dispose();
+                return;
+            }
             var frame = byId('gen-article-preview');
             disposePreview();
             disposePreview = result.dispose;
-            frame.onload = function () { window.F1S_ARTICLE_PREVIEW.hydrate(frame.contentDocument); };
+            frame.onload = function () {
+                window.F1S_ARTICLE_PREVIEW.hydrate(frame.contentDocument);
+            };
             frame.srcdoc = result.html;
-            notice.textContent = 'Τοπική προεπισκόπηση προχείρου. Δεν είναι δημοσιευμένο άρθρο.' +
+            notice.textContent =
+                'Τοπική προεπισκόπηση προχείρου. Δεν είναι δημοσιευμένο άρθρο.' +
                 (result.limitations.length ? ' ' + result.limitations.join(' ') : '');
         } catch (error) {
             if (revision === previewRevision) notice.textContent = 'Η προεπισκόπηση απέτυχε: ' + error.message;
@@ -1272,13 +1558,25 @@
         function image(file, meta) {
             return file ? { blob: file, name: file.name, width: meta.width, height: meta.height } : null;
         }
-        var state = { title: titleInput.value, author: getAuthor(), category: getCategory(), tags: tagInput.value,
-            text: contentArea.value, metadata: Object.assign({}, sourceMetadata),
+        var state = {
+            title: titleInput.value,
+            author: getAuthor(),
+            category: getCategory(),
+            tags: tagInput.value,
+            text: contentArea.value,
+            metadata: Object.assign({}, sourceMetadata),
             hero: image(getHeroFile(), heroImageMeta),
             banner: image(getHeaderFile(), headerImageMeta),
-            images: contentImageFiles.map(function (item) { return image(item.file, item); }),
-            editor: { step: currentStep, device: previewFrame.classList.contains('is-phone') ? 'phone' : 'desktop',
-                selectionStart: contentArea.selectionStart, selectionEnd: contentArea.selectionEnd } };
+            images: contentImageFiles.map(function (item) {
+                return image(item.file, item);
+            }),
+            editor: {
+                step: currentStep,
+                device: previewFrame.classList.contains('is-phone') ? 'phone' : 'desktop',
+                selectionStart: contentArea.selectionStart,
+                selectionEnd: contentArea.selectionEnd,
+            },
+        };
         if (editorialReview.checked) state.needsEditorialReview = true;
         return state;
     }
@@ -1289,7 +1587,10 @@
         try {
             var images = [value.hero, value.banner].concat(value.images);
             for (var i = 0; i < images.length; i++) {
-                if (!images[i]) { staged.push(null); continue; }
+                if (!images[i]) {
+                    staged.push(null);
+                    continue;
+                }
                 var file = new File([images[i].blob], images[i].name, { type: images[i].blob.type });
                 var url = URL.createObjectURL(file);
                 staged.push({ file: file, url: url });
@@ -1312,12 +1613,14 @@
             contentArea.value = value.text;
             contentArea.setSelectionRange(value.editor.selectionStart || 0, value.editor.selectionEnd || 0);
             if (staged[0]) {
-                heroObjectUrl = staged[0].url; heroImageMeta = staged[0];
+                heroObjectUrl = staged[0].url;
+                heroImageMeta = staged[0];
                 restoredHeroFile = staged[0].file;
                 resetFileInputWith(heroInput, staged[0].file);
             }
             if (staged[1]) {
-                headerObjectUrl = staged[1].url; headerImageMeta = staged[1];
+                headerObjectUrl = staged[1].url;
+                headerImageMeta = staged[1];
                 restoredHeaderFile = staged[1].file;
                 resetFileInputWith(headerInput, staged[1].file);
             }
@@ -1325,26 +1628,54 @@
             staged = [];
             var phone = value.editor.device === 'phone';
             previewFrame.classList.toggle('is-phone', phone);
-            deviceButtons.forEach(function (button) { button.setAttribute('aria-pressed', String((button.dataset.device === 'phone') === phone)); });
+            deviceButtons.forEach(function (button) {
+                button.setAttribute('aria-pressed', String((button.dataset.device === 'phone') === phone));
+            });
             byId('gen-article-preview').width = phone ? 390 : 1440;
-            paintHero(); paintHeader(); renderTitleWarnings(); renderContentImagesList();
+            paintHero();
+            paintHeader();
+            renderTitleWarnings();
+            renderContentImagesList();
             goToStep(value.editor.step || 0, false);
             renderPreview();
         } finally {
-            staged.forEach(function (item) { if (item) URL.revokeObjectURL(item.url); });
+            staged.forEach(function (item) {
+                if (item) URL.revokeObjectURL(item.url);
+            });
         }
     }
 
-    paintTokenState(); paintHero(); paintHeader(); renderContentImagesList(); goToStep(0, false);
-    var drafts = window.F1S_DRAFT_MANAGER.attach({ capture: captureDraft, restore: restoreDraft,
-        reset: function () { resetForm(); goToStep(0); }, locked: function () { return publishing; } });
+    paintTokenState();
+    paintHero();
+    paintHeader();
+    renderContentImagesList();
+    goToStep(0, false);
+    var drafts = window.F1S_DRAFT_MANAGER.attach({
+        capture: captureDraft,
+        restore: restoreDraft,
+        reset: function () {
+            resetForm();
+            goToStep(0);
+        },
+        locked: function () {
+            return publishing;
+        },
+    });
 
-    editorialReview.addEventListener('change', function () { setPublishReady(); drafts.changed(); refresh(); });
+    editorialReview.addEventListener('change', function () {
+        setPublishReady();
+        drafts.changed();
+        refresh();
+    });
     window.addEventListener('beforeunload', function (event) {
-        if (!closing && (publishing || drafts.dirty())) { event.preventDefault(); event.returnValue = ''; }
+        if (!closing && (publishing || drafts.dirty())) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
     });
     new MutationObserver(function () {
         var doc = byId('gen-article-preview').contentDocument;
-        if (doc && doc.documentElement) doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
+        if (doc && doc.documentElement)
+            doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();

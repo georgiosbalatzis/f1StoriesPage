@@ -5,7 +5,7 @@ function processImages(entryPath, folderName) {
     const processedImages = {};
     const specialImages = [
         { name: 'thumbnail', number: '1' },
-        { name: 'background', number: '2' }
+        { name: 'background', number: '2' },
     ];
 
     specialImages.forEach(({ name, number }) => {
@@ -22,7 +22,7 @@ function processImages(entryPath, folderName) {
             filename: imageFile,
             relativePath: imageFile,
             absolutePath: utils.createImagePath(folderName, imageFile),
-            avifPath: entryFiles.includes(avifFile) ? utils.createImagePath(folderName, avifFile) : null
+            avifPath: entryFiles.includes(avifFile) ? utils.createImagePath(folderName, avifFile) : null,
         };
         imageNumber++;
     }
@@ -74,7 +74,8 @@ async function buildPictureHtml(folderName, imageNumber, altText = '', options =
     if (hasAvif || hasSmWebp) {
         let sources = '';
         if (hasAvif) sources += `\n                <source type="image/avif" srcset="${avifSrcset}" sizes="${sizes}">`;
-        if (hasSmWebp) sources += `\n                <source type="image/webp" srcset="${webpSrcset}" sizes="${sizes}">`;
+        if (hasSmWebp)
+            sources += `\n                <source type="image/webp" srcset="${webpSrcset}" sizes="${sizes}">`;
         return `<picture>${sources}
                 ${imgTag}
             </picture>`;
@@ -132,7 +133,7 @@ async function extractImagesFromDocx(docPath, entryPath) {
             mediaFiles.push({
                 original: entry.entryName,
                 extracted: path.join(extractDir, originalFileName),
-                originalFileName
+                originalFileName,
             });
         });
 
@@ -146,12 +147,14 @@ async function extractImagesFromDocx(docPath, entryPath) {
 async function processContentImages(content, folderName, extractedImages = [], title = '') {
     if (!extractedImages.length) return content;
 
-    const replacements = await Promise.all(extractedImages.map(async (_, index) => {
-        const imageNumber = index + 3;
-        return `<figure class="article-figure">
+    const replacements = await Promise.all(
+        extractedImages.map(async (_, index) => {
+            const imageNumber = index + 3;
+            return `<figure class="article-figure">
             ${await buildPictureHtml(folderName, imageNumber, `${plainTitle(title) ? `${plainTitle(title)}: ` : ''}εικόνα ${index + 1}`)}
         </figure>`;
-    }));
+        })
+    );
 
     let replacementIndex = 0;
     let processedContent = content.replace(
@@ -191,7 +194,10 @@ async function processImageInsertTags(content, images, folderName, title = '') {
 
 // Image labels use the article title without emoji, which screen readers would announce.
 function plainTitle(title) {
-    return String(title || '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
+    return String(title || '')
+        .replace(/(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]|\u{FE0F}|\u{200D})/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
 async function buildImageCarousel(folderName, imageNumbers, options = {}) {
@@ -215,8 +221,10 @@ async function buildImageCarousel(folderName, imageNumbers, options = {}) {
 
         // Dedicated thumbnail (generate-image-variants), else the 800px variant; the full file
         // is used only when no smaller variant exists because the source is already small.
-        const thumbSrc = [`${imageNumber}-thumb.webp`, `${imageNumber}-sm.webp`, `${imageNumber}.webp`]
-            .find(name => fs.existsSync(path.join(entryPath, name))) || `${imageNumber}.webp`;
+        const thumbSrc =
+            [`${imageNumber}-thumb.webp`, `${imageNumber}-sm.webp`, `${imageNumber}.webp`].find(name =>
+                fs.existsSync(path.join(entryPath, name))
+            ) || `${imageNumber}.webp`;
         const thumbDimensions = await getImageDimensions(path.join(entryPath, thumbSrc));
         const thumbWidthAttr = thumbDimensions && thumbDimensions.width ? ` width="${thumbDimensions.width}"` : '';
         const thumbHeightAttr = thumbDimensions && thumbDimensions.height ? ` height="${thumbDimensions.height}"` : '';
@@ -233,17 +241,25 @@ async function buildImageCarousel(folderName, imageNumbers, options = {}) {
             <div class="gallery-carousel-slides">
                 ${slidesHtml}
             </div>
-            ${total > 1 ? `<button type="button" class="gallery-carousel-prev" aria-label="Προηγούμενη φωτογραφία" disabled>
+            ${
+                total > 1
+                    ? `<button type="button" class="gallery-carousel-prev" aria-label="Προηγούμενη φωτογραφία" disabled>
                 <svg class="icon" aria-hidden="true"><use href="#fa-chevron-left"/></svg>
             </button>
             <button type="button" class="gallery-carousel-next" aria-label="Επόμενη φωτογραφία">
                 <svg class="icon" aria-hidden="true"><use href="#fa-chevron-right"/></svg>
             </button>
-            <div class="gallery-carousel-counter">1 / ${total}</div>` : ''}
+            <div class="gallery-carousel-counter">1 / ${total}</div>`
+                    : ''
+            }
         </div>
-        ${total > 1 ? `<div class="gallery-carousel-thumbs">
+        ${
+            total > 1
+                ? `<div class="gallery-carousel-thumbs">
             ${thumbsHtml}
-        </div>` : ''}
+        </div>`
+                : ''
+        }
     </div>`;
 
     return withUnwrapMarkers ? `<!--ig-carousel-->${html}<!--/ig-carousel-->` : html;
@@ -299,14 +315,16 @@ async function mergeConsecutiveFigures(content, folderName, title = '') {
         replacements.push({
             start: group[0].start,
             end: group[group.length - 1].end,
-            html: await buildImageCarousel(folderName, nums, { withUnwrapMarkers: true, title })
+            html: await buildImageCarousel(folderName, nums, { withUnwrapMarkers: true, title }),
         });
     }
     if (!replacements.length) return content;
 
-    replacements.sort((a, b) => b.start - a.start).forEach(replacement => {
-        content = content.substring(0, replacement.start) + replacement.html + content.substring(replacement.end);
-    });
+    replacements
+        .sort((a, b) => b.start - a.start)
+        .forEach(replacement => {
+            content = content.substring(0, replacement.start) + replacement.html + content.substring(replacement.end);
+        });
 
     content = content.replace(/<p>\s*<!--ig-carousel-->([\s\S]*?)<!--\/ig-carousel-->\s*<\/p>/g, '$1');
     return content.replace(/<!--ig-carousel-->|<!--\/ig-carousel-->/g, '');
@@ -345,7 +363,7 @@ async function appendOrphanContentImagesGallery(content, folderName, title = '')
     }
     if (!orphanSlots.length) return content;
 
-    return content + '\n' + await buildImageCarousel(folderName, orphanSlots, { title });
+    return content + '\n' + (await buildImageCarousel(folderName, orphanSlots, { title }));
 }
 
 module.exports = {
@@ -360,5 +378,5 @@ module.exports = {
     createImageGallery,
     mergeConsecutiveFigures,
     isImagesOnlyContent,
-    appendOrphanContentImagesGallery
+    appendOrphanContentImagesGallery,
 };

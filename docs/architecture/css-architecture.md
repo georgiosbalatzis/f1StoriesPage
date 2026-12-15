@@ -24,7 +24,7 @@ The site is split by runtime surface. Each rule has one owner: put a selector in
 **Canonical visual contract**: `styles/editorial.css` is the source of truth;
 [`design-tokens.md`](../design-tokens.md) specifies core light/dark values, fonts,
 focus, geometry and product exceptions. `config/design-tokens.json` is a snapshot,
-checked against CSS and the specification by `npm run check:tokens` (included
+checked against CSS and the specification by `npm run quality:static` (included
 in `quality:static`).
 
 **Category inks** (`styles/editorial.css`). `site/blog-module/taxonomy.js` names each public category's kind (`categoryKind`: news, analysis, technical, history, opinion, betting, drivers, teams, season). Markup carries it as `data-kind` (Journal) or `data-article-kind` (article container and sticky mini-bar). The map sets two custom properties on those elements:
@@ -51,7 +51,7 @@ Load order per public route (minified, `?v=` stamped). `scripts/perf/error-beaco
 
 ## Shared markup
 
-The masthead nav and the footer are build-time partials: `partials/nav.html` and `partials/footer.html`, expanded by `tools/build/include.mjs` into every public shell and every article (`<!-- @include partials/nav.html -->`). The active section comes from the page context in `include.mjs` (`navHome`, `navJournal`, `navStandings`, `navAuthors`); articles belong to the Journal. Change the nav or footer in the partial only; the next `npm run build:html` updates all pages. Articles rendered before the partial existed are migrated by `include.mjs` the first time it sees them.
+The masthead nav and the footer are build-time partials: `partials/nav.html` and `partials/footer.html`, expanded by `tools/build/include.mjs` into every public shell and every article (`<!-- @include partials/nav.html -->`). The active section comes from the page context in `include.mjs` (`navHome`, `navJournal`, `navStandings`, `navAuthors`); articles belong to the Journal. Change the nav or footer in the partial only; the next `node tools/build/include.mjs` updates all pages. Articles rendered before the partial existed are migrated by `include.mjs` the first time it sees them.
 
 ## Rules
 

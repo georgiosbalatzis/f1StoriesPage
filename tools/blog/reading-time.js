@@ -4,7 +4,10 @@
 const WORDS_PER_MINUTE = 200;
 
 function countWords(text) {
-    const plain = String(text || '').replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ').trim();
+    const plain = String(text || '')
+        .replace(/&nbsp;|&#160;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     return plain ? plain.split(' ').length : 0;
 }
 
@@ -14,7 +17,11 @@ function readingTimeFromWords(wordCount) {
 
 // A data band's header (tool name, links) is page furniture, not reading (race-report.js).
 function wordsInHtml(html) {
-    return countWords(String(html || '').replace(/<header class="rr-data__head">[\s\S]*?<\/header>/g, '').replace(/<[^>]*>/g, ''));
+    return countWords(
+        String(html || '')
+            .replace(/<header class="rr-data__head">[\s\S]*?<\/header>/g, '')
+            .replace(/<[^>]*>/g, '')
+    );
 }
 
 // Inner HTML of the article body in a rendered page (nested divs are balanced); '' when the page has none.
@@ -40,4 +47,11 @@ function readingTimeFromPage(pageHtml) {
     return body ? readingTimeFromWords(wordsInHtml(body)) : '';
 }
 
-module.exports = { WORDS_PER_MINUTE, countWords, readingTimeFromWords, wordsInHtml, articleBodyHtml, readingTimeFromPage };
+module.exports = {
+    WORDS_PER_MINUTE,
+    countWords,
+    readingTimeFromWords,
+    wordsInHtml,
+    articleBodyHtml,
+    readingTimeFromPage,
+};

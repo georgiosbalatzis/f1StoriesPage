@@ -35,8 +35,16 @@ function fixture(t) {
     };
     const recordHead = (...files) => {
         git('add', '--', ...files);
-        const commit = git('-c', 'user.name=Source guard test', '-c', 'user.email=test@example.invalid',
-            'commit-tree', git('write-tree'), '-m', 'fixture sources');
+        const commit = git(
+            '-c',
+            'user.name=Source guard test',
+            '-c',
+            'user.email=test@example.invalid',
+            'commit-tree',
+            git('write-tree'),
+            '-m',
+            'fixture sources'
+        );
         git('update-ref', '--no-deref', 'HEAD', commit);
     };
     git('init', '-q');
@@ -54,11 +62,14 @@ test('the HEAD guard accepts ignored outputs and catches any tracked or untracke
     f.guard(buildGuard, 0);
 
     const dirtyBuild = path.join(f.dir, 'dirty-build.mjs');
-    fs.writeFileSync(dirtyBuild, "import fs from 'node:fs'; fs.writeFileSync('config/input.txt', 'build overwrote source');\n");
+    fs.writeFileSync(
+        dirtyBuild,
+        "import fs from 'node:fs'; fs.writeFileSync('config/input.txt', 'build overwrote source');\n"
+    );
     assert.equal(f.run(dirtyBuild).status, 0);
     assert.match(f.guard(buildGuard, 1), / M config\/input\.txt/);
     f.git('add', '--', 'config/input.txt');
-    assert.match(f.guard(buildGuard, 1), /M  config\/input\.txt/);
+    assert.match(f.guard(buildGuard, 1), /M {2}config\/input\.txt/);
 
     f.remove('config/input.txt');
     f.write('other/nested/output.json', '{}\n');
@@ -96,7 +107,11 @@ test('the local guard compares bytes across existing edits, deletions and untrac
 test('a build that writes ignored retired outputs fails both read-only checks', t => {
     const f = fixture(t);
     const snapshot = path.join(f.dir, 'source.json');
-    const retired = ['site/sitemap.xml', 'site/images/sponsors/normalized/test.webp', 'content/articles/current/article.html'];
+    const retired = [
+        'site/sitemap.xml',
+        'site/images/sponsors/normalized/test.webp',
+        'content/articles/current/article.html',
+    ];
     f.copy(buildGuard, ...retiredInputs);
     f.write('.gitignore', '/.build/\n/dist/\n' + retired.map(file => '/' + file).join('\n') + '\n');
     f.write('content/articles/current/source.txt', 'text');
@@ -118,18 +133,31 @@ test('the static guard permits legacy HTML and absent indexed output, and catche
     f.copy(staticGuard, 'tools/build/security-policy.mjs', ...retiredInputs);
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(f.repo, 'node_modules'), 'dir');
     const authored = [
-        'site/blog-module/blog/index.html', 'site/authors/index.html', 'site/blog-module/blog/template.html',
-        'content/articles/legacy/article.html'
+        'site/blog-module/blog/index.html',
+        'site/authors/index.html',
+        'site/blog-module/blog/template.html',
+        'content/articles/legacy/article.html',
     ];
     const derived = [
-        'site/feed.xml', 'site/sitemap.xml', 'content/blog-source-cache.json', '.build/blog-source-cache.json',
-        '.build/rendered/index.html', 'site/blog-module/blog-index-data.json', 'site/blog-module/home-latest.json',
-        'site/blog-module/search-destinations.json', 'site/standings/core/race-desk-links.generated.js',
-        'site/blog-module/blog/archive/2026/12/index.html', 'site/blog-module/blog/section/f1/page/2/index.html',
-        'site/blog-module/blog/entities/drivers/example/index.html', 'site/blog-module/blog/collections/example/index.html',
-        'site/blog-module/blog/briefing/example/index.html', 'site/race-desk/gp/2026-test/index.html',
-        'site/authors/example/index.html', 'content/articles/text/article.html', 'content/articles/word/article.html',
-        'site/images/sponsors/normalized/test.webp'
+        'site/feed.xml',
+        'site/sitemap.xml',
+        'content/blog-source-cache.json',
+        '.build/blog-source-cache.json',
+        '.build/rendered/index.html',
+        'site/blog-module/blog-index-data.json',
+        'site/blog-module/home-latest.json',
+        'site/blog-module/search-destinations.json',
+        'site/standings/core/race-desk-links.generated.js',
+        'site/blog-module/blog/archive/2026/12/index.html',
+        'site/blog-module/blog/section/f1/page/2/index.html',
+        'site/blog-module/blog/entities/drivers/example/index.html',
+        'site/blog-module/blog/collections/example/index.html',
+        'site/blog-module/blog/briefing/example/index.html',
+        'site/race-desk/gp/2026-test/index.html',
+        'site/authors/example/index.html',
+        'content/articles/text/article.html',
+        'content/articles/word/article.html',
+        'site/images/sponsors/normalized/test.webp',
     ];
     for (const file of [...authored, ...derived]) f.write(file, '\n');
     f.write('content/articles/text/source.txt', 'text');
@@ -148,10 +176,18 @@ test('the Pages guard rejects a blog publisher, extra write access and a missing
     const f = fixture(t);
     const maintenance = '.github/workflows/publish-blog.yml';
     const author = '.github/workflows/auto-publish-author-pr.yml';
-    f.copy(pagesGuard, maintenance, author, 'package.json',
+    f.copy(
+        pagesGuard,
+        maintenance,
+        author,
+        'package.json',
         '.github/workflows/deploy-pages.yml',
-        '.github/actions/build-pages/action.yml', 'tools/build/public-artifact.mjs',
-        'tools/build/validate-public-artifact.mjs', 'site/generate.html', 'site/housekeeping.html');
+        '.github/actions/build-pages/action.yml',
+        'tools/build/public-artifact.mjs',
+        'tools/build/validate-public-artifact.mjs',
+        'site/generate.html',
+        'site/housekeeping.html'
+    );
     f.guard(pagesGuard, 0);
 
     const original = fs.readFileSync(path.join(root, maintenance), 'utf8');
@@ -162,6 +198,12 @@ test('the Pages guard rejects a blog publisher, extra write access and a missing
     f.copy(maintenance);
 
     const originalAuthor = fs.readFileSync(path.join(root, author), 'utf8');
-    f.write(author, originalAuthor.replace('uses: ./.github/workflows/deploy-pages.yml', 'uses: ./.github/workflows/publish-blog.yml'));
+    f.write(
+        author,
+        originalAuthor.replace(
+            'uses: ./.github/workflows/deploy-pages.yml',
+            'uses: ./.github/workflows/publish-blog.yml'
+        )
+    );
     assert.match(f.guard(pagesGuard, 1), /automatic merges must call Deploy Pages/);
 });

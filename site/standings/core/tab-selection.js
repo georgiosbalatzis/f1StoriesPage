@@ -24,7 +24,7 @@ export function applyTabSelection(tab, mod, state, { initial = false } = {}) {
             mod.setSelection({
                 sessionKey: state.trackSession,
                 leftDriverKey: state.trackTeamA,
-                rightDriverKey: state.trackTeamB
+                rightDriverKey: state.trackTeamB,
             });
             break;
         case 'debrief':
@@ -39,13 +39,27 @@ export function initTab(tab, mod, state, onRendered, onChange) {
     const onSessionChange = onChange;
     const onRoundChange = onChange;
     switch (tab) {
-        case 'pit-stops': mod.initPitStops({ onRendered, onViewChange, onRoundChange }); break;
-        case 'quali-gaps': mod.initQualiGaps({ onRendered, onViewChange, onSessionChange }); break;
-        case 'lap1-gains': mod.initLap1Gains({ onRendered, onViewChange, onSessionChange }); break;
-        case 'tyre-pace': mod.initTyrePace({ onRendered, onSessionChange }); break;
-        case 'dirty-air': mod.initDirtyAir({ onRendered, onSessionChange }); break;
-        case 'track-dominance': mod.initTrackDominance({ onRendered, onSelectionChange: onChange }); break;
-        case 'debrief': mod.initDebrief({ onRendered, onRoundChange, onViewChange }); break;
+        case 'pit-stops':
+            mod.initPitStops({ onRendered, onViewChange, onRoundChange });
+            break;
+        case 'quali-gaps':
+            mod.initQualiGaps({ onRendered, onViewChange, onSessionChange });
+            break;
+        case 'lap1-gains':
+            mod.initLap1Gains({ onRendered, onViewChange, onSessionChange });
+            break;
+        case 'tyre-pace':
+            mod.initTyrePace({ onRendered, onSessionChange });
+            break;
+        case 'dirty-air':
+            mod.initDirtyAir({ onRendered, onSessionChange });
+            break;
+        case 'track-dominance':
+            mod.initTrackDominance({ onRendered, onSelectionChange: onChange });
+            break;
+        case 'debrief':
+            mod.initDebrief({ onRendered, onRoundChange, onViewChange });
+            break;
     }
     applyTabSelection(tab, mod, state, { initial: true });
 }

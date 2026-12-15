@@ -13,35 +13,54 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const dist = path.join(root, 'dist');
 const origin = 'https://f1-stories.gr/';
 const reasons = new Set(['source-missing', 'source-invalid', 'source-unreadable', 'source-decode']);
-const normalizeLogo = html => html.replaceAll('https://f1-stories.gr/images/logo.png', 'https://f1-stories.gr/images/brand/f1s-logo-600.png');
-const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => match[1]);
+const normalizeLogo = html =>
+    html.replaceAll('https://f1-stories.gr/images/logo.png', 'https://f1-stories.gr/images/brand/f1s-logo-600.png');
+const jsonLd = html =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => match[1]);
 
 function metaValues(html, attribute, name) {
-    return [...html.matchAll(/<meta\b[^>]*>/gi)].filter(([tag]) => {
-        return new RegExp(`\\b${attribute}=["']${name}["']`, 'i').test(tag);
-    }).map(([tag]) => { const m = /\bcontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag); return m ? (m[1] ?? m[2]) : undefined; });
+    return [...html.matchAll(/<meta\b[^>]*>/gi)]
+        .filter(([tag]) => {
+            return new RegExp(`\\b${attribute}=["']${name}["']`, 'i').test(tag);
+        })
+        .map(([tag]) => {
+            const m = /\bcontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+            return m ? (m[1] ?? m[2]) : undefined;
+        });
 }
 
 // socialMetadata writes the NFC-normalised, whitespace-collapsed title, attribute-escaped.
-const cacheTitles = new Map(JSON.parse(fs.readFileSync(path.join(dist, BLOG_INDEX_REL), 'utf8')).p
-    .map(([id, title]) => [id, title]));
-const expectedAlt = page => shared.escapeHtmlAttribute(String(cacheTitles.get(page.split('/')[2]) || '').normalize('NFC')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim());
+const cacheTitles = new Map(
+    JSON.parse(fs.readFileSync(path.join(dist, BLOG_INDEX_REL), 'utf8')).p.map(([id, title]) => [id, title])
+);
+const expectedAlt = page =>
+    shared.escapeHtmlAttribute(
+        String(cacheTitles.get(page.split('/')[2]) || '')
+            .normalize('NFC')
+            .replace(/[\u0000-\u001f\u007f]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+    );
 
 async function checkCard(record, html, prefix) {
     assert.match(record.sha256, /^[a-f0-9]{64}$/);
     assert.equal(record.file, `images/social/${prefix}-${record.sha256.slice(0, 20)}.jpg`);
     assert.equal(record.url, origin + record.file);
     for (const [attribute, name, value] of [
-        ['property', 'og:image', record.url], ['name', 'twitter:image', record.url],
-        ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'],
-        ['property', 'og:image:type', 'image/jpeg'], ['name', 'twitter:card', 'summary_large_image']
-    ]) assert.deepEqual(metaValues(html, attribute, name), [value], `${record.page}: ${name}`);
+        ['property', 'og:image', record.url],
+        ['name', 'twitter:image', record.url],
+        ['property', 'og:image:width', '1200'],
+        ['property', 'og:image:height', '630'],
+        ['property', 'og:image:type', 'image/jpeg'],
+        ['name', 'twitter:card', 'summary_large_image'],
+    ])
+        assert.deepEqual(metaValues(html, attribute, name), [value], `${record.page}: ${name}`);
     const alt = metaValues(html, 'property', 'og:image:alt');
     assert.equal(alt.length, 1, `${record.page}: og:image:alt`);
     assert.ok(alt[0], `${record.page}: empty og:image:alt`);
     assert.deepEqual(metaValues(html, 'name', 'twitter:image:alt'), alt, `${record.page}: twitter:image:alt`);
-    if (prefix === 'article') assert.equal(alt[0], expectedAlt(record.page), `${record.page}: alt must be the article title`);
+    if (prefix === 'article')
+        assert.equal(alt[0], expectedAlt(record.page), `${record.page}: alt must be the article title`);
     const bytes = fs.readFileSync(path.join(dist, record.file));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), record.sha256);
     assert.ok(bytes.length <= 307200, `${record.page}: JPEG exceeds budget`);
@@ -69,7 +88,10 @@ test('Pages artifact ships a current cinematic card for every eligible article',
     assert.equal(report.truncated, articles.filter(record => record.truncated).length);
     assert.equal(report.overBudget, 0);
     assert.equal(report.metadataFailures, 0);
-    assert.deepEqual(report.fallbacks, articles.filter(record => record.fallback).map(({ page, fallback }) => ({ page, reason: fallback })));
+    assert.deepEqual(
+        report.fallbacks,
+        articles.filter(record => record.fallback).map(({ page, fallback }) => ({ page, reason: fallback }))
+    );
 
     for (const record of articles) {
         assert.equal(record.template, 'cinematic-v2', record.page);
@@ -103,5 +125,8 @@ test('Pages artifact ships a current cinematic card for every eligible article',
     }
     assert.doesNotMatch(homeHtml.slice(homeHtml.search(/<body\b/i)), /images\/social\//);
     assert.doesNotMatch(homeHtml, /<link\b[^>]+(?:href|imagesrcset)=["'][^"']*images\/social\//i);
-    assert.deepEqual(jsonLd(homeHtml), jsonLd(normalizeLogo(fs.readFileSync(path.join(root, 'site', home.page), 'utf8'))));
+    assert.deepEqual(
+        jsonLd(homeHtml),
+        jsonLd(normalizeLogo(fs.readFileSync(path.join(root, 'site', home.page), 'utf8')))
+    );
 });

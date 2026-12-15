@@ -20,13 +20,7 @@ const GOLDEN_EXPECTED_DIR = path.join(TEST_ROOT, 'golden-expected');
 const CSV_FIXTURE_PATH = path.join(TEST_ROOT, 'fixtures', 'csv', 'team-sample.csv');
 const CLASSIFICATION_CACHE_PATH = path.join(TEST_ROOT, 'fixtures', 'classification-cache.json');
 
-const GOLDEN_ENTRIES = [
-    '20260415',
-    '20260416G',
-    '20260422G',
-    '20260610-2J',
-    '20260610W'
-];
+const GOLDEN_ENTRIES = ['20260415', '20260416G', '20260422G', '20260610-2J', '20260610W'];
 
 function ensureGoldenDir() {
     fs.mkdirSync(GOLDEN_EXPECTED_DIR, { recursive: true });
@@ -45,7 +39,8 @@ function goldenPath(name) {
 }
 
 function normalizeGoldenHtml(html) {
-    return html.replace(/\?v=[a-f\d]{8}\b/gi, '?v=<asset>')
+    return html
+        .replace(/\?v=[a-f\d]{8}\b/gi, '?v=<asset>')
         .replace(/<!-- f1s:icon-sprite:begin -->[\s\S]*?<!-- f1s:icon-sprite:end -->/g, '<!-- f1s:icon-sprite -->');
 }
 
@@ -61,7 +56,7 @@ function writeGoldenSnapshot(name, content) {
 function listTrackedEntryFiles(slug) {
     const relRoot = `content/articles/${slug}`;
     const output = execFileSync('git', ['ls-files', '-z', '--', relRoot], {
-        cwd: REPO_ROOT
+        cwd: REPO_ROOT,
     });
 
     return output
@@ -70,7 +65,7 @@ function listTrackedEntryFiles(slug) {
         .filter(Boolean)
         .map(relPath => ({
             relPath,
-            entryRelPath: relPath.slice(relRoot.length + 1)
+            entryRelPath: relPath.slice(relRoot.length + 1),
         }))
         .filter(item => item.entryRelPath);
 }
@@ -155,7 +150,7 @@ async function verifyPipeTableConversion() {
         '|--------|-------------|-------------|',
         '| **Μονοκόκ** | Παραδοσιακό ανθρακονημάτινο | Ελαφρύτερο monocoque |',
         '| **Αεροδυναμική** | Πολύπλοκα τούνελ | Απλοποιημένο δάπεδο |',
-        ''
+        '',
     ].join('\n');
 
     try {
@@ -184,10 +179,10 @@ async function verifyPipeTableConversion() {
 
 function verifyCsvEscapingGuards() {
     const failures = [];
-    const escapedHtml = createResponsiveTableFromCSV([
-        'Name & Team,<img src=x onerror=alert(1)>',
-        '<script>alert(1)</script>,Fish & Chips'
-    ].join('\n'), 'unsafe.csv');
+    const escapedHtml = createResponsiveTableFromCSV(
+        ['Name & Team,<img src=x onerror=alert(1)>', '<script>alert(1)</script>,Fish & Chips'].join('\n'),
+        'unsafe.csv'
+    );
 
     if (escapedHtml.includes('<script>alert') || escapedHtml.includes('<img')) {
         failures.push('CSV HTML-like values were emitted as raw markup');
@@ -204,9 +199,11 @@ function verifyCsvEscapingGuards() {
         'rich.csv',
         { allowHtml: true }
     );
-    if (!richHtml.includes('<th><strong>Name</strong>&lt;img src=x&gt;</th>')
-        || (richHtml.match(/<em>Ok &amp; fine<\/em>/g) || []).length !== 2
-        || /<img|<a href|<b class/.test(richHtml)) {
+    if (
+        !richHtml.includes('<th><strong>Name</strong>&lt;img src=x&gt;</th>') ||
+        (richHtml.match(/<em>Ok &amp; fine<\/em>/g) || []).length !== 2 ||
+        /<img|<a href|<b class/.test(richHtml)
+    ) {
         failures.push('CSV rich HTML opt-in must allow only inline formatting in headers, rows and cards');
     }
 
@@ -287,7 +284,7 @@ async function verifyGoldenSnapshots() {
     const failures = verifyClassificationGuards().map(message => ({
         name: `classification: ${message}`,
         expectedPath: CLASSIFICATION_CACHE_PATH,
-        actualPath: BLOG_ENTRIES_DIR
+        actualPath: BLOG_ENTRIES_DIR,
     }));
 
     const pipeTableFailures = await verifyPipeTableConversion();
@@ -295,7 +292,7 @@ async function verifyGoldenSnapshots() {
         failures.push({
             name: `pipe-table: ${message}`,
             expectedPath: fixtureLabel('pipe-table'),
-            actualPath: fixtureLabel('pipe-table')
+            actualPath: fixtureLabel('pipe-table'),
         });
     });
 
@@ -303,7 +300,7 @@ async function verifyGoldenSnapshots() {
         failures.push({
             name: `csv-escaping: ${message}`,
             expectedPath: fixtureLabel('csv-escaping'),
-            actualPath: CSV_FIXTURE_PATH
+            actualPath: CSV_FIXTURE_PATH,
         });
     });
 
@@ -311,11 +308,12 @@ async function verifyGoldenSnapshots() {
         failures.push({
             name: `embed-hardening: ${message}`,
             expectedPath: fixtureLabel('embed-hardening'),
-            actualPath: fixtureLabel('embed-hardening')
+            actualPath: fixtureLabel('embed-hardening'),
         });
     });
 
-    for (const message of await metaGuard()) failures.push({ name: `article-meta: ${message}`, expectedPath: TEST_ROOT, actualPath: TEST_ROOT });
+    for (const message of await metaGuard())
+        failures.push({ name: `article-meta: ${message}`, expectedPath: TEST_ROOT, actualPath: TEST_ROOT });
 
     await withGoldenWorkspace(async entriesDir => {
         const goldenPosts = await buildGoldenPostGraph(entriesDir);
@@ -330,7 +328,7 @@ async function verifyGoldenSnapshots() {
                 failures.push({
                     name: slug,
                     expectedPath: goldenPath(slug),
-                    actualPath: articlePathIn(entriesDir, slug)
+                    actualPath: articlePathIn(entriesDir, slug),
                 });
             }
         });
@@ -342,7 +340,7 @@ async function verifyGoldenSnapshots() {
         failures.push({
             name: 'csv-team-sample',
             expectedPath: goldenPath('csv-team-sample'),
-            actualPath: CSV_FIXTURE_PATH
+            actualPath: CSV_FIXTURE_PATH,
         });
     }
 
@@ -355,5 +353,5 @@ function fixtureLabel(name) {
 
 module.exports = {
     updateGoldenSnapshots,
-    verifyGoldenSnapshots
+    verifyGoldenSnapshots,
 };

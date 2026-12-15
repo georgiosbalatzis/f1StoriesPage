@@ -1,4 +1,14 @@
-const VALID_STANDINGS_TABS = ['drivers', 'constructors', 'quali-gaps', 'lap1-gains', 'tyre-pace', 'dirty-air', 'track-dominance', 'pit-stops', 'debrief'];
+const VALID_STANDINGS_TABS = [
+    'drivers',
+    'constructors',
+    'quali-gaps',
+    'lap1-gains',
+    'tyre-pace',
+    'dirty-air',
+    'track-dominance',
+    'pit-stops',
+    'debrief',
+];
 // height: fallback for the pasted iframe (the article resizes it to the real content height); measured at 680px.
 export const SHARE_TARGETS = {
     'panel-drivers': { tab: 'drivers', title: 'Βαθμολογία οδηγών', height: 1310 },
@@ -13,7 +23,7 @@ export const SHARE_TARGETS = {
     'panel-dirty-air': { tab: 'dirty-air', title: 'Ανάλυση Dirty Air', height: 1320 },
     'panel-track-dominance': { tab: 'track-dominance', title: 'Κυριαρχία πίστας', height: 1730 },
     'panel-pit-stops': { tab: 'pit-stops', title: 'Ταχύτερα pit stop', height: 1330 },
-    'panel-debrief': { tab: 'debrief', title: 'Debrief Παρασκευής', height: 1200 }
+    'panel-debrief': { tab: 'debrief', title: 'Debrief Παρασκευής', height: 1200 },
 };
 
 export function sanitizeStandingsTab(value) {
@@ -68,7 +78,7 @@ export function readStandingsURLState(search) {
         trackTeamA: sanitizeSelection(params.get('trackTeamA')),
         trackTeamB: sanitizeSelection(params.get('trackTeamB')),
         debriefRound: sanitizeSelection(params.get('debriefRound')),
-        debriefView: sanitizeDebriefView(params.get('debriefView'))
+        debriefView: sanitizeDebriefView(params.get('debriefView')),
     };
 }
 
@@ -91,9 +101,9 @@ export function standingsURL(href, target, embed, { activeTab, modules, pending,
         url.searchParams.set('round', round);
     }
     const mod = modules[tabName];
-    const viewFor = fallback => mod?.getActiveView ? mod.getActiveView() : fallback;
-    const roundFor = fallback => mod?.getSelectedRound ? mod.getSelectedRound() : fallback;
-    const sessionFor = fallback => mod?.getSelectedSession ? mod.getSelectedSession() : fallback;
+    const viewFor = fallback => (mod?.getActiveView ? mod.getActiveView() : fallback);
+    const roundFor = fallback => (mod?.getSelectedRound ? mod.getSelectedRound() : fallback);
+    const sessionFor = fallback => (mod?.getSelectedSession ? mod.getSelectedSession() : fallback);
     if (tabName === 'pit-stops') {
         const view = viewFor(pending.pitView);
         if (view && view !== 'race') url.searchParams.set('pitView', view);
@@ -124,7 +134,7 @@ export function standingsURL(href, target, embed, { activeTab, modules, pending,
         const session = sessionFor(pending.trackSession);
         const driverKeys = mod?.getSelectedDriverKeys?.() ?? {
             leftDriverKey: pending.trackTeamA,
-            rightDriverKey: pending.trackTeamB
+            rightDriverKey: pending.trackTeamB,
         };
         if (session) url.searchParams.set('trackSession', session);
         if (driverKeys.leftDriverKey) url.searchParams.set('trackTeamA', driverKeys.leftDriverKey);

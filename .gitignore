@@ -1,87 +1,36 @@
-# macOS
+# macOS and editors
 .DS_Store
-
-# Local workspace state
 .idea/
-/context.md
-/appdev.txt
-/laststeps.txt
-/nextsteps.txt
 
 # Build outputs and local caches
 /.build/
-site/blog-module/blog/images/
-blog-module/blog/images/
 /dist/
+site/blog-module/blog/images/
 
 # Node
 node_modules/
 npm-debug.log*
 
-# Temporary article imports
+# Temporary article imports and drafts
 content/articles/*/extracted/
 content/articles/**/*.bak
-blog-module/blog-entries/*/extracted/
-blog-module/blog-entries/**/*.bak
-
-# Local/generated authoring data
-content/blog-data.json
-blog-module/blog-data.json
-
-# Local copies of retired scripts
-site/blog-module/blog-processor.legacy.js
-blog-module/blog-processor.legacy.js
-site/standings/standings.legacy.js
-standings/standings.legacy.js
-
-# Word processor imports
 content/articles/**/*.docx
 content/articles/**/*.odt
-blog-module/blog-entries/**/*.docx
-blog-module/blog-entries/**/*.odt
+content/blog-data.json
+/content/blog-source-cache.json
 
-# Generated build assets
-# Regenerate with: npm run build:assets
+# Generated build assets (regenerate with: npm run build:assets / npm run build:public)
 *.min.js
 *.min.css
 *.min.js.map
 *.min.css.map
 site/styles/vendor/bootstrap.slim.css
-styles/vendor/bootstrap.slim.css
 site/images/icons/sprite.svg
-images/icons/sprite.svg
 site/scripts/build/asset-manifest.json
-scripts/build/asset-manifest.json
-# Refreshed by npm run build:public
 data/nav-snapshot.json
 data/nav-snapshot.json.*.tmp
 
-# Local legacy/raw image leftovers that are no longer referenced by the site
-site/images/logo.png
-site/images/bg/bg[6-9]*
-site/images/bg/compress_videos.sh
-site/images/bg/convert-to-avif.sh
-site/images/authors/FAAM.webp
-site/images/avatars/FAAM.webp
-site/images/avatars/Poulikidis.webp
-images/logo.png
-images/bg/bg[6-9]*
-images/bg/compress_videos.sh
-images/bg/convert-to-avif.sh
-images/authors/FAAM.webp
-images/avatars/FAAM.webp
-images/avatars/Poulikidis.webp
-
-# Local QA reports
-perf/visual-qa/
-/audit/
-scratchpad/priority6/
-
-# Standalone mobile application project
-/f1StoriesApp/
-
-# Former build paths. Keep article.html visible because legacy articles use it as source.
-/content/blog-source-cache.json
+# Generated site outputs (kept out of source tree; article.html stays visible for legacy articles)
 /site/feed.xml
 /site/sitemap.xml
 /site/blog-module/blog-index-data.json
@@ -96,3 +45,10 @@ scratchpad/priority6/
 /site/race-desk/gp/*/index.html
 /site/authors/*/index.html
 /site/images/sponsors/normalized/
+
+# Local QA reports
+perf/visual-qa/
+/audit/
+
+# Standalone mobile application project
+/f1StoriesApp/

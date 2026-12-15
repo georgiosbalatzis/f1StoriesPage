@@ -14,9 +14,11 @@ const page = (target, script) => `<!doctype html>
 <script>${script}</script>
 </head><body><a id="destination" href="${target}">Άνοιξε το F1 Stories</a></body></html>\n`;
 // Exact page: same path on the new origin, keeping query and hash.
-const exact = target => `const destination = ${JSON.stringify(target)} + location.search + location.hash; addEventListener("DOMContentLoaded", () => { document.getElementById("destination").href = destination; location.replace(destination); });`;
+const exact = target =>
+    `const destination = ${JSON.stringify(target)} + location.search + location.hash; addEventListener("DOMContentLoaded", () => { document.getElementById("destination").href = destination; location.replace(destination); });`;
 // Any other old path (the old site's 404): the same path under the new tool path, never its homepage.
-const mapped = (legacy, base) => `const rest = location.pathname.startsWith(${JSON.stringify(legacy)}) ? location.pathname.slice(${legacy.length}) : ""; const destination = ${JSON.stringify(base)} + rest + location.search + location.hash; addEventListener("DOMContentLoaded", () => { document.getElementById("destination").href = destination; location.replace(destination); });`;
+const mapped = (legacy, base) =>
+    `const rest = location.pathname.startsWith(${JSON.stringify(legacy)}) ? location.pathname.slice(${legacy.length}) : ""; const destination = ${JSON.stringify(base)} + rest + location.search + location.hash; addEventListener("DOMContentLoaded", () => { document.getElementById("destination").href = destination; location.replace(destination); });`;
 
 /** Compatibility documents per child: one per page the aggregate publishes, plus a path-preserving 404. */
 export function legacyStubs(lock, site) {
@@ -24,8 +26,16 @@ export function legacyStubs(lock, site) {
     for (const app of lock.applications.filter(app => app.path !== '/')) {
         const base = lock.origin + app.path;
         const legacy = `/${app.repository.split('/')[1]}/`;
-        const pages = site ? files(site, app.path.slice(1, -1)).filter(rel => rel.endsWith('index.html')).map(rel => rel.slice(app.path.length - 1)) : ['index.html'];
-        for (const rel of pages) out[`${app.application}/${rel}`] = page(base + rel.replace(/index\.html$/, ''), exact(base + rel.replace(/index\.html$/, '')));
+        const pages = site
+            ? files(site, app.path.slice(1, -1))
+                  .filter(rel => rel.endsWith('index.html'))
+                  .map(rel => rel.slice(app.path.length - 1))
+            : ['index.html'];
+        for (const rel of pages)
+            out[`${app.application}/${rel}`] = page(
+                base + rel.replace(/index\.html$/, ''),
+                exact(base + rel.replace(/index\.html$/, ''))
+            );
         out[`${app.application}/404.html`] = page(base, mapped(legacy, base));
     }
     return out;

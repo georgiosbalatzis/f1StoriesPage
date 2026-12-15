@@ -17,10 +17,22 @@ function fixture(t) {
     write('tools/build/asset-sources.mjs', fs.readFileSync(new URL('../../build/asset-sources.mjs', import.meta.url)));
     write('.build/rendered/blog-module/search-destinations.json', '{}');
     write('.build/assets/blog-module/search-destinations.min.js', '');
-    write('config/budgets/size-budget.json', JSON.stringify({ thresholdPercent: 10, files: {
-        'scripts/shared-nav.js': 100, 'standings/standings.min.js': 48 * 1024
-    } }));
-    return { root, write, run: (...args) => spawnSync(process.execPath, ['tools/qa/size-guard.mjs', ...args], { cwd: root, encoding: 'utf8' }) };
+    write(
+        'config/budgets/size-budget.json',
+        JSON.stringify({
+            thresholdPercent: 10,
+            files: {
+                'scripts/shared-nav.js': 100,
+                'standings/standings.min.js': 48 * 1024,
+            },
+        })
+    );
+    return {
+        root,
+        write,
+        run: (...args) =>
+            spawnSync(process.execPath, ['tools/qa/size-guard.mjs', ...args], { cwd: root, encoding: 'utf8' }),
+    };
 }
 
 test('the per-file budget still rejects growth above ten percent', t => {
@@ -92,9 +104,18 @@ test('the optional navigation entry cannot evade the combined lazy total', t => 
     assert.match(result.stderr, /standings lazy total/);
 });
 
-const RELATED = 'tools/blog/related.js', SCORE = 'tools/blog/related-score.js', GROUP = 'NEXT UP (related.js + related-score.js)';
-const withGroup = (write, group, files = {}) => write('config/budgets/size-budget.json', JSON.stringify({ thresholdPercent: 10,
-    files: { 'scripts/shared-nav.js': 100, [RELATED]: 1000, [SCORE]: 1000, ...files }, ...(group == null ? {} : { groups: { [GROUP]: group } }) }));
+const RELATED = 'tools/blog/related.js',
+    SCORE = 'tools/blog/related-score.js',
+    GROUP = 'NEXT UP (related.js + related-score.js)';
+const withGroup = (write, group, files = {}) =>
+    write(
+        'config/budgets/size-budget.json',
+        JSON.stringify({
+            thresholdPercent: 10,
+            files: { 'scripts/shared-nav.js': 100, [RELATED]: 1000, [SCORE]: 1000, ...files },
+            ...(group == null ? {} : { groups: { [GROUP]: group } }),
+        })
+    );
 
 test('code moved between the NEXT UP files stays inside one combined budget', t => {
     const { write, run } = fixture(t);

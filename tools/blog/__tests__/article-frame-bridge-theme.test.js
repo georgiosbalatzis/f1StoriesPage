@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setupStandingsFrameBridge, setupTelemetryFrameBridge } = require('../../../site/blog-module/blog/article-script');
+const {
+    setupStandingsFrameBridge,
+    setupTelemetryFrameBridge,
+} = require('../../../site/blog-module/blog/article-script');
 
 // Real documents always have documentElement; `theme` mirrors the host's data-theme attribute
 // (the main site stores dark as "no attribute", light as data-theme="light").
@@ -10,37 +13,77 @@ function themeFixture(bridge, theme = null, src = 'https://f1-stories.gr/telemet
         src,
         dataset: {},
         style: { removeProperty() {} },
-        contentWindow: { messages: [], location: initialHref ? { href: initialHref } : undefined, postMessage(data, origin) { this.messages.push({ data, origin }); } },
-        getAttribute(name) { return name === 'src' ? this.src : null; },
+        contentWindow: {
+            messages: [],
+            location: initialHref ? { href: initialHref } : undefined,
+            postMessage(data, origin) {
+                this.messages.push({ data, origin });
+            },
+        },
+        getAttribute(name) {
+            return name === 'src' ? this.src : null;
+        },
         setAttribute() {},
-        addEventListener(type, listener) { if (type === 'load') this.loadListener = listener; },
+        addEventListener(type, listener) {
+            if (type === 'load') this.loadListener = listener;
+        },
     });
     const frames = [mkFrame(), mkFrame()];
     class MutationObserver {
-        constructor(callback) { this.callback = callback; observers.push(this); }
-        observe(target, options) { this.options = options; }
+        constructor(callback) {
+            this.callback = callback;
+            observers.push(this);
+        }
+        observe(target, options) {
+            this.options = options;
+        }
         disconnect() {}
     }
-    const documentElement = { theme, getAttribute(name) { return name === 'data-theme' ? this.theme : null; } };
+    const documentElement = {
+        theme,
+        getAttribute(name) {
+            return name === 'data-theme' ? this.theme : null;
+        },
+    };
     const listeners = new Map();
     const timers = { set: 0, cleared: 0 };
     const win = {
-        location: { href: 'https://f1-stories.gr/blog-module/blog-entries/example/article.html', origin: 'https://f1-stories.gr' },
+        location: {
+            href: 'https://f1-stories.gr/blog-module/blog-entries/example/article.html',
+            origin: 'https://f1-stories.gr',
+        },
         MutationObserver,
-        addEventListener(type, listener) { listeners.set(type, listener); },
+        addEventListener(type, listener) {
+            listeners.set(type, listener);
+        },
         removeEventListener() {},
-        setTimeout() { return ++timers.set; },
-        clearTimeout() { timers.cleared++; },
+        setTimeout() {
+            return ++timers.set;
+        },
+        clearTimeout() {
+            timers.cleared++;
+        },
     };
     const cleanup = bridge({ querySelectorAll: () => frames }, { documentElement }, win);
-    const themes = frame => frame.contentWindow.messages.filter(m => m.data.type === 'f1s-telemetry:theme').map(m => m.data.theme);
+    const themes = frame =>
+        frame.contentWindow.messages.filter(m => m.data.type === 'f1s-telemetry:theme').map(m => m.data.theme);
     const resizeType = bridge === setupStandingsFrameBridge ? 'f1s-standings:resize' : 'f1s-telemetry:resize';
-    const resize = (frame, height = 600) => listeners.get('message')({ data: { type: resizeType, height }, source: frame.contentWindow, origin: new URL(src).origin });
+    const resize = (frame, height = 600) =>
+        listeners.get('message')({
+            data: { type: resizeType, height },
+            source: frame.contentWindow,
+            origin: new URL(src).origin,
+        });
     return { cleanup, frames, documentElement, observers, themes, resize, timers };
 }
 
 test('telemetry bridge sends light only for an explicit light host and dark otherwise', () => {
-    for (const [attr, expected] of [['light', 'light'], [null, 'dark'], ['dark', 'dark'], ['bogus', 'dark']]) {
+    for (const [attr, expected] of [
+        ['light', 'light'],
+        [null, 'dark'],
+        ['dark', 'dark'],
+        ['bogus', 'dark'],
+    ]) {
         const { cleanup, frames, themes } = themeFixture(setupTelemetryFrameBridge, attr);
         assert.deepEqual(themes(frames[0]), [expected], String(attr));
         cleanup();
@@ -89,26 +132,49 @@ test('a telemetry frame whose listener missed the early theme gets it again on i
 });
 
 test('a lazy frame that has not navigated yet gets no messages (no console noise); its load event delivers measure and theme', () => {
-    const { cleanup, frames, themes } = themeFixture(setupTelemetryFrameBridge, 'light', 'https://f1-stories.gr/telemetry/?embed=1', 'about:blank');
-    for (const frame of frames) assert.equal(frame.contentWindow.messages.length, 0, 'nothing is posted to an about:blank frame');
-    for (const frame of frames) { frame.contentWindow.location = undefined; frame.loadListener(); } // navigated: a loaded cross-origin frame's location is unreadable
+    const { cleanup, frames, themes } = themeFixture(
+        setupTelemetryFrameBridge,
+        'light',
+        'https://f1-stories.gr/telemetry/?embed=1',
+        'about:blank'
+    );
+    for (const frame of frames)
+        assert.equal(frame.contentWindow.messages.length, 0, 'nothing is posted to an about:blank frame');
+    for (const frame of frames) {
+        frame.contentWindow.location = undefined;
+        frame.loadListener();
+    } // navigated: a loaded cross-origin frame's location is unreadable
     for (const frame of frames) assert.deepEqual(themes(frame), ['light'], 'the load event delivers the theme');
     cleanup();
 });
 
 test('standings embeds still stop their retries on the first resize and never receive a theme', () => {
-    const { cleanup, frames, resize, timers } = themeFixture(setupStandingsFrameBridge, 'light', 'https://f1-stories.gr/standings/?embed=1');
+    const { cleanup, frames, resize, timers } = themeFixture(
+        setupStandingsFrameBridge,
+        'light',
+        'https://f1-stories.gr/standings/?embed=1'
+    );
     const before = timers.cleared;
     resize(frames[0]);
     assert.ok(timers.cleared > before, 'retries cancelled once the standings frame reports');
-    assert.equal(frames[0].contentWindow.messages.some(m => /theme/.test(m.data.type)), false);
+    assert.equal(
+        frames[0].contentWindow.messages.some(m => /theme/.test(m.data.type)),
+        false
+    );
     cleanup();
 });
 
 test('standings embeds are never sent a theme message', () => {
-    const { cleanup, frames } = themeFixture(setupStandingsFrameBridge, 'light', 'https://f1-stories.gr/standings/?embed=1');
+    const { cleanup, frames } = themeFixture(
+        setupStandingsFrameBridge,
+        'light',
+        'https://f1-stories.gr/standings/?embed=1'
+    );
     assert.equal(frames[0].dataset.f1sStandingsManaged, 'true');
     assert.ok(frames[0].contentWindow.messages.length > 0);
-    assert.equal(frames[0].contentWindow.messages.some(m => /theme/.test(m.data.type)), false);
+    assert.equal(
+        frames[0].contentWindow.messages.some(m => /theme/.test(m.data.type)),
+        false
+    );
     cleanup();
 });

@@ -6,8 +6,12 @@ export const SNAPSHOT_ARTIFACT_PATH = 'dashboard/data/snapshot.json';
 
 export function snapshotArtifact(file, root = process.cwd()) {
     const read = file => {
-        try { return fs.readFileSync(file); }
-        catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+        try {
+            return fs.readFileSync(file);
+        } catch (error) {
+            if (error.code === 'ENOENT') return null;
+            throw error;
+        }
     };
     const source = read(path.join(root, SNAPSHOT_PATH));
     const artifact = read(file);

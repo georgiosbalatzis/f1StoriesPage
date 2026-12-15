@@ -28,7 +28,7 @@ import {
     isSiteSourcePath,
     repoSourcePath,
     resolveAssetPath,
-    RACE_DESK_LINKS_REL
+    RACE_DESK_LINKS_REL,
 } from './asset-sources.mjs';
 import { buildAuthorPreview } from './author-preview.mjs';
 import { ensureRaceDeskLinks } from './race-desk-links.mjs';
@@ -45,17 +45,16 @@ const SITE_ROOT = path.join(REPO_ROOT, SITE_DIR);
 const ASSETS_OUT_DIR = path.join(REPO_ROOT, GENERATED_ASSETS_DIR);
 const MANIFEST_PATH = path.join(REPO_ROOT, ASSET_MANIFEST_REL);
 
-const CSS_BUNDLE_INPUTS = new Set([
-    'styles.css'
-]);
+const CSS_BUNDLE_INPUTS = new Set(['styles.css']);
 
 function standingsEntryPoints(standingsBase = SITE_ROOT) {
     return Object.fromEntries([
         ['standings', path.join(standingsBase, 'standings', 'standings.js')],
         ['race-desk-navigation', path.join(standingsBase, 'standings', 'race-desk-navigation.js')],
         ...STANDINGS_TAB_ENTRIES.map(name => [
-            `tabs/${name}`, path.join(standingsBase, 'standings', 'tabs', `${name}.js`)
-        ])
+            `tabs/${name}`,
+            path.join(standingsBase, 'standings', 'tabs', `${name}.js`),
+        ]),
     ]);
 }
 
@@ -75,19 +74,21 @@ async function buildStandingsGraph() {
     fs.mkdirSync(ASSETS_OUT_DIR, { recursive: true });
     const standingsBase = fs.existsSync(path.join(SITE_ROOT, 'standings')) ? SITE_ROOT : REPO_ROOT;
     const result = await esbuildBuild({
-        plugins: [{
-            name: 'race-desk-links',
-            setup(build) {
-                build.onResolve({ filter: /^\.\/core\/race-desk-links\.generated\.js$/ }, () => ({
-                    // Keep the logical source path stable for source maps and chunk hashes.
-                    path: path.join(standingsBase, RACE_DESK_LINKS_REL)
-                }));
-                build.onLoad({ filter: /[\/]race-desk-links\.generated\.js$/ }, () => ({
-                    contents: fs.readFileSync(resolveAssetPath(REPO_ROOT, RACE_DESK_LINKS_REL), 'utf8'),
-                    loader: 'js'
-                }));
-            }
-        }],
+        plugins: [
+            {
+                name: 'race-desk-links',
+                setup(build) {
+                    build.onResolve({ filter: /^\.\/core\/race-desk-links\.generated\.js$/ }, () => ({
+                        // Keep the logical source path stable for source maps and chunk hashes.
+                        path: path.join(standingsBase, RACE_DESK_LINKS_REL),
+                    }));
+                    build.onLoad({ filter: /\/race-desk-links\.generated\.js$/ }, () => ({
+                        contents: fs.readFileSync(resolveAssetPath(REPO_ROOT, RACE_DESK_LINKS_REL), 'utf8'),
+                        loader: 'js',
+                    }));
+                },
+            },
+        ],
         absWorkingDir: standingsBase,
         entryPoints: Object.values(standingsEntryPoints(standingsBase)),
         outdir: standingsBase,
@@ -107,7 +108,7 @@ async function buildStandingsGraph() {
         sourcemap: 'external',
         metafile: true,
         write: false,
-        logLevel: 'silent'
+        logLevel: 'silent',
     });
 
     for (const outputFile of result.outputFiles || []) {
@@ -119,7 +120,8 @@ async function buildStandingsGraph() {
 
     const rows = [];
     const outputs = result.metafile?.outputs || {};
-    const toAssetRel = filePath => path.relative(standingsBase, path.resolve(standingsBase, filePath)).replace(/\\/g, '/');
+    const toAssetRel = filePath =>
+        path.relative(standingsBase, path.resolve(standingsBase, filePath)).replace(/\\/g, '/');
     // Chunks an entry needs before it can run (static imports, transitively); lazy tabs are dynamic imports.
     const staticChunks = (key, seen = new Set()) => {
         for (const dep of outputs[key]?.imports || []) {
@@ -135,8 +137,15 @@ async function buildStandingsGraph() {
         const absOut = generatedAssetPath(REPO_ROOT, relOut);
         const bytes = fs.statSync(absOut).size;
         if (meta.entryPoint) {
-            const relSource = path.relative(standingsBase, path.resolve(standingsBase, meta.entryPoint)).replace(/\\/g, '/');
-            const row = { rel: relSource, outRel: relOut, sourceBytes: fs.statSync(path.resolve(standingsBase, meta.entryPoint)).size, bytes };
+            const relSource = path
+                .relative(standingsBase, path.resolve(standingsBase, meta.entryPoint))
+                .replace(/\\/g, '/');
+            const row = {
+                rel: relSource,
+                outRel: relOut,
+                sourceBytes: fs.statSync(path.resolve(standingsBase, meta.entryPoint)).size,
+                bytes,
+            };
             if (relSource === 'standings/standings.js') row.staticImports = staticChunks(outputPath);
             rows.push(row);
         }
@@ -180,8 +189,8 @@ async function minifyCss(rel) {
             chrome: 90 << 16,
             firefox: 90 << 16,
             safari: 15 << 16,
-            edge: 90 << 16
-        }
+            edge: 90 << 16,
+        },
     };
     const { code } = CSS_BUNDLE_INPUTS.has(rel)
         ? lightningBundle(options)
@@ -220,24 +229,43 @@ async function minifyJs(rel, manifest) {
             sourcemap: 'linked',
             target: ['es2019'],
             legalComments: 'inline',
-            banner: { js: '/*! web-vitals 6.2.3 | Copyright Google LLC | Apache-2.0: /assets/licenses/web-vitals-Apache-2.0.txt */' }
+            banner: {
+                js: '/*! web-vitals 6.2.3 | Copyright Google LLC | Apache-2.0: /assets/licenses/web-vitals-Apache-2.0.txt */',
+            },
         });
         return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
     }
     const collector = 'scripts/perf/web-vitals-collector.min.js';
     const result = await esbuildTransform(source, {
         charset: rel === 'scripts/author/research-assistant.js' ? 'utf8' : undefined,
-        define: rel === 'scripts/perf/web-vitals-beacon.js' ? {
-            RUM_COLLECTOR_URL: JSON.stringify('/' + collector + '?v=' + sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, collector))))
-        } : rel === 'blog-module/blog-index.js' ? {
-            SEARCH_DESTINATIONS_URL: JSON.stringify('/blog-module/search-destinations.min.js?v=' + sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, 'blog-module/search-destinations.min.js'))))
-        } : {},
+        define:
+            rel === 'scripts/perf/web-vitals-beacon.js'
+                ? {
+                      RUM_COLLECTOR_URL: JSON.stringify(
+                          '/' +
+                              collector +
+                              '?v=' +
+                              sha256Short(fs.readFileSync(generatedAssetPath(REPO_ROOT, collector)))
+                      ),
+                  }
+                : rel === 'blog-module/blog-index.js'
+                  ? {
+                        SEARCH_DESTINATIONS_URL: JSON.stringify(
+                            '/blog-module/search-destinations.min.js?v=' +
+                                sha256Short(
+                                    fs.readFileSync(
+                                        generatedAssetPath(REPO_ROOT, 'blog-module/search-destinations.min.js')
+                                    )
+                                )
+                        ),
+                    }
+                  : {},
         loader: 'js',
         minify: true,
         sourcemap: inlineSourceMap ? 'external' : false,
         target: ['es2019'],
         legalComments: 'none',
-        sourcefile: rel
+        sourcefile: rel,
     });
     const outRel = minPathFor(rel);
     const outAbs = generatedAssetPath(REPO_ROOT, outRel);
@@ -263,7 +291,10 @@ export function assetOutputDirs() {
     return [...dirs].sort();
 }
 
-export function pruneStaleMinifiedOutputs(expectedOutputs, { repoRoot = REPO_ROOT, baseDir = path.join(repoRoot, GENERATED_ASSETS_DIR), dirs = assetOutputDirs() } = {}) {
+export function pruneStaleMinifiedOutputs(
+    expectedOutputs,
+    { repoRoot = REPO_ROOT, baseDir = path.join(repoRoot, GENERATED_ASSETS_DIR), dirs = assetOutputDirs() } = {}
+) {
     const removed = [];
     const scanFrom = (scanBase, prefix = '') => {
         for (const dir of dirs) {
@@ -332,12 +363,12 @@ async function buildOnce() {
     for (const rel of pruneStaleMinifiedOutputs(expectedOutputs)) console.log(`pruned stale: ${rel}`);
 
     const existingManifest = readExistingManifest();
-    const filesUnchanged = existingManifest?.updatedAt
-        && JSON.stringify(existingManifest.files || {}) === JSON.stringify(manifest);
+    const filesUnchanged =
+        existingManifest?.updatedAt && JSON.stringify(existingManifest.files || {}) === JSON.stringify(manifest);
     const payload = {
         updatedAt: filesUnchanged ? existingManifest.updatedAt : new Date().toISOString(),
         note: 'Generated by tools/build/minify.mjs. Do not edit by hand. Run `npm run build:assets` to refresh.',
-        files: manifest
+        files: manifest,
     };
     fs.mkdirSync(path.dirname(MANIFEST_PATH), { recursive: true });
     fs.writeFileSync(MANIFEST_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
@@ -345,9 +376,12 @@ async function buildOnce() {
     // Summary table.
     const nameW = Math.max(...rows.map(r => r.rel.length), 10);
     console.log(`\nminify results:\n`);
-    console.log(`${'file'.padEnd(nameW)}  ${'source'.padStart(10)}  ${'min'.padStart(10)}  ${'saved'.padStart(8)}  ratio`);
+    console.log(
+        `${'file'.padEnd(nameW)}  ${'source'.padStart(10)}  ${'min'.padStart(10)}  ${'saved'.padStart(8)}  ratio`
+    );
     console.log('-'.repeat(nameW + 40));
-    let totSrc = 0, totMin = 0;
+    let totSrc = 0,
+        totMin = 0;
     for (const r of rows) {
         const saved = r.sourceBytes - r.bytes;
         const ratio = r.sourceBytes === 0 ? 0 : (1 - r.bytes / r.sourceBytes) * 100;
@@ -369,15 +403,24 @@ async function buildOnce() {
 async function watch() {
     console.log('watching…');
     await buildOnce();
-    const srcs = [...CSS_INPUTS, ...CSS_DEPENDENCIES, ...JS_INPUTS, 'data/race-desk/registry.v1.json', 'config/ecosystem-sources.json']
+    const srcs = [
+        ...CSS_INPUTS,
+        ...CSS_DEPENDENCIES,
+        ...JS_INPUTS,
+        'data/race-desk/registry.v1.json',
+        'config/ecosystem-sources.json',
+    ]
         .map(r => repoSourcePath(REPO_ROOT, r))
         .filter(fs.existsSync);
     for (const s of srcs) {
-        fs.watch(s, { persistent: true }, async (ev) => {
+        fs.watch(s, { persistent: true }, async ev => {
             if (ev !== 'change' && ev !== 'rename') return;
             console.log(`\nchange: ${path.relative(REPO_ROOT, s)}`);
-            try { await buildOnce(); }
-            catch (e) { console.error('build failed:', e.message); }
+            try {
+                await buildOnce();
+            } catch (e) {
+                console.error('build failed:', e.message);
+            }
         });
     }
 }
@@ -385,5 +428,9 @@ async function watch() {
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     const mode = process.argv.includes('--watch') ? 'watch' : 'once';
     if (mode === 'watch') watch();
-    else buildOnce().catch(e => { console.error(e); process.exit(1); });
+    else
+        buildOnce().catch(e => {
+            console.error(e);
+            process.exit(1);
+        });
 }

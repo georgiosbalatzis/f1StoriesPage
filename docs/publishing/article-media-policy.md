@@ -40,7 +40,7 @@ The public artifact copies these originals without re-encoding them. The build
 still creates responsive AVIF/WebP variants; cached CI compression remains a
 fallback for oversized images committed outside the author tools.
 
-`npm run qa:author-images` runs the browser code in Chromium on generated
+`node tools/qa/author-image-ingest-check.mjs` runs the browser code in Chromium on generated
 fixtures and real article photos. It checks format, dimensions, aspect ratio,
 byte limits, unchanged fitting WebP files, difficult oversized images, failure
 cases, and that every output bypasses the public optimizer. Reader-facing AVIF
@@ -48,7 +48,7 @@ PSNR against the previous master policy is reported for comparison, rather than
 requiring fidelity equivalent to the larger masters.
 
 The repository media guard retains its separate historical limits. Existing
-originals can be checked with `npm run build:article-originals` (dry run; `--write`
+originals can be checked with `node tools/build/normalize-article-originals.mjs` (dry run; `--write`
 to apply, `--all` to also resize originals wider than the current policy).
 Existing AVIF and small variants are left untouched; rebuild affected articles
 if originals are intentionally changed.
@@ -58,19 +58,19 @@ if originals are intentionally changed.
 Check the current repository-side article media budget:
 
 ```bash
-npm run perf:article-media
+node tools/qa/article-media-guard.mjs
 ```
 
 Update the reviewed baseline after an intentional media change:
 
 ```bash
-npm run perf:article-media:update
+node tools/qa/article-media-guard.mjs --update
 ```
 
 The public delivery budget still runs separately:
 
 ```bash
-npm run perf:images
+node tools/qa/public-image-guard.mjs
 ```
 
 ## Current Baseline

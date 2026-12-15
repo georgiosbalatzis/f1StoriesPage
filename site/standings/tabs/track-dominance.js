@@ -6,13 +6,9 @@ import {
     resolveTeamId,
     normalizeTeamName,
     normalizeHexColor,
-    hexToRgbChannels
+    hexToRgbChannels,
 } from '../core/teams.js';
-import {
-    fetchJSON,
-    fetchOpenF1BySessionKeys,
-    fetchOpenF1ByDriverNumbers
-} from '../core/fetchers.js';
+import { fetchJSON, fetchOpenF1BySessionKeys, fetchOpenF1ByDriverNumbers } from '../core/fetchers.js';
 import { setTrustedHtml } from '../core/rendering.js';
 import { parseNumberValue, isFiniteNumber, parseTimeSeconds } from './_shared.js';
 import { loadDriverRoster, supplementDriverRecords } from '../core/roster.js';
@@ -32,7 +28,7 @@ const state = {
     leftDriverKey: '',
     rightDriverKey: '',
     sessionCache: {},
-    pairCache: {}
+    pairCache: {},
 };
 
 let onRendered = null;
@@ -58,7 +54,7 @@ export function getSelectedSession() {
 export function getSelectedDriverKeys() {
     return {
         leftDriverKey: state.leftDriverKey || '',
-        rightDriverKey: state.rightDriverKey || ''
+        rightDriverKey: state.rightDriverKey || '',
     };
 }
 
@@ -107,14 +103,14 @@ function notifySelectionChange() {
         onSelectionChange({
             sessionKey: state.selectedSessionKey || '',
             leftDriverKey: state.leftDriverKey || '',
-            rightDriverKey: state.rightDriverKey || ''
+            rightDriverKey: state.rightDriverKey || '',
         });
     }
 }
 
 function ensureSelectedSessionExists() {
     if (!state.sessions.length) return '';
-    const hasSelected = state.sessions.some(function(item) {
+    const hasSelected = state.sessions.some(function (item) {
         return String(item.session_key) === String(state.selectedSessionKey);
     });
     if (!state.selectedSessionKey || !hasSelected) {
@@ -126,9 +122,11 @@ function ensureSelectedSessionExists() {
 
 function getSelectedSessionRecord() {
     const selectedSessionKey = ensureSelectedSessionExists();
-    return state.sessions.filter(function(item) {
-        return String(item.session_key) === String(selectedSessionKey);
-    })[0] || null;
+    return (
+        state.sessions.filter(function (item) {
+            return String(item.session_key) === String(selectedSessionKey);
+        })[0] || null
+    );
 }
 
 function renderSelectedComparison(useSkeleton) {
@@ -192,7 +190,11 @@ function handleTableChange(event) {
     if (!driverSelect) return;
 
     event.stopImmediatePropagation();
-    if (driverSelect.value === (driverSelect.dataset.trackDomDriver === 'left' ? state.leftDriverKey : state.rightDriverKey)) return;
+    if (
+        driverSelect.value ===
+        (driverSelect.dataset.trackDomDriver === 'left' ? state.leftDriverKey : state.rightDriverKey)
+    )
+        return;
     if (driverSelect.getAttribute('data-track-dom-driver') === 'left') {
         state.leftDriverKey = driverSelect.value;
         const cachedLeftSession = state.sessionCache[String(state.selectedSessionKey)];
@@ -241,10 +243,7 @@ function isCompletedSession(session) {
 }
 
 function getTrackDominanceSessionRank(session) {
-    const text = [
-        session && session.session_name,
-        session && session.session_type
-    ].join(' ').toLowerCase();
+    const text = [session && session.session_name, session && session.session_type].join(' ').toLowerCase();
     if (text.indexOf('race') !== -1) return 5;
     if (text.indexOf('qualifying') !== -1 || text.indexOf('shootout') !== -1) return 4;
     if (text.indexOf('sprint') !== -1) return 3;
@@ -253,10 +252,10 @@ function getTrackDominanceSessionRank(session) {
 }
 
 function pickDefaultTrackDominanceSession(sessions) {
-    const candidates = (sessions || []).filter(function(session) {
+    const candidates = (sessions || []).filter(function (session) {
         return getTrackDominanceSessionRank(session) > 1;
     });
-    const source = candidates.length ? candidates : (sessions || []);
+    const source = candidates.length ? candidates : sessions || [];
     return source.length ? source[source.length - 1] : null;
 }
 
@@ -265,19 +264,26 @@ function formatSessionDateShort(session) {
 }
 
 function getDriverDisplayName(driver) {
-    return driver.fullName || [driver.firstName, driver.lastName].filter(Boolean).join(' ') || ('Οδηγός #' + (driver.driverNumber || '?'));
+    return (
+        driver.fullName ||
+        [driver.firstName, driver.lastName].filter(Boolean).join(' ') ||
+        'Οδηγός #' + (driver.driverNumber || '?')
+    );
 }
 
 function deriveAcronym(driver) {
     if (driver.acronym) return driver.acronym;
     const name = getDriverDisplayName(driver).split(/\s+/).filter(Boolean);
-    if (name.length >= 2) return (name[0].charAt(0) + name[name.length - 1].charAt(0) + name[name.length - 1].charAt(1)).toUpperCase().slice(0, 3);
+    if (name.length >= 2)
+        return (name[0].charAt(0) + name[name.length - 1].charAt(0) + name[name.length - 1].charAt(1))
+            .toUpperCase()
+            .slice(0, 3);
     return (name[0] || 'DRV').substring(0, 3).toUpperCase();
 }
 
 function buildDriverLookup(drivers) {
     const lookup = {};
-    (drivers || []).forEach(function(driver) {
+    (drivers || []).forEach(function (driver) {
         if (!driver || driver.session_key == null || driver.driver_number == null) return;
         const sessionKey = String(driver.session_key);
         if (!lookup[sessionKey]) lookup[sessionKey] = {};
@@ -290,7 +296,7 @@ function buildDriverLookup(drivers) {
             acronym: (driver.name_acronym || '').toUpperCase(),
             headshot: driver.headshot_url || '',
             teamName: driver.team_name || '',
-            teamColor: getCanonicalTeamColor('', driver.team_name || '', driver.team_colour || '')
+            teamColor: getCanonicalTeamColor('', driver.team_name || '', driver.team_colour || ''),
         };
     });
     return lookup;
@@ -299,7 +305,7 @@ function buildDriverLookup(drivers) {
 function formatLapTime(seconds, forceMinutes) {
     if (!isFiniteNumber(seconds)) return 'n/a';
     const minutes = Math.floor(seconds / 60);
-    const remaining = seconds - (minutes * 60);
+    const remaining = seconds - minutes * 60;
     let secText = remaining.toFixed(3);
     if (remaining < 10) secText = '0' + secText;
     if (forceMinutes || minutes > 0) return minutes + ':' + secText;
@@ -311,39 +317,49 @@ function clampNumber(value, min, max) {
 }
 
 function getCompletedTrackDominanceSessions() {
-    return fetchJSON(OPENF1 + '/sessions?year=' + YEAR).then(function(sessions) {
-        return (sessions || []).filter(function(session) {
-            if (!isCompletedSession(session)) return false;
-            const name = [
-                session && session.session_name,
-                session && session.session_type,
-                session && session.meeting_name
-            ].join(' ').toLowerCase();
-            if (name.indexOf('test') !== -1) return false;
-            return name.indexOf('practice') !== -1
-                || name.indexOf('qualifying') !== -1
-                || name.indexOf('shootout') !== -1
-                || name.indexOf('sprint') !== -1
-                || name.indexOf('race') !== -1;
-        }).sort(function(a, b) {
-            return new Date(a.date_start || a.date || 0) - new Date(b.date_start || b.date || 0);
-        });
+    return fetchJSON(OPENF1 + '/sessions?year=' + YEAR).then(function (sessions) {
+        return (sessions || [])
+            .filter(function (session) {
+                if (!isCompletedSession(session)) return false;
+                const name = [
+                    session && session.session_name,
+                    session && session.session_type,
+                    session && session.meeting_name,
+                ]
+                    .join(' ')
+                    .toLowerCase();
+                if (name.indexOf('test') !== -1) return false;
+                return (
+                    name.indexOf('practice') !== -1 ||
+                    name.indexOf('qualifying') !== -1 ||
+                    name.indexOf('shootout') !== -1 ||
+                    name.indexOf('sprint') !== -1 ||
+                    name.indexOf('race') !== -1
+                );
+            })
+            .sort(function (a, b) {
+                return new Date(a.date_start || a.date || 0) - new Date(b.date_start || b.date || 0);
+            });
     });
 }
 
 function getTrackDominanceShortName(teamName) {
-    const text = String(teamName || '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
+    const text = String(teamName || '')
+        .replace(/[^A-Za-z0-9]+/g, ' ')
+        .trim();
     if (!text) return 'TEAM';
     const parts = text.split(/\s+/);
-    if (parts.length > 1) return (parts[0].charAt(0) + parts[1].charAt(0) + (parts[1].charAt(1) || '')).toUpperCase().slice(0, 3);
+    if (parts.length > 1)
+        return (parts[0].charAt(0) + parts[1].charAt(0) + (parts[1].charAt(1) || '')).toUpperCase().slice(0, 3);
     return parts[0].substring(0, 3).toUpperCase();
 }
 
 function getTrackDominanceSectorDuration(lap, sectorIndex) {
     return parseTimeSeconds(
-        lap && (lap['duration_sector_' + sectorIndex]
-            || lap['sector_' + sectorIndex + '_time']
-            || lap['sector' + sectorIndex + '_time'])
+        lap &&
+            (lap['duration_sector_' + sectorIndex] ||
+                lap['sector_' + sectorIndex + '_time'] ||
+                lap['sector' + sectorIndex + '_time'])
     );
 }
 
@@ -361,7 +377,7 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
     const teamMap = {};
     const driverMap = {};
 
-    Object.keys(driverLookup).forEach(function(driverKey) {
+    Object.keys(driverLookup).forEach(function (driverKey) {
         const driver = driverLookup[driverKey];
         if (!driver || !driver.teamName) return;
 
@@ -378,7 +394,7 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
                 teamName: teamName,
                 teamColor: teamColor,
                 logo: teamId ? getTeamLogo(teamId, teamName) : '',
-                drivers: []
+                drivers: [],
             };
         }
 
@@ -392,13 +408,13 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
             teamName: teamMap[teamKey].teamName,
             teamColor: teamMap[teamKey].teamColor,
             logo: teamMap[teamKey].logo,
-            bestLap: null
+            bestLap: null,
         };
         driverMap[driverEntry.driverKey] = driverEntry;
         teamMap[teamKey].drivers.push(driverEntry);
     });
 
-    (laps || []).forEach(function(lap) {
+    (laps || []).forEach(function (lap) {
         if (!lap || lap.driver_number == null) return;
         const driver = driverLookup[String(lap.driver_number)];
         if (!driver || !driver.teamName) return;
@@ -428,7 +444,7 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
             speedI1: getTrackDominanceSpeedMetric(lap, ['i1_speed']),
             speedI2: getTrackDominanceSpeedMetric(lap, ['i2_speed']),
             speedTrap: getTrackDominanceSpeedMetric(lap, ['st_speed', 'speed_trap']),
-            lap: lap
+            lap: lap,
         };
 
         if (!driverEntry.bestLap || candidate.duration < driverEntry.bestLap.duration) {
@@ -436,25 +452,30 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
         }
     });
 
-    const teams = Object.keys(teamMap).map(function(teamKey) {
-        const team = teamMap[teamKey];
-        team.drivers = (team.drivers || []).filter(function(driver) {
-            return driver.bestLap && !!driver.bestLap.dateStart;
-        }).sort(function(a, b) {
+    const teams = Object.keys(teamMap)
+        .map(function (teamKey) {
+            const team = teamMap[teamKey];
+            team.drivers = (team.drivers || [])
+                .filter(function (driver) {
+                    return driver.bestLap && !!driver.bestLap.dateStart;
+                })
+                .sort(function (a, b) {
+                    if (a.bestLap.duration !== b.bestLap.duration) return a.bestLap.duration - b.bestLap.duration;
+                    return a.fullName.localeCompare(b.fullName);
+                });
+            if (!team.drivers.length) return null;
+            team.bestLap = team.drivers[0].bestLap;
+            return team;
+        })
+        .filter(function (team) {
+            return !!team;
+        })
+        .sort(function (a, b) {
             if (a.bestLap.duration !== b.bestLap.duration) return a.bestLap.duration - b.bestLap.duration;
-            return a.fullName.localeCompare(b.fullName);
+            return a.teamName.localeCompare(b.teamName);
         });
-        if (!team.drivers.length) return null;
-        team.bestLap = team.drivers[0].bestLap;
-        return team;
-    }).filter(function(team) {
-        return !!team;
-    }).sort(function(a, b) {
-        if (a.bestLap.duration !== b.bestLap.duration) return a.bestLap.duration - b.bestLap.duration;
-        return a.teamName.localeCompare(b.teamName);
-    });
 
-    const driverEntries = teams.reduce(function(acc, team) {
+    const driverEntries = teams.reduce(function (acc, team) {
         return acc.concat(team.drivers);
     }, []);
 
@@ -462,14 +483,14 @@ function buildTrackDominanceSessionData(session, drivers, laps) {
         session: session,
         teams: teams,
         drivers: driverEntries,
-        driverMap: driverEntries.reduce(function(acc, driver) {
+        driverMap: driverEntries.reduce(function (acc, driver) {
             acc[driver.driverKey] = driver;
             return acc;
         }, {}),
-        teamMap: teams.reduce(function(acc, team) {
+        teamMap: teams.reduce(function (acc, team) {
             acc[team.teamKey] = team;
             return acc;
-        }, {})
+        }, {}),
     };
 }
 
@@ -477,13 +498,15 @@ function findTrackDominanceAlternateDriverKey(sessionData, driverKey) {
     const selected = sessionData && sessionData.driverMap ? sessionData.driverMap[driverKey] : null;
     if (selected && selected.teamKey) {
         const team = sessionData.teamMap ? sessionData.teamMap[selected.teamKey] : null;
-        const teammate = team && (team.drivers || []).filter(function(driver) {
-            return driver.driverKey !== driverKey;
-        })[0];
+        const teammate =
+            team &&
+            (team.drivers || []).filter(function (driver) {
+                return driver.driverKey !== driverKey;
+            })[0];
         if (teammate) return teammate.driverKey;
     }
 
-    const fallback = (sessionData && sessionData.drivers ? sessionData.drivers : []).filter(function(driver) {
+    const fallback = (sessionData && sessionData.drivers ? sessionData.drivers : []).filter(function (driver) {
         return driver.driverKey !== driverKey;
     })[0];
     return fallback ? fallback.driverKey : '';
@@ -499,24 +522,36 @@ function getTrackDominanceDriverShortLabel(driver) {
 function buildTrackDominanceVisualPalette(leftDriver, rightDriver) {
     const leftHex = normalizeHexColor(leftDriver && leftDriver.teamColor ? leftDriver.teamColor : '41B6E6');
     const rightHex = normalizeHexColor(rightDriver && rightDriver.teamColor ? rightDriver.teamColor : '41B6E6');
-    const sameTeam = !!(leftDriver && rightDriver && leftDriver.teamKey && rightDriver.teamKey && leftDriver.teamKey === rightDriver.teamKey);
+    const sameTeam = !!(
+        leftDriver &&
+        rightDriver &&
+        leftDriver.teamKey &&
+        rightDriver.teamKey &&
+        leftDriver.teamKey === rightDriver.teamKey
+    );
     // Teammates share a team colour, and a shade of it is indistinguishable on the map:
     // the second driver gets a theme neutral on the far side of the team colour's
     // lightness, drawn dashed (CSS .is-second, --track-dom-second-*-rgb).
     const second = sameTeam || leftHex === rightHex;
-    const luminance = function(channels) {
-        return channels.split(', ').reduce(function(sum, channel, index) {
+    const luminance = function (channels) {
+        return channels.split(', ').reduce(function (sum, channel, index) {
             const c = Number(channel) / 255;
-            return sum + [0.2126, 0.7152, 0.0722][index] * (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+            return (
+                sum + [0.2126, 0.7152, 0.0722][index] * (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
+            );
         }, 0);
     };
-    const contrast = function(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const contrast = function (a, b) {
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
     // Mirrors --track-dom-second-{dark,light}-rgb in standings-editorial.css.
-    const candidates = document.documentElement.getAttribute('data-theme') === 'light'
-        ? { dark: '32, 37, 31', light: '184, 177, 166' }
-        : { dark: '122, 116, 108', light: '238, 232, 219' };
+    const candidates =
+        document.documentElement.getAttribute('data-theme') === 'light'
+            ? { dark: '32, 37, 31', light: '184, 177, 166' }
+            : { dark: '122, 116, 108', light: '238, 232, 219' };
     const leftLuminance = luminance(hexToRgbChannels(leftHex));
-    const leftIsLight = contrast(leftLuminance, luminance(candidates.dark)) >= contrast(leftLuminance, luminance(candidates.light));
+    const leftIsLight =
+        contrast(leftLuminance, luminance(candidates.dark)) >= contrast(leftLuminance, luminance(candidates.light));
     // A mid-tone team colour (McLaren, Williams…) sits too close to either neutral, so
     // the first driver steps away from its partner, lighter or darker, in the same hue,
     // until the pair reaches 3:1. The step also keeps it clear of the map ground.
@@ -526,7 +561,11 @@ function buildTrackDominanceVisualPalette(leftDriver, rightDriver) {
         const target = leftIsLight ? 255 : 0;
         const base = leftChannels.split(', ').map(Number);
         for (let mix = 0.1; mix < 1 && contrast(luminance(leftChannels), partner) < 3; mix += 0.1) {
-            leftChannels = base.map(function(channel) { return Math.round(channel + (target - channel) * mix); }).join(', ');
+            leftChannels = base
+                .map(function (channel) {
+                    return Math.round(channel + (target - channel) * mix);
+                })
+                .join(', ');
         }
     }
     return {
@@ -535,13 +574,19 @@ function buildTrackDominanceVisualPalette(leftDriver, rightDriver) {
         leftHex: leftHex,
         rightHex: rightHex,
         leftChannels: leftChannels,
-        rightChannels: second ? (leftIsLight ? 'var(--track-dom-second-dark-rgb)' : 'var(--track-dom-second-light-rgb)') : hexToRgbChannels(rightHex)
+        rightChannels: second
+            ? leftIsLight
+                ? 'var(--track-dom-second-dark-rgb)'
+                : 'var(--track-dom-second-light-rgb)'
+            : hexToRgbChannels(rightHex),
     };
 }
 
 function resolveTrackDominanceSelection(sessionData, preferredLeftKey, preferredRightKey, changedSide) {
     const drivers = sessionData && sessionData.drivers ? sessionData.drivers : [];
-    const keys = drivers.map(function(driver) { return driver.driverKey; });
+    const keys = drivers.map(function (driver) {
+        return driver.driverKey;
+    });
     if (keys.length < 2) return { leftDriverKey: '', rightDriverKey: '' };
 
     let leftDriverKey = keys.indexOf(preferredLeftKey) !== -1 ? preferredLeftKey : keys[0];
@@ -559,7 +604,7 @@ function resolveTrackDominanceSelection(sessionData, preferredLeftKey, preferred
 
     return {
         leftDriverKey: leftDriverKey,
-        rightDriverKey: rightDriverKey
+        rightDriverKey: rightDriverKey,
     };
 }
 
@@ -577,7 +622,7 @@ function getTrackDominanceLapWindow(lapInfo, extraMs) {
     const offset = typeof extraMs === 'number' ? extraMs : 260;
     return {
         start: new Date(start.getTime() - offset).toISOString(),
-        end: new Date(start.getTime() + Math.round(lapInfo.duration * 1000) + offset).toISOString()
+        end: new Date(start.getTime() + Math.round(lapInfo.duration * 1000) + offset).toISOString(),
     };
 }
 
@@ -597,7 +642,7 @@ function loadTrackDominanceLocationSamples(sessionKey, lapInfo) {
     const narrowWindow = getTrackDominanceLapWindow(lapInfo, 260);
     if (!narrowWindow) return Promise.resolve([]);
 
-    return fetchWindow(narrowWindow).then(function(records) {
+    return fetchWindow(narrowWindow).then(function (records) {
         if ((records || []).length >= 10) return records;
         const wideWindow = getTrackDominanceLapWindow(lapInfo, 850);
         return wideWindow ? fetchWindow(wideWindow) : [];
@@ -605,18 +650,21 @@ function loadTrackDominanceLocationSamples(sessionKey, lapInfo) {
 }
 
 function buildTrackDominanceSeries(samples, lapDuration) {
-    const filtered = (samples || []).map(function(sample) {
-        const dateValue = sample && (sample.date || sample.time);
-        return {
-            x: parseNumberValue(sample && sample.x),
-            y: parseNumberValue(sample && sample.y),
-            date: dateValue ? new Date(dateValue) : null
-        };
-    }).filter(function(sample) {
-        return isFiniteNumber(sample.x) && isFiniteNumber(sample.y) && sample.date && !isNaN(sample.date.getTime());
-    }).sort(function(a, b) {
-        return a.date - b.date;
-    });
+    const filtered = (samples || [])
+        .map(function (sample) {
+            const dateValue = sample && (sample.date || sample.time);
+            return {
+                x: parseNumberValue(sample && sample.x),
+                y: parseNumberValue(sample && sample.y),
+                date: dateValue ? new Date(dateValue) : null,
+            };
+        })
+        .filter(function (sample) {
+            return isFiniteNumber(sample.x) && isFiniteNumber(sample.y) && sample.date && !isNaN(sample.date.getTime());
+        })
+        .sort(function (a, b) {
+            return a.date - b.date;
+        });
 
     if (filtered.length < 6 || !isFiniteNumber(lapDuration) || lapDuration <= 0) return null;
 
@@ -625,7 +673,7 @@ function buildTrackDominanceSeries(samples, lapDuration) {
     const totalRawTime = Math.max((filtered[filtered.length - 1].date.getTime() - baseTime) / 1000, 0.001);
     const series = [];
 
-    filtered.forEach(function(point, index) {
+    filtered.forEach(function (point, index) {
         if (index > 0) {
             const prev = filtered[index - 1];
             cumulative += Math.hypot(point.x - prev.x, point.y - prev.y);
@@ -635,14 +683,14 @@ function buildTrackDominanceSeries(samples, lapDuration) {
             x: point.x,
             y: point.y,
             progress: 0,
-            time: ((point.date.getTime() - baseTime) / 1000) / totalRawTime * lapDuration
+            time: ((point.date.getTime() - baseTime) / 1000 / totalRawTime) * lapDuration,
         });
     });
 
     if (cumulative <= 0.001) return null;
 
     let distance = 0;
-    series.forEach(function(point, index) {
+    series.forEach(function (point, index) {
         if (index > 0) distance += Math.hypot(point.x - series[index - 1].x, point.y - series[index - 1].y);
         point.progress = distance / cumulative;
     });
@@ -656,7 +704,7 @@ function buildTrackDominanceSeries(samples, lapDuration) {
 
 function createTrackDominanceInterpolator(series) {
     let index = 0;
-    return function(progress) {
+    return function (progress) {
         if (!series || !series.length) return null;
         if (progress <= 0) return series[0];
         if (progress >= 1) return series[series.length - 1];
@@ -671,30 +719,33 @@ function createTrackDominanceInterpolator(series) {
         return {
             x: start.x + (end.x - start.x) * ratio,
             y: start.y + (end.y - start.y) * ratio,
-            time: start.time + (end.time - start.time) * ratio
+            time: start.time + (end.time - start.time) * ratio,
         };
     };
 }
 
 function orientTrackDominancePoints(points) {
-    let oriented = (points || []).map(function(point) {
+    let oriented = (points || []).map(function (point) {
         return {
             x: point.x,
             y: point.y,
             delta: point.delta,
-            progress: point.progress
+            progress: point.progress,
         };
     });
 
     function getBounds(localPoints) {
-        return localPoints.reduce(function(bounds, point) {
-            return {
-                minX: Math.min(bounds.minX, point.x),
-                maxX: Math.max(bounds.maxX, point.x),
-                minY: Math.min(bounds.minY, point.y),
-                maxY: Math.max(bounds.maxY, point.y)
-            };
-        }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+        return localPoints.reduce(
+            function (bounds, point) {
+                return {
+                    minX: Math.min(bounds.minX, point.x),
+                    maxX: Math.max(bounds.maxX, point.x),
+                    minY: Math.min(bounds.minY, point.y),
+                    maxY: Math.max(bounds.maxY, point.y),
+                };
+            },
+            { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
+        );
     }
 
     if (!oriented.length) {
@@ -706,16 +757,15 @@ function orientTrackDominancePoints(points) {
     let height = Math.max(1, bounds.maxY - bounds.minY);
 
     if (width > height) {
-        oriented = oriented.map(function(point) {
+        oriented = oriented.map(function (point) {
             return { x: -point.y, y: point.x, delta: point.delta, progress: point.progress };
         });
         bounds = getBounds(oriented);
-        height = Math.max(1, bounds.maxY - bounds.minY);
     }
 
     const midY = bounds.minY + (bounds.maxY - bounds.minY) / 2;
     if (oriented[0].y < midY) {
-        oriented = oriented.map(function(point) {
+        oriented = oriented.map(function (point) {
             return { x: point.x, y: -point.y, delta: point.delta, progress: point.progress };
         });
         bounds = getBounds(oriented);
@@ -726,25 +776,24 @@ function orientTrackDominancePoints(points) {
     const padding = 48;
     const sourceWidth = Math.max(1, bounds.maxX - bounds.minX);
     const sourceHeight = Math.max(1, bounds.maxY - bounds.minY);
-    const scale = Math.min(
-        (viewWidth - padding * 2) / sourceWidth,
-        (viewHeight - padding * 2) / sourceHeight
-    );
+    const scale = Math.min((viewWidth - padding * 2) / sourceWidth, (viewHeight - padding * 2) / sourceHeight);
     const offsetX = (viewWidth - sourceWidth * scale) / 2;
     const offsetY = (viewHeight - sourceHeight * scale) / 2;
 
-    const scaledPoints = oriented.map(function(point) {
+    const scaledPoints = oriented.map(function (point) {
         return {
             x: offsetX + (point.x - bounds.minX) * scale,
             y: offsetY + (point.y - bounds.minY) * scale,
             delta: point.delta,
-            progress: point.progress
+            progress: point.progress,
         };
     });
 
-    const pathD = scaledPoints.map(function(point, index) {
-        return (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2);
-    }).join(' ');
+    const pathD = scaledPoints
+        .map(function (point, index) {
+            return (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2);
+        })
+        .join(' ');
 
     let startLine = null;
     if (scaledPoints.length > 1) {
@@ -761,7 +810,7 @@ function orientTrackDominancePoints(points) {
                 x1: scaledPoints[0].x - perpX * halfLength,
                 y1: scaledPoints[0].y - perpY * halfLength,
                 x2: scaledPoints[0].x + perpX * halfLength,
-                y2: scaledPoints[0].y + perpY * halfLength
+                y2: scaledPoints[0].y + perpY * halfLength,
             };
             break;
         }
@@ -772,7 +821,7 @@ function orientTrackDominancePoints(points) {
         viewWidth: viewWidth,
         viewHeight: viewHeight,
         pathD: pathD,
-        startLine: startLine
+        startLine: startLine,
     };
 }
 
@@ -799,7 +848,7 @@ function buildTrackDominanceTrackMap(leftDriver, rightDriver, leftLocations, rig
             x: (leftPoint.x + rightPoint.x) / 2,
             y: (leftPoint.y + rightPoint.y) / 2,
             delta: delta,
-            progress: progress
+            progress: progress,
         });
 
         if (!peakDelta || Math.abs(delta) > Math.abs(peakDelta)) peakDelta = delta;
@@ -826,9 +875,13 @@ function buildTrackDominanceTrackMap(leftDriver, rightDriver, leftLocations, rig
             x2: end.x,
             y2: end.y,
             colorChannels: leader === 'left' ? leftChannels : rightChannels,
-            tooltip: buildTrackDominanceTooltipText(deltaMid, getTrackDominanceDriverShortLabel(leftDriver), getTrackDominanceDriverShortLabel(rightDriver)),
+            tooltip: buildTrackDominanceTooltipText(
+                deltaMid,
+                getTrackDominanceDriverShortLabel(leftDriver),
+                getTrackDominanceDriverShortLabel(rightDriver)
+            ),
             leader: leader,
-            second: leader === 'right' && visualPalette.second
+            second: leader === 'right' && visualPalette.second,
         });
     }
 
@@ -842,29 +895,63 @@ function buildTrackDominanceTrackMap(leftDriver, rightDriver, leftLocations, rig
         leftLeadPct: (leftLeadCount / totalSegments) * 100,
         rightLeadPct: (rightLeadCount / totalSegments) * 100,
         finishDelta: leftDriver.bestLap.duration - rightDriver.bestLap.duration,
-        peakDelta: peakDelta
+        peakDelta: peakDelta,
     };
 }
 
 function createTrackDominanceSkeleton() {
-    return '<div class="track-dom-skeleton-card">'
-        + '<div class="track-dom-skeleton-head"><div><div class="skel" style="width:200px;height:18px;"></div><div class="skel" style="width:250px;height:11px;margin-top:0.48rem;"></div></div><div class="skel" style="width:220px;height:46px;border-radius:12px;"></div></div>'
-        + '<div class="track-dom-skeleton-selectors"><div class="skel" style="height:76px;border-radius:18px;"></div><div class="skel" style="height:76px;border-radius:18px;"></div></div>'
-        + '<div class="track-dom-skeleton-duel"><div class="skel" style="height:160px;border-radius:20px;"></div><div class="skel" style="height:160px;border-radius:20px;"></div></div>'
-        + '<div class="skel track-dom-skeleton-track"></div>'
-        + '<div class="skel" style="width:72%;height:10px;margin-top:0.9rem;"></div>'
-        + '</div>';
+    return (
+        '<div class="track-dom-skeleton-card">' +
+        '<div class="track-dom-skeleton-head"><div><div class="skel" style="width:200px;height:18px;"></div><div class="skel" style="width:250px;height:11px;margin-top:0.48rem;"></div></div><div class="skel" style="width:220px;height:46px;border-radius:12px;"></div></div>' +
+        '<div class="track-dom-skeleton-selectors"><div class="skel" style="height:76px;border-radius:18px;"></div><div class="skel" style="height:76px;border-radius:18px;"></div></div>' +
+        '<div class="track-dom-skeleton-duel"><div class="skel" style="height:160px;border-radius:20px;"></div><div class="skel" style="height:160px;border-radius:20px;"></div></div>' +
+        '<div class="skel track-dom-skeleton-track"></div>' +
+        '<div class="skel" style="width:72%;height:10px;margin-top:0.9rem;"></div>' +
+        '</div>'
+    );
 }
 
 function buildTrackDominanceMetricComparison(leftLap, rightLap) {
     const definitions = [
-        { key: 'speedTrap', label: 'TS', higherIsBetter: true, tolerance: 0.5, format: function(value) { return isFiniteNumber(value) ? String(Math.round(value)) : 'n/a'; } },
-        { key: 'sector1', label: 'S1', higherIsBetter: false, tolerance: 0.001, format: function(value) { return formatLapTime(value, false); } },
-        { key: 'sector2', label: 'S2', higherIsBetter: false, tolerance: 0.001, format: function(value) { return formatLapTime(value, false); } },
-        { key: 'sector3', label: 'S3', higherIsBetter: false, tolerance: 0.001, format: function(value) { return formatLapTime(value, false); } }
+        {
+            key: 'speedTrap',
+            label: 'TS',
+            higherIsBetter: true,
+            tolerance: 0.5,
+            format: function (value) {
+                return isFiniteNumber(value) ? String(Math.round(value)) : 'n/a';
+            },
+        },
+        {
+            key: 'sector1',
+            label: 'S1',
+            higherIsBetter: false,
+            tolerance: 0.001,
+            format: function (value) {
+                return formatLapTime(value, false);
+            },
+        },
+        {
+            key: 'sector2',
+            label: 'S2',
+            higherIsBetter: false,
+            tolerance: 0.001,
+            format: function (value) {
+                return formatLapTime(value, false);
+            },
+        },
+        {
+            key: 'sector3',
+            label: 'S3',
+            higherIsBetter: false,
+            tolerance: 0.001,
+            format: function (value) {
+                return formatLapTime(value, false);
+            },
+        },
     ];
 
-    return definitions.reduce(function(acc, definition) {
+    return definitions.reduce(function (acc, definition) {
         const leftValue = leftLap ? leftLap[definition.key] : NaN;
         const rightValue = rightLap ? rightLap[definition.key] : NaN;
         let leftState = 'na';
@@ -891,29 +978,37 @@ function buildTrackDominanceMetricComparison(leftLap, rightLap) {
             leftText: definition.format(leftValue),
             rightText: definition.format(rightValue),
             leftState: leftState,
-            rightState: rightState
+            rightState: rightState,
         };
         return acc;
     }, {});
 }
 
 function renderTrackDominanceMetricStrip(side, comparison) {
-    const order = side === 'right'
-        ? ['sector1', 'sector2', 'sector3', 'speedTrap']
-        : ['speedTrap', 'sector1', 'sector2', 'sector3'];
+    const order =
+        side === 'right'
+            ? ['sector1', 'sector2', 'sector3', 'speedTrap']
+            : ['speedTrap', 'sector1', 'sector2', 'sector3'];
     const textKey = side === 'right' ? 'rightText' : 'leftText';
     const stateKey = side === 'right' ? 'rightState' : 'leftState';
     let html = '<div class="st-motion track-dom-team-metrics ' + side + '">';
 
-    order.forEach(function(metricKey) {
+    order.forEach(function (metricKey) {
         const metric = comparison && comparison[metricKey] ? comparison[metricKey] : null;
         const valueText = metric ? metric[textKey] : 'n/a';
         const state = metric ? metric[stateKey] : 'na';
 
-        html += '<div class="track-dom-team-metric">'
-            + '<span class="track-dom-team-metric-label">' + esc(metric ? metric.label : metricKey.toUpperCase()) + '</span>'
-            + '<span class="track-dom-team-metric-value is-' + esc(state) + '">' + esc(valueText) + '</span>'
-            + '</div>';
+        html +=
+            '<div class="track-dom-team-metric">' +
+            '<span class="track-dom-team-metric-label">' +
+            esc(metric ? metric.label : metricKey.toUpperCase()) +
+            '</span>' +
+            '<span class="track-dom-team-metric-value is-' +
+            esc(state) +
+            '">' +
+            esc(valueText) +
+            '</span>' +
+            '</div>';
     });
 
     return html + '</div>';
@@ -922,57 +1017,155 @@ function renderTrackDominanceMetricStrip(side, comparison) {
 function renderTrackDominanceDriverCard(side, driver, colorChannels, metricComparison) {
     const lap = driver.bestLap;
     const logoMarkup = driver.logo
-        ? '<img src="' + esc(driver.logo) + '" alt="' + esc(driver.teamName) + '" width="46" height="46" loading="lazy" decoding="async"><div class="track-dom-team-logo-fallback" style="display:none;">' + esc(getTrackDominanceShortName(driver.teamName)) + '</div>'
+        ? '<img src="' +
+          esc(driver.logo) +
+          '" alt="' +
+          esc(driver.teamName) +
+          '" width="46" height="46" loading="lazy" decoding="async"><div class="track-dom-team-logo-fallback" style="display:none;">' +
+          esc(getTrackDominanceShortName(driver.teamName)) +
+          '</div>'
         : '<div class="track-dom-team-logo-fallback">' + esc(getTrackDominanceShortName(driver.teamName)) + '</div>';
 
-    return '<article class="track-dom-team-card ' + side + '" style="--team-color:' + esc(colorChannels) + ';">'
-        + '<div class="track-dom-team-top"><div class="track-dom-team-logo">' + logoMarkup + '</div><div class="track-dom-team-copy"><div class="track-dom-team-name">' + esc(driver.fullName || getTrackDominanceDriverShortLabel(driver)) + '</div><div class="track-dom-team-driver">' + esc(driver.teamName + ' · ' + getTrackDominanceDriverShortLabel(driver) + ' · Γύρος ' + lap.lapNumber) + '</div></div></div>'
-        + '<div class="track-dom-team-time">' + esc(formatLapTime(lap.duration, true)) + '</div>'
-        + renderTrackDominanceMetricStrip(side, metricComparison)
-        + '</article>';
+    return (
+        '<article class="track-dom-team-card ' +
+        side +
+        '" style="--team-color:' +
+        esc(colorChannels) +
+        ';">' +
+        '<div class="track-dom-team-top"><div class="track-dom-team-logo">' +
+        logoMarkup +
+        '</div><div class="track-dom-team-copy"><div class="track-dom-team-name">' +
+        esc(driver.fullName || getTrackDominanceDriverShortLabel(driver)) +
+        '</div><div class="track-dom-team-driver">' +
+        esc(driver.teamName + ' · ' + getTrackDominanceDriverShortLabel(driver) + ' · Γύρος ' + lap.lapNumber) +
+        '</div></div></div>' +
+        '<div class="track-dom-team-time">' +
+        esc(formatLapTime(lap.duration, true)) +
+        '</div>' +
+        renderTrackDominanceMetricStrip(side, metricComparison) +
+        '</article>'
+    );
 }
 
 function renderTrackDominance(sessionData, pairData, session) {
     if (!trackDominanceTable) return;
     const selection = state.leftDriverKey + '|' + state.rightDriverKey;
-    if (lastRender && lastRender.sessionData === sessionData && lastRender.pairData === pairData
-        && lastRender.selection === selection && trackDominanceTable.firstElementChild === lastRender.node) {
+    if (
+        lastRender &&
+        lastRender.sessionData === sessionData &&
+        lastRender.pairData === pairData &&
+        lastRender.selection === selection &&
+        trackDominanceTable.firstElementChild === lastRender.node
+    ) {
         fireRendered(null);
         return;
     }
 
     if (!sessionData || !session || !sessionData.drivers || sessionData.drivers.length < 2) {
-        setTrustedHtml(trackDominanceTable, '<div class="track-dom-empty-card">'
-            + '<svg class="icon" aria-hidden="true"><use href="#fa-route"/></svg>'
-            + '<p>Δεν υπάρχουν ακόμη αρκετά telemetry laps για driver comparison.</p>'
-            + '<p style="font-size:0.82rem;margin:0.35rem 0 0;">Το tab ενεργοποιείται μόλις υπάρξουν completed sessions με valid fastest laps για τουλάχιστον δύο οδηγούς.</p>'
-            + '</div>', 'track dominance empty state');
+        setTrustedHtml(
+            trackDominanceTable,
+            '<div class="track-dom-empty-card">' +
+                '<svg class="icon" aria-hidden="true"><use href="#fa-route"/></svg>' +
+                '<p>Δεν υπάρχουν ακόμη αρκετά telemetry laps για driver comparison.</p>' +
+                '<p style="font-size:0.82rem;margin:0.35rem 0 0;">Το tab ενεργοποιείται μόλις υπάρξουν completed sessions με valid fastest laps για τουλάχιστον δύο οδηγούς.</p>' +
+                '</div>',
+            'track dominance empty state'
+        );
         fireRendered();
         return;
     }
 
-    const sessionOptions = state.sessions.slice().reverse().map(function(item) {
-        return '<option value="' + esc(item.session_key) + '"' + (String(item.session_key) === String(state.selectedSessionKey) ? ' selected' : '') + '>' + esc((item.meeting_name || item.circuit_short_name || item.location || 'Session') + ' · ' + sessionLabel(item.session_name || item.session_type || 'Session') + (formatSessionDateShort(item) ? ' · ' + formatSessionDateShort(item) : '')) + '</option>';
-    }).join('');
+    const sessionOptions = state.sessions
+        .slice()
+        .reverse()
+        .map(function (item) {
+            return (
+                '<option value="' +
+                esc(item.session_key) +
+                '"' +
+                (String(item.session_key) === String(state.selectedSessionKey) ? ' selected' : '') +
+                '>' +
+                esc(
+                    (item.meeting_name || item.circuit_short_name || item.location || 'Session') +
+                        ' · ' +
+                        sessionLabel(item.session_name || item.session_type || 'Session') +
+                        (formatSessionDateShort(item) ? ' · ' + formatSessionDateShort(item) : '')
+                ) +
+                '</option>'
+            );
+        })
+        .join('');
 
-    const leftDriverOptions = sessionData.teams.map(function(team) {
-        return '<optgroup label="' + esc(team.teamName) + '">' + team.drivers.map(function(driver) {
-            return '<option value="' + esc(driver.driverKey) + '"' + (driver.driverKey === state.leftDriverKey ? ' selected' : '') + '>' + esc(driver.fullName + ' · ' + getTrackDominanceDriverShortLabel(driver) + ' · ' + formatLapTime(driver.bestLap.duration, true)) + '</option>';
-        }).join('') + '</optgroup>';
-    }).join('');
-    const rightDriverOptions = sessionData.teams.map(function(team) {
-        return '<optgroup label="' + esc(team.teamName) + '">' + team.drivers.map(function(driver) {
-            return '<option value="' + esc(driver.driverKey) + '"' + (driver.driverKey === state.rightDriverKey ? ' selected' : '') + '>' + esc(driver.fullName + ' · ' + getTrackDominanceDriverShortLabel(driver) + ' · ' + formatLapTime(driver.bestLap.duration, true)) + '</option>';
-        }).join('') + '</optgroup>';
-    }).join('');
+    const leftDriverOptions = sessionData.teams
+        .map(function (team) {
+            return (
+                '<optgroup label="' +
+                esc(team.teamName) +
+                '">' +
+                team.drivers
+                    .map(function (driver) {
+                        return (
+                            '<option value="' +
+                            esc(driver.driverKey) +
+                            '"' +
+                            (driver.driverKey === state.leftDriverKey ? ' selected' : '') +
+                            '>' +
+                            esc(
+                                driver.fullName +
+                                    ' · ' +
+                                    getTrackDominanceDriverShortLabel(driver) +
+                                    ' · ' +
+                                    formatLapTime(driver.bestLap.duration, true)
+                            ) +
+                            '</option>'
+                        );
+                    })
+                    .join('') +
+                '</optgroup>'
+            );
+        })
+        .join('');
+    const rightDriverOptions = sessionData.teams
+        .map(function (team) {
+            return (
+                '<optgroup label="' +
+                esc(team.teamName) +
+                '">' +
+                team.drivers
+                    .map(function (driver) {
+                        return (
+                            '<option value="' +
+                            esc(driver.driverKey) +
+                            '"' +
+                            (driver.driverKey === state.rightDriverKey ? ' selected' : '') +
+                            '>' +
+                            esc(
+                                driver.fullName +
+                                    ' · ' +
+                                    getTrackDominanceDriverShortLabel(driver) +
+                                    ' · ' +
+                                    formatLapTime(driver.bestLap.duration, true)
+                            ) +
+                            '</option>'
+                        );
+                    })
+                    .join('') +
+                '</optgroup>'
+            );
+        })
+        .join('');
 
     const leftDriver = sessionData.driverMap[state.leftDriverKey];
     const rightDriver = sessionData.driverMap[state.rightDriverKey];
     if (!leftDriver || !rightDriver) {
-        setTrustedHtml(trackDominanceTable, '<div class="track-dom-empty-card">'
-            + '<svg class="icon" aria-hidden="true"><use href="#fa-route"/></svg>'
-            + '<p>Δεν ήταν δυνατή η φόρτωση των selected drivers για το session.</p>'
-            + '</div>', 'track dominance missing driver state');
+        setTrustedHtml(
+            trackDominanceTable,
+            '<div class="track-dom-empty-card">' +
+                '<svg class="icon" aria-hidden="true"><use href="#fa-route"/></svg>' +
+                '<p>Δεν ήταν δυνατή η φόρτωση των selected drivers για το session.</p>' +
+                '</div>',
+            'track dominance missing driver state'
+        );
         fireRendered();
         return;
     }
@@ -982,77 +1175,209 @@ function renderTrackDominance(sessionData, pairData, session) {
     const rightChannels = visualPalette.rightChannels;
     const metricComparison = buildTrackDominanceMetricComparison(leftDriver.bestLap, rightDriver.bestLap);
     const finishDelta = pairData ? pairData.finishDelta : leftDriver.bestLap.duration - rightDriver.bestLap.duration;
-    const finishLeader = finishDelta <= 0 ? getTrackDominanceDriverShortLabel(leftDriver) : getTrackDominanceDriverShortLabel(rightDriver);
-    const finishTrailer = finishDelta <= 0 ? getTrackDominanceDriverShortLabel(rightDriver) : getTrackDominanceDriverShortLabel(leftDriver);
+    const finishLeader =
+        finishDelta <= 0
+            ? getTrackDominanceDriverShortLabel(leftDriver)
+            : getTrackDominanceDriverShortLabel(rightDriver);
+    const finishTrailer =
+        finishDelta <= 0
+            ? getTrackDominanceDriverShortLabel(rightDriver)
+            : getTrackDominanceDriverShortLabel(leftDriver);
 
-    let html = '<div class="track-dom-card">'
-        + '<div class="track-dom-head"><div class="track-dom-head-copy"><h3 class="track-dom-head-title">Κυριαρχία πίστας στον ταχύτερο γύρο</h3><p class="track-dom-head-note">Η γραμμή χρωματίζεται με βάση το ποιος οδηγός είναι μπροστά στο ίδιο σημείο του γύρου, χρησιμοποιώντας τον ταχύτερο γύρο κάθε επιλεγμένου οδηγού στη συνεδρία.</p></div><label class="track-dom-controls"><span class="track-dom-controls-label">Διαθέσιμες συνεδρίες</span><select class="track-dom-select" data-track-dom-session aria-label="Επιλογή συνεδρίας για την κυριαρχία πίστας">' + sessionOptions + '</select></label></div>'
-        + '<div class="track-dom-team-pickers">'
-        + '<label class="track-dom-controls"><span class="track-dom-controls-label">Οδηγός 1</span><select class="track-dom-select" data-track-dom-driver="left" aria-label="Επιλογή πρώτου οδηγού για track dominance">' + leftDriverOptions + '</select></label>'
-        + '<label class="track-dom-controls"><span class="track-dom-controls-label">Οδηγός 2</span><select class="track-dom-select" data-track-dom-driver="right" aria-label="Επιλογή δεύτερου οδηγού για track dominance">' + rightDriverOptions + '</select></label>'
-        + '</div>'
-        + '<div class="track-dom-duel">'
-        + renderTrackDominanceDriverCard('left', leftDriver, leftChannels, metricComparison)
-        + '<div class="track-dom-vs-card"><div class="track-dom-vs-label">Συνεδρία</div><div class="track-dom-vs-title">' + esc(session.meeting_name || session.circuit_short_name || session.location || 'Πίστα') + '</div><div class="track-dom-vs-sub">' + esc(sessionLabel(session.session_name || session.session_type || 'Συνεδρία') + (formatSessionDateShort(session) ? ' · ' + formatSessionDateShort(session) : '')) + '</div><div class="track-dom-vs-delta">' + esc(finishLeader + ' -' + Math.abs(finishDelta).toFixed(3) + 's') + '</div><div class="track-dom-vs-note">έναντι ' + esc(finishTrailer) + '</div></div>'
-        + renderTrackDominanceDriverCard('right', rightDriver, rightChannels, metricComparison)
-        + '</div>';
+    let html =
+        '<div class="track-dom-card">' +
+        '<div class="track-dom-head"><div class="track-dom-head-copy"><h3 class="track-dom-head-title">Κυριαρχία πίστας στον ταχύτερο γύρο</h3><p class="track-dom-head-note">Η γραμμή χρωματίζεται με βάση το ποιος οδηγός είναι μπροστά στο ίδιο σημείο του γύρου, χρησιμοποιώντας τον ταχύτερο γύρο κάθε επιλεγμένου οδηγού στη συνεδρία.</p></div><label class="track-dom-controls"><span class="track-dom-controls-label">Διαθέσιμες συνεδρίες</span><select class="track-dom-select" data-track-dom-session aria-label="Επιλογή συνεδρίας για την κυριαρχία πίστας">' +
+        sessionOptions +
+        '</select></label></div>' +
+        '<div class="track-dom-team-pickers">' +
+        '<label class="track-dom-controls"><span class="track-dom-controls-label">Οδηγός 1</span><select class="track-dom-select" data-track-dom-driver="left" aria-label="Επιλογή πρώτου οδηγού για track dominance">' +
+        leftDriverOptions +
+        '</select></label>' +
+        '<label class="track-dom-controls"><span class="track-dom-controls-label">Οδηγός 2</span><select class="track-dom-select" data-track-dom-driver="right" aria-label="Επιλογή δεύτερου οδηγού για track dominance">' +
+        rightDriverOptions +
+        '</select></label>' +
+        '</div>' +
+        '<div class="track-dom-duel">' +
+        renderTrackDominanceDriverCard('left', leftDriver, leftChannels, metricComparison) +
+        '<div class="track-dom-vs-card"><div class="track-dom-vs-label">Συνεδρία</div><div class="track-dom-vs-title">' +
+        esc(session.meeting_name || session.circuit_short_name || session.location || 'Πίστα') +
+        '</div><div class="track-dom-vs-sub">' +
+        esc(
+            sessionLabel(session.session_name || session.session_type || 'Συνεδρία') +
+                (formatSessionDateShort(session) ? ' · ' + formatSessionDateShort(session) : '')
+        ) +
+        '</div><div class="track-dom-vs-delta">' +
+        esc(finishLeader + ' -' + Math.abs(finishDelta).toFixed(3) + 's') +
+        '</div><div class="track-dom-vs-note">έναντι ' +
+        esc(finishTrailer) +
+        '</div></div>' +
+        renderTrackDominanceDriverCard('right', rightDriver, rightChannels, metricComparison) +
+        '</div>';
 
     if (!pairData || !pairData.pathD || !pairData.segments.length) {
-        html += '<div class="track-dom-map-empty"><svg class="icon" aria-hidden="true"><use href="#fa-location-crosshairs"/></svg><p>Υπάρχουν lap times αλλά όχι αρκετά location samples για να χτιστεί το track map αυτής της σύγκρισης.</p></div>';
+        html +=
+            '<div class="track-dom-map-empty"><svg class="icon" aria-hidden="true"><use href="#fa-location-crosshairs"/></svg><p>Υπάρχουν lap times αλλά όχι αρκετά location samples για να χτιστεί το track map αυτής της σύγκρισης.</p></div>';
     } else {
-        let svg = '<svg class="track-dom-track-svg" viewBox="0 0 ' + pairData.viewWidth + ' ' + pairData.viewHeight + '" preserveAspectRatio="xMidYMid meet" aria-label="Track dominance comparison map">'
-            + '<path class="track-dom-track-base" d="' + esc(pairData.pathD) + '"></path>';
+        let svg =
+            '<svg class="track-dom-track-svg" viewBox="0 0 ' +
+            pairData.viewWidth +
+            ' ' +
+            pairData.viewHeight +
+            '" preserveAspectRatio="xMidYMid meet" aria-label="Track dominance comparison map">' +
+            '<path class="track-dom-track-base" d="' +
+            esc(pairData.pathD) +
+            '"></path>';
 
-        pairData.segments.forEach(function(segment) {
-            svg += '<line class="track-dom-segment' + (segment.second ? ' is-second' : '') + '" x1="' + segment.x1.toFixed(2) + '" y1="' + segment.y1.toFixed(2) + '" x2="' + segment.x2.toFixed(2) + '" y2="' + segment.y2.toFixed(2) + '" style="--team-color:' + esc(segment.colorChannels) + ';" data-tooltip="' + esc(segment.tooltip) + '"><title>' + esc(segment.tooltip) + '</title></line>';
+        pairData.segments.forEach(function (segment) {
+            svg +=
+                '<line class="track-dom-segment' +
+                (segment.second ? ' is-second' : '') +
+                '" x1="' +
+                segment.x1.toFixed(2) +
+                '" y1="' +
+                segment.y1.toFixed(2) +
+                '" x2="' +
+                segment.x2.toFixed(2) +
+                '" y2="' +
+                segment.y2.toFixed(2) +
+                '" style="--team-color:' +
+                esc(segment.colorChannels) +
+                ';" data-tooltip="' +
+                esc(segment.tooltip) +
+                '"><title>' +
+                esc(segment.tooltip) +
+                '</title></line>';
         });
 
         if (pairData.startLine) {
-            svg += '<line class="track-dom-track-start-line-backdrop" x1="' + pairData.startLine.x1.toFixed(2) + '" y1="' + pairData.startLine.y1.toFixed(2) + '" x2="' + pairData.startLine.x2.toFixed(2) + '" y2="' + pairData.startLine.y2.toFixed(2) + '"></line>'
-                + '<line class="track-dom-track-start-line" x1="' + pairData.startLine.x1.toFixed(2) + '" y1="' + pairData.startLine.y1.toFixed(2) + '" x2="' + pairData.startLine.x2.toFixed(2) + '" y2="' + pairData.startLine.y2.toFixed(2) + '"></line>'
-                + '<line class="track-dom-track-start-line-checker" x1="' + pairData.startLine.x1.toFixed(2) + '" y1="' + pairData.startLine.y1.toFixed(2) + '" x2="' + pairData.startLine.x2.toFixed(2) + '" y2="' + pairData.startLine.y2.toFixed(2) + '"></line>';
+            svg +=
+                '<line class="track-dom-track-start-line-backdrop" x1="' +
+                pairData.startLine.x1.toFixed(2) +
+                '" y1="' +
+                pairData.startLine.y1.toFixed(2) +
+                '" x2="' +
+                pairData.startLine.x2.toFixed(2) +
+                '" y2="' +
+                pairData.startLine.y2.toFixed(2) +
+                '"></line>' +
+                '<line class="track-dom-track-start-line" x1="' +
+                pairData.startLine.x1.toFixed(2) +
+                '" y1="' +
+                pairData.startLine.y1.toFixed(2) +
+                '" x2="' +
+                pairData.startLine.x2.toFixed(2) +
+                '" y2="' +
+                pairData.startLine.y2.toFixed(2) +
+                '"></line>' +
+                '<line class="track-dom-track-start-line-checker" x1="' +
+                pairData.startLine.x1.toFixed(2) +
+                '" y1="' +
+                pairData.startLine.y1.toFixed(2) +
+                '" x2="' +
+                pairData.startLine.x2.toFixed(2) +
+                '" y2="' +
+                pairData.startLine.y2.toFixed(2) +
+                '"></line>';
         }
 
         svg += '</svg>';
 
-        html += '<div class="track-dom-map-card">'
-            + '<div class="track-dom-map-meta"><div class="track-dom-map-title">Χάρτης κυριαρχίας πίστας</div><div class="track-dom-map-note">Πέρασε τον δείκτη πάνω από την πίστα για τη διαφορά σε κάθε σημείο · η καρό γραμμή δείχνει την εκκίνηση/τερματισμό.</div></div>'
-            + '<div class="st-motion track-dom-track-shell" data-track-dom-shell>' + svg + '<div class="track-dom-tooltip" data-track-dom-tooltip></div></div>'
-            + '<div class="track-dom-advantage">'
-            + '<div class="track-dom-advantage-head"><span class="track-dom-advantage-team left" style="--team-color:' + esc(leftChannels) + ';">' + esc(getTrackDominanceDriverShortLabel(leftDriver)) + ' μπροστά ' + esc(Math.round(pairData.leftLeadPct)) + '%</span><span class="track-dom-advantage-team right' + (visualPalette.second ? ' is-second' : '') + '" style="--team-color:' + esc(rightChannels) + ';">' + esc(getTrackDominanceDriverShortLabel(rightDriver)) + ' μπροστά ' + esc(Math.round(pairData.rightLeadPct)) + '%</span></div>'
-            + '<div class="st-motion track-dom-advantage-bar"><span class="track-dom-advantage-fill left" style="--team-color:' + esc(leftChannels) + ';width:' + pairData.leftLeadPct.toFixed(2) + '%;"></span><span class="track-dom-advantage-fill right" style="--team-color:' + esc(rightChannels) + ';width:' + pairData.rightLeadPct.toFixed(2) + '%;"></span></div>'
-            + '<div class="track-dom-advantage-note">' + esc(finishLeader + ' -' + Math.abs(finishDelta).toFixed(3) + 's έναντι ' + finishTrailer) + ' · μέγιστη διαφορά ' + esc(Math.abs(pairData.peakDelta).toFixed(3)) + 's</div>'
-            + '</div>'
-            + '</div>';
+        html +=
+            '<div class="track-dom-map-card">' +
+            '<div class="track-dom-map-meta"><div class="track-dom-map-title">Χάρτης κυριαρχίας πίστας</div><div class="track-dom-map-note">Πέρασε τον δείκτη πάνω από την πίστα για τη διαφορά σε κάθε σημείο · η καρό γραμμή δείχνει την εκκίνηση/τερματισμό.</div></div>' +
+            '<div class="st-motion track-dom-track-shell" data-track-dom-shell>' +
+            svg +
+            '<div class="track-dom-tooltip" data-track-dom-tooltip></div></div>' +
+            '<div class="track-dom-advantage">' +
+            '<div class="track-dom-advantage-head"><span class="track-dom-advantage-team left" style="--team-color:' +
+            esc(leftChannels) +
+            ';">' +
+            esc(getTrackDominanceDriverShortLabel(leftDriver)) +
+            ' μπροστά ' +
+            esc(Math.round(pairData.leftLeadPct)) +
+            '%</span><span class="track-dom-advantage-team right' +
+            (visualPalette.second ? ' is-second' : '') +
+            '" style="--team-color:' +
+            esc(rightChannels) +
+            ';">' +
+            esc(getTrackDominanceDriverShortLabel(rightDriver)) +
+            ' μπροστά ' +
+            esc(Math.round(pairData.rightLeadPct)) +
+            '%</span></div>' +
+            '<div class="st-motion track-dom-advantage-bar"><span class="track-dom-advantage-fill left" style="--team-color:' +
+            esc(leftChannels) +
+            ';width:' +
+            pairData.leftLeadPct.toFixed(2) +
+            '%;"></span><span class="track-dom-advantage-fill right" style="--team-color:' +
+            esc(rightChannels) +
+            ';width:' +
+            pairData.rightLeadPct.toFixed(2) +
+            '%;"></span></div>' +
+            '<div class="track-dom-advantage-note">' +
+            esc(finishLeader + ' -' + Math.abs(finishDelta).toFixed(3) + 's έναντι ' + finishTrailer) +
+            ' · μέγιστη διαφορά ' +
+            esc(Math.abs(pairData.peakDelta).toFixed(3)) +
+            's</div>' +
+            '</div>' +
+            '</div>';
     }
 
-    html += '<p class="track-dom-footnote">Πηγή: OpenF1. Κάθε οδηγός εκπροσωπείται από τον ταχύτερο γύρο του στη συνεδρία.</p></div>';
+    html +=
+        '<p class="track-dom-footnote">Πηγή: OpenF1. Κάθε οδηγός εκπροσωπείται από τον ταχύτερο γύρο του στη συνεδρία.</p></div>';
 
     setTrustedHtml(trackDominanceTable, html, 'track dominance report template');
-    lastRender = { sessionData: sessionData, pairData: pairData, selection: selection, node: trackDominanceTable.firstElementChild };
+    lastRender = {
+        sessionData: sessionData,
+        pairData: pairData,
+        selection: selection,
+        node: trackDominanceTable.firstElementChild,
+    };
     fireRendered();
 }
 
 function showTrackDominanceError() {
     if (!trackDominanceTable) return;
-    const sessionOptions = state.sessions.slice().reverse().map(function(item) {
-        return '<option value="' + esc(item.session_key) + '"' + (String(item.session_key) === String(state.selectedSessionKey) ? ' selected' : '') + '>' + esc((item.meeting_name || item.circuit_short_name || item.location || 'Session') + ' · ' + sessionLabel(item.session_name || item.session_type || 'Session') + (formatSessionDateShort(item) ? ' · ' + formatSessionDateShort(item) : '')) + '</option>';
-    }).join('');
+    const sessionOptions = state.sessions
+        .slice()
+        .reverse()
+        .map(function (item) {
+            return (
+                '<option value="' +
+                esc(item.session_key) +
+                '"' +
+                (String(item.session_key) === String(state.selectedSessionKey) ? ' selected' : '') +
+                '>' +
+                esc(
+                    (item.meeting_name || item.circuit_short_name || item.location || 'Session') +
+                        ' · ' +
+                        sessionLabel(item.session_name || item.session_type || 'Session') +
+                        (formatSessionDateShort(item) ? ' · ' + formatSessionDateShort(item) : '')
+                ) +
+                '</option>'
+            );
+        })
+        .join('');
 
-    setTrustedHtml(trackDominanceTable, '<div class="track-dom-card">'
-        + '<div class="track-dom-head"><div class="track-dom-head-copy"><h3 class="track-dom-head-title">Κυριαρχία πίστας στον ταχύτερο γύρο</h3><p class="track-dom-head-note">Δεν υπάρχει διαθέσιμο telemetry map για το selected session αυτή τη στιγμή. Διάλεξε άλλο session ή ξαναδοκίμασε όταν το OpenF1 δώσει location samples.</p></div><label class="track-dom-controls"><span class="track-dom-controls-label">Διαθέσιμες συνεδρίες</span><select class="track-dom-select" data-track-dom-session aria-label="Επιλογή συνεδρίας για την κυριαρχία πίστας">' + sessionOptions + '</select></label></div>'
-        + '<div class="track-dom-empty-card">'
-        + '<svg class="icon" aria-hidden="true"><use href="#fa-exclamation-triangle"/></svg>'
-        + '<p>Δεν ήταν δυνατή η φόρτωση του track dominance report για αυτό το session.</p>'
-        + '<p style="font-size:0.82rem;margin:0.35rem 0 0;">Τα πιο πρόσφατα practice sessions συχνά δεν έχουν ακόμη πλήρη OpenF1 location telemetry. Το report παραμένει διαθέσιμο για προηγούμενα completed sessions.</p>'
-        + '<button class="retry-btn" type="button" data-standings-retry="__retryTrackDominance"><svg class="icon" aria-hidden="true"><use href="#fa-redo"/></svg> Νέα προσπάθεια</button>'
-        + '</div></div>', 'track dominance error state');
+    setTrustedHtml(
+        trackDominanceTable,
+        '<div class="track-dom-card">' +
+            '<div class="track-dom-head"><div class="track-dom-head-copy"><h3 class="track-dom-head-title">Κυριαρχία πίστας στον ταχύτερο γύρο</h3><p class="track-dom-head-note">Δεν υπάρχει διαθέσιμο telemetry map για το selected session αυτή τη στιγμή. Διάλεξε άλλο session ή ξαναδοκίμασε όταν το OpenF1 δώσει location samples.</p></div><label class="track-dom-controls"><span class="track-dom-controls-label">Διαθέσιμες συνεδρίες</span><select class="track-dom-select" data-track-dom-session aria-label="Επιλογή συνεδρίας για την κυριαρχία πίστας">' +
+            sessionOptions +
+            '</select></label></div>' +
+            '<div class="track-dom-empty-card">' +
+            '<svg class="icon" aria-hidden="true"><use href="#fa-exclamation-triangle"/></svg>' +
+            '<p>Δεν ήταν δυνατή η φόρτωση του track dominance report για αυτό το session.</p>' +
+            '<p style="font-size:0.82rem;margin:0.35rem 0 0;">Τα πιο πρόσφατα practice sessions συχνά δεν έχουν ακόμη πλήρη OpenF1 location telemetry. Το report παραμένει διαθέσιμο για προηγούμενα completed sessions.</p>' +
+            '<button class="retry-btn" type="button" data-standings-retry="__retryTrackDominance"><svg class="icon" aria-hidden="true"><use href="#fa-redo"/></svg> Νέα προσπάθεια</button>' +
+            '</div></div>',
+        'track dominance error state'
+    );
     fireRendered();
 }
 
 function loadTrackDominanceSessionData(sessionKey) {
     const cacheKey = String(sessionKey);
-    const session = (state.sessions || []).filter(function(item) {
+    const session = (state.sessions || []).filter(function (item) {
         return String(item.session_key) === cacheKey;
     })[0];
     if (!session) return Promise.reject(new Error('Unknown track dominance session'));
@@ -1061,9 +1386,13 @@ function loadTrackDominanceSessionData(sessionKey) {
     return Promise.all([
         fetchOpenF1BySessionKeys(OPENF1, 'drivers', [session.session_key]),
         fetchOpenF1BySessionKeys(OPENF1, 'laps', [session.session_key]),
-        loadDriverRoster(fetchJSON, ROSTER_SNAPSHOT_URL)
-    ]).then(function(payload) {
-        const built = buildTrackDominanceSessionData(session, supplementDriverRecords(payload[0], [session.session_key], payload[2], payload[1]), payload[1]);
+        loadDriverRoster(fetchJSON, ROSTER_SNAPSHOT_URL),
+    ]).then(function (payload) {
+        const built = buildTrackDominanceSessionData(
+            session,
+            supplementDriverRecords(payload[0], [session.session_key], payload[2], payload[1]),
+            payload[1]
+        );
         state.sessionCache[cacheKey] = built;
         return built;
     });
@@ -1079,8 +1408,8 @@ function loadTrackDominancePairData(session, sessionData, leftDriverKey, rightDr
 
     return Promise.all([
         loadTrackDominanceLocationSamples(session.session_key, leftDriver.bestLap),
-        loadTrackDominanceLocationSamples(session.session_key, rightDriver.bestLap)
-    ]).then(function(payload) {
+        loadTrackDominanceLocationSamples(session.session_key, rightDriver.bestLap),
+    ]).then(function (payload) {
         const built = buildTrackDominanceTrackMap(leftDriver, rightDriver, payload[0], payload[1]);
         state.pairCache[cacheKey] = built;
         return built;
@@ -1100,62 +1429,80 @@ function loadAndRenderTrackDominance(useSkeleton) {
 
     const sessionsPromise = state.sessions.length
         ? Promise.resolve(state.sessions)
-        : getCompletedTrackDominanceSessions().then(function(sessions) {
-            state.sessions = sessions;
-            return sessions;
-        });
+        : getCompletedTrackDominanceSessions().then(function (sessions) {
+              state.sessions = sessions;
+              return sessions;
+          });
 
-    sessionsPromise.then(function(sessions) {
-        if (!sessions.length) return { session: null, sessionData: null, pairData: null };
+    sessionsPromise
+        .then(function (sessions) {
+            if (!sessions.length) return { session: null, sessionData: null, pairData: null };
 
-        if (!state.selectedSessionKey || !sessions.some(function(item) { return String(item.session_key) === String(state.selectedSessionKey); })) {
-            const defaultSession = pickDefaultTrackDominanceSession(sessions);
-            state.selectedSessionKey = defaultSession ? String(defaultSession.session_key) : '';
-        }
-
-        const selectedSession = sessions.filter(function(item) {
-            return String(item.session_key) === String(state.selectedSessionKey);
-        })[0];
-
-        return loadTrackDominanceSessionData(state.selectedSessionKey).then(function(sessionData) {
-            const selection = resolveTrackDominanceSelection(sessionData, state.leftDriverKey, state.rightDriverKey);
-            state.leftDriverKey = selection.leftDriverKey;
-            state.rightDriverKey = selection.rightDriverKey;
-
-            if (!selection.leftDriverKey || !selection.rightDriverKey) {
-                return {
-                    session: selectedSession,
-                    sessionData: sessionData,
-                    pairData: null
-                };
+            if (
+                !state.selectedSessionKey ||
+                !sessions.some(function (item) {
+                    return String(item.session_key) === String(state.selectedSessionKey);
+                })
+            ) {
+                const defaultSession = pickDefaultTrackDominanceSession(sessions);
+                state.selectedSessionKey = defaultSession ? String(defaultSession.session_key) : '';
             }
 
-            return loadTrackDominancePairData(selectedSession, sessionData, selection.leftDriverKey, selection.rightDriverKey).then(function(pairData) {
-                return {
-                    session: selectedSession,
-                    sessionData: sessionData,
-                    pairData: pairData
-                };
+            const selectedSession = sessions.filter(function (item) {
+                return String(item.session_key) === String(state.selectedSessionKey);
+            })[0];
+
+            return loadTrackDominanceSessionData(state.selectedSessionKey).then(function (sessionData) {
+                const selection = resolveTrackDominanceSelection(
+                    sessionData,
+                    state.leftDriverKey,
+                    state.rightDriverKey
+                );
+                state.leftDriverKey = selection.leftDriverKey;
+                state.rightDriverKey = selection.rightDriverKey;
+
+                if (!selection.leftDriverKey || !selection.rightDriverKey) {
+                    return {
+                        session: selectedSession,
+                        sessionData: sessionData,
+                        pairData: null,
+                    };
+                }
+
+                return loadTrackDominancePairData(
+                    selectedSession,
+                    sessionData,
+                    selection.leftDriverKey,
+                    selection.rightDriverKey
+                ).then(function (pairData) {
+                    return {
+                        session: selectedSession,
+                        sessionData: sessionData,
+                        pairData: pairData,
+                    };
+                });
             });
+        })
+        .then(function (payload) {
+            renderTrackDominance(payload.sessionData, payload.pairData, payload.session);
+            state.loaded = true;
+        })
+        .catch(function (error) {
+            console.error('Track dominance error:', error);
+            showTrackDominanceError();
+        })
+        .finally(function () {
+            state.loading = false;
+            if (state.pendingReload) {
+                state.pendingReload = false;
+                loadAndRenderTrackDominance(true);
+            }
         });
-    }).then(function(payload) {
-        renderTrackDominance(payload.sessionData, payload.pairData, payload.session);
-        state.loaded = true;
-    }).catch(function(error) {
-        console.error('Track dominance error:', error);
-        showTrackDominanceError();
-    }).finally(function() {
-        state.loading = false;
-        if (state.pendingReload) {
-            state.pendingReload = false;
-            loadAndRenderTrackDominance(true);
-        }
-    });
 }
 
 function hideTrackDominanceTooltip() {
     if (!trackDominanceTable) return;
-    trackDominanceTable.querySelectorAll('[data-track-dom-tooltip]').forEach(function(tooltip) {
+    trackDominanceTable.querySelectorAll('[data-track-dom-tooltip]').forEach(function (tooltip) {
         tooltip.classList.remove('is-active');
     });
 }
@@ -1180,7 +1527,7 @@ function updateTrackDominanceTooltip(segment, event) {
     tooltip.classList.add('is-active');
 }
 
-window.__retryTrackDominance = function() {
+window.__retryTrackDominance = function () {
     state.loaded = false;
     loadAndRenderTrackDominance(true);
 };

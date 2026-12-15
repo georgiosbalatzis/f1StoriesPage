@@ -3,7 +3,7 @@ const {
     extractEmbedPlaceholders,
     splitParagraphsAroundStandaloneEmbeds,
     processStandaloneLinkEmbeds,
-    resolveEmbedPlaceholders
+    resolveEmbedPlaceholders,
 } = require('./embeds');
 const { processDocumentTables, processEmbeddedCSV } = require('./csv-to-table');
 
@@ -22,7 +22,7 @@ async function convertDocxToHtml(filePath) {
                 src: image.src,
                 alt: image.altText || `image-${Date.now()}`,
                 class: 'article-content-img',
-                'data-original-src': image.src
+                'data-original-src': image.src,
             })),
             styleMap: [
                 "p[style-name='Heading 1'] => h1:fresh",
@@ -32,8 +32,8 @@ async function convertDocxToHtml(filePath) {
                 'b => strong',
                 'i => em',
                 'u => u',
-                'br => br'
-            ]
+                'br => br',
+            ],
         });
 
         let htmlContent = result.value.replace(/<p>(#+)\s+(.*?)<\/p>/g, (match, hashes, content) => {
@@ -63,5 +63,5 @@ async function convertDocxToHtml(filePath) {
 }
 
 module.exports = {
-    convertDocxToHtml
+    convertDocxToHtml,
 };

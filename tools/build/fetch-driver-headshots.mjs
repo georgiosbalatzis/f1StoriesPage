@@ -43,7 +43,7 @@ function groupByUrl(entries) {
     return Array.from(groups.entries()).map(([url, keys]) => ({
         url,
         keys,
-        fileSlug: pickCanonicalSlug(keys)
+        fileSlug: pickCanonicalSlug(keys),
     }));
 }
 
@@ -51,8 +51,8 @@ async function downloadBuffer(url) {
     const response = await fetch(url, {
         headers: {
             'User-Agent': USER_AGENT,
-            'Accept': 'image/avif,image/webp,image/png,image/jpeg,*/*'
-        }
+            Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*',
+        },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
     return Buffer.from(await response.arrayBuffer());

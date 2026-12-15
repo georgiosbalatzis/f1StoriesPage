@@ -6,16 +6,18 @@ function renderNavLink(post, direction) {
     const isPrev = direction === 'prev';
     const icon = `<svg class="icon" aria-hidden="true"><use href="#fa-arrow-${isPrev ? 'left' : 'right'}"/></svg>`;
     const label = isPrev ? `${icon} Προηγούμενο` : `Επόμενο ${icon}`;
-    return `<a href="/blog-module/blog-entries/${post.id}/article.html" id="${direction}-article-link" class="article-nav-link ${direction}">`
-        + `<span class="article-nav-label">${label}</span>`
-        + `<span class="article-nav-title">${escapeHtmlAttribute(post.title || '')}</span></a>`;
+    return (
+        `<a href="/blog-module/blog-entries/${post.id}/article.html" id="${direction}-article-link" class="article-nav-link ${direction}">` +
+        `<span class="article-nav-label">${label}</span>` +
+        `<span class="article-nav-title">${escapeHtmlAttribute(post.title || '')}</span></a>`
+    );
 }
 
 function renderArticleNavigation(prevPost, nextPost) {
-    const links = [
-        prevPost ? renderNavLink(prevPost, 'prev') : '',
-        nextPost ? renderNavLink(nextPost, 'next') : ''
-    ].filter(Boolean).map(link => `            ${link}`).join('\n');
+    const links = [prevPost ? renderNavLink(prevPost, 'prev') : '', nextPost ? renderNavLink(nextPost, 'next') : '']
+        .filter(Boolean)
+        .map(link => `            ${link}`)
+        .join('\n');
 
     return `        <div class="article-navigation">
 ${links}
@@ -34,9 +36,12 @@ function articleNavigationMatches(postHtml, prevPost, nextPost) {
     const expectedNext = nextPost ? `/blog-module/blog-entries/${nextPost.id}/article.html` : '';
     const block = postHtml.match(/<div class="article-navigation">[\s\S]*?<\/div>/);
     const expectedBlock = renderArticleNavigation(prevPost, nextPost).trim();
-    return hrefFor('prev-article-link') === expectedPrev
-        && hrefFor('next-article-link') === expectedNext
-        && Boolean(block) && expectedBlock.includes(block[0]);
+    return (
+        hrefFor('prev-article-link') === expectedPrev &&
+        hrefFor('next-article-link') === expectedNext &&
+        Boolean(block) &&
+        expectedBlock.includes(block[0])
+    );
 }
 
 function injectPrevNextLinks(blogPosts) {
@@ -51,7 +56,7 @@ function injectPrevNextLinks(blogPosts) {
 
         // Template placeholders and older rendered blocks are both replaced wholesale.
         const postHtml = originalHtml.replace(
-            /        <div class="article-navigation">[\s\S]*?        <\/div>/,
+            / {8}<div class="article-navigation">[\s\S]*? {8}<\/div>/,
             renderArticleNavigation(prevPost, nextPost)
         );
         if (postHtml !== originalHtml) fs.writeFileSync(postHtmlPath, postHtml);
@@ -61,5 +66,5 @@ function injectPrevNextLinks(blogPosts) {
 module.exports = {
     renderArticleNavigation,
     articleNavigationMatches,
-    injectPrevNextLinks
+    injectPrevNextLinks,
 };

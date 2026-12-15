@@ -4,7 +4,8 @@ import { chromium } from 'playwright-core';
 import { Launcher } from 'chrome-launcher';
 import { checkCompactFocusRings } from '../visual-qa.mjs';
 
-const executablePath = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
+const executablePath =
+    process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || Launcher.getFirstInstallation();
 
 test('focus screenshots recover from a late embed resize and still detect missing rings', async () => {
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
@@ -32,10 +33,13 @@ test('focus screenshots recover from a late embed resize and still detect missin
         assert.ok(issues.every(issue => issue.type === 'control-focus' && /ring only 0% visible/.test(issue.detail)));
 
         await page.addStyleTag({ content: 'button { width: 900px; }' });
-        assert.deepEqual(await checkCompactFocusRings(page, 'latest-article'), [{
-            type: 'control-focus', selector: '.share-btn.facebook',
-            detail: 'focused control did not settle inside the viewport'
-        }]);
+        assert.deepEqual(await checkCompactFocusRings(page, 'latest-article'), [
+            {
+                type: 'control-focus',
+                selector: '.share-btn.facebook',
+                detail: 'focused control did not settle inside the viewport',
+            },
+        ]);
     } finally {
         await browser.close();
     }

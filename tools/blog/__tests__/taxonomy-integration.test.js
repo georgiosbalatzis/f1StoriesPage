@@ -5,43 +5,126 @@ const path = require('node:path');
 const test = require('node:test');
 // The homepage renderers read image sizes measured once per build (image-sizes.primeImageDimensions).
 test.before(() => require('../image-sizes').primeImageDimensions());
-const { PUBLIC_CATEGORIES, AUTHORS, findAuthor, authorLabel, authorThumb, getPostTaxonomy } = require('../../../site/blog-module/taxonomy');
 const {
-    buildIndexPosts, buildCompactIndexData, buildHomeLatest,
-    loadEditorialSelection
-} = require('../index');
-const { refreshArticleTaxonomy, getEditorialProfile, renderArticleSources, renderAuthorCard } = require('../article-render');
+    PUBLIC_CATEGORIES,
+    AUTHORS,
+    findAuthor,
+    authorLabel,
+    authorThumb,
+    getPostTaxonomy,
+} = require('../../../site/blog-module/taxonomy');
+const { buildIndexPosts, buildCompactIndexData, buildHomeLatest, loadEditorialSelection } = require('../index');
+const {
+    refreshArticleTaxonomy,
+    getEditorialProfile,
+    renderArticleSources,
+    renderAuthorCard,
+} = require('../article-render');
 const { extractMetadata } = require('../metadata');
 const { convertTxtToHtml } = require('../parse-txt');
 const { scoreRelatedPosts } = require('../related');
 
 test('archive data separates public categories from searchable detail tags', async () => {
-    const posts = await buildIndexPosts([{
-        id: '20260901W', title: 'Hamilton at Ferrari', author: 'Author',
-        date: '2026-09-01', readingTime: '3 min', excerpt: 'An article.',
-        tag: 'F1', category: 'Racing,-2026,-Lewis-Hamilton,-Ferrari-F1'
-    }]);
+    const posts = await buildIndexPosts([
+        {
+            id: '20260901W',
+            title: 'Hamilton at Ferrari',
+            author: 'Author',
+            date: '2026-09-01',
+            readingTime: '3 min',
+            excerpt: 'An article.',
+            tag: 'F1',
+            category: 'Racing,-2026,-Lewis-Hamilton,-Ferrari-F1',
+        },
+    ]);
     assert.ok(posts[0].categories.every(category => PUBLIC_CATEGORIES.includes(category)));
     assert.ok(posts[0].tags.includes('Lewis Hamilton'));
     assert.ok(posts[0].tags.includes('Ferrari F1'));
     const compact = buildCompactIndexData(posts);
     assert.deepEqual(compact.c, PUBLIC_CATEGORIES);
-    assert.deepEqual(compact.p[0][8].map(index => compact.c[index]), posts[0].categories);
-    assert.deepEqual(compact.p[0][9].map(index => compact.t[index]), posts[0].tags);
+    assert.deepEqual(
+        compact.p[0][8].map(index => compact.c[index]),
+        posts[0].categories
+    );
+    assert.deepEqual(
+        compact.p[0][9].map(index => compact.t[index]),
+        posts[0].tags
+    );
 });
 
 test('compact archive thumbnail variants use an unambiguous run map', () => {
     const compact = buildCompactIndexData([
-        { id: 'a', title: 'A', author: 'Author', date: '2026-09-03', thumbnail: '/blog-module/blog-entries/a/1.webp', thumbnailWidth: 400, thumbnailHeight: 225, excerpt: '', readingTime: '1 min', categories: ['News'], tags: [] },
-        { id: 'b', title: 'B', author: 'Author', date: '2026-09-02', thumbnail: '/blog-module/blog-entries/b/1-card.webp', thumbnailWidth: 400, thumbnailHeight: 225, excerpt: '', readingTime: '1 min', categories: ['News'], tags: [] },
-        { id: 'c', title: 'C', author: 'Author', date: '2026-09-01', thumbnail: '/blog-module/blog-entries/c/1-card.webp', thumbnailWidth: 400, thumbnailHeight: 225, excerpt: '', readingTime: '1 min', categories: ['News'], tags: [] },
-        { id: 'd', title: 'D', author: 'Author', date: '2026-08-31', thumbnail: '/blog-module/blog-entries/d/1.webp', thumbnailWidth: 400, thumbnailHeight: 225, excerpt: '', readingTime: '1 min', categories: ['News'], tags: [] }
+        {
+            id: 'a',
+            title: 'A',
+            author: 'Author',
+            date: '2026-09-03',
+            thumbnail: '/blog-module/blog-entries/a/1.webp',
+            thumbnailWidth: 400,
+            thumbnailHeight: 225,
+            excerpt: '',
+            readingTime: '1 min',
+            categories: ['News'],
+            tags: [],
+        },
+        {
+            id: 'b',
+            title: 'B',
+            author: 'Author',
+            date: '2026-09-02',
+            thumbnail: '/blog-module/blog-entries/b/1-card.webp',
+            thumbnailWidth: 400,
+            thumbnailHeight: 225,
+            excerpt: '',
+            readingTime: '1 min',
+            categories: ['News'],
+            tags: [],
+        },
+        {
+            id: 'c',
+            title: 'C',
+            author: 'Author',
+            date: '2026-09-01',
+            thumbnail: '/blog-module/blog-entries/c/1-card.webp',
+            thumbnailWidth: 400,
+            thumbnailHeight: 225,
+            excerpt: '',
+            readingTime: '1 min',
+            categories: ['News'],
+            tags: [],
+        },
+        {
+            id: 'd',
+            title: 'D',
+            author: 'Author',
+            date: '2026-08-31',
+            thumbnail: '/blog-module/blog-entries/d/1.webp',
+            thumbnailWidth: 400,
+            thumbnailHeight: 225,
+            excerpt: '',
+            readingTime: '1 min',
+            categories: ['News'],
+            tags: [],
+        },
     ]);
     assert.equal(compact.h, '01,12,01');
 });
 
 test('compact archive marks which posts have an editable source.txt', () => {
-    const row = (id, hasSource) => ({ id, title: id, author: 'Author', date: '2026-09-01', thumbnail: '', thumbnailWidth: 400, thumbnailHeight: 225, excerpt: '', readingTime: '1 min', categories: ['News'], tags: [], hasSource });
+    const row = (id, hasSource) => ({
+        id,
+        title: id,
+        author: 'Author',
+        date: '2026-09-01',
+        thumbnail: '',
+        thumbnailWidth: 400,
+        thumbnailHeight: 225,
+        excerpt: '',
+        readingTime: '1 min',
+        categories: ['News'],
+        tags: [],
+        hasSource,
+    });
     assert.equal(buildCompactIndexData([row('a', true), row('b', true), row('c', false)]).s, '12,01');
     assert.equal(buildCompactIndexData([]).s, '');
 });
@@ -59,7 +142,9 @@ test('source-less article taxonomy migration leaves body bytes intact and is ide
     const post = { tag: 'F1', category: oldLabel };
     const updated = refreshArticleTaxonomy(html, post);
     assert.ok(updated.includes(`<div class="article-content">${body}</div>`));
-    assert.ok(updated.includes('<a href="/blog-module/blog/section/history/" class="article-category-link">Ιστορία</a>'));
+    assert.ok(
+        updated.includes('<a href="/blog-module/blog/section/history/" class="article-category-link">Ιστορία</a>')
+    );
     assert.ok(!updated.includes(oldLabel));
     assert.ok(!updated.includes('data-tags='));
     const data = JSON.parse(updated.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
@@ -69,7 +154,8 @@ test('source-less article taxonomy migration leaves body bytes intact and is ide
 
 test('explicit source category survives detailed tags and front matter preserves first body words', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'f1s-taxonomy-source-'));
-    const source = '\uFEFF---\r\ncategory: Opinion\r\ntags: 2026, Lewis Hamilton, Ferrari F1\r\ntitle: A title: with punctuation\r\n---\r\n\r\nOpening words must stay.\r\n\r\nSecond paragraph.\r\n';
+    const source =
+        '\uFEFF---\r\ncategory: Opinion\r\ntags: 2026, Lewis Hamilton, Ferrari F1\r\ntitle: A title: with punctuation\r\n---\r\n\r\nOpening words must stay.\r\n\r\nSecond paragraph.\r\n';
     try {
         const file = path.join(directory, 'source.txt');
         fs.writeFileSync(file, source);
@@ -86,7 +172,11 @@ test('explicit source category survives detailed tags and front matter preserves
 });
 
 test('editorial dossiers use a readable section label and only render safe explicit sources', () => {
-    assert.deepEqual(getEditorialProfile('Technical'), { category: 'Technical', kind: 'technical', label: 'ΤΕΧΝΙΚΟ ΔΕΛΤΙΟ' });
+    assert.deepEqual(getEditorialProfile('Technical'), {
+        category: 'Technical',
+        kind: 'technical',
+        label: 'ΤΕΧΝΙΚΟ ΔΕΛΤΙΟ',
+    });
     assert.equal(getEditorialProfile('Unknown').kind, 'journal');
 
     const sources = renderArticleSources(
@@ -100,10 +190,18 @@ test('editorial dossiers use a readable section label and only render safe expli
 });
 
 test('archive index lists the primary category first', async () => {
-    const [post] = await buildIndexPosts([{
-        id: '20260901W', title: 'A driver analysis', author: 'Author', date: '2026-09-01',
-        categories: ['Analysis', 'Drivers'], category: 'Drivers', readingTime: '3 min', excerpt: ''
-    }]);
+    const [post] = await buildIndexPosts([
+        {
+            id: '20260901W',
+            title: 'A driver analysis',
+            author: 'Author',
+            date: '2026-09-01',
+            categories: ['Analysis', 'Drivers'],
+            category: 'Drivers',
+            readingTime: '3 min',
+            excerpt: '',
+        },
+    ]);
     assert.deepEqual(post.categories, ['Drivers', 'Analysis']);
 });
 
@@ -115,16 +213,25 @@ test('journal selection file is optional and tolerates invalid JSON', () => {
         fs.writeFileSync(broken, '{ "lead": ');
         const warn = console.warn;
         console.warn = () => {};
-        try { assert.deepEqual(loadEditorialSelection(broken), {}); } finally { console.warn = warn; }
+        try {
+            assert.deepEqual(loadEditorialSelection(broken), {});
+        } finally {
+            console.warn = warn;
+        }
     } finally {
         fs.rmSync(directory, { recursive: true, force: true });
     }
 });
 
 test('an article takes its colour from the author-chosen primary category', () => {
-    const html = '<article class="article-container" data-article-kind="analysis"><div class="article-header">x</div></article>'
-        + '<div class="article-content"><p>Body.</p></div>';
-    const updated = refreshArticleTaxonomy(html, { categories: ['Analysis', 'Drivers'], category: 'Drivers', author: 'Themis Charvalis' });
+    const html =
+        '<article class="article-container" data-article-kind="analysis"><div class="article-header">x</div></article>' +
+        '<div class="article-content"><p>Body.</p></div>';
+    const updated = refreshArticleTaxonomy(html, {
+        categories: ['Analysis', 'Drivers'],
+        category: 'Drivers',
+        author: 'Themis Charvalis',
+    });
     assert.match(updated, /data-article-kind="drivers"/);
     assert.match(updated, /data-article-dossier="ΠΡΟΣΩΠΟ ΤΟΥ GRID"/);
 });
@@ -136,7 +243,10 @@ test('every author resolves from the one list, by canonical name or slug', () =>
         assert.equal(findAuthor(author.slug), author);
         assert.equal(authorLabel(author.name), author.label);
         assert.ok(author.portrait && author.specialty && author.bio && author.genitive && /^[A-Z]$/.test(author.code));
-        assert.ok(fs.existsSync(path.join(__dirname, '..', '..', '..', 'site', authorThumb(author))), `${author.slug} thumbnail`);
+        assert.ok(
+            fs.existsSync(path.join(__dirname, '..', '..', '..', 'site', authorThumb(author))),
+            `${author.slug} thumbnail`
+        );
     }
     // The house byline is a writer like the others; unknown names still pass through.
     assert.equal(findAuthor('F1 Stories Team').slug, 'f1-stories');
@@ -147,26 +257,48 @@ test('every author resolves from the one list, by canonical name or slug', () =>
 
 test('THE PADDOCK signs with short bylines and dates the wire, voices and archive', () => {
     const { renderHomeJournal, selectPaddock } = require('../index');
-    const post = (id, author, category, extra = {}) => ({ id, title: `Story ${id}`, author, date: '2026-09-27', readingTime: '4 min', categories: [category], ...extra });
-    const html = renderHomeJournal(selectPaddock([
-        post('L', 'Themis Charvalis', 'Analysis'),
-        post('V1', 'Giannis Poulikidis', 'Opinion'), post('V2', 'Guest Writer', 'Opinion'),
-        post('A1', 'F1 Stories Team', 'History', { excerpt: 'From the archive.' }),
-        post('W1', 'Georgios Balatzis', 'News'), post('W2', 'Georgios Balatzis', 'Drivers')
-    ]), 'The lead dek.');
+    const post = (id, author, category, extra = {}) => ({
+        id,
+        title: `Story ${id}`,
+        author,
+        date: '2026-09-27',
+        readingTime: '4 min',
+        categories: [category],
+        ...extra,
+    });
+    const html = renderHomeJournal(
+        selectPaddock([
+            post('L', 'Themis Charvalis', 'Analysis'),
+            post('V1', 'Giannis Poulikidis', 'Opinion'),
+            post('V2', 'Guest Writer', 'Opinion'),
+            post('A1', 'F1 Stories Team', 'History', { excerpt: 'From the archive.' }),
+            post('W1', 'Georgios Balatzis', 'News'),
+            post('W2', 'Georgios Balatzis', 'Drivers'),
+        ]),
+        'The lead dek.'
+    );
     // Stories without a card image in the repo render as text: the feature, then each desk.
     assert.match(html, /<article class="pd-analysis pd-analysis--text" data-kind="analysis">/);
     assert.match(html, /pd-analysis__dek">The lead dek\./);
     assert.match(html, /home-story__byline">Θ\. ΧΑΡΒΑΛΗΣ · <time datetime="2026-09-27">27 Σεπ 2026<\/time>/);
-    assert.deepEqual([...html.matchAll(/<h4 class="pd-voice__title"><a [^>]+>«Story (\w+)»/g)].map(m => m[1]), ['V1', 'V2']);
+    assert.deepEqual(
+        [...html.matchAll(/<h4 class="pd-voice__title"><a [^>]+>«Story (\w+)»/g)].map(m => m[1]),
+        ['V1', 'V2']
+    );
     assert.match(html, /pd-voice__who"><img src="\/images\/avatars\/SV-96\.webp"[^>]*>ΓΙΑΝΝΗΣ ΠΟΥΛΙΚΙΔΗΣ/);
     // A writer outside the list has no portrait, only the name.
     assert.match(html, /pd-voice__who">GUEST WRITER</);
-    assert.deepEqual([...html.matchAll(/<h4 class="pd-wire__title"><a [^>]+>Story (\w+)/g)].map(m => m[1]), ['W1', 'W2']);
-    assert.match(html, /<time class="pd-wire__date" datetime="2026-09-27"><b>27<\/b>ΣΕΠ<span class="visually-hidden"> 2026<\/span><\/time>/);
+    assert.deepEqual(
+        [...html.matchAll(/<h4 class="pd-wire__title"><a [^>]+>Story (\w+)/g)].map(m => m[1]),
+        ['W1', 'W2']
+    );
+    assert.match(
+        html,
+        /<time class="pd-wire__date" datetime="2026-09-27"><b>27<\/b>ΣΕΠ<span class="visually-hidden"> 2026<\/span><\/time>/
+    );
     assert.match(html, /pd-archive__excerpt">From the archive\./);
     // Number and unit never wrap apart: a no-break space (U+00A0).
-    assert.match(html, /<span>4 ΛΕΠΤΑ<\/span>/);
+    assert.match(html, /<span>4\u00a0ΛΕΠΤΑ<\/span>/);
     assert.doesNotMatch(html, /\d ΛΕΠΤΑ/);
     assert.match(html, /home-story__kind">ΑΝΑΛΥΣΗ/);
     assert.match(html, /home-story__kind">ΙΣΤΟΡΙΑ/);
@@ -174,11 +306,19 @@ test('THE PADDOCK signs with short bylines and dates the wire, voices and archiv
 
 test('ON AIR signs an article like the Journal and shows square art whole', () => {
     const { renderOnAir } = require('../home-panels');
-    const article = (id, title, date, extra = {}) => ({ id, title, date, url: `/blog-module/blog-entries/${id}/article.html`, image: `/blog-module/blog-entries/${id}/1.webp`, author: 'Giannis Poulikidis', ...extra });
+    const article = (id, title, date, extra = {}) => ({
+        id,
+        title,
+        date,
+        url: `/blog-module/blog-entries/${id}/article.html`,
+        image: `/blog-module/blog-entries/${id}/1.webp`,
+        author: 'Giannis Poulikidis',
+        ...extra,
+    });
     const html = renderOnAir([
         article('20261002J', 'BetCast #275: Το Grid', '2026-10-02'),
         article('20260924J', 'BetCast #274: Baku', '2026-09-24', { imageWidth: 300, imageHeight: 300 }),
-        article('20260912J', 'BetCast #273: Προσπεράσεις', '2026-09-12', { imageWidth: 1672, imageHeight: 941 })
+        article('20260912J', 'BetCast #273: Προσπεράσεις', '2026-09-12', { imageWidth: 1672, imageHeight: 941 }),
     ]);
     assert.match(html.split('<ol class="episodes"')[0], /home-story__byline">Γ\. ΠΟΥΛΙΚΙΔΗΣ</);
     assert.equal((html.match(/episode__thumb--contain/g) || []).length, 1);
@@ -187,11 +327,15 @@ test('ON AIR signs an article like the Journal and shows square art whole', () =
 });
 
 test('the homepage cover uses the article header photograph before the card thumbnail', async () => {
-    const [hero] = await buildHomeLatest([{
-        id: '20261007W', title: 'Hamilton', date: '2026-10-07',
-        image: '/blog-module/blog-entries/20261007W/1.webp',
-        backgroundImage: '/blog-module/blog-entries/20261007W/2.webp'
-    }]);
+    const [hero] = await buildHomeLatest([
+        {
+            id: '20261007W',
+            title: 'Hamilton',
+            date: '2026-10-07',
+            image: '/blog-module/blog-entries/20261007W/1.webp',
+            backgroundImage: '/blog-module/blog-entries/20261007W/2.webp',
+        },
+    ]);
     assert.equal(hero.heroImage, '/blog-module/blog-entries/20261007W/2.webp');
     assert.equal(hero.heroAvif, '/blog-module/blog-entries/20261007W/2.avif');
     assert.equal(hero.heroImageWidth, 1350);
@@ -200,25 +344,55 @@ test('the homepage cover uses the article header photograph before the card thum
 
 test('THE GRID renders the top ten, scales bars to the leader, the points share and the pace to the slowest team', () => {
     const { renderNumbers } = require('../home-panels');
-    const driver = (position, code, points, wins = 0) => ({ position: String(position), points: String(points), wins: String(wins), Driver: { code, givenName: 'G', familyName: code }, Constructors: [{ constructorId: 'mercedes', name: 'Mercedes' }] });
-    const team = (position, name, points, wins) => ({ position: String(position), points: String(points), wins: String(wins), Constructor: { constructorId: name.toLowerCase(), name } });
-    const table = (key, rows) => ({ MRData: { StandingsTable: { StandingsLists: [{ season: '2026', round: '15', [key]: rows }] } } });
+    const driver = (position, code, points, wins = 0) => ({
+        position: String(position),
+        points: String(points),
+        wins: String(wins),
+        Driver: { code, givenName: 'G', familyName: code },
+        Constructors: [{ constructorId: 'mercedes', name: 'Mercedes' }],
+    });
+    const team = (position, name, points, wins) => ({
+        position: String(position),
+        points: String(points),
+        wins: String(wins),
+        Constructor: { constructorId: name.toLowerCase(), name },
+    });
+    const table = (key, rows) => ({
+        MRData: { StandingsTable: { StandingsLists: [{ season: '2026', round: '15', [key]: rows }] } },
+    });
     const standings = {
-        driverStandings: table('DriverStandings', [driver(1, 'ANT', 200, 1), driver(2, 'RUS', 100, 2), ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((code, i) => driver(i + 3, code, 50 - i * 5))]),
-        constructorStandings: table('ConstructorStandings', [team(1, 'Mercedes', 300, 11), team(2, 'Ferrari', 100, 0), team(3, 'Cadillac', 0, 0)])
+        driverStandings: table('DriverStandings', [
+            driver(1, 'ANT', 200, 1),
+            driver(2, 'RUS', 100, 2),
+            ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((code, i) => driver(i + 3, code, 50 - i * 5)),
+        ]),
+        constructorStandings: table('ConstructorStandings', [
+            team(1, 'Mercedes', 300, 11),
+            team(2, 'Ferrari', 100, 0),
+            team(3, 'Cadillac', 0, 0),
+        ]),
     };
-    const debrief = { rounds: [
-        { round: 14, location: 'Madrid', racePacePrediction: [
-            { code: 'MER', teamColor: '00D7B6', predictedLap: '1:39.611', gapToFirst: null },
-            { code: 'AMR', teamColor: '229971', gapToFirst: '+0.500' },
-            { code: 'FER', teamColor: 'ED1131', gapToFirst: '+1.000' }
-        ] },
-        { round: 15, location: 'Baku', racePacePrediction: [] }
-    ] };
+    const debrief = {
+        rounds: [
+            {
+                round: 14,
+                location: 'Madrid',
+                racePacePrediction: [
+                    { code: 'MER', teamColor: '00D7B6', predictedLap: '1:39.611', gapToFirst: null },
+                    { code: 'AMR', teamColor: '229971', gapToFirst: '+0.500' },
+                    { code: 'FER', teamColor: 'ED1131', gapToFirst: '+1.000' },
+                ],
+            },
+            { round: 15, location: 'Baku', racePacePrediction: [] },
+        ],
+    };
     const { boards, stamp, season } = renderNumbers(standings, debrief, () => '#123456');
     assert.equal(stamp, '<span>ΣΕΖΟΝ 2026</span><span>ΜΕΤΑ ΤΟΝ ΓΥΡΟ 15</span>');
     // Ten rows, real positions, bars and gaps against the leader.
-    assert.deepEqual([...boards.matchAll(/tower-row__pos">(\d+)</g)].map(m => m[1]), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    assert.deepEqual(
+        [...boards.matchAll(/tower-row__pos">(\d+)</g)].map(m => m[1]),
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+    );
     assert.match(boards, /tower-row__code">RUS[\s\S]*?/);
     assert.match(boards, /--w:50%">\s*<span class="tower-row__pos">2</);
     assert.match(boards, /tower-row__gap">LEADER</);
@@ -235,17 +409,26 @@ test('THE GRID renders the top ten, scales bars to the leader, the points share 
     assert.match(boards, /1:39\.611/);
     // The cover's season line comes from the same snapshot: leader, gap to second, the leading team's wins out of
     // the completed rounds, then the pace prediction with its own round.
-    assert.deepEqual([...season.matchAll(/<b>(.*?)<\/b><span>(.*?)<\/span>/g)].map(m => [m[1], m[2]]), [
-        ['200', 'ANT · ΒΑΘΜΟΙ ΣΤΗΝ ΚΟΡΥΦΗ'], ['+100', 'ΔΙΑΦΟΡΑ ΑΠΟ RUS'], ['11<small>/15</small>', 'ΝΙΚΕΣ MERCEDES'], ['1:39.611', 'ΠΡΟΒΛΕΨΗ ΡΥΘΜΟΥ · MER · R14']
-    ]);
+    assert.deepEqual(
+        [...season.matchAll(/<b>(.*?)<\/b><span>(.*?)<\/span>/g)].map(m => [m[1], m[2]]),
+        [
+            ['200', 'ANT · ΒΑΘΜΟΙ ΣΤΗΝ ΚΟΡΥΦΗ'],
+            ['+100', 'ΔΙΑΦΟΡΑ ΑΠΟ RUS'],
+            ['11<small>/15</small>', 'ΝΙΚΕΣ MERCEDES'],
+            ['1:39.611', 'ΠΡΟΒΛΕΨΗ ΡΥΘΜΟΥ · MER · R14'],
+        ]
+    );
     // A debrief from another season is not shown next to these standings; no standings, no season line.
     const otherSeason = renderNumbers(standings, { ...debrief, season: 2025 }, () => '#123456');
     assert.doesNotMatch(otherSeason.boards, /ΡΥΘΜΟΣ ΑΓΩΝΑ/);
     assert.doesNotMatch(otherSeason.season, /ΠΡΟΒΛΕΨΗ/);
-    assert.deepEqual(renderNumbers(null, debrief, () => '#123456'), { boards: '', season: '', stamp: '', edition: '' });
+    assert.deepEqual(
+        renderNumbers(null, debrief, () => '#123456'),
+        { boards: '', season: '', stamp: '', edition: '' }
+    );
 });
 
-test('the technical spread finds the article\'s team and shows its Friday numbers', () => {
+test("the technical spread finds the article's team and shows its Friday numbers", () => {
     const { findTeamKey, renderTelemetry } = require('../home-panels');
     assert.equal(findTeamKey('Το B-spec της Williams και το πραγματικό τεστ'), 'williams');
     assert.equal(findTeamKey('Mercedes εναντίον Ferrari'), 'mercedes');
@@ -253,13 +436,42 @@ test('the technical spread finds the article\'s team and shows its Friday number
     assert.equal(findTeamKey('Red Bull RB22'), 'red_bull');
     assert.equal(findTeamKey('FIA 2026: κανονισμοί', ''), '');
     const round = {
-        round: 14, grandPrix: 'Madrid GP', singleLapSession: 'Practice 2',
+        round: 14,
+        grandPrix: 'Madrid GP',
+        singleLapSession: 'Practice 2',
         teamIdealLap: [
-            { pos: 1, teamKey: 'mercedes', teamName: 'Mercedes', idealLap: '1:33.524', gapToFirst: '+0.081', s1: '28.9', s2: '33.4', s3: '31.1' },
-            { pos: 2, teamKey: 'ferrari', teamName: 'Ferrari', idealLap: '1:33.443', gapToFirst: null, s1: '28.8', s2: '33.4', s3: '31.1' },
-            { pos: 3, teamKey: 'audi', teamName: 'Audi', idealLap: '1:34.701', gapToFirst: '+1.258', s1: '29.091', s2: '33.892', s3: '31.718' }
+            {
+                pos: 1,
+                teamKey: 'mercedes',
+                teamName: 'Mercedes',
+                idealLap: '1:33.524',
+                gapToFirst: '+0.081',
+                s1: '28.9',
+                s2: '33.4',
+                s3: '31.1',
+            },
+            {
+                pos: 2,
+                teamKey: 'ferrari',
+                teamName: 'Ferrari',
+                idealLap: '1:33.443',
+                gapToFirst: null,
+                s1: '28.8',
+                s2: '33.4',
+                s3: '31.1',
+            },
+            {
+                pos: 3,
+                teamKey: 'audi',
+                teamName: 'Audi',
+                idealLap: '1:34.701',
+                gapToFirst: '+1.258',
+                s1: '29.091',
+                s2: '33.892',
+                s3: '31.718',
+            },
         ],
-        cornerPerformance: [{ teamKey: 'audi', slowCorners: '+0.269', mediumCorners: '+0.568', fastCorners: '+0.604' }]
+        cornerPerformance: [{ teamKey: 'audi', slowCorners: '+0.269', mediumCorners: '+0.568', fastCorners: '+0.604' }],
     };
     const audi = renderTelemetry(round, 'audi');
     assert.match(audi, /AUDI · ΙΔΑΝΙΚΟΣ ΓΥΡΟΣ ΟΜΑΔΑΣ/);
@@ -285,7 +497,7 @@ test('the homepage team gives every writer a spotlight card with their three new
         { id: 'B', title: 'Newest', author: george.name, date: '2026-09-20' },
         { id: 'C', title: 'Other writer', author: 'Themis Charvalis', date: '2026-09-25' },
         { id: 'D', title: 'Second', author: george.name, date: '2026-09-15' },
-        { id: 'E', title: 'Third', author: george.name, date: '2026-09-10' }
+        { id: 'E', title: 'Third', author: george.name, date: '2026-09-10' },
     ];
     const html = renderHomeTeam(posts);
     assert.equal((html.match(/class="team-card[ "]/g) || []).length, AUTHORS.length);
@@ -297,8 +509,14 @@ test('the homepage team gives every writer a spotlight card with their three new
     assert.ok(html.indexOf('class="team-roster"') < html.indexOf('data-team-spotlight'));
     const card = html.slice(html.indexOf('<article class="team-card" data-author-slug="georgios-balatzis"'));
     const stories = card.slice(card.indexOf('team-card__stories'), card.indexOf('</ul>'));
-    assert.deepEqual([...stories.matchAll(/<span>([^<]+)<\/span><a[^>]*>([^<]+)</g)].map(m => [m[1], m[2]]),
-        [['20 Σεπ 2026', 'Newest'], ['15 Σεπ 2026', 'Second'], ['10 Σεπ 2026', 'Third']]);
+    assert.deepEqual(
+        [...stories.matchAll(/<span>([^<]+)<\/span><a[^>]*>([^<]+)</g)].map(m => [m[1], m[2]]),
+        [
+            ['20 Σεπ 2026', 'Newest'],
+            ['15 Σεπ 2026', 'Second'],
+            ['10 Σεπ 2026', 'Third'],
+        ]
+    );
     assert.match(card, /ΟΛΑ ΤΑ ΑΡΘΡΑ ΤΟΥ ΓΙΩΡΓΟΥ/);
 });
 
@@ -319,9 +537,10 @@ test('the article author card signs with the writer and degrades for an unknown 
 });
 
 test('the author card migration replaces the old box once and stays idempotent', () => {
-    const html = '<article class="article-container"><div class="article-header">x</div></article><div class="article-content"><p>Body.</p></div>\n'
-        + '                    <div class="article-author-footer">\n                        <div class="author-box"><p class="author-name" id="author-name"><a href="/authors/">Old</a></p></div>\n                    </div>\n\n'
-        + '                    <div class="sponsor-strip">S</div>';
+    const html =
+        '<article class="article-container"><div class="article-header">x</div></article><div class="article-content"><p>Body.</p></div>\n' +
+        '                    <div class="article-author-footer">\n                        <div class="author-box"><p class="author-name" id="author-name"><a href="/authors/">Old</a></p></div>\n                    </div>\n\n' +
+        '                    <div class="sponsor-strip">S</div>';
     const post = { categories: ['Technical'], author: 'Thanasis Batalas' };
     const once = refreshArticleTaxonomy(html, post);
     assert.doesNotMatch(once, /author-box|article-author-footer/);
@@ -338,7 +557,10 @@ test('related articles use specific internal tags without rewarding generic F1 l
 });
 
 test('legacy headers keep comma-separated detail tags even when phrases contain spaces', () => {
-    const metadata = extractMetadata('source.txt', 'F1 Racing, 2026, Lewis Hamilton, Ferrari F1\n\nA title\n\nBody text.');
+    const metadata = extractMetadata(
+        'source.txt',
+        'F1 Racing, 2026, Lewis Hamilton, Ferrari F1\n\nA title\n\nBody text.'
+    );
     assert.equal(metadata.title, 'A title');
     const taxonomy = getPostTaxonomy(metadata);
     assert.ok(taxonomy.tags.includes('Lewis Hamilton'));

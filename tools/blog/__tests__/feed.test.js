@@ -10,8 +10,13 @@ const { processBlogEntry } = require('../worker');
 
 const now = new Date('2026-10-21T12:00:00Z');
 const post = (id, date = '2026-10-20', extra = {}) => ({
-    id, date, title: 'Ιστορίες Formula 1', excerpt: 'Ανάλυση από την πίστα.',
-    author: 'Themis Charvalis', categories: ['History'], ...extra
+    id,
+    date,
+    title: 'Ιστορίες Formula 1',
+    excerpt: 'Ανάλυση από την πίστα.',
+    author: 'Themis Charvalis',
+    categories: ['History'],
+    ...extra,
 });
 function parse(xml) {
     assert.equal(XMLValidator.validate(xml), true);
@@ -21,7 +26,9 @@ const items = (posts, options = { now }) => parse(renderFeed(posts, options)).ch
 
 test('RSS metadata and UTF-8 Greek, XML characters, entity-like text and controls round-trip', () => {
     const title = 'Ελλάδα & <F1> "Νίκη" \'οδηγού\' &amp; 🏁 ]]>';
-    const xml = renderFeed([post('20261020W', '2026-10-20', { title: title + '\u0001\uFFFE\uD800', excerpt: title })], { now });
+    const xml = renderFeed([post('20261020W', '2026-10-20', { title: title + '\u0001\uFFFE\uD800', excerpt: title })], {
+        now,
+    });
     const rss = parse(xml);
     assert.equal(rss['@_version'], '2.0');
     assert.equal(rss.channel.language, 'el');
@@ -46,28 +53,36 @@ test('publication days use Athens midnight through winter, summer and DST change
         ['2026-03-29', '2026-03-28T22:00:00.000Z'],
         ['2026-03-30', '2026-03-29T21:00:00.000Z'],
         ['2026-10-25', '2026-10-24T21:00:00.000Z'],
-        ['2026-10-26', '2026-10-25T22:00:00.000Z']
-    ]) assert.equal(publicationDate(day).toISOString(), utc);
+        ['2026-10-26', '2026-10-25T22:00:00.000Z'],
+    ])
+        assert.equal(publicationDate(day).toISOString(), utc);
     assert.equal(publicationDate('2026-02-30'), null);
     assert.equal(publicationDate('bad'), null);
 });
 
 test('future dates, missing/invalid dates, drafts and unpublished statuses are excluded', () => {
     const excluded = [
-        post('future', '2026-10-22'), post('invalid', '2026-02-30'), post('missing', ''),
+        post('future', '2026-10-22'),
+        post('invalid', '2026-02-30'),
+        post('missing', ''),
         ...[true, 'true'].map((draft, i) => post(`draft${i}`, undefined, { draft })),
         ...[false, 'false'].map((published, i) => post(`hidden${i}`, undefined, { published })),
-        ...['draft', 'unpublished', 'scheduled'].map(status => post(status, undefined, { status }))
+        ...['draft', 'unpublished', 'scheduled'].map(status => post(status, undefined, { status })),
     ];
     assert.deepEqual(items(excluded), []);
-    assert.equal(items([post('live', undefined, { draft: 'false', published: 'true', status: 'published' })]).length, 1);
+    assert.equal(
+        items([post('live', undefined, { draft: 'false', published: 'true', status: 'published' })]).length,
+        1
+    );
     const boundary = post('athens-tomorrow', '2026-10-22');
     assert.equal(items([boundary], { now: new Date('2026-10-21T20:59:59Z') }).length, 0);
     assert.equal(items([boundary], { now: new Date('2026-10-21T21:00:00Z') }).length, 1);
 });
 
 test('newest 30 publication days only, retaining authoritative same-day order', () => {
-    const posts = Array.from({ length: 45 }, (_, i) => post(`entry${i}`, new Date(Date.UTC(2026, 8, i + 1)).toISOString().slice(0, 10)));
+    const posts = Array.from({ length: 45 }, (_, i) =>
+        post(`entry${i}`, new Date(Date.UTC(2026, 8, i + 1)).toISOString().slice(0, 10))
+    );
     const result = items([post('future', '2099-01-01'), ...posts]);
     assert.equal(result.length, FEED_LIMIT);
     assert.match(result[0].link, /entry44\/article.html$/);
@@ -78,7 +93,9 @@ test('newest 30 publication days only, retaining authoritative same-day order', 
 
 test('GUIDs survive edits; duplicates fail and unknown authors are omitted', () => {
     const before = items([post('stable')])[0];
-    const after = items([post('stable', undefined, { title: 'Νέος τίτλος', excerpt: 'Ενημέρωση', author: 'Unknown' })])[0];
+    const after = items([
+        post('stable', undefined, { title: 'Νέος τίτλος', excerpt: 'Ενημέρωση', author: 'Unknown' }),
+    ])[0];
     assert.equal(before.guid['#text'], after.guid['#text']);
     assert.equal(after['dc:creator'], undefined);
     assert.throws(() => renderFeed([post('duplicate'), post('duplicate')], { now }), /duplicate feed item/);
@@ -111,7 +128,11 @@ test('generated feed URLs match existing article canonicals and pages advertise 
     assert.ok(feedItems.length > 0 && feedItems.length <= FEED_LIMIT);
     assert.equal(new Set(feedItems.map(item => item.guid['#text'])).size, feedItems.length);
     const discovery = `<link rel="alternate" type="application/rss+xml" title="F1 Stories" href="${FEED_URL}">`;
-    for (const file of ['index.html', 'blog-module/blog/index.html', ...feedItems.map(item => new URL(item.link).pathname.slice(1))]) {
+    for (const file of [
+        'index.html',
+        'blog-module/blog/index.html',
+        ...feedItems.map(item => new URL(item.link).pathname.slice(1)),
+    ]) {
         const html = fs.readFileSync(renderedPath(root, decodeURIComponent(file)), 'utf8');
         const head = html.slice(0, html.indexOf('</head>'));
         assert.equal(head.split(discovery).length - 1, 1, `${file}: feed discovery`);

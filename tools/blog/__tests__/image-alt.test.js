@@ -12,8 +12,13 @@ test.before(() => require('../image-sizes').primeImageDimensions());
 
 const root = path.resolve(__dirname, '../../..');
 const story = (id, title = 'Τίτλος άρθρου') => ({
-    id, title, categories: ['Opinion'], date: '2026-10-11', author: 'Giannis Poulikidis',
-    thumbnail: `/blog-module/blog-entries/${id}/1-card.webp`, url: `/blog-module/blog-entries/${id}/article.html`
+    id,
+    title,
+    categories: ['Opinion'],
+    date: '2026-10-11',
+    author: 'Giannis Poulikidis',
+    thumbnail: `/blog-module/blog-entries/${id}/1-card.webp`,
+    url: `/blog-module/blog-entries/${id}/article.html`,
 });
 const images = html => [...html.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
 
@@ -28,7 +33,10 @@ test('standalone editorial figures use verified descriptions; only alt changes i
         const informative = render();
         assert.ok(informative.includes(`alt="${escapeHtmlAttribute(record.alt)}"`));
         assert.equal(informative.replace(/\balt="[^"]*"/g, 'alt=""'), decorative);
-        assert.ok(images(informative).some(tag => /avatars\//.test(tag) && /alt=""/.test(tag)), 'named author portraits stay empty');
+        assert.ok(
+            images(informative).some(tag => /avatars\//.test(tag) && /alt=""/.test(tag)),
+            'named author portraits stay empty'
+        );
     } finally {
         record.alt = original;
     }
@@ -44,15 +52,22 @@ test('headline links and duplicate technical previews retain empty alt, even wit
 });
 
 test('Cast article image links keep their Greek action name and do not repeat it in alt', () => {
-    const article = { ...story('20261010J', 'BetCast #276: Singapore GP'), image: '/blog-module/blog-entries/20261010J/1.webp' };
+    const article = {
+        ...story('20261010J', 'BetCast #276: Singapore GP'),
+        image: '/blog-module/blog-entries/20261010J/1.webp',
+    };
     const articleHtml = renderOnAir([article]);
     assert.match(articleHtml, /aria-label="Διαβάστε: BetCast #276: Singapore GP"/);
     assert.ok(images(articleHtml).every(tag => /\salt=""/.test(tag)));
-
 });
 
 test('gallery photographs have distinct descriptions and repeated metadata application is stable', () => {
-    const body = [3, 4].map(slot => `<div class="gallery-slide"><img src="${slot}.webp" alt="Τίτλος: φωτογραφία ${slot}" class="article-content-img"></div>`).join('');
+    const body = [3, 4]
+        .map(
+            slot =>
+                `<div class="gallery-slide"><img src="${slot}.webp" alt="Τίτλος: φωτογραφία ${slot}" class="article-content-img"></div>`
+        )
+        .join('');
     const rendered = applyBodyMedia(body, '20261020W');
     for (const slot of [3, 4]) assert.ok(rendered.includes(`alt="${mediaFor('20261020W', slot).alt}"`));
     assert.notEqual(mediaFor('20261020W', 3).alt, mediaFor('20261020W', 4).alt);
@@ -61,8 +76,16 @@ test('gallery photographs have distinct descriptions and repeated metadata appli
 });
 
 test('published homepage, article, category and archive samples always declare alt; article descriptions use metadata', () => {
-    const files = ['index.html', 'blog-module/blog/section/technical/index.html', 'blog-module/blog/archive/2026/10/index.html'];
-    for (const [id, slot] of [['20261020W', 2], ['20261015G', 1], ['20261011J', 1]]) {
+    const files = [
+        'index.html',
+        'blog-module/blog/section/technical/index.html',
+        'blog-module/blog/archive/2026/10/index.html',
+    ];
+    for (const [id, slot] of [
+        ['20261020W', 2],
+        ['20261015G', 1],
+        ['20261011J', 1],
+    ]) {
         const file = `blog-module/blog-entries/${id}/article.html`;
         files.push(file);
         const html = fs.readFileSync(renderedPath(root, file), 'utf8');
