@@ -54,9 +54,9 @@ async function main() {
     let totalBytes = 0;
 
     for (const font of FAMILIES) {
-        const css = (await download(`https://fonts.googleapis.com/css2?family=${font.query}&display=swap`)).toString(
-            'utf8'
-        );
+        const css = (
+            await download(`https://fonts.googleapis.com/css2?family=${font.query}&display=optional`)
+        ).toString('utf8');
         const blocks = [...css.matchAll(/\/\*\s*([a-z-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)];
         const found = new Set();
 
