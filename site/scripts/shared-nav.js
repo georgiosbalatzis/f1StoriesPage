@@ -3,7 +3,7 @@
 (function () {
     'use strict';
 
-    var THEME_KEY = 'f1stories-theme';
+    let THEME_KEY = 'f1stories-theme';
 
     function storeTheme(theme) {
         try {
@@ -16,9 +16,9 @@
     }
 
     // ── Navbar Hamburger & Scroll ────────────────
-    var hamburger = document.getElementById('nav-hamburger');
-    var mobileMenu = document.getElementById('nav-mobile');
-    var blogNav = document.getElementById('blog-nav');
+    let hamburger = document.getElementById('nav-hamburger');
+    let mobileMenu = document.getElementById('nav-mobile');
+    let blogNav = document.getElementById('blog-nav');
     if (blogNav) {
         blogNav.querySelectorAll('.blog-nav-link.active, .blog-nav-mobile-link.active').forEach(function (link) {
             link.setAttribute('aria-current', 'page');
@@ -26,13 +26,13 @@
     }
 
     function ensureNavThemeButton() {
-        var navRight = document.querySelector('.blog-nav-right');
+        let navRight = document.querySelector('.blog-nav-right');
         if (!navRight || navRight.querySelector('.theme-toggle-nav-btn')) return;
 
-        var source = document.querySelector('.theme-toggle-menu-btn, body > .theme-toggle-btn');
+        let source = document.querySelector('.theme-toggle-menu-btn, body > .theme-toggle-btn');
         if (!source) return;
 
-        var button = source.cloneNode(true);
+        let button = source.cloneNode(true);
         button.removeAttribute('id');
         button.className = 'theme-toggle-btn theme-toggle-nav-btn';
         button.querySelectorAll('span').forEach(function (label) {
@@ -48,11 +48,11 @@
 
     ensureNavThemeButton();
 
-    var navSnapshot;
+    let navSnapshot;
     function loadNavSnapshot() {
         if (!navSnapshot) {
-            var controller = new AbortController();
-            var timer = setTimeout(function () {
+            let controller = new AbortController();
+            let timer = setTimeout(function () {
                 controller.abort();
             }, 3000);
             navSnapshot = fetch('/data/nav-snapshot.json', { signal: controller.signal })
@@ -71,12 +71,12 @@
 
     // ── Navbar audio player ──────────────────────
     // Only the latest episode plays. A listener who pressed play can resume on the next page in the same tab.
-    var BETCAST_FEED = 'https://anchor.fm/s/101588098/podcast/rss';
+    let BETCAST_FEED = 'https://anchor.fm/s/101588098/podcast/rss';
 
     function safeAudioUrl(value) {
         if (typeof value !== 'string' || value.length > 2048) return '';
         try {
-            var url = new URL(value).href;
+            let url = new URL(value).href;
             return url.length <= 2048 &&
                 /^https:\/\/(?:anchor\.fm\/s\/101588098\/|d3ctxlq1ktw2nl\.cloudfront\.net\/staging\/)/.test(url)
                 ? url
@@ -88,12 +88,12 @@
 
     // Feeds list the newest episode first.
     function newestEnclosure(xml) {
-        var item = new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('item')[0];
-        var tags = item ? item.getElementsByTagName('enclosure') : [];
-        for (var i = 0; i < tags.length; i++) {
-            var href = tags[i].getAttribute('url') || '';
+        let item = new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('item')[0];
+        let tags = item ? item.getElementsByTagName('enclosure') : [];
+        for (let i = 0; i < tags.length; i++) {
+            let href = tags[i].getAttribute('url') || '';
             if (/^audio\//i.test(tags[i].getAttribute('type') || '') || /\.(mp3|m4a|aac|ogg)(\?|$)/i.test(href)) {
-                var safe = safeAudioUrl(href);
+                let safe = safeAudioUrl(href);
                 if (safe) return safe;
             }
         }
@@ -104,19 +104,19 @@
         // Article embeds are whole pages in iframes that share this tab's sessionStorage: each would otherwise
         // resume the episode again as it scrolls into view. Only the top-level page ever hosts the player.
         if (window.self !== window.top || /[?&]embed=1(?:&|$)/.test(window.location.search)) return;
-        var navRight = document.querySelector('.blog-nav-right');
+        let navRight = document.querySelector('.blog-nav-right');
         if (!navRight || navRight.querySelector('.nav-audio')) return;
 
         function el(tag, className) {
-            var node = document.createElement(tag);
+            let node = document.createElement(tag);
             node.className = className;
             return node;
         }
         // Two identical faces: ink underneath, a red copy on top that --p opens from the left (see shared-nav.css).
         function face(extraClass) {
-            var node = el('span', 'nav-audio-face' + (extraClass ? ' ' + extraClass : ''));
+            let node = el('span', 'nav-audio-face' + (extraClass ? ' ' + extraClass : ''));
             node.appendChild(el('span', 'nav-audio-glyph')).setAttribute('aria-hidden', 'true');
-            var word = el('span', 'nav-audio-word');
+            let word = el('span', 'nav-audio-word');
             if (extraClass) {
                 word.setAttribute('data-label', 'ON AIR.');
             } else {
@@ -126,30 +126,30 @@
             node.appendChild(word);
             return node;
         }
-        var root = el('div', 'nav-audio');
-        var button = el('button', 'nav-audio-btn');
+        let root = el('div', 'nav-audio');
+        let button = el('button', 'nav-audio-btn');
         button.type = 'button';
         button.appendChild(face(''));
-        var fillFace = face('nav-audio-face--fill');
+        let fillFace = face('nav-audio-face--fill');
         fillFace.setAttribute('aria-hidden', 'true');
         button.appendChild(fillFace);
-        var note = el('span', 'nav-audio-note');
+        let note = el('span', 'nav-audio-note');
         note.setAttribute('role', 'status');
         root.appendChild(button);
         root.appendChild(note);
         navRight.insertBefore(root, navRight.firstChild);
 
-        var STORE_KEY = 'f1stories-audio';
-        var ready = false;
-        var url = '';
-        var audio = null;
-        var active = false;
-        var buffering = false;
-        var leaving = false;
-        var lastSave = 0;
-        var resumeAt = 0;
-        var ratio = 0;
-        var noteTimer = 0;
+        let STORE_KEY = 'f1stories-audio';
+        let ready = false;
+        let url = '';
+        let audio = null;
+        let active = false;
+        let buffering = false;
+        let leaving = false;
+        let lastSave = 0;
+        let resumeAt = 0;
+        let ratio = 0;
+        let noteTimer = 0;
 
         function render() {
             root.classList.toggle('is-active', active);
@@ -184,7 +184,7 @@
         // Pages are separate documents, so the tab's sessionStorage carries "is it playing, and where" to the next one.
         function readSaved() {
             try {
-                var saved = JSON.parse(sessionStorage.getItem(STORE_KEY));
+                let saved = JSON.parse(sessionStorage.getItem(STORE_KEY));
                 return saved && typeof saved === 'object' ? saved : null;
             } catch (_) {
                 return null;
@@ -237,7 +237,7 @@
             });
             audio.addEventListener('timeupdate', function () {
                 setProgress(ratioOf(audio.currentTime));
-                var now = Date.now();
+                let now = Date.now();
                 if (active && now - lastSave > 1000) {
                     lastSave = now;
                     save(true, audio.currentTime);
@@ -253,7 +253,7 @@
 
         // silent: a resume after navigation may be refused by the browser's autoplay rules; that just leaves it paused.
         function begin(seekTo, silent) {
-            var player = ensureAudio();
+            let player = ensureAudio();
             if (player.getAttribute('src') !== url) {
                 player.src = url;
                 if (seekTo > 1) {
@@ -275,7 +275,7 @@
             active = true;
             save(true, seekTo);
             render();
-            var started;
+            let started;
             try {
                 started = player.play();
             } catch (_) {
@@ -314,18 +314,18 @@
             ready = true;
             url = latest;
             // Only the same (latest) episode carries over; a new episode starts fresh.
-            var saved = readSaved();
+            let saved = readSaved();
             if (!url || !saved || saved.url !== url) return;
-            var elapsed = saved.playing ? Math.min(Math.max((Date.now() - (saved.at || 0)) / 1000, 0), 10) : 0;
+            let elapsed = saved.playing ? Math.min(Math.max((Date.now() - (saved.at || 0)) / 1000, 0), 10) : 0;
             resumeAt = Math.max(0, (Number(saved.time) || 0) + elapsed);
             setProgress(Number(saved.ratio) || 0, true);
             if (saved.playing) begin(resumeAt, true);
         }
 
         async function loadLatest() {
-            var latest = '';
+            let latest = '';
             try {
-                var response = await fetch(BETCAST_FEED, { credentials: 'omit' });
+                let response = await fetch(BETCAST_FEED, { credentials: 'omit' });
                 if (response.ok) latest = newestEnclosure(await response.text());
             } catch (_) {}
             accept(latest);
@@ -333,7 +333,7 @@
 
         render();
         loadNavSnapshot().then(function (snapshot) {
-            var latest = safeAudioUrl(snapshot && snapshot.audioUrl);
+            let latest = safeAudioUrl(snapshot && snapshot.audioUrl);
             if (latest) return accept(latest);
             // Wait for page load so the live feed never competes with the page.
             if (document.readyState === 'complete') loadLatest();
@@ -370,9 +370,9 @@
     }
 
     // ── Scroll to Top ────────────────────────────
-    var scrollBtn = document.getElementById('scroll-to-top');
-    var footerEl = document.querySelector('footer');
-    var footerInView = false;
+    let scrollBtn = document.getElementById('scroll-to-top');
+    let footerEl = document.querySelector('footer');
+    let footerInView = false;
 
     function isNarrowScrollTopLayout() {
         return (
@@ -392,7 +392,7 @@
 
     function isFooterInView() {
         if (!footerEl) return false;
-        var rect = footerEl.getBoundingClientRect();
+        let rect = footerEl.getBoundingClientRect();
         return rect.top < window.innerHeight && rect.bottom > 0;
     }
 
@@ -420,10 +420,10 @@
     );
 
     // ── Theme Toggle ─────────────────────────────
-    var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-toggle-btn'));
+    let themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-toggle-btn'));
 
     function syncThemeToggleState() {
-        var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        let isLight = document.documentElement.getAttribute('data-theme') === 'light';
         themeButtons.forEach(function (themeBtn) {
             themeBtn.setAttribute('aria-pressed', String(isLight));
             themeBtn.setAttribute('aria-label', 'Φωτεινό θέμα');
@@ -434,8 +434,8 @@
         syncThemeToggleState();
         themeButtons.forEach(function (themeBtn) {
             themeBtn.addEventListener('click', function () {
-                var html = document.documentElement;
-                var isLight = html.getAttribute('data-theme') === 'light';
+                let html = document.documentElement;
+                let isLight = html.getAttribute('data-theme') === 'light';
                 if (isLight) {
                     html.removeAttribute('data-theme');
                     storeTheme('dark');
@@ -450,7 +450,7 @@
     }
 
     function getScrollTopThreshold() {
-        var isMobile = window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
+        let isMobile = window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
         if (isMobile) return Math.max(900, Math.round(window.innerHeight * 1.2));
         return window.innerHeight * 2;
     }
@@ -463,12 +463,12 @@
     }
 
     // ── Reading Progress Bar (article pages only) ─
-    var progressBar = document.getElementById('reading-progress');
+    let progressBar = document.getElementById('reading-progress');
 
     function initHorizontalScrollCues() {
-        var selector = '.tyre-pace-chart-scroll, .quali-race-chart-scroll, #category-strip, #author-strip, .legal-toc';
-        var regions = new Map();
-        var nextId = 0;
+        let selector = '.tyre-pace-chart-scroll, .quali-race-chart-scroll, #category-strip, #author-strip, .legal-toc';
+        let regions = new Map();
+        let nextId = 0;
         function scan() {
             regions.forEach(function (state, scroller) {
                 if (!scroller.isConnected) {
@@ -481,7 +481,7 @@
                     regions.get(scroller).update();
                     return;
                 }
-                var label = scroller.matches('.tyre-pace-chart-scroll')
+                let label = scroller.matches('.tyre-pace-chart-scroll')
                     ? 'οδηγούς'
                     : scroller.matches('.quali-race-chart-scroll')
                       ? 'ομάδες'
@@ -490,13 +490,13 @@
                         : scroller.id === 'author-strip'
                           ? 'συντάκτες'
                           : 'ενότητες';
-                var wrapper = document.createElement('div');
+                let wrapper = document.createElement('div');
                 wrapper.className =
                     'horizontal-scroll-region' + (scroller.matches('.legal-toc') ? ' legal-scroll-region' : '');
                 scroller.parentNode.insertBefore(wrapper, scroller);
-                var cue = document.createElement('div');
+                let cue = document.createElement('div');
                 cue.className = 'horizontal-scroll-cue';
-                var description = document.createElement('span');
+                let description = document.createElement('span');
                 description.id = 'horizontal-scroll-hint-' + ++nextId;
                 description.textContent =
                     'Σύρε για ' +
@@ -507,8 +507,8 @@
                           : 'όλες τις ') +
                     label;
                 cue.appendChild(description);
-                var buttons = [-1, 1].map(function (direction) {
-                    var button = document.createElement('button');
+                let buttons = [-1, 1].map(function (direction) {
+                    let button = document.createElement('button');
                     button.type = 'button';
                     button.textContent = direction < 0 ? '←' : '→';
                     button.setAttribute(
@@ -536,14 +536,14 @@
                     scroller.setAttribute('role', 'region');
                     scroller.setAttribute('aria-label', 'Οριζόντια κύλιση: ' + label);
                 }
-                var update = function () {
-                    var maximum = scroller.scrollWidth - scroller.clientWidth;
+                let update = function () {
+                    let maximum = scroller.scrollWidth - scroller.clientWidth;
                     cue.hidden = maximum <= 2 || !scroller.clientWidth;
                     buttons[0].disabled = scroller.scrollLeft <= 2;
                     buttons[1].disabled = scroller.scrollLeft >= maximum - 2;
                 };
                 scroller.addEventListener('scroll', update, { passive: true });
-                var observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+                let observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
                 if (observer) {
                     observer.observe(scroller);
                     if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
@@ -554,7 +554,7 @@
         }
         scan();
         new MutationObserver(function (records) {
-            var relevant = records.some(function (record) {
+            let relevant = records.some(function (record) {
                 if (record.target.nodeType === 1 && record.target.closest(selector)) return true;
                 return (
                     Array.prototype.some.call(record.addedNodes, containsScroller) ||
@@ -570,13 +570,13 @@
         if (document.fonts) document.fonts.ready.then(scan);
     }
     initHorizontalScrollCues();
-    var articleEl = progressBar ? document.querySelector('.article-content') : null;
-    var articleHeight = 0;
-    var articleTop = 0;
+    let articleEl = progressBar ? document.querySelector('.article-content') : null;
+    let articleHeight = 0;
+    let articleTop = 0;
 
     function measureArticle() {
         if (!articleEl) return;
-        var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+        let scrollY = window.pageYOffset || document.documentElement.scrollTop;
         articleHeight = articleEl.offsetHeight || 1;
         articleTop = articleEl.getBoundingClientRect().top + scrollY;
     }
@@ -589,21 +589,21 @@
 
     // ── Single consolidated scroll handler ───────
     if (blogNav || scrollBtn || progressBar) {
-        var scrollTicking = false;
+        let scrollTicking = false;
         window.addEventListener(
             'scroll',
             function () {
                 if (scrollTicking) return;
                 scrollTicking = true;
                 requestAnimationFrame(function () {
-                    var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+                    let scrollY = window.pageYOffset || document.documentElement.scrollTop;
                     if (blogNav) {
                         blogNav.classList.toggle('scrolled', scrollY > 20);
                     }
                     updateScrollTopButton(scrollY);
                     if (progressBar && articleEl) {
-                        var scrolled = scrollY - articleTop + window.innerHeight * 0.3;
-                        var pct = Math.max(0, Math.min(100, (scrolled / articleHeight) * 100));
+                        let scrolled = scrollY - articleTop + window.innerHeight * 0.3;
+                        let pct = Math.max(0, Math.min(100, (scrolled / articleHeight) * 100));
                         progressBar.style.transform = 'scaleX(' + pct / 100 + ')';
                     }
                     scrollTicking = false;
@@ -614,8 +614,8 @@
 
         if (progressBar && articleEl) {
             // Initialise progress on load
-            var initScrollY = window.pageYOffset || document.documentElement.scrollTop;
-            var initScrolled = initScrollY - articleTop + window.innerHeight * 0.3;
+            let initScrollY = window.pageYOffset || document.documentElement.scrollTop;
+            let initScrolled = initScrollY - articleTop + window.innerHeight * 0.3;
             progressBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, initScrolled / articleHeight)) + ')';
         }
     }
@@ -623,7 +623,7 @@
     // ── Next Race Countdown ───────────────────────
     // Offline/pre-fetch calendar: race START instants (UTC) of the 2026 season, kept equal to the FIA schedule
     // (tools/build/__tests__/race-calendar.test.mjs checks rounds, instants and local start times).
-    var FALLBACK_RACES = [
+    let FALLBACK_RACES = [
         { name: 'Australian GP', flag: '\u{1F1E6}\u{1F1FA}', date: '2026-03-08T04:00:00Z' },
         { name: 'Chinese GP', flag: '\u{1F1E8}\u{1F1F3}', date: '2026-03-15T07:00:00Z' },
         { name: 'Japanese GP', flag: '\u{1F1EF}\u{1F1F5}', date: '2026-03-29T05:00:00Z' },
@@ -650,7 +650,7 @@
     ];
 
     // Country → flag emoji mapping for Jolpica API responses
-    var COUNTRY_FLAGS = {
+    let COUNTRY_FLAGS = {
         Australia: '\u{1F1E6}\u{1F1FA}',
         China: '\u{1F1E8}\u{1F1F3}',
         Japan: '\u{1F1EF}\u{1F1F5}',
@@ -682,28 +682,28 @@
 
     // Consecutive F1 rounds are at least about five days apart, while start-time corrections differ by hours.
     const BUNDLED_RESTORE_GAP_MS = 3 * 24 * 60 * 60 * 1000;
-    var RACES = FALLBACK_RACES;
-    var calendarSource = 'fallback';
+    let RACES = FALLBACK_RACES;
+    let calendarSource = 'fallback';
     // Set from a snapshot built after the season ended, when the next season had no published starts yet.
-    var pendingSeason;
-    var countdownNameEl = document.getElementById('next-race-name');
-    var countdownEl = document.getElementById('race-countdown');
-    var countdownMobileEl = document.getElementById('race-countdown-mobile');
-    var countdownFlagEl = document.getElementById('race-flag-emoji');
-    var countdownMobileRootEl = document.getElementById('nav-countdown-mobile');
-    var countdownMobileFlagEl = countdownMobileRootEl
+    let pendingSeason;
+    let countdownNameEl = document.getElementById('next-race-name');
+    let countdownEl = document.getElementById('race-countdown');
+    let countdownMobileEl = document.getElementById('race-countdown-mobile');
+    let countdownFlagEl = document.getElementById('race-flag-emoji');
+    let countdownMobileRootEl = document.getElementById('nav-countdown-mobile');
+    let countdownMobileFlagEl = countdownMobileRootEl
         ? countdownMobileRootEl.querySelector('[data-race-flag-mobile], .countdown-flag-mobile')
         : null;
-    var countdownMobileFallbackIconEl = countdownMobileRootEl ? countdownMobileRootEl.querySelector('.icon, i') : null;
-    var countdownTimer = null;
+    let countdownMobileFallbackIconEl = countdownMobileRootEl ? countdownMobileRootEl.querySelector('.icon, i') : null;
+    let countdownTimer = null;
 
     RACES.forEach(function (r) {
         r.ts = new Date(r.date).getTime();
     });
 
     function getNextRace(now, races = RACES) {
-        var next = null;
-        for (var race of races) {
+        let next = null;
+        for (let race of races) {
             if (race.ts > now && (!next || race.ts < next.ts)) next = race;
         }
         return next;
@@ -711,11 +711,11 @@
 
     function fmtCountdown(ms) {
         if (ms <= 0) return 'ΕΚΚΙΝΗΣΗ!';
-        var s = Math.floor(ms / 1000);
-        var d = Math.floor(s / 86400);
-        var h = Math.floor((s % 86400) / 3600);
-        var m = Math.floor((s % 3600) / 60);
-        var sec = s % 60;
+        let s = Math.floor(ms / 1000);
+        let d = Math.floor(s / 86400);
+        let h = Math.floor((s % 86400) / 3600);
+        let m = Math.floor((s % 3600) / 60);
+        let sec = s % 60;
         if (d > 0) return d + 'd ' + h + 'h ' + m + 'm';
         if (h > 0) return h + 'h ' + m + 'm ' + sec + 's';
         return m + 'm ' + sec + 's';
@@ -723,10 +723,10 @@
 
     function fmtShort(ms) {
         if (ms <= 0) return 'Ξεκίνησε!';
-        var s = Math.floor(ms / 1000);
-        var d = Math.floor(s / 86400);
-        var h = Math.floor((s % 86400) / 3600);
-        var m = Math.floor((s % 3600) / 60);
+        let s = Math.floor(ms / 1000);
+        let d = Math.floor(s / 86400);
+        let h = Math.floor((s % 86400) / 3600);
+        let m = Math.floor((s % 3600) / 60);
         if (d > 0) return d + 'd ' + h + 'h';
         if (h > 0) return h + 'h ' + m + 'm';
         return m + 'm';
@@ -745,7 +745,7 @@
     }
 
     function getCountryFlag(country) {
-        var flag = COUNTRY_FLAGS[country];
+        let flag = COUNTRY_FLAGS[country];
         return typeof flag === 'string' ? flag : '\u{1F3C1}';
     }
 
@@ -772,16 +772,16 @@
     }
 
     function setMobileFlag(flag) {
-        var flagEl = getMobileFlagEl();
+        let flagEl = getMobileFlagEl();
         if (!flagEl) return;
         flagEl.textContent = flag || '\u{1F3C1}';
     }
 
     // This countdown always targets the RACE start (not FP1 or qualifying): say so for tooltips and screen readers,
     // with the start in the visitor's own time zone, and flag a schedule that has not been confirmed by the live API.
-    var targetFormat = null;
+    let targetFormat = null;
     function labelCountdown(race) {
-        var label = 'Αγώνας: ' + race.name;
+        let label = 'Αγώνας: ' + race.name;
         try {
             targetFormat =
                 targetFormat ||
@@ -798,7 +798,7 @@
         } catch (_) {}
         if (calendarSource === 'fallback') label += ' · αποθηκευμένο πρόγραμμα';
         ['nav-countdown', 'nav-countdown-mobile'].forEach(function (id) {
-            var el = document.getElementById(id);
+            let el = document.getElementById(id);
             if (!el) return;
             el.setAttribute('role', 'group');
             el.setAttribute('aria-label', label);
@@ -808,20 +808,20 @@
     }
 
     function tickCountdown() {
-        var now = Date.now();
-        var race = getNextRace(now);
+        let now = Date.now();
+        let race = getNextRace(now);
         // Once the snapshot runs out, read the calendar live, unless the build already found the season over.
-        var refresh = !race && calendarSource === 'snapshot' && pendingSeason !== new Date(now).getUTCFullYear() + 1;
+        let refresh = !race && calendarSource === 'snapshot' && pendingSeason !== new Date(now).getUTCFullYear() + 1;
         if (!race && calendarSource !== 'fallback') {
-            var remaining = FALLBACK_RACES.filter(r => RACES.every(known => r.ts - known.ts > BUNDLED_RESTORE_GAP_MS));
+            let remaining = FALLBACK_RACES.filter(r => RACES.every(known => r.ts - known.ts > BUNDLED_RESTORE_GAP_MS));
             if ((race = getNextRace(now, remaining))) {
                 RACES = remaining;
                 calendarSource = 'fallback';
             }
         }
         if (!race) {
-            var year = new Date(now).getUTCFullYear();
-            var seasonKnown = RACES.some(function (r) {
+            let year = new Date(now).getUTCFullYear();
+            let seasonKnown = RACES.some(function (r) {
                 return new Date(r.ts).getUTCFullYear() === year;
             });
             if (countdownNameEl)
@@ -830,14 +830,14 @@
             if (countdownMobileEl) countdownMobileEl.textContent = seasonKnown ? 'Τέλος' : 'Αναμονή';
             setMobileFlag(null);
             ['nav-countdown', 'nav-countdown-mobile'].forEach(function (id) {
-                var el = document.getElementById(id);
+                let el = document.getElementById(id);
                 if (el)
                     ['aria-label', 'title'].forEach(function (a) {
                         el.removeAttribute(a);
                     });
             });
         } else {
-            var ms = race.ts - now;
+            let ms = race.ts - now;
             if (countdownNameEl) countdownNameEl.textContent = race.name;
             if (countdownEl) countdownEl.textContent = fmtCountdown(ms);
             if (countdownMobileEl) countdownMobileEl.textContent = fmtShort(ms);
@@ -870,26 +870,26 @@
     }
 
     function parseSnapshotRaces(snapshot) {
-        var races = snapshot && snapshot.races;
+        let races = snapshot && snapshot.races;
         if (!Array.isArray(races) || !races.length || races.length > 32) return null;
-        var parsed = races.map(function (r) {
+        let parsed = races.map(function (r) {
             return r && typeof r.country === 'string' && r.country.trim() && r.country.length <= 80
                 ? { name: r.name, flag: getCountryFlag(r.country), ts: r.ts }
                 : null;
         });
-        var year = new Date().getUTCFullYear();
+        let year = new Date().getUTCFullYear();
         return validSchedule(parsed, year) || validSchedule(parsed, year + 1) ? parsed : null;
     }
 
     function parseJolpicaRaces(data) {
         try {
-            var races = data.MRData.RaceTable.Races;
+            let races = data.MRData.RaceTable.Races;
             return races.map(function (r) {
-                var country = r.Circuit.Location.country;
-                var flag = getCountryFlag(String(country || '').trim());
+                let country = r.Circuit.Location.country;
+                let flag = getCountryFlag(String(country || '').trim());
                 // An unpublished start time cannot truthfully drive a countdown.
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !/^\d{2}:\d{2}:\d{2}Z$/.test(r.time)) return null;
-                var date = new Date(r.date + 'T' + r.time);
+                let date = new Date(r.date + 'T' + r.time);
                 if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== r.date) return null;
                 return { name: r.raceName.replace('Grand Prix', 'GP'), flag: flag, ts: date.getTime() };
             });
@@ -898,16 +898,16 @@
         }
     }
 
-    var liveRequested = false;
+    let liveRequested = false;
     function loadLiveSchedule() {
         if (liveRequested) return;
         liveRequested = true;
-        var CACHE_KEY = 'f1s-schedule-v2';
-        var CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
-        var now = Date.now();
-        var year = new Date(now).getUTCFullYear();
+        let CACHE_KEY = 'f1s-schedule-v2';
+        let CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+        let now = Date.now();
+        let year = new Date(now).getUTCFullYear();
         try {
-            var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
+            let cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
             if (
                 cached &&
                 typeof cached.ts === 'number' &&
@@ -927,7 +927,7 @@
                 return r.ok ? r.json() : Promise.reject();
             })
             .then(function (data) {
-                var parsed = parseJolpicaRaces(data);
+                let parsed = parseJolpicaRaces(data);
                 if (validSchedule(parsed, year)) {
                     RACES = parsed;
                     calendarSource = 'live';
@@ -946,7 +946,7 @@
     if (countdownNameEl || countdownEl || countdownMobileEl || countdownFlagEl) {
         tickCountdown(); // start immediately with fallback
         loadNavSnapshot().then(function (snapshot) {
-            var races = parseSnapshotRaces(snapshot);
+            let races = parseSnapshotRaces(snapshot);
             if (!races) return loadLiveSchedule();
             RACES = races;
             calendarSource = 'snapshot';

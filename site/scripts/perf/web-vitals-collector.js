@@ -6,18 +6,18 @@ export function start(existingConsent) {
 
     if (!('performance' in window) || location.protocol === 'file:') return;
 
-    var CONSENT_KEY = 'f1stories-cookie-consent-v1';
-    var IMPLEMENTATION = 'wv6.2.3-rum1';
-    var bootstrapped = false;
-    var withdrawn = false;
-    var previous = {};
-    var observationStart;
-    var observedRestore = false;
-    var viewport;
+    let CONSENT_KEY = 'f1stories-cookie-consent-v1';
+    let IMPLEMENTATION = 'wv6.2.3-rum1';
+    let bootstrapped = false;
+    let withdrawn = false;
+    let previous = {};
+    let observationStart;
+    let observedRestore = false;
+    let viewport;
 
     function hasAnalyticsConsent() {
         try {
-            var consent = JSON.parse(localStorage.getItem(CONSENT_KEY));
+            let consent = JSON.parse(localStorage.getItem(CONSENT_KEY));
             return !!(consent && consent.analytics === true);
         } catch (_) {
             return false;
@@ -25,7 +25,7 @@ export function start(existingConsent) {
     }
 
     function pageGroup() {
-        var path = location.pathname;
+        let path = location.pathname;
         if (path === '/' || path === '/index.html') return 'home';
         if (path.indexOf('/blog-module/blog-entries/') === 0) return 'article';
         if (path.indexOf('/blog-module/blog/') === 0) return 'edition';
@@ -43,9 +43,9 @@ export function start(existingConsent) {
             return;
         }
         if (withdrawn || !window.f1storiesAnalytics || !Number.isFinite(metric.value) || metric.value < 0) return;
-        var last = previous[metric.name];
+        let last = previous[metric.name];
         if (last && last.id === metric.id && last.value === metric.value) return;
-        var revision = last && last.id === metric.id ? last.revision + 1 : 1;
+        let revision = last && last.id === metric.id ? last.revision + 1 : 1;
         previous[metric.name] = { id: metric.id, value: metric.value, revision: revision };
 
         // Updates share the library ID: reports must select the LAST revision per ID.

@@ -539,9 +539,9 @@ if (typeof document !== 'undefined')
                     }
                 });
 
-                var stage = carousel.querySelector('.gallery-carousel-stage');
+                let stage = carousel.querySelector('.gallery-carousel-stage');
                 if (!stage) return;
-                var touchStartX = 0;
+                let touchStartX = 0;
                 stage.addEventListener(
                     'touchstart',
                     function (e) {
@@ -552,7 +552,7 @@ if (typeof document !== 'undefined')
                 stage.addEventListener(
                     'touchend',
                     function (e) {
-                        var dx = e.changedTouches[0].clientX - touchStartX;
+                        let dx = e.changedTouches[0].clientX - touchStartX;
                         if (Math.abs(dx) > 40) {
                             if (dx < 0) goTo(current + 1);
                             else goTo(current - 1);

@@ -1,7 +1,8 @@
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const fs = require('fs');
-const path = require('path');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const OPENF1 = 'https://api.openf1.org/v1';
 const CACHE_VERSION = 1;
@@ -988,9 +989,9 @@ async function updateDirtyAirCache(options) {
     };
 }
 
-module.exports = {
-    DIRTY_AIR_CACHE_OUTPUT_PATH: OUTPUT_PATH,
-    DIRTY_AIR_CACHE_VERSION: CACHE_VERSION,
+export {
+    OUTPUT_PATH as DIRTY_AIR_CACHE_OUTPUT_PATH,
+    CACHE_VERSION as DIRTY_AIR_CACHE_VERSION,
     updateDirtyAirCache,
     writeDirtyAirSplit,
 };

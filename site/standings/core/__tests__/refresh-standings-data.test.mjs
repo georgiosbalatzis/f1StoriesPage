@@ -11,9 +11,9 @@ const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
 const STUB = path.join(HERE, 'fixtures', 'refresh-fetch-stub.mjs');
 const SOURCES = [
     'tools/build/refresh-standings-data.mjs',
-    'tools/standings/dirty-air-cache.js',
-    'site/standings/debrief-cache.js',
-    'tools/standings/debrief-metrics.js',
+    'tools/standings/dirty-air-cache.mjs',
+    'tools/standings/debrief-cache.mjs',
+    'tools/standings/debrief-metrics.mjs',
 ];
 
 const STANDINGS = 'site/standings/standings-cache.json';

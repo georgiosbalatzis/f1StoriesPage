@@ -7,7 +7,7 @@
 
     if (!('serviceWorker' in navigator)) return;
 
-    var RELOAD_FLAG = 'f1s-sw-removed';
+    let RELOAD_FLAG = 'f1s-sw-removed';
 
     navigator.serviceWorker
         .getRegistrations()
@@ -25,12 +25,12 @@
         .then(function () {
             if (!('caches' in window)) return false;
             return caches.keys().then(function (keys) {
-                var ours = keys.filter(function (key) {
+                let ours = keys.filter(function (key) {
                     return /^f1s-(?:shell|pages|assets|data)-v\d+$/.test(key);
                 });
                 // v41 (caches named -v40) answered stamped CSS/JS with its old copies, so a page it
                 // controlled can be mis-styled until one uncontrolled load. v42 served fresh assets.
-                var stale = ours.some(function (key) {
+                let stale = ours.some(function (key) {
                     return !/-v42$/.test(key);
                 });
                 return Promise.all(

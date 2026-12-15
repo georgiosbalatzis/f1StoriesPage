@@ -1,11 +1,11 @@
 (function () {
     'use strict';
 
-    var directory = document.querySelector('[data-author-directory]');
+    let directory = document.querySelector('[data-author-directory]');
     if (!directory) return;
 
-    var profiles = Array.prototype.slice.call(directory.querySelectorAll('[data-author-slug]'));
-    var requested = new URL(window.location.href).searchParams.get('author');
+    let profiles = Array.prototype.slice.call(directory.querySelectorAll('[data-author-slug]'));
+    let requested = new URL(window.location.href).searchParams.get('author');
     if (!requested) return;
 
     function slug(value) {
@@ -17,8 +17,8 @@
             .replace(/^-+|-+$/g, '');
     }
 
-    var wanted = slug(requested);
-    var selected = profiles.find(function (profile) {
+    let wanted = slug(requested);
+    let selected = profiles.find(function (profile) {
         return (
             slug(profile.getAttribute('data-author-slug')) === wanted ||
             slug(profile.getAttribute('data-author-name')) === wanted
@@ -30,19 +30,19 @@
     selected.classList.add('is-selected');
     selected.setAttribute('aria-current', 'page');
 
-    var heading = selected.querySelector('.author-profile__name');
-    var name = heading ? heading.textContent.trim() : '';
+    let heading = selected.querySelector('.author-profile__name');
+    let name = heading ? heading.textContent.trim() : '';
     if (name && heading) document.title = name + ' | F1 Stories';
 
     // The page header speaks for the selected author, not the whole directory.
-    var title = document.querySelector('.authors-intro h1');
+    let title = document.querySelector('.authors-intro h1');
     if (name && title) {
-        var accent = title.querySelector('.editorial-accent');
+        let accent = title.querySelector('.editorial-accent');
         title.textContent = name;
         if (accent) title.appendChild(accent);
     }
-    var desk = selected.querySelector('.author-profile__kicker');
-    var folioDesk = document.querySelector('.authors-edition > span:last-child');
+    let desk = selected.querySelector('.author-profile__kicker');
+    let folioDesk = document.querySelector('.authors-edition > span:last-child');
     if (desk && folioDesk) {
         folioDesk.textContent = desk.textContent
             .normalize('NFD')
@@ -50,9 +50,9 @@
             .toUpperCase()
             .normalize('NFC');
     }
-    var introCopy = document.querySelector('.authors-intro__copy');
+    let introCopy = document.querySelector('.authors-intro__copy');
     if (introCopy) introCopy.hidden = true;
 
-    var back = document.querySelector('[data-author-directory-back]');
+    let back = document.querySelector('[data-author-directory-back]');
     if (back) back.hidden = false;
 })();

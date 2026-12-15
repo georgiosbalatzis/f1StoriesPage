@@ -4,19 +4,19 @@
 (function () {
     'use strict';
 
-    var SNAPSHOT_URL = '/dashboard/data/snapshot.json';
-    var STALE_MS = 48 * 60 * 60 * 1000; // a daily refresh that missed more than one run
-    var SVG = 'http://www.w3.org/2000/svg';
-    var panels = document.querySelectorAll('[data-state]');
-    var form = document.querySelector('.dash-form');
-    var input = document.getElementById('dash-key');
-    var keyError = document.querySelector('[data-key-error]');
-    var reason = document.querySelector('[data-unavailable-reason]');
-    var integer = new Intl.NumberFormat('el-GR');
-    var decimal = new Intl.NumberFormat('el-GR', { maximumFractionDigits: 1 });
-    var envelope = null;
+    let SNAPSHOT_URL = '/dashboard/data/snapshot.json';
+    let STALE_MS = 48 * 60 * 60 * 1000; // a daily refresh that missed more than one run
+    let SVG = 'http://www.w3.org/2000/svg';
+    let panels = document.querySelectorAll('[data-state]');
+    let form = document.querySelector('.dash-form');
+    let input = document.getElementById('dash-key');
+    let keyError = document.querySelector('[data-key-error]');
+    let reason = document.querySelector('[data-unavailable-reason]');
+    let integer = new Intl.NumberFormat('el-GR');
+    let decimal = new Intl.NumberFormat('el-GR', { maximumFractionDigits: 1 });
+    let envelope = null;
     // Charts drawn at their real pixel width (so labels keep their size); redrawn on resize, dropped on lock.
-    var sized = [];
+    let sized = [];
 
     function show(state) {
         panels.forEach(function (panel) {
@@ -30,14 +30,14 @@
     }
 
     function node(tag, text, className) {
-        var element = document.createElement(tag);
+        let element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
         if (className) element.className = className;
         return element;
     }
 
     function shape(tag, attributes, title) {
-        var element = document.createElementNS(SVG, tag);
+        let element = document.createElementNS(SVG, tag);
         Object.keys(attributes).forEach(function (name) {
             element.setAttribute(name, attributes[name]);
         });
@@ -97,14 +97,14 @@
 
     // columns: [[heading, row => text], …]
     function table(target, columns, rows) {
-        var element = node('table');
-        var head = element.appendChild(node('thead')).appendChild(node('tr'));
+        let element = node('table');
+        let head = element.appendChild(node('thead')).appendChild(node('tr'));
         columns.forEach(function (column) {
             head.appendChild(node('th', column[0])).setAttribute('scope', 'col');
         });
-        var body = element.appendChild(node('tbody'));
+        let body = element.appendChild(node('tbody'));
         rows.forEach(function (row) {
-            var tr = body.appendChild(node('tr'));
+            let tr = body.appendChild(node('tr'));
             columns.forEach(function (column) {
                 tr.appendChild(node('td', column[1](row)));
             });
@@ -115,7 +115,7 @@
     // A horizontal bar on a scale that always reaches the sample threshold, with the threshold drawn as a tick:
     // a hollow bar that stops short of the tick is a small sample. Stretched by CSS, so only rectangles and lines.
     function scaleBar(value, max, threshold, className) {
-        var bar = shape('svg', {
+        let bar = shape('svg', {
             viewBox: '0 0 100 10',
             preserveAspectRatio: 'none',
             'aria-hidden': 'true',
@@ -132,7 +132,7 @@
                     class: value < threshold ? 'dash-mark is-small' : 'dash-mark',
                 })
             );
-        var t = ((threshold / max) * 100).toFixed(2);
+        let t = ((threshold / max) * 100).toFixed(2);
         bar.appendChild(shape('line', { x1: t, x2: t, y1: 0, y2: 10, class: 'dash-scale-threshold' }));
         return bar;
     }
@@ -141,8 +141,8 @@
     // rows: [{ name, meta, value, extra }]; adequacy is the count against the threshold, as in the models.
     function classification(target, rows, options) {
         if (!rows.length) return target.appendChild(node('p', options.empty, 'dash-copy'));
-        var threshold = options.threshold;
-        var max = Math.max.apply(
+        let threshold = options.threshold;
+        let max = Math.max.apply(
             null,
             rows
                 .map(function (row) {
@@ -150,9 +150,9 @@
                 })
                 .concat(threshold)
         );
-        var element = target.appendChild(node('table', undefined, 'dash-class-table'));
+        let element = target.appendChild(node('table', undefined, 'dash-class-table'));
         element.appendChild(node('caption', options.caption, 'dash-sr'));
-        var head = element.appendChild(node('thead')).appendChild(node('tr'));
+        let head = element.appendChild(node('thead')).appendChild(node('tr'));
         [
             ['Θ.', 'dash-class-pos'],
             [options.nameLabel, 'dash-class-label'],
@@ -164,12 +164,12 @@
                 head.appendChild(node('th', column[0], column[1])).setAttribute('scope', 'col');
             });
         head.querySelector('.dash-class-bar').appendChild(node('span', 'Κλίμακα έως το όριο δείγματος', 'dash-sr'));
-        var body = element.appendChild(node('tbody'));
+        let body = element.appendChild(node('tbody'));
         rows.forEach(function (row, i) {
-            var small = row.value < threshold;
-            var tr = body.appendChild(node('tr', undefined, small ? 'is-small' : ''));
+            let small = row.value < threshold;
+            let tr = body.appendChild(node('tr', undefined, small ? 'is-small' : ''));
             tr.appendChild(node('td', String(i + 1), 'dash-class-pos'));
-            var name = tr.appendChild(node('td', undefined, 'dash-class-label'));
+            let name = tr.appendChild(node('td', undefined, 'dash-class-label'));
             name.appendChild(node('span', row.name, 'dash-class-name'));
             if (row.meta) name.appendChild(node('span', row.meta, 'dash-class-meta'));
             if (options.extraLabel)
@@ -180,7 +180,7 @@
             tr.appendChild(node('td', undefined, 'dash-class-bar')).appendChild(
                 scaleBar(row.value, max, threshold, 'dash-scale')
             );
-            var value = tr.appendChild(node('td', integer.format(row.value), 'dash-class-value'));
+            let value = tr.appendChild(node('td', integer.format(row.value), 'dash-class-value'));
             if (small) value.appendChild(node('span', ' (μικρό δείγμα)', 'dash-sr'));
             if (options.extraLabel) tr.appendChild(node('td', row.extra, 'dash-class-extra'));
         });
@@ -190,16 +190,16 @@
     // One dot per event in rows of `threshold`, over an empty first row: a count that leaves the first row
     // unfilled is still a small sample. Drawn at a fixed pitch, so a dot always means one event.
     function dotStrip(value, threshold) {
-        var pitch = 8,
+        let pitch = 8,
             rows = Math.max(1, Math.ceil(value / threshold));
-        var strip = shape('svg', {
+        let strip = shape('svg', {
             viewBox: '0 0 ' + threshold * pitch + ' ' + rows * pitch,
             width: threshold * pitch,
             height: rows * pitch,
             'aria-hidden': 'true',
             class: 'dash-units',
         });
-        for (var i = 0; i < Math.max(value, threshold); i++) {
+        for (let i = 0; i < Math.max(value, threshold); i++) {
             strip.appendChild(
                 shape('circle', {
                     cx: ((i % threshold) + 0.5) * pitch,
@@ -216,8 +216,8 @@
     // larger counts fall back to the threshold scale. Counts at or over the threshold are set bold.
     function ledger(target, rows, options) {
         if (!rows.length) return target.appendChild(node('p', options.empty, 'dash-copy'));
-        var threshold = options.threshold;
-        var max = Math.max.apply(
+        let threshold = options.threshold;
+        let max = Math.max.apply(
             null,
             rows
                 .map(function (row) {
@@ -225,10 +225,10 @@
                 })
                 .concat(threshold)
         );
-        var dots = max <= threshold * 3;
-        var element = target.appendChild(node('table', undefined, 'dash-ledger-table'));
+        let dots = max <= threshold * 3;
+        let element = target.appendChild(node('table', undefined, 'dash-ledger-table'));
         element.appendChild(node('caption', options.caption, 'dash-sr'));
-        var head = element.appendChild(node('thead')).appendChild(node('tr'));
+        let head = element.appendChild(node('thead')).appendChild(node('tr'));
         [
             [options.nameLabel, ''],
             [options.valueLabel, 'dash-ledger-value'],
@@ -237,11 +237,11 @@
             .forEach(function (column) {
                 head.appendChild(node('th', column[0], column[1])).setAttribute('scope', 'col');
             });
-        var body = element.appendChild(node('tbody'));
+        let body = element.appendChild(node('tbody'));
         rows.forEach(function (row) {
-            var small = row.value < threshold;
-            var tr = body.appendChild(node('tr', undefined, small ? 'is-small' : 'is-adequate'));
-            var name = tr.appendChild(node('td'));
+            let small = row.value < threshold;
+            let tr = body.appendChild(node('tr', undefined, small ? 'is-small' : 'is-adequate'));
+            let name = tr.appendChild(node('td'));
             name.appendChild(node('span', row.name, 'dash-class-name'));
             if (row.meta) name.appendChild(node('span', row.meta, 'dash-class-meta'));
             name.appendChild(
@@ -249,11 +249,11 @@
                     ? dotStrip(row.value, threshold)
                     : scaleBar(row.value, max, threshold, 'dash-scale dash-ledger-scale')
             );
-            var value = tr.appendChild(node('td', integer.format(row.value), 'dash-ledger-value'));
+            let value = tr.appendChild(node('td', integer.format(row.value), 'dash-ledger-value'));
             if (small) value.appendChild(node('span', ' (μικρό δείγμα)', 'dash-sr'));
             if (options.extraLabel) tr.appendChild(node('td', row.extra, 'dash-ledger-value dash-ledger-extra'));
         });
-        var adequate = rows.filter(function (row) {
+        let adequate = rows.filter(function (row) {
             return row.value >= threshold;
         }).length;
         target.appendChild(
@@ -270,14 +270,14 @@
     }
 
     function drawSized(target, draw) {
-        var entry = { target: target, draw: draw };
+        let entry = { target: target, draw: draw };
         sized.push(entry);
         redraw(entry);
     }
 
     // Height-only resizes (a phone's address bar) keep the drawing, so the chart's reveal does not replay.
     function redraw(entry) {
-        var width = Math.max(280, Math.round(entry.target.getBoundingClientRect().width) || 640);
+        let width = Math.max(280, Math.round(entry.target.getBoundingClientRect().width) || 640);
         if (width === entry.width && entry.target.firstChild) return;
         entry.width = width;
         entry.target.replaceChildren();
@@ -288,11 +288,11 @@
     // (the page's one "small sample" mark), and a day without page views is a grey baseline tick. Weekends (race weekends) are banded. The only line is the 7-day mean, drawn as a
     // step per day from the seventh day on: nothing is interpolated between raw daily values.
     function activityChart(target, rows, threshold, width) {
-        var narrow = width < 520;
-        var top = 40,
+        let narrow = width < 520;
+        let top = 40,
             plot = narrow ? 120 : 170,
             height = top + plot + 30;
-        var max = Math.max.apply(
+        let max = Math.max.apply(
             null,
             rows
                 .map(function (row) {
@@ -300,31 +300,31 @@
                 })
                 .concat(threshold)
         );
-        var peak = rows.reduce(function (best, row) {
+        let peak = rows.reduce(function (best, row) {
             return row.page_view_events > best.page_view_events ? row : best;
         }, rows[0]);
-        var slotWidth = width / rows.length,
+        let slotWidth = width / rows.length,
             barWidth = Math.max(2, Math.min(slotWidth * 0.56, 16));
-        var base = top + plot;
-        var y = function (value) {
+        let base = top + plot;
+        let y = function (value) {
             return base - (value / max) * plot;
         };
-        var addDays = function (iso, n) {
+        let addDays = function (iso, n) {
             return new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
         };
-        var firstMeanDay = rows.length ? addDays(rows[0].event_day, 6) : '';
-        var mean = function (i) {
+        let firstMeanDay = rows.length ? addDays(rows[0].event_day, 6) : '';
+        let mean = function (i) {
             if (rows[i].event_day < firstMeanDay) return null;
-            var startDay = addDays(rows[i].event_day, -6);
-            var span = rows.filter(function (row) {
+            let startDay = addDays(rows[i].event_day, -6);
+            let span = rows.filter(function (row) {
                 return row.event_day >= startDay && row.event_day <= rows[i].event_day;
             });
             return span.length ? sum(span, 'page_view_events') / span.length : null;
         };
-        var weekend = function (row) {
+        let weekend = function (row) {
             return [0, 6].indexOf(new Date(row.event_day + 'T00:00:00Z').getUTCDay()) >= 0;
         };
-        var chart = target.appendChild(
+        let chart = target.appendChild(
             shape('svg', {
                 viewBox: '0 0 ' + width + ' ' + height,
                 width: width,
@@ -354,13 +354,13 @@
                     })
                 );
         });
-        var key = 0;
+        let key = 0;
         if (rows.some(weekend)) {
             chart.appendChild(shape('rect', { x: 0, y: 2, width: 12, height: 12, class: 'dash-weekend' }));
             label(chart, 18, 12, 'Σαββατοκύριακο', 'dash-tick');
             key = 128;
         }
-        var thresholdLine = shape('line', {
+        let thresholdLine = shape('line', {
             x1: 0,
             x2: width,
             y1: y(threshold),
@@ -368,9 +368,9 @@
             class: 'dash-chart-threshold',
         });
         label(chart, width, y(threshold) - 6, threshold + ' · όριο δείγματος', 'dash-tick', 'end');
-        var marks = chart.appendChild(shape('g', { class: 'dash-chart-marks' }));
-        var bars = rows.map(function (row, i) {
-            var center = (i + 0.5) * slotWidth,
+        let marks = chart.appendChild(shape('g', { class: 'dash-chart-marks' }));
+        let bars = rows.map(function (row, i) {
+            let center = (i + 0.5) * slotWidth,
                 barHeight = (row.page_view_events / max) * plot;
             if (!row.page_view_events)
                 marks.appendChild(
@@ -397,9 +397,9 @@
                 return mean(i) !== null;
             })
         ) {
-            var d = '';
+            let d = '';
             rows.forEach(function (row, i) {
-                var avg = mean(i);
+                let avg = mean(i);
                 if (avg === null) return;
                 d +=
                     (d ? 'V' : 'M' + (i * slotWidth).toFixed(1) + ' ') +
@@ -412,7 +412,7 @@
             label(chart, key + 22, 12, 'Μέσος όρος 7 ημερών', 'dash-tick');
         }
         chart.appendChild(shape('line', { x1: 0, x2: width, y1: base + 0.5, y2: base + 0.5, class: 'dash-axis' }));
-        var peakIndex = rows.indexOf(peak);
+        let peakIndex = rows.indexOf(peak);
         if (peak.page_view_events) {
             label(
                 chart,
@@ -424,14 +424,14 @@
             );
         }
         // Up to 8 days every label sits under its own column (kept inside the chart); longer windows pin the ends.
-        var few = rows.length <= 8;
-        var step = few ? (slotWidth >= 56 ? 1 : 2) : narrow ? 14 : 7;
+        let few = rows.length <= 8;
+        let step = few ? (slotWidth >= 56 ? 1 : 2) : narrow ? 14 : 7;
         rows.forEach(function (row, i) {
-            var last = i === rows.length - 1;
+            let last = i === rows.length - 1;
             if (i % step && !last) return;
             if (!last && i && rows.length - 1 - i < step / 2) return; // keep the last label clear of the one before
-            var anchor = few ? 'middle' : i === 0 ? 'start' : last ? 'end' : 'middle';
-            var x =
+            let anchor = few ? 'middle' : i === 0 ? 'start' : last ? 'end' : 'middle';
+            let x =
                 anchor === 'start'
                     ? 0
                     : anchor === 'end'
@@ -442,34 +442,34 @@
         chart.appendChild(thresholdLine); // over the columns, so it reads through the tall ones
 
         // Pointer readout (the exact table below stays the accessible route to every value).
-        var focus = chart.appendChild(shape('g', { class: 'dash-focus', visibility: 'hidden', 'aria-hidden': 'true' }));
-        var cross = focus.appendChild(shape('line', { y1: top - 6, y2: base, class: 'dash-cross' }));
-        var tip = focus.appendChild(shape('g', {}));
-        var tipBox = tip.appendChild(shape('rect', { x: 0, y: 0, height: 42, rx: 2, class: 'dash-tip' }));
-        var tipDay = tip.appendChild(shape('text', { x: 8, y: 17, class: 'dash-tick dash-tick-strong' }));
-        var tipValue = tip.appendChild(shape('text', { x: 8, y: 34, class: 'dash-tick' }));
-        var active = null;
+        let focus = chart.appendChild(shape('g', { class: 'dash-focus', visibility: 'hidden', 'aria-hidden': 'true' }));
+        let cross = focus.appendChild(shape('line', { y1: top - 6, y2: base, class: 'dash-cross' }));
+        let tip = focus.appendChild(shape('g', {}));
+        let tipBox = tip.appendChild(shape('rect', { x: 0, y: 0, height: 42, rx: 2, class: 'dash-tip' }));
+        let tipDay = tip.appendChild(shape('text', { x: 8, y: 17, class: 'dash-tick dash-tick-strong' }));
+        let tipValue = tip.appendChild(shape('text', { x: 8, y: 34, class: 'dash-tick' }));
+        let active = null;
         function point(i) {
             if (active) active.classList.remove('is-active');
             active = i < 0 ? null : bars[i];
             focus.setAttribute('visibility', active ? 'visible' : 'hidden');
             if (!active) return;
             active.classList.add('is-active');
-            var center = (i + 0.5) * slotWidth;
+            let center = (i + 0.5) * slotWidth;
             cross.setAttribute('x1', center.toFixed(1));
             cross.setAttribute('x2', center.toFixed(1));
             tipDay.textContent = day(rows[i].event_day, true);
-            var tipMean = mean(i);
+            let tipMean = mean(i);
             tipValue.textContent =
                 plural(rows[i].page_view_events, 'προβολή', 'προβολές') +
                 (tipMean !== null ? ' · μ.ό. 7 ημ. ' + decimal.format(tipMean) : '');
-            var tipWidth = Math.max(tipDay.getComputedTextLength(), tipValue.getComputedTextLength()) + 16;
+            let tipWidth = Math.max(tipDay.getComputedTextLength(), tipValue.getComputedTextLength()) + 16;
             tipBox.setAttribute('width', tipWidth.toFixed(1));
-            var x = center + 10 + tipWidth > width ? center - 10 - tipWidth : center + 10;
+            let x = center + 10 + tipWidth > width ? center - 10 - tipWidth : center + 10;
             tip.setAttribute('transform', 'translate(' + Math.max(0, x).toFixed(1) + ' ' + top + ')');
         }
         function track(event) {
-            var box = chart.getBoundingClientRect();
+            let box = chart.getBoundingClientRect();
             point(
                 Math.min(
                     rows.length - 1,
@@ -484,7 +484,7 @@
         });
     }
 
-    var CWV = {
+    let CWV = {
         LCP: {
             max: 6000,
             good: 2500,
@@ -518,12 +518,12 @@
     // poor thresholds. A filled marker has at least `minimum` observations; a hollow one is a small sample.
     // Zones in timing-screen sector colours, always named in the key, so colour is never the only cue.
     function vitalBullets(target, rows, minimum, width) {
-        var narrow = width < 520,
+        let narrow = width < 520,
             labelWidth = narrow ? 0 : 150,
             valueWidth = narrow ? 64 : 150,
             rowHeight = narrow ? 52 : 32;
-        var scaleWidth = width - labelWidth - valueWidth - 12;
-        var key = target.appendChild(node('p', undefined, 'dash-zone-key'));
+        let scaleWidth = width - labelWidth - valueWidth - 12;
+        let key = target.appendChild(node('p', undefined, 'dash-zone-key'));
         [
             ['good', 'Καλό'],
             ['mid', 'Θέλει βελτίωση'],
@@ -533,13 +533,13 @@
         });
         key.appendChild(node('span', 'Κούφιο σημάδι: μικρό δείγμα', 'dash-zone-key-small'));
         ['LCP', 'INP', 'CLS'].forEach(function (metric) {
-            var spec = CWV[metric];
-            var cohort = rows.filter(function (row) {
+            let spec = CWV[metric];
+            let cohort = rows.filter(function (row) {
                 return row.metric === metric && row.core_web_vital;
             });
             if (!cohort.length) return;
-            var height = 26 + cohort.length * rowHeight;
-            var svg = target.appendChild(
+            let height = 26 + cohort.length * rowHeight;
+            let svg = target.appendChild(
                 shape('svg', {
                     viewBox: '0 0 ' + width + ' ' + height,
                     width: width,
@@ -549,15 +549,15 @@
                         metric + ' p75 ανά κλάση κάλυψης· καλό έως ' + spec.limits[0] + ', κακό από ' + spec.limits[1],
                 })
             );
-            var x = function (value) {
+            let x = function (value) {
                 return labelWidth + (Math.min(value, spec.max) / spec.max) * scaleWidth;
             };
             label(svg, 0, 13, metric, 'dash-tick dash-tick-strong');
             label(svg, x(spec.good), 13, spec.limits[0], 'dash-tick', 'middle');
             label(svg, x(spec.poor), 13, spec.limits[1], 'dash-tick', 'middle');
             cohort.forEach(function (row, i) {
-                var rowTop = 22 + i * rowHeight;
-                var barTop = narrow ? rowTop + 26 : rowTop + 9;
+                let rowTop = 22 + i * rowHeight;
+                let barTop = narrow ? rowTop + 26 : rowTop + 9;
                 label(svg, 0, narrow ? rowTop + 13 : barTop + 10, row.coverage, 'dash-tick');
                 [
                     [0, spec.good, 'dash-zone-good'],
@@ -574,11 +574,11 @@
                         })
                     );
                 });
-                var detail = row.observations
+                let detail = row.observations
                     ? plural(row.observations, 'παρατήρηση', 'παρατηρήσεις')
                     : 'καμία παρατήρηση';
                 if (row.p75 !== null && row.observations) {
-                    var small = row.observations < minimum,
+                    let small = row.observations < minimum,
                         at = x(row.p75);
                     svg.appendChild(
                         shape('path', {
@@ -645,7 +645,7 @@
 
     // Greek names for the models' own classes (13 source_surface, 28 classify_path, link_section_class). The raw
     // class always stays visible, and an unlisted value is shown as is, never renamed or dropped.
-    var CLASS_NAMES = {
+    let CLASS_NAMES = {
         home: 'Αρχική',
         article: 'Άρθρο',
         edition: 'Έκδοση / αρχείο',
@@ -667,7 +667,7 @@
         '(none)': 'Χωρίς τιμή',
     };
     // Short matrix headings; the full class stays in the table and in each heading's accessible name.
-    var SHORT_NAMES = {
+    let SHORT_NAMES = {
         home: 'Αρχική',
         article: 'Άρθρο',
         edition: 'Έκδοση',
@@ -679,7 +679,7 @@
         missing: 'Χωρίς',
         other: 'Άλλο',
     };
-    var CHANNEL_NAMES = {
+    let CHANNEL_NAMES = {
         organic_search_reported: 'Οργανική αναζήτηση',
         direct_or_unknown: 'Απευθείας ή άγνωστη',
         unassigned: 'Χωρίς ανάθεση (GA4)',
@@ -698,20 +698,20 @@
     };
 
     function className(value) {
-        var text = value === null || value === undefined ? '(none)' : String(value);
+        let text = value === null || value === undefined ? '(none)' : String(value);
         return Object.prototype.hasOwnProperty.call(CLASS_NAMES, text) ? CLASS_NAMES[text] + ' · ' + text : text;
     }
 
     function plainName(map, value) {
-        var text = value === null || value === undefined ? '(none)' : String(value);
+        let text = value === null || value === undefined ? '(none)' : String(value);
         return Object.prototype.hasOwnProperty.call(map, text) ? map[text] : text;
     }
 
     // Sums click_events per key. Every input row is one disjoint group of events, so sums never double count.
     function clickTotals(rows, keyOf) {
-        var groups = new Map();
+        let groups = new Map();
         rows.forEach(function (row) {
-            var key = keyOf(row);
+            let key = keyOf(row);
             if (!groups.has(key)) groups.set(key, { row: row, clicks: 0 });
             groups.get(key).clicks += row.click_events;
         });
@@ -745,18 +745,18 @@
     // Source section × destination section, click counts in the cells. Shade steps only help find the larger
     // cells; the number is always printed, and an empty pair is a dot, never a claim about use.
     function navigationMatrix(target, groups) {
-        var keyed = function (key) {
+        let keyed = function (key) {
             return groups.map(function (g) {
                 return { key: g.row[key], click_events: g.clicks };
             });
         };
-        var sources = clickTotals(keyed('source_section'), function (r) {
+        let sources = clickTotals(keyed('source_section'), function (r) {
             return r.key;
         });
-        var destinations = clickTotals(keyed('destination_section'), function (r) {
+        let destinations = clickTotals(keyed('destination_section'), function (r) {
             return r.key;
         });
-        var max = Math.max.apply(
+        let max = Math.max.apply(
             null,
             groups
                 .map(function (g) {
@@ -764,30 +764,30 @@
                 })
                 .concat(1)
         );
-        var cells = {};
+        let cells = {};
         groups.forEach(function (g) {
             cells[g.row.source_section + '\u0000' + g.row.destination_section] = g.clicks;
         });
-        var element = target.appendChild(node('table', undefined, 'dash-matrix'));
+        let element = target.appendChild(node('table', undefined, 'dash-matrix'));
         element.appendChild(
             node('caption', 'Κλικ ανά ενότητα προέλευσης (γραμμές) και ενότητα προορισμού (στήλες)', 'dash-sr')
         );
-        var head = element.appendChild(node('thead')).appendChild(node('tr'));
+        let head = element.appendChild(node('thead')).appendChild(node('tr'));
         head.appendChild(node('th', 'Από \\ Προς', 'dash-matrix-corner')).setAttribute('scope', 'col');
         destinations.forEach(function (d) {
-            var th = head.appendChild(node('th', plainName(SHORT_NAMES, d.row.key)));
+            let th = head.appendChild(node('th', plainName(SHORT_NAMES, d.row.key)));
             th.setAttribute('scope', 'col');
             th.setAttribute('aria-label', className(d.row.key));
         });
         head.appendChild(node('th', 'Σύνολο', 'dash-matrix-total')).setAttribute('scope', 'col');
-        var body = element.appendChild(node('tbody'));
+        let body = element.appendChild(node('tbody'));
         sources.forEach(function (s) {
-            var tr = body.appendChild(node('tr'));
-            var th = tr.appendChild(node('th', plainName(SHORT_NAMES, s.row.key)));
+            let tr = body.appendChild(node('tr'));
+            let th = tr.appendChild(node('th', plainName(SHORT_NAMES, s.row.key)));
             th.setAttribute('scope', 'row');
             th.setAttribute('aria-label', className(s.row.key));
             destinations.forEach(function (d) {
-                var value = cells[s.row.key + '\u0000' + d.row.key];
+                let value = cells[s.row.key + '\u0000' + d.row.key];
                 tr.appendChild(
                     node(
                         'td',
@@ -801,7 +801,7 @@
     }
 
     function checkItem(target, ok, text) {
-        var item = target.appendChild(node('li', undefined, ok ? '' : 'is-warning'));
+        let item = target.appendChild(node('li', undefined, ok ? '' : 'is-warning'));
         item.appendChild(node('span', ok ? 'OK' : 'Προσοχή', 'dash-ledger-mark'));
         item.appendChild(node('span', text));
     }
@@ -817,22 +817,22 @@
                     return total + row.count;
                 }, 0);
         }
-        var resolved = count('observations', function (c) {
+        let resolved = count('observations', function (c) {
             return c === 'resolved';
         });
-        var conflicts = count('observations', function (c) {
+        let conflicts = count('observations', function (c) {
             return c === 'final_snapshot_conflicting';
         });
-        var excluded = count('scan_consent', function (c) {
+        let excluded = count('scan_consent', function (c) {
             return c !== 'Yes';
         });
-        var invalid = count('observation_validity', function (c) {
+        let invalid = count('observation_validity', function (c) {
             return c !== 'valid';
         });
-        var disagreements = count('library_rating', function (c) {
+        let disagreements = count('library_rating', function (c) {
             return c !== 'agrees';
         });
-        var checks = [
+        let checks = [
             [
                 resolved >= minimum,
                 plural(resolved, 'παρατήρηση', 'παρατηρήσεις') +
@@ -868,12 +868,12 @@
     // Discovery and navigation refresh weekly, so show their own as_of dates.
     // Older snapshots without these models display a pending state.
     function renderDiscovery(header, payload) {
-        var models = payload.models,
+        let models = payload.models,
             minimum = payload.minEvents;
-        var discovery = models['13-article-discovery'],
+        let discovery = models['13-article-discovery'],
             navigation = models['28-internal-navigation'];
-        var none = 'Δεν καταγράφηκαν κλικ στην περίοδο. Αυτό δεν αποδεικνύει ότι δεν έγιναν (συναίνεση, καταγραφή).';
-        var names = ['discovery-surfaces', 'discovery-sections', 'discovery-articles', 'discovery-transitions'];
+        let none = 'Δεν καταγράφηκαν κλικ στην περίοδο. Αυτό δεν αποδεικνύει ότι δεν έγιναν (συναίνεση, καταγραφή).';
+        let names = ['discovery-surfaces', 'discovery-sections', 'discovery-articles', 'discovery-transitions'];
         if (!Array.isArray(discovery) || !Array.isArray(navigation)) {
             field('discovery-window').textContent = 'σε αναμονή';
             field('discovery-freshness').textContent = '';
@@ -890,11 +890,11 @@
             lede('navigation', 'Σε αναμονή της πρώτης εβδομαδιαίας ενημέρωσης.');
             return { pending: true };
         }
-        var scope = payload.modelWindows && payload.modelWindows['13-article-discovery'];
-        var asOf = scope && scope.asOf ? scope.asOf : header.asOf;
-        var start = scope ? scope.start : header.start,
+        let scope = payload.modelWindows && payload.modelWindows['13-article-discovery'];
+        let asOf = scope && scope.asOf ? scope.asOf : header.asOf;
+        let start = scope ? scope.start : header.start,
             end = scope ? scope.end : header.end;
-        var age = Math.round((Date.parse(header.asOf) - Date.parse(asOf)) / 86400000);
+        let age = Math.round((Date.parse(header.asOf) - Date.parse(asOf)) / 86400000);
         field('discovery-window').textContent = day(start, true) + ' – ' + day(end, true);
         field('discovery-freshness').textContent =
             'Εβδομαδιαία ενότητα: ' +
@@ -905,13 +905,13 @@
                   (age === 1 ? ' ημέρα' : ' ημέρες') +
                   '. Ανανεώνεται κάθε 7 ημέρες.');
 
-        var surfaces = clickTotals(discovery, function (r) {
+        let surfaces = clickTotals(discovery, function (r) {
             return r.source_surface;
         });
-        var sections = clickTotals(navigation, function (r) {
+        let sections = clickTotals(navigation, function (r) {
             return r.link_section;
         });
-        var destinations = clickTotals(
+        let destinations = clickTotals(
             discovery.filter(function (r) {
                 return r.destination_article_id !== '(unmapped)';
             }),
@@ -919,17 +919,17 @@
                 return r.destination_article_id;
             }
         );
-        var pairs = clickTotals(navigation, function (r) {
+        let pairs = clickTotals(navigation, function (r) {
             return r.source_section + '\u0000' + r.destination_section;
         });
-        var unmapped = discovery
+        let unmapped = discovery
             .filter(function (r) {
                 return r.destination_article_id === '(unmapped)';
             })
             .reduce(function (total, r) {
                 return total + r.click_events;
             }, 0);
-        var options = { threshold: minimum, valueLabel: 'Κλικ', unit: 'ένα κλικ', empty: none };
+        let options = { threshold: minimum, valueLabel: 'Κλικ', unit: 'ένα κλικ', empty: none };
 
         ledger(
             slot('viz', 'discovery-surfaces'),
@@ -1053,9 +1053,9 @@
             none
         );
 
-        var clicks = sum(discovery, 'click_events'),
+        let clicks = sum(discovery, 'click_events'),
             internal = sum(navigation, 'click_events');
-        var pair = pairs.length
+        let pair = pairs.length
             ? plainName(SHORT_NAMES, pairs[0].row.source_section) +
               ' → ' +
               plainName(SHORT_NAMES, pairs[0].row.destination_section)
@@ -1093,7 +1093,7 @@
 
     // On a discovery day the RUM pair is carried from the previous snapshot; its own as_of day and window are shown.
     function carriedNote(name, scope) {
-        var target = field(name);
+        let target = field(name);
         target.hidden = !(scope && scope.asOf);
         target.textContent = target.hidden
             ? ''
@@ -1107,35 +1107,35 @@
 
     // The running order: one factual line per section, with its period and anything that needs attention.
     function overview(items) {
-        var list = slot('list', 'overview');
+        let list = slot('list', 'overview');
         items.forEach(function (item, i) {
-            var link = list.appendChild(node('li', undefined, item.alert ? 'is-alert' : '')).appendChild(node('a'));
+            let link = list.appendChild(node('li', undefined, item.alert ? 'is-alert' : '')).appendChild(node('a'));
             link.setAttribute('href', '#' + item.id);
             link.appendChild(node('span', String(i + 1).padStart(2, '0'), 'dash-order-no'));
             link.appendChild(node('span', item.name, 'dash-order-name'));
             link.appendChild(node('span', item.fact, 'dash-order-fact'));
-            var period = link.appendChild(node('span', undefined, 'dash-order-period'));
+            let period = link.appendChild(node('span', undefined, 'dash-order-period'));
             if (item.carried) period.appendChild(node('span', item.carried, 'dash-order-carried'));
             period.appendChild(node('span', item.status || item.period, item.alert ? 'dash-order-chip' : ''));
-            var status = slot('status', item.id);
+            let status = slot('status', item.id);
             status.textContent = item.status || '';
             status.classList.toggle('is-alert', Boolean(item.alert));
         });
     }
 
     function render(snapshot) {
-        var header = snapshot.header,
+        let header = snapshot.header,
             payload = snapshot.payload,
             models = payload.models,
             minimum = payload.minEvents;
-        var generated = new Date(header.generatedAt);
-        var items = [];
+        let generated = new Date(header.generatedAt);
+        let items = [];
         field('end').textContent = day(header.end, true);
         // 1–28 days: fewer while the export (from 19 Oct 2026) is younger than 28 mature days, or when a known gap is excluded.
-        var days = Math.round((Date.parse(header.end) - Date.parse(header.start)) / 86400000) + 1;
-        var coverageInfo = payload.coverage;
-        var missingDays = coverageInfo && Array.isArray(coverageInfo.missing_days) ? coverageInfo.missing_days : [];
-        var coveredDays =
+        let days = Math.round((Date.parse(header.end) - Date.parse(header.start)) / 86400000) + 1;
+        let coverageInfo = payload.coverage;
+        let missingDays = coverageInfo && Array.isArray(coverageInfo.missing_days) ? coverageInfo.missing_days : [];
+        let coveredDays =
             coverageInfo && Number.isInteger(coverageInfo.covered_days) ? coverageInfo.covered_days : days;
         field('window').textContent =
             (missingDays.length
@@ -1153,10 +1153,10 @@
             'Τελευταία επιτυχής ενημέρωση: ' +
             generated.toLocaleString('el-GR', { timeZone: 'Europe/Athens', dateStyle: 'long', timeStyle: 'short' }) +
             ' (ώρα Αθήνας).';
-        var coverageNotice = document.querySelector('[data-coverage-notice]');
+        let coverageNotice = document.querySelector('[data-coverage-notice]');
         if (coverageNotice) {
             if (missingDays.length) {
-                var missingLabels = missingDays
+                let missingLabels = missingDays
                     .map(function (entry) {
                         return day(entry.date);
                     })
@@ -1175,21 +1175,21 @@
         }
         field('timezone').textContent = payload.window.timezone;
         field('min').textContent = String(minimum);
-        var stale = document.querySelector('[data-stale]');
+        let stale = document.querySelector('[data-stale]');
         stale.hidden = Date.now() - generated.getTime() <= STALE_MS;
         stale.textContent = 'Παλιό στιγμιότυπο: η ημερήσια ενημέρωση δεν έχει πετύχει για πάνω από 48 ώρες.';
-        var period = coveredDays + (coveredDays === 1 ? ' ημέρα' : ' ημέρες');
+        let period = coveredDays + (coveredDays === 1 ? ' ημέρα' : ' ημέρες');
 
-        var activity = models['20-daily-activity'];
-        var total = sum(activity, 'page_view_events');
-        var dailyMean = coveredDays > 0 ? total / coveredDays : 0;
-        var peak = activity.reduce(function (best, row) {
+        let activity = models['20-daily-activity'];
+        let total = sum(activity, 'page_view_events');
+        let dailyMean = coveredDays > 0 ? total / coveredDays : 0;
+        let peak = activity.reduce(function (best, row) {
             return row.page_view_events > best.page_view_events ? row : best;
         }, activity[0]);
-        var zeros = activity.filter(function (row) {
+        let zeros = activity.filter(function (row) {
             return !row.page_view_events;
         }).length;
-        var activityFact =
+        let activityFact =
             plural(total, 'προβολή', 'προβολές') +
             ' σε ' +
             period +
@@ -1203,7 +1203,7 @@
                   day(peak.event_day) +
                   '.') +
             (zeros ? ' ' + plural(zeros, 'ημέρα', 'ημέρες') + ' χωρίς καμία προβολή.' : '');
-        var fullDays = activity.filter(function (row) {
+        let fullDays = activity.filter(function (row) {
             return row.page_view_events >= minimum;
         }).length;
         lede(
@@ -1219,7 +1219,7 @@
                       '.'
                     : ' Καμία ημέρα δεν φτάνει τις ' + minimum + ' προβολές: η σειρά δείχνει ρυθμό, όχι τάση.')
         );
-        var activityBrief =
+        let activityBrief =
             plural(total, 'προβολή', 'προβολές') +
             (activity.length > 1
                 ? ' · μέγιστο ' + integer.format(peak.page_view_events) + ' (' + day(peak.event_day) + ')'
@@ -1267,10 +1267,10 @@
         items.push({ id: 'activity', name: 'Κίνηση', fact: activityBrief, period: period });
 
         // Older snapshots may lack article rankings.
-        var articleTarget = slot('table', 'articles');
-        var articles = models['10-article-pageviews'];
+        let articleTarget = slot('table', 'articles');
+        let articles = models['10-article-pageviews'];
         if (!Array.isArray(articles)) {
-            var waiting = 'Η κατάταξη άρθρων θα εμφανιστεί με το επόμενο ημερήσιο στιγμιότυπο.';
+            let waiting = 'Η κατάταξη άρθρων θα εμφανιστεί με το επόμενο ημερήσιο στιγμιότυπο.';
             articleTarget.appendChild(node('p', waiting, 'dash-copy'));
             pending('articles', waiting);
             lede('articles', '');
@@ -1282,10 +1282,10 @@
                 status: 'Σε αναμονή',
             });
         } else {
-            var unmapped = articles.filter(function (r) {
+            let unmapped = articles.filter(function (r) {
                 return r.article_id === '(unmapped)';
             });
-            var ranked = articles
+            let ranked = articles
                 .filter(function (r) {
                     return r.article_id !== '(unmapped)';
                 })
@@ -1295,9 +1295,9 @@
                         String(a.title || '').localeCompare(String(b.title || ''), 'el')
                     );
                 });
-            var top = ranked.slice(0, 15);
+            let top = ranked.slice(0, 15);
             if (!top.length) {
-                var noViews = 'Δεν υπάρχουν ακόμη προβολές σε αναγνωρισμένα άρθρα για την περίοδο.';
+                let noViews = 'Δεν υπάρχουν ακόμη προβολές σε αναγνωρισμένα άρθρα για την περίοδο.';
                 articleTarget.appendChild(node('p', noViews, 'dash-copy'));
                 pending('articles', noViews);
                 items.push({
@@ -1362,12 +1362,12 @@
                     ],
                     top
                 );
-                var lead =
+                let lead =
                     '«' +
                     (top[0].title || 'Άρθρο χωρίς τίτλο') +
                     '», ' +
                     plural(top[0].page_view_events, 'προβολή', 'προβολές');
-                var fullArticles = ranked.filter(function (r) {
+                let fullArticles = ranked.filter(function (r) {
                     return r.page_view_events >= minimum;
                 }).length;
                 lede(
@@ -1391,7 +1391,7 @@
                     period: period,
                 });
             }
-            var unmappedViews = sum(unmapped, 'page_view_events');
+            let unmappedViews = sum(unmapped, 'page_view_events');
             if (unmappedViews) {
                 articleTarget.appendChild(
                     node(
@@ -1412,15 +1412,15 @@
             }
         }
 
-        var categories = models['11-category-pageviews'];
-        var categoryTotal = sum(categories, 'page_view_events');
-        var rankedCategories = categories.slice().sort(function (a, b) {
+        let categories = models['11-category-pageviews'];
+        let categoryTotal = sum(categories, 'page_view_events');
+        let rankedCategories = categories.slice().sort(function (a, b) {
             return b.page_view_events - a.page_view_events;
         });
         ledger(
             slot('viz', 'categories'),
             rankedCategories.map(function (r) {
-                var unmappedCategory = r.category === '(unmapped)';
+                let unmappedCategory = r.category === '(unmapped)';
                 return {
                     name: unmappedCategory ? 'Μη αντιστοιχισμένα' : r.category,
                     meta: unmappedCategory ? '(unmapped): εκτός καταλόγου' : '',
@@ -1476,12 +1476,12 @@
             ],
             categories
         );
-        var mapped = categories.filter(function (r) {
+        let mapped = categories.filter(function (r) {
             return r.category !== '(unmapped)';
         });
-        var read = sum(mapped, 'articles_with_events'),
+        let read = sum(mapped, 'articles_with_events'),
             catalogue = sum(mapped, 'catalog_articles');
-        var categoryFact = rankedCategories.length
+        let categoryFact = rankedCategories.length
             ? rankedCategories[0].category +
               ' πρώτη: ' +
               integer.format(rankedCategories[0].page_view_events) +
@@ -1505,12 +1505,12 @@
         });
 
         // Rolling 7-day session-last-click attribution, paired with 29-audience-coverage.
-        var acquisitionTarget = slot('table', 'acquisition');
-        var acquisitionQuality = slot('list', 'acquisition-quality');
-        var acquisition = models['26-acquisition-session'];
-        var coverage = models['29-audience-coverage'];
+        let acquisitionTarget = slot('table', 'acquisition');
+        let acquisitionQuality = slot('list', 'acquisition-quality');
+        let acquisition = models['26-acquisition-session'];
+        let coverage = models['29-audience-coverage'];
         if (!Array.isArray(acquisition) || !Array.isArray(coverage) || !payload.modelWindows) {
-            var later = 'Τα στοιχεία προέλευσης θα εμφανιστούν με την επόμενη επιτυχημένη ημερήσια ανανέωση.';
+            let later = 'Τα στοιχεία προέλευσης θα εμφανιστούν με την επόμενη επιτυχημένη ημερήσια ανανέωση.';
             field('acquisition-window').textContent = 'στο επόμενο στιγμιότυπο';
             acquisitionTarget.appendChild(node('p', later, 'dash-copy'));
             pending('acquisition', later);
@@ -1523,17 +1523,17 @@
                 status: 'Σε αναμονή',
             });
         } else {
-            var scope = payload.modelWindows['26-acquisition-session'];
+            let scope = payload.modelWindows['26-acquisition-session'];
             // When fewer than seven mature days exist, this pair shares the primary window.
-            var start = scope ? scope.start : header.start;
-            var end = scope ? scope.end : header.end;
-            var acquisitionSpan = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
-            var missingInAcquisition = missingDays.filter(function (entry) {
+            let start = scope ? scope.start : header.start;
+            let end = scope ? scope.end : header.end;
+            let acquisitionSpan = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+            let missingInAcquisition = missingDays.filter(function (entry) {
                 return entry.date >= start && entry.date <= end;
             }).length;
-            var acquisitionDays = Math.max(1, acquisitionSpan - missingInAcquisition);
+            let acquisitionDays = Math.max(1, acquisitionSpan - missingInAcquisition);
             field('acquisition-window').textContent = day(start, true) + ' – ' + day(end, true);
-            var rankedChannels = acquisition.slice().sort(function (a, b) {
+            let rankedChannels = acquisition.slice().sort(function (a, b) {
                 return (
                     b.session_start_events - a.session_start_events ||
                     String(a.channel_class).localeCompare(String(b.channel_class), 'el')
@@ -1601,11 +1601,11 @@
                     rankedChannels
                 );
             }
-            var starts = coverage.filter(function (r) {
+            let starts = coverage.filter(function (r) {
                 return r.event_name === 'session_start';
             });
-            var kept = sum(starts, 'site_events');
-            var notAttributed = sum(starts, 'session_channel_unattributed_or_other');
+            let kept = sum(starts, 'site_events');
+            let notAttributed = sum(starts, 'session_channel_unattributed_or_other');
             if (!starts.length) {
                 checkItem(acquisitionQuality, false, 'λείπει το ποιοτικό δείγμα session_start από το μοντέλο κάλυψης.');
             } else {
@@ -1622,8 +1622,8 @@
                     plural(notAttributed, 'γεγονός', 'γεγονότα') + ' session_start με μη αποδοθέν ή άλλο κανάλι GA4.'
                 );
             }
-            var sessions = sum(acquisition, 'session_start_events');
-            var acquisitionFact = rankedChannels.length
+            let sessions = sum(acquisition, 'session_start_events');
+            let acquisitionFact = rankedChannels.length
                 ? plainName(CHANNEL_NAMES, rankedChannels[0].channel_class) +
                   ': ' +
                   integer.format(rankedChannels[0].session_start_events) +
@@ -1644,7 +1644,7 @@
             });
         }
 
-        var discovery = renderDiscovery(header, payload);
+        let discovery = renderDiscovery(header, payload);
         if (discovery.pending) {
             ['discovery', 'navigation'].forEach(function (id) {
                 items.push({
@@ -1657,10 +1657,10 @@
             });
         } else {
             // Weekly by design: up to 7 days old is expected; older means a weekly refresh was missed.
-            var aged = discovery.age
+            let aged = discovery.age
                 ? 'Πριν από ' + discovery.age + (discovery.age === 1 ? ' ημέρα' : ' ημέρες')
                 : 'Ανανεώθηκε σήμερα';
-            var overdue = discovery.age > 7;
+            let overdue = discovery.age > 7;
             items.push({
                 id: 'discovery',
                 name: 'Ανακάλυψη',
@@ -1679,7 +1679,7 @@
             });
         }
 
-        var vitals = models['30-cwv-summary'];
+        let vitals = models['30-cwv-summary'];
         drawSized(slot('viz', 'vitals'), function (target, width) {
             vitalBullets(target, vitals, payload.minObservations, width);
         });
@@ -1722,21 +1722,21 @@
                 return row.core_web_vital;
             })
         );
-        var primary = vitals.filter(function (r) {
+        let primary = vitals.filter(function (r) {
             return r.coverage === 'delayed_existing' && r.core_web_vital && r.p75 !== null && r.observations;
         });
-        var vitalsFact = primary.length
+        let vitalsFact = primary.length
             ? primary
                   .map(function (r) {
                       return r.metric + ' ' + CWV[r.metric].text(r.p75);
                   })
                   .join(' · ') + ' (p75, delayed_existing).'
             : 'Καμία παρατήρηση delayed_existing.';
-        var thin = primary.some(function (r) {
+        let thin = primary.some(function (r) {
             return r.observations < payload.minObservations;
         });
         lede('vitals', vitalsFact + (thin ? ' Μικρό δείγμα σε τουλάχιστον μία μετρική.' : ''));
-        var cwvCarried = carriedNote('cwv-carried', payload.modelWindows && payload.modelWindows['30-cwv-summary']);
+        let cwvCarried = carriedNote('cwv-carried', payload.modelWindows && payload.modelWindows['30-cwv-summary']);
         items.push({
             id: 'vitals',
             name: 'Core Web Vitals',
@@ -1745,7 +1745,7 @@
             status: cwvCarried ? 'Από χθες' : thin ? 'Μικρό δείγμα' : '',
         });
 
-        var warnings = rumChecks(slot('list', 'rum'), models['33-rum-coverage'], payload.minObservations);
+        let warnings = rumChecks(slot('list', 'rum'), models['33-rum-coverage'], payload.minObservations);
         table(
             slot('table', 'rum'),
             [
@@ -1770,7 +1770,7 @@
             ],
             models['33-rum-coverage']
         );
-        var rumCarried = carriedNote('rum-carried', payload.modelWindows && payload.modelWindows['33-rum-coverage']);
+        let rumCarried = carriedNote('rum-carried', payload.modelWindows && payload.modelWindows['33-rum-coverage']);
         // A carried row that also has a warning keeps its period beside the chip.
         items.push({
             id: 'quality',
@@ -1800,7 +1800,7 @@
         document.querySelectorAll('[data-lede], [data-status]').forEach(function (target) {
             target.textContent = '';
         });
-        var coverageNotice = document.querySelector('[data-coverage-notice]');
+        let coverageNotice = document.querySelector('[data-coverage-notice]');
         if (coverageNotice) {
             coverageNotice.textContent = '';
             coverageNotice.hidden = true;
@@ -1824,14 +1824,14 @@
     if (!window.crypto || !crypto.subtle || !window.F1SSnapshot)
         return unavailable('Αυτός ο browser δεν υποστηρίζει ασφαλή αποκρυπτογράφηση (Web Crypto).');
 
-    var rail = document.querySelector('.dash-rail');
+    let rail = document.querySelector('.dash-rail');
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
             rail.classList.toggle('is-waiting', entries[0].isIntersecting);
         }).observe(document.querySelector('.dash-overview'));
     }
 
-    var resizing = 0;
+    let resizing = 0;
     window.addEventListener('resize', function () {
         clearTimeout(resizing);
         resizing = setTimeout(function () {
@@ -1855,11 +1855,11 @@
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
-        var key = input.value.trim();
+        let key = input.value.trim();
         input.value = '';
         keyError.hidden = true;
         if (!key) return keyMessage('Γράψε το κλειδί αποκρυπτογράφησης.');
-        var button = form.querySelector('button');
+        let button = form.querySelector('button');
         button.disabled = true;
         F1SSnapshot.open(envelope, key)
             .then(render)

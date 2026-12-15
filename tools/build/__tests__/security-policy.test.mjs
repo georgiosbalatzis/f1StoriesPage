@@ -299,7 +299,10 @@ test('dashboard: reaches only its own origin, and its script requests only the e
         scripts.map(source => [...source.matchAll(/\bfetch\(/g)].length),
         [1, 0]
     );
-    assert.match(scripts[0], /var SNAPSHOT_URL = '\/dashboard\/data\/snapshot\.json';\n[\s\S]*\bfetch\(SNAPSHOT_URL, /);
+    assert.match(
+        scripts[0],
+        /(?:const|let|var) SNAPSHOT_URL = '\/dashboard\/data\/snapshot\.json';\n[\s\S]*\bfetch\(SNAPSHOT_URL, /
+    );
     for (const source of scripts) {
         assert.doesNotMatch(
             source,

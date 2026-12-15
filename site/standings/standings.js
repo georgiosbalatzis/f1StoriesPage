@@ -36,12 +36,12 @@ const STANDINGS_SNAPSHOT_URL = 'standings-cache.json';
 const driversTable = document.getElementById('drivers-table');
 const constructorsTable = document.getElementById('constructors-table');
 const standingsTablist = document.querySelector('.standings-tabs');
-const standingsTabs = Array.prototype.slice.call(document.querySelectorAll('.standings-tab'));
+const standingsTabs = [...document.querySelectorAll('.standings-tab')];
 const standingsReportSelector = document.getElementById('standings-report-selector');
 const standingsReportMetaStatus = document.getElementById('standings-report-meta-status');
 const standingsDataStatus = document.getElementById('standings-data-status');
 const standingsLiveDot = document.querySelector('.standings-timing-band .live-dot');
-const standingsPanels = Array.prototype.slice.call(document.querySelectorAll('.standings-panel'));
+const standingsPanels = [...document.querySelectorAll('.standings-panel')];
 const clearCacheButton = document.getElementById('standings-clear-cache');
 const driversChart = document.getElementById('drivers-chart');
 const driversChartBars = document.getElementById('drivers-chart-bars');
@@ -69,27 +69,13 @@ const REPORT_DETAILS = {
 // Keep each lazy import as a literal so esbuild can place every tab in its
 // own split chunk and hoist shared core utilities into common chunks.
 const TAB_LOADERS = {
-    'pit-stops': function () {
-        return import('./tabs/pit-stops.js');
-    },
-    'quali-gaps': function () {
-        return import('./tabs/quali-gaps.js');
-    },
-    'lap1-gains': function () {
-        return import('./tabs/lap1-gains.js');
-    },
-    'tyre-pace': function () {
-        return import('./tabs/tyre-pace.js');
-    },
-    'dirty-air': function () {
-        return import('./tabs/dirty-air.js');
-    },
-    'track-dominance': function () {
-        return import('./tabs/track-dominance.js');
-    },
-    debrief: function () {
-        return import('./tabs/debrief.js');
-    },
+    'pit-stops': () => import('./tabs/pit-stops.js'),
+    'quali-gaps': () => import('./tabs/quali-gaps.js'),
+    'lap1-gains': () => import('./tabs/lap1-gains.js'),
+    'tyre-pace': () => import('./tabs/tyre-pace.js'),
+    'dirty-air': () => import('./tabs/dirty-air.js'),
+    'track-dominance': () => import('./tabs/track-dominance.js'),
+    debrief: () => import('./tabs/debrief.js'),
 };
 let activeStandingsTab = 'drivers';
 let currentFocusTarget = '';
@@ -702,7 +688,7 @@ function observeStandingsElement(element) {
 
 function hydrateStandingsLazyImages(root) {
     const scope = root || document;
-    const imgs = Array.prototype.slice.call(scope.querySelectorAll('img[data-standings-lazy-src]'));
+    const imgs = [...scope.querySelectorAll('img[data-standings-lazy-src]')];
     if (!imgs.length) return;
 
     if (!('IntersectionObserver' in window)) {

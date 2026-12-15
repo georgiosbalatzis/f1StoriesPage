@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-var fs = require('fs');
-var path = require('path');
-var { summarizeRound } = require('../../tools/standings/debrief-metrics.js');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { summarizeRound } from './debrief-metrics.mjs';
 
-var OPENF1 = 'https://api.openf1.org/v1';
-var DEFAULT_YEAR = new Date().getFullYear();
-var OUTPUT_PATH = path.join(__dirname, 'debrief-cache.json');
-var REQUEST_TIMEOUT_MS = 15000;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const OPENF1 = 'https://api.openf1.org/v1';
+const DEFAULT_YEAR = new Date().getFullYear();
+const OUTPUT_PATH = path.resolve(__dirname, '..', '..', 'site', 'standings', 'debrief-cache.json');
+const REQUEST_TIMEOUT_MS = 15000;
 
 function sleep(ms) {
     return new Promise(function (resolve) {
@@ -15,14 +18,14 @@ function sleep(ms) {
 }
 
 function parseDateValue(value) {
-    var timestamp = Date.parse(value || '');
+    let timestamp = Date.parse(value || '');
     return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
 function readExistingCache(expectedYear) {
     if (!fs.existsSync(OUTPUT_PATH)) return null;
     try {
-        var parsed = JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
+        let parsed = JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
         if (!parsed || parsed.version !== 2 || parseInt(parsed.season, 10) !== parseInt(expectedYear, 10)) {
             return null;
         }
@@ -33,7 +36,7 @@ function readExistingCache(expectedYear) {
 }
 
 function writeAtomic(file, data) {
-    var temp = file + '.' + process.pid + '.tmp';
+    let temp = file + '.' + process.pid + '.tmp';
     try {
         fs.writeFileSync(temp, data, 'utf8');
         fs.renameSync(temp, file);
@@ -42,7 +45,7 @@ function writeAtomic(file, data) {
     }
 }
 
-var metricFields = {
+let metricFields = {
     singleLap: ['lapTime'],
     longRun: ['avgLap'],
     tyreDeg: ['deg'],
@@ -64,8 +67,8 @@ function hasMetric(round, metric) {
 
 function sameJsonExceptKey(left, right, key) {
     if (!left || !right) return false;
-    var a = Object.assign({}, left);
-    var b = Object.assign({}, right);
+    let a = Object.assign({}, left);
+    let b = Object.assign({}, right);
     delete a[key];
     delete b[key];
     return JSON.stringify(a) === JSON.stringify(b);
@@ -73,18 +76,18 @@ function sameJsonExceptKey(left, right, key) {
 
 function isCompletedSession(session) {
     if (!session || session.is_cancelled) return false;
-    var d = parseDateValue(session.date_end || session.date_start || session.date);
+    let d = parseDateValue(session.date_end || session.date_start || session.date);
     return d > 0 && d <= Date.now();
 }
 
 async function fetchJSON(url, attempt) {
-    var tries = typeof attempt === 'number' ? attempt : 0;
-    var response;
-    var data;
-    var retryAfter;
-    var delay;
-    var controller;
-    var timeoutId;
+    let tries = typeof attempt === 'number' ? attempt : 0;
+    let response;
+    let data;
+    let retryAfter;
+    let delay;
+    let controller;
+    let timeoutId;
 
     if (typeof fetch !== 'function') {
         throw new Error('This script requires a Node.js version with fetch support.');
@@ -132,27 +135,27 @@ async function fetchJSON(url, attempt) {
 }
 
 function buildMeetings(sessions) {
-    var grouped = {};
-    var keys;
-    var meetings = [];
+    let grouped = {};
+    let keys;
+    let meetings = [];
 
     (sessions || []).forEach(function (session) {
         if (!session || session.meeting_key == null || !isCompletedSession(session)) return;
-        var key = String(session.meeting_key);
+        let key = String(session.meeting_key);
         if (!grouped[key]) grouped[key] = [];
         grouped[key].push(session);
     });
 
     keys = Object.keys(grouped);
     keys.forEach(function (key) {
-        var list = grouped[key].slice().sort(function (a, b) {
+        let list = grouped[key].slice().sort(function (a, b) {
             return (
                 parseDateValue(a.date_start || a.date_end || a.date) -
                 parseDateValue(b.date_start || b.date_end || b.date)
             );
         });
-        var raceSession = null;
-        var i;
+        let raceSession = null;
+        let i;
 
         for (i = 0; i < list.length; i += 1) {
             if ((list[i].session_name || '').toLowerCase() === 'race') {
@@ -181,23 +184,23 @@ function buildMeetings(sessions) {
 }
 
 function chooseDebriefSessions(meeting) {
-    var byName = {};
-    var sessions = (meeting && meeting.sessions) || [];
-    var i;
+    let byName = {};
+    let sessions = (meeting && meeting.sessions) || [];
+    let i;
 
     for (i = 0; i < sessions.length; i += 1) {
-        var name = String(sessions[i].session_name || '').toLowerCase();
+        let name = String(sessions[i].session_name || '').toLowerCase();
         if (!byName[name]) byName[name] = [];
         byName[name].push(sessions[i]);
     }
 
-    var practice1 = (byName['practice 1'] || [])[0] || null;
-    var practice2 = (byName['practice 2'] || [])[0] || null;
-    var practice3 = (byName['practice 3'] || [])[0] || null;
-    var sprintQualifying = (byName['sprint qualifying'] || [])[0] || null;
-    var qualifying = (byName['qualifying'] || [])[0] || null;
-    var singleLapSession = practice2 || sprintQualifying || practice1 || practice3 || qualifying || meeting.raceSession;
-    var longRunSession = practice2 || practice1 || practice3 || singleLapSession;
+    let practice1 = (byName['practice 1'] || [])[0] || null;
+    let practice2 = (byName['practice 2'] || [])[0] || null;
+    let practice3 = (byName['practice 3'] || [])[0] || null;
+    let sprintQualifying = (byName['sprint qualifying'] || [])[0] || null;
+    let qualifying = (byName['qualifying'] || [])[0] || null;
+    let singleLapSession = practice2 || sprintQualifying || practice1 || practice3 || qualifying || meeting.raceSession;
+    let longRunSession = practice2 || practice1 || practice3 || singleLapSession;
 
     if (sprintQualifying && !practice2) {
         singleLapSession = sprintQualifying;
@@ -210,8 +213,8 @@ function chooseDebriefSessions(meeting) {
 }
 
 function pushUniqueSession(list, session) {
-    var key;
-    var i;
+    let key;
+    let i;
     if (!session || session.session_key == null) return;
     key = String(session.session_key);
     for (i = 0; i < list.length; i += 1) {
@@ -221,8 +224,8 @@ function pushUniqueSession(list, session) {
 }
 
 function buildSingleLapSessionList(meeting, primarySession) {
-    var sessions = [];
-    var preferred = ['Practice 2', 'Sprint Qualifying', 'Practice 1', 'Practice 3', 'Qualifying'];
+    let sessions = [];
+    let preferred = ['Practice 2', 'Sprint Qualifying', 'Practice 1', 'Practice 3', 'Qualifying'];
 
     pushUniqueSession(sessions, primarySession);
     preferred.forEach(function (name) {
@@ -235,8 +238,8 @@ function buildSingleLapSessionList(meeting, primarySession) {
 }
 
 function buildLongRunSessionList(meeting, primarySession) {
-    var sessions = [];
-    var preferred = ['Practice 2', 'Practice 1', 'Practice 3'];
+    let sessions = [];
+    let preferred = ['Practice 2', 'Practice 1', 'Practice 3'];
 
     pushUniqueSession(sessions, primarySession);
     preferred.forEach(function (name) {
@@ -249,10 +252,10 @@ function buildLongRunSessionList(meeting, primarySession) {
 }
 
 async function getSessionBundle(session, cache) {
-    var key = String(session.session_key);
-    var drivers;
-    var laps;
-    var stints;
+    let key = String(session.session_key);
+    let drivers;
+    let laps;
+    let stints;
     if (cache[key]) return cache[key];
 
     drivers = await fetchJSON(OPENF1 + '/drivers?session_key=' + encodeURIComponent(key));
@@ -270,8 +273,8 @@ async function getSessionBundle(session, cache) {
 }
 
 async function getSessionBundles(sessions, cache) {
-    var bundles = [];
-    var i;
+    let bundles = [];
+    let i;
     for (i = 0; i < (sessions || []).length; i += 1) {
         bundles.push(await getSessionBundle(sessions[i], cache));
     }
@@ -279,19 +282,19 @@ async function getSessionBundles(sessions, cache) {
 }
 
 async function buildRound(meeting, roundNumber, cache) {
-    var selection = chooseDebriefSessions(meeting);
-    var singleLapSessions = buildSingleLapSessionList(meeting, selection.singleLapSession);
-    var longRunSessions = buildLongRunSessionList(meeting, selection.longRunSession);
-    var singleLapBundles = await getSessionBundles(singleLapSessions, cache);
-    var longRunBundles = await getSessionBundles(longRunSessions, cache);
-    var raceRosterBundle = await getSessionBundle(meeting.raceSession, cache);
+    let selection = chooseDebriefSessions(meeting);
+    let singleLapSessions = buildSingleLapSessionList(meeting, selection.singleLapSession);
+    let longRunSessions = buildLongRunSessionList(meeting, selection.longRunSession);
+    let singleLapBundles = await getSessionBundles(singleLapSessions, cache);
+    let longRunBundles = await getSessionBundles(longRunSessions, cache);
+    let raceRosterBundle = await getSessionBundle(meeting.raceSession, cache);
     return summarizeRound({ meeting, roundNumber, selection, singleLapBundles, longRunBundles, raceRosterBundle });
 }
 
 function parseCliOptions(argv) {
-    var args = Array.isArray(argv) ? argv : [];
-    var options = { force: false };
-    var i;
+    let args = Array.isArray(argv) ? argv : [];
+    let options = { force: false };
+    let i;
 
     for (i = 2; i < args.length; i += 1) {
         if (args[i] === '--force' || args[i] === '-f') {
@@ -306,13 +309,13 @@ function parseCliOptions(argv) {
 }
 
 async function updateDebriefCache(options) {
-    var year = parseInt(options && options.year, 10) || DEFAULT_YEAR;
-    var existing = readExistingCache(year);
-    var sessions = await fetchJSON(OPENF1 + '/sessions?year=' + encodeURIComponent(year));
-    var meetings = buildMeetings(sessions);
-    var rounds = [];
-    var cache = {};
-    var i;
+    let year = parseInt(options && options.year, 10) || DEFAULT_YEAR;
+    let existing = readExistingCache(year);
+    let sessions = await fetchJSON(OPENF1 + '/sessions?year=' + encodeURIComponent(year));
+    let meetings = buildMeetings(sessions);
+    let rounds = [];
+    let cache = {};
+    let i;
 
     for (i = 0; i < meetings.length; i += 1) {
         rounds.push(await buildRound(meetings[i], i + 1, cache));
@@ -327,7 +330,7 @@ async function updateDebriefCache(options) {
     ) {
         throw new Error('debrief: practice and sprint qualifying data are not available');
     }
-    var payload = {
+    let payload = {
         version: 2,
         season: year,
         generatedAt: new Date().toISOString(),
@@ -343,9 +346,9 @@ async function updateDebriefCache(options) {
     }
 
     // Every round is rebuilt on each run, so an upstream gap would otherwise blank rounds already published.
-    var missing = [];
+    let missing = [];
     ((existing && existing.rounds) || []).forEach(function (oldRound) {
-        var newRound = rounds.find(function (round) {
+        let newRound = rounds.find(function (round) {
             return oldRound.grandPrix ? round.grandPrix === oldRound.grandPrix : round.round === oldRound.round;
         });
         Object.keys(metricFields).forEach(function (metric) {
@@ -355,7 +358,7 @@ async function updateDebriefCache(options) {
         });
     });
     if (missing.length) {
-        var message = 'debrief: removing populated rounds or metrics: ' + missing.join(', ');
+        let message = 'debrief: removing populated rounds or metrics: ' + missing.join(', ');
         if (!(options && options.force)) throw new Error(message);
         console.warn(message);
     }
@@ -371,18 +374,15 @@ async function updateDebriefCache(options) {
 }
 
 async function main() {
-    var result = await updateDebriefCache(parseCliOptions(process.argv));
+    let result = await updateDebriefCache(parseCliOptions(process.argv));
     process.stdout.write('Updated ' + result.outputPath + ' with ' + result.roundCount + ' rounds.\n');
 }
 
-if (require.main === module) {
-    main().catch(function (error) {
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+    main().catch(error => {
         process.stderr.write(error && error.stack ? error.stack + '\n' : String(error) + '\n');
         process.exit(1);
     });
 }
 
-module.exports = {
-    DEBRIEF_CACHE_OUTPUT_PATH: OUTPUT_PATH,
-    updateDebriefCache: updateDebriefCache,
-};
+export { OUTPUT_PATH as DEBRIEF_CACHE_OUTPUT_PATH, updateDebriefCache };

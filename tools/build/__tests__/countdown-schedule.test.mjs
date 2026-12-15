@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const source = fs.readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
-const countdown = source.slice(source.indexOf('    var FALLBACK_RACES'), source.indexOf('    if (countdownNameEl ||'));
+const countdown = source.slice(source.indexOf('    let FALLBACK_RACES'), source.indexOf('    if (countdownNameEl ||'));
 const now = '2026-10-21T00:00:00Z';
 const race = (raceName = 'United States Grand Prix', date = '2026-10-25', time = '20:00:00Z') => ({
     raceName,
@@ -75,7 +75,7 @@ async function readCountdown({ instant = now, cached, data, ok = true, storageBl
         timer: nodes.get('race-countdown').textContent,
         mobile: nodes.get('race-countdown-mobile').textContent,
         label: nodes.get('nav-countdown').attrs['aria-label'],
-        source: context.calendarSource,
+        source: vm.runInContext('calendarSource', context),
         requests,
         writes,
     };

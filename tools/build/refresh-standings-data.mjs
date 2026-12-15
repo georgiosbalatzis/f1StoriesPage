@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { updateDebriefCache } from '../standings/debrief-cache.mjs';
+import { updateDirtyAirCache } from '../standings/dirty-air-cache.mjs';
 
-const require = createRequire(import.meta.url);
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
@@ -15,9 +15,6 @@ const MAX_ATTEMPTS = 3;
 const STANDINGS_OUTPUT_PATH = path.join(REPO_ROOT, 'site', 'standings', 'standings-cache.json');
 const ROUND_SNAPSHOT_DIR = path.join(REPO_ROOT, 'site', 'standings', 'rounds');
 const ROUND_PACING_MS = 700;
-
-const { updateDirtyAirCache } = require(path.join(REPO_ROOT, 'tools', 'standings', 'dirty-air-cache.js'));
-const { updateDebriefCache } = require(path.join(REPO_ROOT, 'site', 'standings', 'debrief-cache.js'));
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));

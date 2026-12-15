@@ -3,13 +3,13 @@
 
     if (location.protocol === 'file:') return;
 
-    var COUNT_KEY = 'f1s-err-count';
-    var CONSENT_KEY = 'f1stories-cookie-consent-v1';
-    var PRIVATE_PATH_RE = /\/(?:auth|login|session|token|oauth|pass)/i;
+    let COUNT_KEY = 'f1s-err-count';
+    let CONSENT_KEY = 'f1stories-cookie-consent-v1';
+    let PRIVATE_PATH_RE = /\/(?:auth|login|session|token|oauth|pass)/i;
 
     function hasAnalyticsConsent() {
         try {
-            var consent = JSON.parse(localStorage.getItem(CONSENT_KEY));
+            let consent = JSON.parse(localStorage.getItem(CONSENT_KEY));
             return !!(consent && consent.analytics === true);
         } catch (_) {
             return false;
@@ -35,8 +35,8 @@
 
     function firstFrame(stack) {
         stack = String(stack || '').split('\n');
-        for (var i = 0, line; i < stack.length; i++) {
-            line = stack[i].trim();
+        for (let i = 0; i < stack.length; i++) {
+            const line = stack[i].trim();
             if (line && !/^error\b/i.test(line)) return cleanText(line);
         }
         return '';
@@ -51,14 +51,14 @@
     }
 
     function report(message, source, lineno, colno, error) {
-        var count = 0;
+        let count = 0;
         try {
             count = Number(sessionStorage.getItem(COUNT_KEY) || '0') || 0;
             sessionStorage.setItem(COUNT_KEY, String(count + 1));
         } catch (_) {}
         if (count && Math.random() >= 0.1) return;
 
-        var frame = firstFrame((error && error.stack) || error);
+        let frame = firstFrame((error && error.stack) || error);
         send({
             message: cleanText(message || 'Unknown error', 140),
             source: cleanUrl(source),

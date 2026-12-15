@@ -2,10 +2,10 @@
 (function () {
     'use strict';
 
-    var banner = document.getElementById('cookie-consent');
+    let banner = document.getElementById('cookie-consent');
     if (!banner) return;
 
-    var STORAGE_KEY = 'f1stories-cookie-consent-v1';
+    let STORAGE_KEY = 'f1stories-cookie-consent-v1';
 
     function getDefaultConsent() {
         return {
@@ -24,14 +24,14 @@
     }
 
     function readConsent() {
-        var raw;
+        let raw;
         try {
             raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
         } catch (_) {
             return null;
         }
 
-        var consent = normalizeConsent(raw);
+        let consent = normalizeConsent(raw);
         if (!consent) return null;
 
         // Migrate older records and remove unsupported categories. The runtime
@@ -60,7 +60,7 @@
     }
 
     function syncControls(consent) {
-        var analytics = document.getElementById('analytics-cookies');
+        let analytics = document.getElementById('analytics-cookies');
         if (analytics) analytics.checked = !!(consent && consent.analytics === true);
     }
 
@@ -71,7 +71,7 @@
         banner.style.display = 'block';
         banner.setAttribute('aria-hidden', 'false');
         syncControls(readConsent());
-        var details = banner.querySelector('.cookie-details');
+        let details = banner.querySelector('.cookie-details');
         if (details) details.open = openSettings === true;
         requestAnimationFrame(function () {
             if (banner.hidden) return;
@@ -81,8 +81,8 @@
     }
 
     function scheduleBanner() {
-        var shown = false;
-        var timer = null;
+        let shown = false;
+        let timer = null;
 
         function reveal() {
             if (shown) return;
@@ -93,7 +93,7 @@
         }
 
         function onScroll() {
-            var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+            let scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
             if (scrollY > 80) reveal();
         }
 
@@ -102,7 +102,7 @@
     }
 
     function saveConsent(consent) {
-        var nextConsent = {
+        let nextConsent = {
             ts: Date.now(),
             essential: true,
             analytics: consent.analytics === true,
@@ -117,14 +117,14 @@
     }
 
     function updateBannerCopy() {
-        var accept = document.getElementById('cookie-accept');
-        var decline = document.getElementById('cookie-decline');
+        let accept = document.getElementById('cookie-accept');
+        let decline = document.getElementById('cookie-decline');
 
         // Simple banner used on article/legal pages.
         if (accept && decline) {
-            var text = banner.querySelector('.cookie-content p');
+            let text = banner.querySelector('.cookie-content p');
             if (text) {
-                var privacyLink = document.createElement('a');
+                let privacyLink = document.createElement('a');
                 privacyLink.href = '/privacy/privacy.html';
                 privacyLink.textContent = 'Πολιτική Απορρήτου';
                 text.replaceChildren(
@@ -140,13 +140,13 @@
         }
 
         // Advanced banner used on the homepage.
-        var intro = banner.querySelector('.cookie-intro');
-        var analyticsTitle = banner.querySelector('.cookie-toggle h4');
-        var analyticsDescription = banner.querySelectorAll('.cookie-section p')[1];
-        var acceptSelected = document.getElementById('accept-selected');
-        var acceptAll = document.getElementById('accept-all');
-        var rejectAll = document.getElementById('reject-all');
-        var closeBtn = document.getElementById('close-cookie');
+        let intro = banner.querySelector('.cookie-intro');
+        let analyticsTitle = banner.querySelector('.cookie-toggle h4');
+        let analyticsDescription = banner.querySelectorAll('.cookie-section p')[1];
+        let acceptSelected = document.getElementById('accept-selected');
+        let acceptAll = document.getElementById('accept-all');
+        let rejectAll = document.getElementById('reject-all');
+        let closeBtn = document.getElementById('close-cookie');
 
         if (intro) {
             intro.textContent =
@@ -174,8 +174,8 @@
     }
 
     function bindSimpleBanner() {
-        var accept = document.getElementById('cookie-accept');
-        var decline = document.getElementById('cookie-decline');
+        let accept = document.getElementById('cookie-accept');
+        let decline = document.getElementById('cookie-decline');
 
         if (accept) {
             accept.addEventListener('click', function () {
@@ -191,12 +191,12 @@
     }
 
     function bindAdvancedBanner(existingConsent) {
-        var acceptAll = document.getElementById('accept-all');
-        var rejectAll = document.getElementById('reject-all');
-        var acceptSelected = document.getElementById('accept-selected');
-        var closeBtn = document.getElementById('close-cookie');
-        var analytics = document.getElementById('analytics-cookies');
-        var defaults = getDefaultConsent();
+        let acceptAll = document.getElementById('accept-all');
+        let rejectAll = document.getElementById('reject-all');
+        let acceptSelected = document.getElementById('accept-selected');
+        let closeBtn = document.getElementById('close-cookie');
+        let analytics = document.getElementById('analytics-cookies');
+        let defaults = getDefaultConsent();
 
         if (analytics) analytics.checked = existingConsent ? existingConsent.analytics === true : defaults.analytics;
 
@@ -228,21 +228,21 @@
     }
 
     function bindSettingsTriggers() {
-        var details = banner.querySelector('.cookie-details');
+        let details = banner.querySelector('.cookie-details');
         if (details) {
             details.addEventListener('toggle', function () {
                 banner.classList.toggle('is-settings-open', details.open);
             });
         }
         document.addEventListener('click', function (event) {
-            var trigger = event.target && event.target.closest ? event.target.closest('[data-cookie-settings]') : null;
+            let trigger = event.target && event.target.closest ? event.target.closest('[data-cookie-settings]') : null;
             if (!trigger) return;
             event.preventDefault();
             showBanner(true);
         });
     }
 
-    var existingConsent = readConsent();
+    let existingConsent = readConsent();
     updateBannerCopy(existingConsent);
     syncControls(existingConsent);
     if (existingConsent) {

@@ -4,23 +4,23 @@
 // the legacy ?category= and ?author= links keep working, and q, sort and page are new, additive parameters.
 // Every view is a URL; links are real links and Back is the browser's. Only typing in search updates in place.
 (() => {
-    var T = window.F1S_TAXONOMY;
-    var main = document.getElementById('main');
+    let T = window.F1S_TAXONOMY;
+    let main = document.getElementById('main');
     if (!T || !main || !main.classList.contains('edition')) return;
 
-    var root = document.documentElement;
-    var PAGE = T.EDITION_LAYOUT.page;
-    var INDEX_PATH = '/blog-module/blog/index.html';
-    var SECTIONS = '/blog-module/blog/section/';
-    var CACHE_KEY = 'f1s-blog-index-v5';
-    var CACHE_TTL = 15 * 60 * 1000;
-    var DATA_PATHS = ['/blog-module/blog-index-data.json', '../blog-index-data.json', '../../blog-index-data.json'];
-    var today = T.athensDay();
+    let root = document.documentElement;
+    let PAGE = T.EDITION_LAYOUT.page;
+    let INDEX_PATH = '/blog-module/blog/index.html';
+    let SECTIONS = '/blog-module/blog/section/';
+    let CACHE_KEY = 'f1s-blog-index-v5';
+    let CACHE_TTL = 15 * 60 * 1000;
+    let DATA_PATHS = ['/blog-module/blog-index-data.json', '../blog-index-data.json', '../../blog-index-data.json'];
+    let today = T.athensDay();
 
     function el(tag, attrs, children) {
-        var node = document.createElement(tag);
+        let node = document.createElement(tag);
         Object.keys(attrs || {}).forEach(key => {
-            var value = attrs[key];
+            let value = attrs[key];
             if (value == null || value === false) return;
             if (key === 'class') node.className = value;
             else if (key === 'text') node.textContent = value;
@@ -46,21 +46,21 @@
     // ΝΕΟ is a story of the last seven days: the build marks them, and a page cached for days drops the marks
     // whose last day has passed (the reader's Athens calendar day, not the device's time zone).
     all('.ed-new').forEach(mark => {
-        var until = mark.getAttribute('data-new-until');
+        let until = mark.getAttribute('data-new-until');
         if (!T.isDay(until) || !T.isNewStory(T.addDays(until, 1 - T.NEW_DAYS), today)) mark.remove();
     });
     // The strip scrolls sideways; the open section starts in view. Only the strip moves, never the page.
-    var strip = main.querySelector('.ed-rail ol');
+    let strip = main.querySelector('.ed-rail ol');
     // The strip fades at an edge that has more links past it.
     function railEdges() {
         strip.classList.toggle('is-before', strip.scrollLeft > 2);
         strip.classList.toggle('is-after', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
     }
     function revealRail() {
-        var current = strip && strip.querySelector('[aria-current]');
+        let current = strip && strip.querySelector('[aria-current]');
         if (current && strip.scrollWidth > strip.clientWidth) {
-            var box = current.getBoundingClientRect();
-            var stripBox = strip.getBoundingClientRect();
+            let box = current.getBoundingClientRect();
+            let stripBox = strip.getBoundingClientRect();
             strip.scrollLeft += box.left - stripBox.left - (stripBox.width - box.width) / 2;
         }
         if (strip) railEdges();
@@ -79,9 +79,9 @@
     main.addEventListener(
         'error',
         event => {
-            var image = event.target;
+            let image = event.target;
             if (!image || image.tagName !== 'IMG') return;
-            var fallback = image.getAttribute('data-fallback-src');
+            let fallback = image.getAttribute('data-fallback-src');
             if (image.hasAttribute('srcset')) {
                 image.removeAttribute('srcset');
                 return;
@@ -90,7 +90,7 @@
                 image.src = fallback;
                 return;
             }
-            var card = image.closest('.ed-lead, .ed-row');
+            let card = image.closest('.ed-lead, .ed-row');
             if (card) card.setAttribute('data-noimg', '');
             if (image.parentNode) image.parentNode.remove();
         },
@@ -98,10 +98,10 @@
     );
     // Fetch a story only once the reader shows intent (keyboard focus, or hover with a fine pointer), and never
     // on data-saving or slow connections.
-    var prefetched = {};
+    let prefetched = {};
     function prefetchStory(event) {
-        var link = event.target.closest && event.target.closest('.edition a[href*="/blog-entries/"]');
-        var connection = navigator.connection;
+        let link = event.target.closest && event.target.closest('.edition a[href*="/blog-entries/"]');
+        let connection = navigator.connection;
         if (!link || prefetched[link.href]) return;
         if (connection && (connection.saveData || /2g|3g/.test(connection.effectiveType || ''))) return;
         prefetched[link.href] = true;
@@ -111,21 +111,21 @@
     if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches)
         document.addEventListener('pointerover', prefetchStory);
 
-    var archive = document.getElementById('journal-archive');
-    var view = document.getElementById('journal-view');
+    let archive = document.getElementById('journal-archive');
+    let view = document.getElementById('journal-view');
     if (!archive || !view) return;
 
     // ── Views (index.html) ───────────────────────────────
-    var searchInput = document.getElementById('blog-search');
-    var posts = [];
-    var loaded = false;
-    var pending = null;
-    var renderToken = 0;
-    var searchTimer = null;
-    var analyticsTimer = null;
+    let searchInput = document.getElementById('blog-search');
+    let posts = [];
+    let loaded = false;
+    let pending = null;
+    let renderToken = 0;
+    let searchTimer = null;
+    let analyticsTimer = null;
 
     function authorFrom(value) {
-        var wanted = norm(value)
+        let wanted = norm(value)
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
         // The slug (f1-stories) or the slugified data name (f1-stories-team).
@@ -136,7 +136,7 @@
               })[0] || null;
     }
     function readState() {
-        var params = new URL(window.location.href).searchParams;
+        let params = new URL(window.location.href).searchParams;
         return {
             category: T.normalizeCategories(params.get('category') ? [params.get('category')] : [])[0] || '',
             author: authorFrom(params.get('author')),
@@ -150,8 +150,8 @@
     }
     // The URL of a state: this page, other parameters (tracking tags) kept, ours set or dropped.
     function href(state, change) {
-        var next = Object.assign({}, state, change);
-        var url = new URL(window.location.href);
+        let next = Object.assign({}, state, change);
+        let url = new URL(window.location.href);
         [
             ['category', next.category],
             ['author', next.author && next.author.slug],
@@ -167,20 +167,20 @@
 
     // ── Data ─────────────────────────────────────────────
     function decodeFlags(flags, maxPosts) {
-        var values = [];
-        var runs = (flags || '').split(',');
-        for (var i = 0; flags && i < runs.length; i += 1) {
-            var length = parseInt(runs[i].slice(1), 36);
+        let values = [];
+        let runs = (flags || '').split(',');
+        for (let i = 0; flags && i < runs.length; i += 1) {
+            let length = parseInt(runs[i].slice(1), 36);
             if (!/^[01]/.test(runs[i]) || !length || length > maxPosts - values.length) return [];
-            for (var n = 0; n < length; n += 1) values.push(runs[i].charAt(0) === '1');
+            for (let n = 0; n < length; n += 1) values.push(runs[i].charAt(0) === '1');
         }
         return values;
     }
     function expandCompactPosts(data) {
         if (!data || data.v !== 2 || !Array.isArray(data.p)) return null;
-        var cardFlags = decodeFlags(data.h, data.p.length);
+        let cardFlags = decodeFlags(data.h, data.p.length);
         return data.p.map((row, index) => {
-            var folder = '/blog-module/blog-entries/' + encodeURIComponent(row[0] || '') + '/';
+            let folder = '/blog-module/blog-entries/' + encodeURIComponent(row[0] || '') + '/';
             return {
                 id: row[0] || '',
                 title: row[1] || '',
@@ -213,7 +213,7 @@
                 return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
             })
             .map(post => {
-                var postTaxonomy = T.getPostTaxonomy(post);
+                let postTaxonomy = T.getPostTaxonomy(post);
                 post.categories = postTaxonomy.categories;
                 post.__search = norm(
                     [
@@ -244,7 +244,7 @@
     function ensurePosts() {
         if (loaded) return Promise.resolve(posts);
         if (pending) return pending;
-        var cached = null;
+        let cached = null;
         try {
             cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
             cached = cached && Date.now() - cached.ts < CACHE_TTL && Array.isArray(cached.posts) ? cached.posts : null;
@@ -256,7 +256,7 @@
         }
         pending = fetchJson(0)
             .then(data => {
-                var list = expandCompactPosts(data) || (data && data.posts) || [];
+                let list = expandCompactPosts(data) || (data && data.posts) || [];
                 try {
                     sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), posts: list }));
                 } catch (_) {}
@@ -273,10 +273,10 @@
 
     // ── Pieces (the class names of tools/blog/discovery.js) ──
     function row(post) {
-        var primary = post.categories[0] || 'News';
-        var date = T.isDay(post.date) ? T.ledgerDate(post.date) : null;
-        var minutes = T.formatReadingTime(post.readingTime);
-        var fresh = T.isNewStory(post.date, today);
+        let primary = post.categories[0] || 'News';
+        let date = T.isDay(post.date) ? T.ledgerDate(post.date) : null;
+        let minutes = T.formatReadingTime(post.readingTime);
+        let fresh = T.isNewStory(post.date, today);
         return el('li', { class: 'ed-row', 'data-kind': T.categoryKind(primary) }, [
             el(
                 'a',
@@ -312,14 +312,14 @@
         ]);
     }
     function monthGroups(list) {
-        var groups = [];
+        let groups = [];
         list.forEach(post => {
-            var key = post.date.slice(0, 7);
+            let key = post.date.slice(0, 7);
             if (!groups.length || groups[groups.length - 1].key !== key) groups.push({ key: key, posts: [] });
             groups[groups.length - 1].posts.push(post);
         });
         return groups.map(group => {
-            var dated = T.isDay(group.key + '-01');
+            let dated = T.isDay(group.key + '-01');
             return el('section', { class: 'ed-month', 'aria-label': dated ? null : 'Χωρίς ημερομηνία' }, [
                 dated ? el('h3', { class: 'ed-month__title', text: T.monthName(group.key) }) : null,
                 el('ol', { class: 'ed-rows' }, group.posts.map(row)),
@@ -333,7 +333,7 @@
                 ? el('span', { class: 'ed-pages__step is-off', text: text })
                 : el('a', { class: 'ed-pages__step', rel: rel, href: href(state, { page: to }), text: text });
         }
-        var items = T.pageItems(state.page, total).map(item => {
+        let items = T.pageItems(state.page, total).map(item => {
             if (item === '…')
                 return el('li', {}, [el('span', { class: 'ed-pages__gap', 'aria-hidden': 'true', text: '…' })]);
             return el('li', {}, [
@@ -358,7 +358,7 @@
     }
     // "Ειδήσεις · Ανάλυση · …" as links to the static section pages, for the empty and failure messages.
     function sectionNames() {
-        var nodes = [];
+        let nodes = [];
         T.PUBLIC_CATEGORIES.forEach((name, i) => {
             if (i) nodes.push(' · ');
             nodes.push(el('a', { href: SECTIONS + T.categoryKind(name) + '/', text: T.categoryLabel(name) }));
@@ -371,7 +371,7 @@
         return state.author ? 'author' : state.category ? 'category' : state.q ? 'search' : 'all';
     }
     function head(state, list) {
-        var months = list
+        let months = list
             .map(post => {
                 return post.date.slice(0, 7);
             })
@@ -379,19 +379,19 @@
                 return T.isDay(key + '-01');
             })
             .sort();
-        var range = months.length ? T.monthName(months[0]) + ' – ' + T.monthName(months[months.length - 1]) : '';
-        var facts = list.length
+        let range = months.length ? T.monthName(months[0]) + ' – ' + T.monthName(months[months.length - 1]) : '';
+        let facts = list.length
             ? T.plural(list.length, 'ιστορία', 'ιστορίες') +
               (range ? ' · ' + range : '') +
               (state.page > 1 ? ' · Σελίδα ' + state.page : '')
             : 'Καμία ιστορία';
-        var count = el('p', {
+        let count = el('p', {
             class: 'ed-section__facts ed-num',
             id: 'post-count',
             'aria-live': 'polite',
             text: facts,
         });
-        var author = state.author;
+        let author = state.author;
         if (author) {
             return el('header', { class: 'ed-byline__head' }, [
                 el('img', { class: 'ed-byline__portrait', src: author.portrait, alt: '', width: 168, height: 168 }),
@@ -426,7 +426,7 @@
     }
     // With two or more filters in play each one gets a link that removes just that filter.
     function filters(state) {
-        var chips = [
+        let chips = [
             ['category', state.category && T.categoryLabel(state.category), ''],
             ['author', state.author && state.author.label, null],
             ['q', state.q && '«' + state.q + '»', ''],
@@ -440,7 +440,7 @@
                   { class: 'ed-filters' },
                   [el('span', { text: 'Φίλτρα:' })].concat(
                       chips.map(chip => {
-                          var change = { page: 1 };
+                          let change = { page: 1 };
                           change[chip[0]] = chip[2];
                           return el('a', { href: href(state, change) }, [
                               chip[1],
@@ -467,19 +467,19 @@
         );
     }
     function render(state, list) {
-        var kind = viewOf(state);
+        let kind = viewOf(state);
         // Oldest first is a stable ascending sort, so same-day stories keep the build's order.
-        var ordered =
+        let ordered =
             state.sort === 'oldest'
                 ? list.slice().sort((a, b) => {
                       return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
                   })
                 : list;
-        var total = Math.max(1, Math.ceil(ordered.length / PAGE));
+        let total = Math.max(1, Math.ceil(ordered.length / PAGE));
         state.page = Math.min(state.page, total);
-        var from = (state.page - 1) * PAGE;
-        var slice = ordered.slice(from, from + PAGE);
-        var body = slice.length
+        let from = (state.page - 1) * PAGE;
+        let slice = ordered.slice(from, from + PAGE);
+        let body = slice.length
             ? el('section', { class: 'ed-list', 'aria-labelledby': 'ed-list-title' }, [
                   el('header', { class: 'ed-sechead' }, [
                       el('h2', { id: 'ed-list-title', class: 'ed-label', text: 'Όλες οι ιστορίες' }),
@@ -517,35 +517,35 @@
 
     // ── Chrome that follows the state ────────────────────
     function setMastTitle(asHeading) {
-        var title = main.querySelector('.ed-title');
+        let title = main.querySelector('.ed-title');
         if (!title || (title.tagName === 'H1') === asHeading) return;
-        var next = el(asHeading ? 'h1' : 'p', { class: 'ed-title' });
+        let next = el(asHeading ? 'h1' : 'p', { class: 'ed-title' });
         next.append(...title.childNodes);
         title.replaceWith(next);
     }
     function syncChrome(state) {
-        var listing = isListing(state);
-        var section = listing && state.category && !state.author;
+        let listing = isListing(state);
+        let section = listing && state.category && !state.author;
         root.toggleAttribute('data-journal-filtered', listing);
         main.classList.toggle('ed-page--section', !!section);
         setMastTitle(!listing);
         if (searchInput && searchInput.value !== state.q) searchInput.value = state.q;
         all('.ed-contents__list a, .ed-rail a').forEach(link => {
-            var kind = (/\/section\/([^/]+)\//.exec(link.getAttribute('href')) || [])[1];
-            var current = section ? kind === T.categoryKind(state.category) : link.getAttribute('href') === INDEX_PATH;
+            let kind = (/\/section\/([^/]+)\//.exec(link.getAttribute('href')) || [])[1];
+            let current = section ? kind === T.categoryKind(state.category) : link.getAttribute('href') === INDEX_PATH;
             if (current) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
         });
-        var label = main.querySelector('.ed-contents__current');
+        let label = main.querySelector('.ed-contents__current');
         if (label) label.textContent = section ? T.categoryLabel(state.category) : 'Όλες οι ενότητες';
         revealRail();
     }
 
-    var baseTitle = document.title;
-    var scrollKey = () => {
+    let baseTitle = document.title;
+    let scrollKey = () => {
         return 'f1s-edition-scroll:' + location.pathname + location.search;
     };
-    var restore =
+    let restore =
         (performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).type) === 'back_forward';
     // The view renders after the data arrives, so the browser cannot restore the scroll; Back does it here.
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -557,7 +557,7 @@
     function restoreScroll() {
         if (!restore) return;
         restore = false;
-        var y = 0;
+        let y = 0;
         try {
             y = parseInt(sessionStorage.getItem(scrollKey()), 10) || 0;
         } catch (_) {}
@@ -568,7 +568,7 @@
     }
 
     function show() {
-        var state = readState();
+        let state = readState();
         syncChrome(state);
         if (!isListing(state)) {
             renderToken += 1;
@@ -586,9 +586,9 @@
             return;
         }
         archive.setAttribute('aria-busy', 'true');
-        var token = ++renderToken;
+        let token = ++renderToken;
         // Both sources settle before one render; even a stalled helper cannot hold articles indefinitely.
-        var extra = state.q
+        let extra = state.q
             ? Promise.race([
                   import(SEARCH_DESTINATIONS_URL).then(() => window.F1S_SEARCH.prepare(state, el)),
                   new Promise(resolve => setTimeout(resolve, 400)),
@@ -596,9 +596,9 @@
             : null;
         Promise.allSettled([ensurePosts(), extra]).then(results => {
             if (token !== renderToken) return;
-            var articlesOK = results[0].status === 'fulfilled';
-            var q = norm(state.q);
-            var list = articlesOK
+            let articlesOK = results[0].status === 'fulfilled';
+            let q = norm(state.q);
+            let list = articlesOK
                 ? posts.filter(post => {
                       return (
                           (!state.category || post.categories.indexOf(state.category) !== -1) &&
@@ -608,7 +608,7 @@
                   })
                 : [];
             if (articlesOK) {
-                var kind = render(state, list);
+                let kind = render(state, list);
                 Object.assign(archive.dataset, {
                     view: kind,
                     category: state.category,
@@ -649,8 +649,8 @@
 
     // Typing in the masthead search narrows the list in place: one history entry for the whole search.
     function setQuery(value) {
-        var state = readState();
-        var next = href(state, { q: value.trim(), page: 1 });
+        let state = readState();
+        let next = href(state, { q: value.trim(), page: 1 });
         if (next !== location.pathname + location.search)
             history[state.q ? 'replaceState' : 'pushState'](null, '', next);
         show();
@@ -663,8 +663,8 @@
             }, 250);
             clearTimeout(analyticsTimer);
             analyticsTimer = setTimeout(() => {
-                var analytics = window.f1storiesAnalytics;
-                var query = searchInput.value.trim();
+                let analytics = window.f1storiesAnalytics;
+                let query = searchInput.value.trim();
                 if (query && analytics && analytics.getConsentState().analytics_storage === 'granted')
                     analytics.trackEvent('journal_search', {
                         query_length: query.length,

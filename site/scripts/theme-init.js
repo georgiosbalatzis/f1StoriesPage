@@ -2,15 +2,15 @@
 (function () {
     'use strict';
 
-    var root = document.documentElement;
-    var THEME_KEY = 'f1stories-theme';
+    let root = document.documentElement;
+    let THEME_KEY = 'f1stories-theme';
 
     // A filtered Journal link opens on its results: the archive hides its front page
     // before first paint (blog-index.js keeps this attribute in sync afterwards).
     if (/[?&](?:category|author)=/.test(window.location.search)) root.setAttribute('data-journal-filtered', '');
 
     function readStoredTheme() {
-        var storedTheme = '';
+        let storedTheme = '';
 
         try {
             storedTheme = localStorage.getItem(THEME_KEY) || '';
@@ -34,7 +34,7 @@
 
     window.syncThemeFavicon = function () {
         document.querySelectorAll('[data-theme-favicon]').forEach(function (icon) {
-            var size = icon.getAttribute('sizes') === '16x16' ? 16 : 32;
+            let size = icon.getAttribute('sizes') === '16x16' ? 16 : 32;
             icon.href =
                 '/images/brand/favicon-' +
                 (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark') +
@@ -45,7 +45,7 @@
     };
 
     function applyTheme() {
-        var storedTheme = readStoredTheme();
+        let storedTheme = readStoredTheme();
         if (storedTheme === 'light') {
             root.setAttribute('data-theme', 'light');
         } else if (storedTheme === 'dark') {
