@@ -86,39 +86,27 @@ test('source controls correction rendering on fresh and cached paths and preserv
     }
 });
 
-test('source parser preserves correction JSON exactly through a source round trip', () => {
-    const context = { console };
-    context.window = context;
-    for (const name of [
-        'site/blog-module/taxonomy.js',
-        'site/scripts/author/article-corrections.js',
-        'site/scripts/author/article-source.js',
-    ]) {
-        vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
-    }
+test('source parser preserves correction JSON exactly through a source round trip', async () => {
+    globalThis.F1S_TAXONOMY = require('../../../site/blog-module/taxonomy');
+    globalThis.F1S_ARTICLE_CORRECTIONS = corrections;
+    const articleSource = await import('../../../site/scripts/author/article-source.js');
     const json = JSON.stringify([sample], null, 0).replace(':', ': ');
-    const parsed = context.F1S_AUTHOR_ARTICLE_SOURCE.parseSourceText(source(`corrections: ${json}`));
-    const rebuilt = context.F1S_AUTHOR_ARTICLE_SOURCE.buildSourceText(
+    const parsed = articleSource.parseSourceText(source(`corrections: ${json}`));
+    const rebuilt = articleSource.buildSourceText(
         parsed.tags,
         parsed.category,
         parsed.title,
         parsed.body,
         parsed.metadata
     );
-    assert.equal(context.F1S_AUTHOR_ARTICLE_SOURCE.parseSourceText(rebuilt).metadata.corrections, json);
-    assert.throws(() => context.F1S_AUTHOR_ARTICLE_SOURCE.parseSourceText(source('corrections: [] broken')));
+    assert.equal(articleSource.parseSourceText(rebuilt).metadata.corrections, json);
+    assert.throws(() => articleSource.parseSourceText(source('corrections: [] broken')));
 });
 
-test('both source parsers reject repeated correction fields before any record can be discarded', () => {
-    const context = { console };
-    context.window = context;
-    for (const name of [
-        'site/blog-module/taxonomy.js',
-        'site/scripts/author/article-corrections.js',
-        'site/scripts/author/article-source.js',
-    ]) {
-        vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../..', name), 'utf8'), context);
-    }
+test('both source parsers reject repeated correction fields before any record can be discarded', async () => {
+    globalThis.F1S_TAXONOMY = require('../../../site/blog-module/taxonomy');
+    globalThis.F1S_ARTICLE_CORRECTIONS = corrections;
+    const articleSource = await import('../../../site/scripts/author/article-source.js');
     for (const first of [
         '',
         '[]',
@@ -126,7 +114,7 @@ test('both source parsers reject repeated correction fields before any record ca
         corrections.serialize([sample]),
     ]) {
         const text = source(`corrections: ${first}\n corrections : []`);
-        assert.throws(() => context.F1S_AUTHOR_ARTICLE_SOURCE.parseSourceText(text), /Duplicate corrections field/);
+        assert.throws(() => articleSource.parseSourceText(text), /Duplicate corrections field/);
         assert.throws(() => extractMetadata('source.txt', text), /Duplicate corrections field/);
     }
 });

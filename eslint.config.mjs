@@ -31,24 +31,27 @@ export default [
                 'error',
                 { argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' },
             ],
+            'no-var': 'error',
         },
     },
     {
-        files: ['tools/**/*.{js,cjs,mjs}', 'site/**/*.cjs', 'site/**/*.mjs', 'site/standings/debrief-cache.js'],
+        files: ['tools/**/*.{js,cjs,mjs}', 'site/**/*.cjs', 'site/**/*.mjs'],
         languageOptions: { globals: globals.node },
     },
     {
-        files: ['tools/**/*.js', 'site/standings/debrief-cache.js'],
+        files: ['tools/**/*.js'],
         languageOptions: { sourceType: 'commonjs' },
     },
     {
         files: ['site/**/*.js', ...browserTests],
-        ignores: ['site/standings/debrief-cache.js'],
         languageOptions: { globals: globals.browser },
     },
     // Some browser modules also export helpers for the Node build.
     {
-        files: ['site/blog-module/**/*.js', 'site/scripts/author/*.js'],
+        files: [
+            'site/blog-module/**/*.js',
+            'site/scripts/author/{article-corrections,article-preview,preview-environment}.js',
+        ],
         languageOptions: { globals: globals.commonjs },
     },
     // Injected by the bundler or loaded by the page before the entry script.

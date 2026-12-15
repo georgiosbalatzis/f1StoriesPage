@@ -4,20 +4,20 @@
 (function (root) {
     'use strict';
 
-    var KEY_CHECK_LABEL = 'f1s-dashboard-snapshot-key-check-v1\u0000';
-    var BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-    var HEADER_KEYS = 'format,v,alg,generatedAt,asOf,start,end,keyCheck';
+    let KEY_CHECK_LABEL = 'f1s-dashboard-snapshot-key-check-v1\u0000';
+    let BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    let HEADER_KEYS = 'format,v,alg,generatedAt,asOf,start,end,keyCheck';
 
     function failure(code) {
-        var error = new Error(code);
+        let error = new Error(code);
         error.code = code;
         return error;
     }
 
     function decode(base64) {
-        var binary = atob(base64);
-        var out = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+        let binary = atob(base64);
+        let out = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
         return out;
     }
 
@@ -31,15 +31,15 @@
     // The public file: { header (JSON text), iv, data }. Throws 'unavailable' for anything else.
     function parseEnvelope(text) {
         try {
-            var envelope = JSON.parse(text);
-            var header = JSON.parse(envelope.header);
+            let envelope = JSON.parse(text);
+            let header = JSON.parse(envelope.header);
             if (Object.keys(envelope).sort().join() !== 'data,header,iv' || Object.keys(header).join() !== HEADER_KEYS)
                 throw failure('unavailable');
             if (header.format !== 'f1s-dashboard-snapshot' || header.v !== 1 || header.alg !== 'AES-256-GCM')
                 throw failure('unavailable');
             if (!BASE64.test(envelope.iv) || !BASE64.test(envelope.data)) throw failure('unavailable');
-            var iv = decode(envelope.iv);
-            var data = decode(envelope.data);
+            let iv = decode(envelope.iv);
+            let data = decode(envelope.data);
             if (iv.length !== 12 || data.length < 17) throw failure('unavailable');
             return { headerText: envelope.header, header: header, iv: iv, data: data };
         } catch (error) {
@@ -51,9 +51,9 @@
     // (right key, but the ciphertext, nonce or header was changed, or the payload does not match its header).
     function open(envelope, keyText) {
         if (!/^[A-Za-z0-9+/]{43}=$/.test(keyText)) return Promise.reject(failure('key-format'));
-        var key = decode(keyText);
-        var label = new TextEncoder().encode(KEY_CHECK_LABEL);
-        var checked = new Uint8Array(label.length + key.length);
+        let key = decode(keyText);
+        let label = new TextEncoder().encode(KEY_CHECK_LABEL);
+        let checked = new Uint8Array(label.length + key.length);
         checked.set(label);
         checked.set(key, label.length);
         return crypto.subtle
@@ -80,13 +80,13 @@
                     });
             })
             .then(function (plain) {
-                var payload;
+                let payload;
                 try {
                     payload = JSON.parse(new TextDecoder().decode(plain));
                 } catch (error) {
                     throw failure('tampered');
                 }
-                var window = payload && payload.window;
+                let window = payload && payload.window;
                 if (
                     !payload ||
                     payload.format !== 'f1s-dashboard-snapshot-payload' ||

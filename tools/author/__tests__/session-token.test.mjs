@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import * as tokenModule from '../../../site/scripts/author/session-token.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
@@ -31,21 +31,17 @@ function createStorage(initial = {}) {
     };
 }
 
-function loadTokenModule(sessionStorage, localStorage, { framed = false } = {}) {
-    const window = { localStorage, sessionStorage };
-    window.self = window;
-    window.top = framed ? {} : window;
-    const context = { console, window };
-    vm.runInNewContext(fs.readFileSync(TOKEN_PATH, 'utf8'), context, {
-        filename: TOKEN_PATH,
-    });
-    return context.window.F1S_AUTHOR_SESSION_TOKEN;
+function createWindow(sessionStorage, localStorage, { framed = false } = {}) {
+    const host = { localStorage, sessionStorage };
+    host.self = host;
+    host.top = framed ? {} : host;
+    return host;
 }
 
 function testTokenStaysInMemory() {
     const session = createStorage();
     const local = createStorage();
-    const store = loadTokenModule(session, local).createSessionTokenStore(KEY);
+    const store = tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, local) });
 
     store.set('github_pat_ascii_token');
     assert.equal(store.get(), 'github_pat_ascii_token');
@@ -60,10 +56,10 @@ function testTokenStaysInMemory() {
 function testReloadForgetsToken() {
     const session = createStorage();
     const local = createStorage();
-    loadTokenModule(session, local).createSessionTokenStore(KEY).set('github_pat_first_page');
+    tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, local) }).set('github_pat_first_page');
 
-    // A new page load gets a fresh module instance over the same storage.
-    const reloaded = loadTokenModule(session, local).createSessionTokenStore(KEY);
+    // A new page load gets a fresh store instance over the same storage.
+    const reloaded = tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, local) });
     reloaded.adoptStoredToken();
     assert.equal(reloaded.get(), '');
 }
@@ -71,7 +67,7 @@ function testReloadForgetsToken() {
 function testStoredCopiesAreAdoptedOnceAndDeleted() {
     const session = createStorage({ [KEY]: 'session_copy' });
     const local = createStorage({ [KEY]: 'legacy_copy', [`${KEY}-remember`]: '1' });
-    const store = loadTokenModule(session, local).createSessionTokenStore(KEY);
+    const store = tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, local) });
 
     store.adoptStoredToken();
     assert.equal(store.get(), 'session_copy', 'the newer sessionStorage copy wins');
@@ -80,7 +76,7 @@ function testStoredCopiesAreAdoptedOnceAndDeleted() {
     assert.equal(local.getItem(`${KEY}-remember`), null);
 
     const legacyOnly = createStorage({ [KEY]: 'legacy_ascii' });
-    const legacyStore = loadTokenModule(createStorage(), legacyOnly).createSessionTokenStore(KEY);
+    const legacyStore = tokenModule.createSessionTokenStore(KEY, { window: createWindow(createStorage(), legacyOnly) });
     legacyStore.adoptStoredToken();
     assert.equal(legacyStore.get(), 'legacy_ascii');
     assert.equal(legacyOnly.getItem(KEY), null);
@@ -89,7 +85,7 @@ function testStoredCopiesAreAdoptedOnceAndDeleted() {
 function testSetPurgesStoredCopies() {
     const session = createStorage({ [KEY]: 'stale' });
     const local = createStorage({ [KEY]: 'stale', [`${KEY}-remember`]: '1' });
-    const store = loadTokenModule(session, local).createSessionTokenStore(KEY);
+    const store = tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, local) });
 
     store.set('fresh');
     assert.equal(session.size, 0);
@@ -99,7 +95,7 @@ function testSetPurgesStoredCopies() {
 
 function testInvalidStoredTokenIsDropped() {
     const session = createStorage({ [KEY]: 'bad-token-π' });
-    const store = loadTokenModule(session, createStorage()).createSessionTokenStore(KEY);
+    const store = tokenModule.createSessionTokenStore(KEY, { window: createWindow(session, createStorage()) });
 
     store.adoptStoredToken();
     assert.equal(store.get(), '');
@@ -111,10 +107,10 @@ function testInvalidStoredTokenIsDropped() {
 
 function testFramedPageHoldsNoToken() {
     const session = createStorage({ [KEY]: 'stored' });
-    const api = loadTokenModule(session, createStorage(), { framed: true });
-    const store = api.createSessionTokenStore(KEY);
+    const host = createWindow(session, createStorage(), { framed: true });
+    const store = tokenModule.createSessionTokenStore(KEY, { window: host });
 
-    assert.equal(api.isFramed(), true);
+    assert.equal(tokenModule.isFramed(host), true);
     store.adoptStoredToken();
     assert.equal(store.get(), '');
     assert.equal(session.getItem(KEY), null, 'a framed page still deletes stored copies');
@@ -123,10 +119,10 @@ function testFramedPageHoldsNoToken() {
 }
 
 function testAsciiGuard() {
-    const api = loadTokenModule(createStorage(), createStorage());
-    assert.equal(api.isAsciiToken('abc_123'), true);
-    assert.equal(api.isAsciiToken('abc-π'), false);
-    assert.equal(api.isFramed(), false);
+    const host = createWindow(createStorage(), createStorage());
+    assert.equal(tokenModule.isAsciiToken('abc_123'), true);
+    assert.equal(tokenModule.isAsciiToken('abc-π'), false);
+    assert.equal(tokenModule.isFramed(host), false);
 }
 
 function testNoWebStorageWritesInSource() {

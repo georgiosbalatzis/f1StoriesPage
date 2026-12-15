@@ -2,17 +2,17 @@
 (function () {
     'use strict';
 
-    var TRACKING_ID = 'G-X68J6MQKSM';
-    var STORAGE_KEY = 'f1stories-cookie-consent-v1';
-    var SCRIPT_SRC = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(TRACKING_ID);
-    var scriptInjected = false;
-    var articleLoading = detectPageType(window.location.pathname) === 'article' && document.readyState !== 'complete';
-    var consentInitialized = false;
-    var analyticsConfigured = false;
-    var clickTrackingBound = false;
-    var CLICK_EVENT_NAME = 'internal_page_click';
-    var ARTICLE_ENGAGEMENT_SECONDS = 30;
-    var ARTICLE_ENGAGEMENT_SCROLL_DEPTH = 50;
+    let TRACKING_ID = 'G-X68J6MQKSM';
+    let STORAGE_KEY = 'f1stories-cookie-consent-v1';
+    let SCRIPT_SRC = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(TRACKING_ID);
+    let scriptInjected = false;
+    let articleLoading = detectPageType(window.location.pathname) === 'article' && document.readyState !== 'complete';
+    let consentInitialized = false;
+    let analyticsConfigured = false;
+    let clickTrackingBound = false;
+    let CLICK_EVENT_NAME = 'internal_page_click';
+    let ARTICLE_ENGAGEMENT_SECONDS = 30;
+    let ARTICLE_ENGAGEMENT_SCROLL_DEPTH = 50;
 
     function readConsent() {
         try {
@@ -32,7 +32,7 @@
     }
 
     function buildConsentState(consent) {
-        var analyticsGranted = !!(consent && consent.analytics === true);
+        let analyticsGranted = !!(consent && consent.analytics === true);
         return {
             analytics_storage: analyticsGranted ? 'granted' : 'denied',
             ad_storage: 'denied',
@@ -50,7 +50,7 @@
     }
 
     function clearGaCookies() {
-        var names = document.cookie
+        let names = document.cookie
             ? document.cookie.split(';').map(function (part) {
                   return part.split('=')[0].trim();
               })
@@ -67,7 +67,7 @@
         if (scriptInjected || articleLoading) return;
         scriptInjected = true;
 
-        var script = document.createElement('script');
+        let script = document.createElement('script');
         script.async = true;
         script.src = SCRIPT_SRC;
         document.head.appendChild(script);
@@ -83,8 +83,8 @@
     }
 
     function analyticsPageLocation() {
-        var url = new URL(window.location.href);
-        var allowedParams = [
+        let url = new URL(window.location.href);
+        let allowedParams = [
             'utm_source',
             'utm_medium',
             'utm_campaign',
@@ -94,16 +94,16 @@
             'gbraid',
             'wbraid',
         ];
-        var campaign = new URLSearchParams();
+        let campaign = new URLSearchParams();
         allowedParams.forEach(function (name) {
-            var value = url.searchParams.get(name);
+            let value = url.searchParams.get(name);
             if (value) campaign.set(name, value);
         });
         return url.origin + url.pathname + (campaign.toString() ? '?' + campaign.toString() : '');
     }
 
     function getArticleIdFromUrl(url) {
-        var match = String(url || '').match(/\/blog-entries\/([^/]+)\/article\.html(?:$|[?#])/);
+        let match = String(url || '').match(/\/blog-entries\/([^/]+)\/article\.html(?:$|[?#])/);
         return match ? match[1] : '';
     }
 
@@ -111,11 +111,11 @@
         if (!anchor || !anchor.href) return false;
         if (anchor.hasAttribute('download')) return false;
 
-        var rawHref = anchor.getAttribute('href') || '';
+        let rawHref = anchor.getAttribute('href') || '';
         if (!rawHref || rawHref.charAt(0) === '#') return false;
         if (/^(mailto:|tel:|javascript:)/i.test(rawHref)) return false;
 
-        var url;
+        let url;
         try {
             url = new URL(anchor.href, window.location.href);
         } catch (_) {
@@ -136,9 +136,9 @@
     }
 
     function getLinkText(anchor) {
-        var text = (anchor.getAttribute('aria-label') || anchor.textContent || '').replace(/\s+/g, ' ').trim();
+        let text = (anchor.getAttribute('aria-label') || anchor.textContent || '').replace(/\s+/g, ' ').trim();
         if (text) return text.slice(0, 120);
-        var img = anchor.querySelector && anchor.querySelector('img[alt]');
+        let img = anchor.querySelector && anchor.querySelector('img[alt]');
         return img
             ? String(img.getAttribute('alt') || '')
                   .trim()
@@ -165,8 +165,8 @@
     function trackInternalPageClick(anchor, destination) {
         if (!hasAnalyticsConsent(readConsent()) || typeof window.gtag !== 'function') return;
 
-        var articleId = getArticleIdFromUrl(destination.href);
-        var params = {
+        let articleId = getArticleIdFromUrl(destination.href);
+        let params = {
             link_url: destination.origin + destination.pathname,
             link_path: destination.pathname,
             link_text: getLinkText(anchor),
@@ -194,10 +194,10 @@
     function trackOutboundClick(anchor) {
         if (!hasAnalyticsConsent(readConsent()) || typeof window.gtag !== 'function' || anchor.hasAttribute('download'))
             return;
-        var rawHref = anchor.getAttribute('href') || '';
+        let rawHref = anchor.getAttribute('href') || '';
         if (!rawHref || /^(mailto:|tel:|javascript:)/i.test(rawHref)) return;
 
-        var destination;
+        let destination;
         try {
             destination = new URL(anchor.href, window.location.href);
         } catch (_) {
@@ -205,8 +205,8 @@
         }
         if (!/^https?:$/.test(destination.protocol) || destination.origin === window.location.origin) return;
 
-        var isShare = !!anchor.closest('.share-buttons');
-        var params = {
+        let isShare = !!anchor.closest('.share-buttons');
+        let params = {
             destination_domain: destination.hostname,
             link_section: classifyLink(anchor),
             link_text: getLinkText(anchor),
@@ -216,7 +216,7 @@
         };
         if (anchor.relList && anchor.relList.contains('sponsored')) params.sponsored = true;
 
-        var articleId = getArticleIdFromUrl(window.location.pathname);
+        let articleId = getArticleIdFromUrl(window.location.pathname);
         if (articleId) params.article_id = articleId;
 
         if (isShare) {
@@ -242,14 +242,14 @@
             )
                 return;
 
-            var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+            let anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
             if (!anchor) return;
             if (!isInternalPageLink(anchor)) {
                 trackOutboundClick(anchor);
                 return;
             }
 
-            var destination;
+            let destination;
             try {
                 destination = new URL(anchor.href, window.location.href);
             } catch (_) {
@@ -261,18 +261,18 @@
     }
 
     function bindArticleEngagementTracking() {
-        var articleId = getArticleIdFromUrl(window.location.pathname);
+        let articleId = getArticleIdFromUrl(window.location.pathname);
         if (!articleId) return;
 
-        var activeSeconds = 0;
-        var maxScrollDepth = 0;
-        var sent = false;
+        let activeSeconds = 0;
+        let maxScrollDepth = 0;
+        let sent = false;
 
         function updateScrollDepth() {
-            var pageHeight = document.documentElement.scrollHeight;
-            var scrollable = Math.max(1, pageHeight - window.innerHeight);
-            var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-            var depth =
+            let pageHeight = document.documentElement.scrollHeight;
+            let scrollable = Math.max(1, pageHeight - window.innerHeight);
+            let scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+            let depth =
                 pageHeight <= window.innerHeight ? 100 : Math.min(100, Math.round((scrollY / scrollable) * 100));
             maxScrollDepth = Math.max(maxScrollDepth, depth);
         }
@@ -289,7 +289,7 @@
             window.clearInterval(timer);
         }
 
-        var timer = window.setInterval(function () {
+        const timer = window.setInterval(function () {
             if (document.visibilityState === 'visible' && hasAnalyticsConsent(readConsent())) activeSeconds++;
             maybeSend();
         }, 1000);

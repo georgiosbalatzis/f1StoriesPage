@@ -3,10 +3,10 @@
     'use strict';
     if (location.protocol === 'file:' || window.f1storiesVitalsScheduled) return;
     window.f1storiesVitalsScheduled = true;
-    var key = 'f1stories-cookie-consent-v1';
-    var scheduled = false;
-    var loaded = false;
-    var existing = consent();
+    let key = 'f1stories-cookie-consent-v1';
+    let scheduled = false;
+    let loaded = false;
+    let existing = consent();
     function consent() {
         try {
             return JSON.parse(localStorage.getItem(key)).analytics === true;

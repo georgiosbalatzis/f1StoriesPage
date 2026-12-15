@@ -15,22 +15,18 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { ARTICLE_IMAGE_POLICY, planArticleImage } from '../../site/scripts/author/image-tools.js';
 
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGE_TOOLS = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
 const ORIGINAL_RE = /^content\/articles\/[^/]+\/\d+\.webp$/;
 
 export function loadImagePolicy() {
-    const context = { window: {} };
-    vm.runInNewContext(fs.readFileSync(IMAGE_TOOLS, 'utf8'), context, { filename: IMAGE_TOOLS });
-    const tools = context.window.F1S_AUTHOR_IMAGE_TOOLS;
-    return { policy: tools.ARTICLE_IMAGE_POLICY, planArticleImage: tools.planArticleImage };
+    return { policy: ARTICLE_IMAGE_POLICY, planArticleImage };
 }
 
 function trackedOriginals() {

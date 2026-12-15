@@ -7,7 +7,7 @@ import { validatePublicText } from '../validate-public-artifact.mjs';
 
 const source = readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
 const countdown = source.slice(
-    source.indexOf('    var FALLBACK_RACES'),
+    source.indexOf('    let FALLBACK_RACES'),
     source.indexOf("    Array.prototype.forEach.call(document.querySelectorAll('[data-current-year]')")
 );
 const now = new Date('2026-06-01T00:00:00Z');
@@ -266,7 +266,7 @@ test('the countdown accepts next season and falls back to Jolpica when snapshot 
 
 test('the shared snapshot deadline aborts stalled headers and body reads', async () => {
     const loader = source.slice(
-        source.indexOf('    var navSnapshot;'),
+        source.indexOf('    let navSnapshot;'),
         source.indexOf('    // ── Navbar audio player')
     );
     for (const stallBody of [false, true]) {
@@ -341,13 +341,13 @@ test('a corrected British GP start advances to Belgium when the snapshot ends', 
         });
         vm.runInContext(countdown, context);
         await new Promise(resolve => setImmediate(resolve));
-        assert.equal(context.calendarSource, 'snapshot');
+        assert.equal(vm.runInContext('calendarSource', context), 'snapshot');
         assert.equal(name.textContent, 'British GP');
         now = correctedStart.ts;
         tick();
         assert.equal(name.textContent, 'Belgian GP');
         await new Promise(resolve => setImmediate(resolve));
-        assert.equal(context.calendarSource, 'fallback');
+        assert.equal(vm.runInContext('calendarSource', context), 'fallback');
         assert.equal(name.textContent, 'Belgian GP');
         assert.deepEqual(requests, ['https://api.jolpi.ca/ergast/f1/2026.json']);
     }
@@ -390,7 +390,7 @@ for (const { description, races, instant, expected } of [
         vm.runInContext(countdown, context);
         await new Promise(resolve => setImmediate(resolve));
         assert.equal(name.textContent, expected);
-        assert.equal(context.calendarSource, 'fallback');
+        assert.equal(vm.runInContext('calendarSource', context), 'fallback');
     });
 }
 

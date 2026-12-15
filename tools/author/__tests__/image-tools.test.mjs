@@ -2,26 +2,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import * as tools from '../../../site/scripts/author/image-tools.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const IMAGE_TOOLS_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'image-tools.js');
-
-function loadImageTools(browser = {}) {
-    const context = {
-        console,
-        window: {},
-        ...browser,
-    };
-    vm.runInNewContext(fs.readFileSync(IMAGE_TOOLS_PATH, 'utf8'), context, {
-        filename: IMAGE_TOOLS_PATH,
-    });
-    return context.window.F1S_AUTHOR_IMAGE_TOOLS;
-}
-
-const tools = loadImageTools();
 
 assert.equal(tools.sanitizeImageExtension('photo.JPEG'), 'jpg');
 assert.equal(tools.sanitizeImageExtension('photo.webp'), 'webp');
@@ -136,46 +121,57 @@ assert.equal(
 
 // Exercise the async retry path in CI without a browser installation. Actual
 // encoder/decoder behavior is covered separately by qa:author-images.
-function mockBrowserTools(encode) {
-    return loadImageTools({
-        File,
-        URL: {
-            createObjectURL() {
-                return 'blob:test';
-            },
-            revokeObjectURL() {},
+async function withMockBrowser(encode, fn) {
+    const saved = {
+        createObjectURL: URL.createObjectURL,
+        revokeObjectURL: URL.revokeObjectURL,
+        Image: globalThis.Image,
+        document: globalThis.document,
+    };
+    URL.createObjectURL = () => 'blob:test';
+    URL.revokeObjectURL = () => {};
+    globalThis.Image = class {
+        naturalWidth = 80;
+        naturalHeight = 60;
+        set src(_value) {
+            queueMicrotask(() => this.onload());
+        }
+    };
+    globalThis.document = {
+        createElement() {
+            return {
+                getContext() {
+                    return { drawImage() {} };
+                },
+                toBlob(callback, type, quality) {
+                    callback(new Blob([new Uint8Array(encode(this.width, this.height, quality))], { type }));
+                },
+            };
         },
-        Image: class {
-            naturalWidth = 80;
-            naturalHeight = 60;
-            set src(value) {
-                queueMicrotask(() => this.onload());
-            }
-        },
-        document: {
-            createElement() {
-                return {
-                    getContext() {
-                        return { drawImage() {} };
-                    },
-                    toBlob(callback, type, quality) {
-                        callback(new Blob([new Uint8Array(encode(this.width, this.height, quality))], { type }));
-                    },
-                };
-            },
-        },
-    });
+    };
+    try {
+        return await fn();
+    } finally {
+        URL.createObjectURL = saved.createObjectURL;
+        URL.revokeObjectURL = saved.revokeObjectURL;
+        globalThis.Image = saved.Image;
+        globalThis.document = saved.document;
+    }
 }
+
 const overBudget = new File(['RIFF0000WEBP', new Uint8Array(200)], 'original.webp', {
     type: 'image/webp',
     lastModified: 123,
 });
 const tinyPolicy = { maxWidth: 80, maxBytes: 100, qualities: [0.9, 0.5] };
 const attempts = [];
-const resized = await mockBrowserTools((width, height, quality) => {
-    attempts.push({ width, height, quality });
-    return width === 80 ? 300 : 90;
-}).prepareArticleImage(overBudget, 'Oversized', tinyPolicy);
+const resized = await withMockBrowser(
+    (width, height, quality) => {
+        attempts.push({ width, height, quality });
+        return width === 80 ? 300 : 90;
+    },
+    () => tools.prepareArticleImage(overBudget, 'Oversized', tinyPolicy)
+);
 assert.equal(resized.size, 90, 'never pass through an oversized original when encoding is larger');
 assert.equal(resized.type, 'image/webp');
 assert.equal(resized.lastModified, 123);
@@ -184,12 +180,16 @@ assert.deepEqual(attempts, [
     { width: 80, height: 60, quality: 0.5 },
     { width: 46, height: 35, quality: 0.9 },
 ]);
-const atLowerQuality = await mockBrowserTools((width, height, quality) =>
-    quality === 0.9 ? 200 : 90
-).prepareArticleImage(overBudget, 'Quality', tinyPolicy);
+const atLowerQuality = await withMockBrowser(
+    (_width, _height, quality) => (quality === 0.9 ? 200 : 90),
+    () => tools.prepareArticleImage(overBudget, 'Quality', tinyPolicy)
+);
 assert.equal(atLowerQuality.size, 90);
 await assert.rejects(
-    mockBrowserTools(() => 200).prepareArticleImage(overBudget, 'Impossible', tinyPolicy),
+    withMockBrowser(
+        () => 200,
+        () => tools.prepareArticleImage(overBudget, 'Impossible', tinyPolicy)
+    ),
     /Impossible.*could not fit/
 );
 

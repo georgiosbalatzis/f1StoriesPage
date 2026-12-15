@@ -1,5 +1,5 @@
-var MIN_LONG_RUN_LAPS = 5;
-var TEAM_CODES = {
+let MIN_LONG_RUN_LAPS = 5;
+let TEAM_CODES = {
     mclaren: 'MCL',
     red_bull: 'RBR',
     ferrari: 'FER',
@@ -12,7 +12,7 @@ var TEAM_CODES = {
     audi: 'AUD',
     cadillac: 'CAD',
 };
-var TEAM_NAMES = {
+let TEAM_NAMES = {
     mclaren: 'McLaren',
     red_bull: 'Red Bull Racing',
     ferrari: 'Ferrari',
@@ -31,7 +31,7 @@ function isFiniteNumber(value) {
 }
 
 function parseNumber(value) {
-    var num = Number(value);
+    let num = Number(value);
     return isFiniteNumber(num) ? num : NaN;
 }
 
@@ -53,7 +53,7 @@ function normalizeTeamName(value) {
 }
 
 function resolveTeamKey(teamName) {
-    var normalized = normalizeTeamName(teamName);
+    let normalized = normalizeTeamName(teamName);
     if (!normalized) return '';
     if (normalized.indexOf('audi') !== -1 || normalized.indexOf('sauber') !== -1 || normalized.indexOf('stake') !== -1)
         return 'audi';
@@ -83,7 +83,7 @@ function formatPersonName(value) {
 }
 
 function formatCompound(value) {
-    var upper = String(value || '').toUpperCase();
+    let upper = String(value || '').toUpperCase();
     if (upper === 'SOFT') return 'Soft';
     if (upper === 'MEDIUM') return 'Medium';
     if (upper === 'HARD') return 'Hard';
@@ -91,12 +91,12 @@ function formatCompound(value) {
 }
 
 function formatLapTime(seconds) {
-    var value = parseFloat(seconds);
+    let value = parseFloat(seconds);
     if (!isFiniteNumber(value) || value <= 0) return '';
-    var minutes = Math.floor(value / 60);
-    var remain = value - minutes * 60;
-    var whole = Math.floor(remain);
-    var millis = Math.round((remain - whole) * 1000);
+    let minutes = Math.floor(value / 60);
+    let remain = value - minutes * 60;
+    let whole = Math.floor(remain);
+    let millis = Math.round((remain - whole) * 1000);
 
     if (millis === 1000) {
         whole += 1;
@@ -114,19 +114,19 @@ function formatLapTime(seconds) {
 }
 
 function formatGap(seconds) {
-    var value = parseFloat(seconds);
+    let value = parseFloat(seconds);
     if (!isFiniteNumber(value) || value <= 0.0004) return null;
     return '+' + value.toFixed(3);
 }
 
 function formatDeg(secondsPerLap) {
-    var value = parseFloat(secondsPerLap);
+    let value = parseFloat(secondsPerLap);
     return isFiniteNumber(value) ? value.toFixed(3) : '';
 }
 
 function mean(values) {
     if (!values.length) return NaN;
-    var sum = 0;
+    let sum = 0;
     values.forEach(function (value) {
         sum += value;
     });
@@ -135,37 +135,37 @@ function mean(values) {
 
 function linearSlope(values) {
     if (!values || values.length < 2) return NaN;
-    var sumX = 0;
-    var sumY = 0;
-    var sumXY = 0;
-    var sumXX = 0;
-    var count = values.length;
-    var i;
+    let sumX = 0;
+    let sumY = 0;
+    let sumXY = 0;
+    let sumXX = 0;
+    let count = values.length;
+    let i;
 
     for (i = 0; i < count; i += 1) {
-        var x = i + 1;
-        var y = values[i];
+        let x = i + 1;
+        let y = values[i];
         sumX += x;
         sumY += y;
         sumXY += x * y;
         sumXX += x * x;
     }
 
-    var denom = count * sumXX - sumX * sumX;
+    let denom = count * sumXX - sumX * sumX;
     if (!denom) return NaN;
     return (count * sumXY - sumX * sumY) / denom;
 }
 
 function buildDriverMap(drivers) {
-    var map = {};
+    let map = {};
     (drivers || []).forEach(function (driver) {
         if (!driver || driver.driver_number == null) return;
-        var key = String(driver.driver_number);
-        var teamKey = resolveTeamKey(driver.team_name || '');
-        var teamName = TEAM_NAMES[teamKey] || String(driver.team_name || '');
-        var fullName = formatPersonName(driver.full_name || (driver.first_name || '') + ' ' + (driver.last_name || ''));
-        var code = String(driver.name_acronym || '').toUpperCase();
-        var headshot = String(driver.headshot_url || '');
+        let key = String(driver.driver_number);
+        let teamKey = resolveTeamKey(driver.team_name || '');
+        let teamName = TEAM_NAMES[teamKey] || String(driver.team_name || '');
+        let fullName = formatPersonName(driver.full_name || (driver.first_name || '') + ' ' + (driver.last_name || ''));
+        let code = String(driver.name_acronym || '').toUpperCase();
+        let headshot = String(driver.headshot_url || '');
 
         map[key] = {
             driverNumber: key,
@@ -182,10 +182,10 @@ function buildDriverMap(drivers) {
 }
 
 function groupByDriver(rows) {
-    var grouped = {};
+    let grouped = {};
     (rows || []).forEach(function (row) {
         if (!row || row.driver_number == null) return;
-        var key = String(row.driver_number);
+        let key = String(row.driver_number);
         if (!grouped[key]) grouped[key] = [];
         grouped[key].push(row);
     });
@@ -197,7 +197,7 @@ function sortByLapNumber(a, b) {
 }
 
 function buildStintLookup(stintsByDriver) {
-    var lookup = {};
+    let lookup = {};
     Object.keys(stintsByDriver || {}).forEach(function (driverNumber) {
         lookup[driverNumber] = (stintsByDriver[driverNumber] || []).slice().sort(function (a, b) {
             return (parseInt(a.lap_start, 10) || 0) - (parseInt(b.lap_start, 10) || 0);
@@ -207,21 +207,21 @@ function buildStintLookup(stintsByDriver) {
 }
 
 function findStintForLap(stints, lapNumber) {
-    var target = parseInt(lapNumber, 10) || 0;
-    var i;
+    let target = parseInt(lapNumber, 10) || 0;
+    let i;
     for (i = 0; i < (stints || []).length; i += 1) {
-        var stint = stints[i];
-        var start = parseInt(stint.lap_start, 10) || 0;
-        var end = parseInt(stint.lap_end, 10) || 0;
+        let stint = stints[i];
+        let start = parseInt(stint.lap_start, 10) || 0;
+        let end = parseInt(stint.lap_end, 10) || 0;
         if (target >= start && target <= end) return stint;
     }
     return null;
 }
 
 function buildSessionData(bundle) {
-    var drivers = buildDriverMap(bundle.drivers);
-    var lapsByDriver = groupByDriver(bundle.laps);
-    var stintsByDriver = buildStintLookup(groupByDriver(bundle.stints));
+    let drivers = buildDriverMap(bundle.drivers);
+    let lapsByDriver = groupByDriver(bundle.laps);
+    let stintsByDriver = buildStintLookup(groupByDriver(bundle.stints));
 
     Object.keys(lapsByDriver).forEach(function (driverNumber) {
         lapsByDriver[driverNumber].sort(sortByLapNumber);
@@ -236,22 +236,22 @@ function buildSessionData(bundle) {
 }
 
 function buildSingleLapCandidate(sessionData, driverNumber) {
-    var driver = sessionData.drivers[driverNumber];
-    var laps = sessionData.lapsByDriver[driverNumber] || [];
-    var bestLap = null;
-    var bestS1 = Infinity;
-    var bestS2 = Infinity;
-    var bestS3 = Infinity;
-    var i;
+    let driver = sessionData.drivers[driverNumber];
+    let laps = sessionData.lapsByDriver[driverNumber] || [];
+    let bestLap = null;
+    let bestS1 = Infinity;
+    let bestS2 = Infinity;
+    let bestS3 = Infinity;
+    let i;
 
     if (!driver) return null;
 
     for (i = 0; i < laps.length; i += 1) {
-        var lap = laps[i];
-        var lapSeconds = parseNumber(lap && lap.lap_duration);
-        var s1 = parseNumber(lap && lap.duration_sector_1);
-        var s2 = parseNumber(lap && lap.duration_sector_2);
-        var s3 = parseNumber(lap && lap.duration_sector_3);
+        let lap = laps[i];
+        let lapSeconds = parseNumber(lap && lap.lap_duration);
+        let s1 = parseNumber(lap && lap.duration_sector_1);
+        let s2 = parseNumber(lap && lap.duration_sector_2);
+        let s3 = parseNumber(lap && lap.duration_sector_3);
 
         if (!isFiniteNumber(lapSeconds) || lapSeconds <= 0 || (lap && lap.is_pit_out_lap)) continue;
 
@@ -269,9 +269,9 @@ function buildSingleLapCandidate(sessionData, driverNumber) {
 
     if (!bestLap) return null;
 
-    var stint = findStintForLap(sessionData.stintsByDriver[driverNumber], bestLap.lapNumber);
-    var tyreLaps = 0;
-    var idealSeconds = NaN;
+    let stint = findStintForLap(sessionData.stintsByDriver[driverNumber], bestLap.lapNumber);
+    let tyreLaps = 0;
+    let idealSeconds = NaN;
 
     if (stint) {
         tyreLaps =
@@ -308,10 +308,10 @@ function buildSingleLapCandidate(sessionData, driverNumber) {
 }
 
 function sortFiniteRows(a, b, key) {
-    var aValue = a && a[key];
-    var bValue = b && b[key];
-    var aFinite = isFiniteNumber(aValue);
-    var bFinite = isFiniteNumber(bValue);
+    let aValue = a && a[key];
+    let bValue = b && b[key];
+    let aFinite = isFiniteNumber(aValue);
+    let bFinite = isFiniteNumber(bValue);
     if (aFinite && bFinite) return aValue - bValue;
     if (aFinite) return -1;
     if (bFinite) return 1;
@@ -319,23 +319,23 @@ function sortFiniteRows(a, b, key) {
 }
 
 function buildSingleLapRows(sessionDataList, rosterMap) {
-    var selectedByDriver = {};
-    var rows;
-    var finiteRows;
-    var leaderSeconds;
+    let selectedByDriver = {};
+    let rows;
+    let finiteRows;
+    let leaderSeconds;
 
     (sessionDataList || []).forEach(function (sessionData) {
         Object.keys(sessionData.drivers || {}).forEach(function (driverNumber) {
             if (rosterMap && !rosterMap[driverNumber]) return;
             if (selectedByDriver[driverNumber]) return;
-            var candidate = buildSingleLapCandidate(sessionData, driverNumber);
+            let candidate = buildSingleLapCandidate(sessionData, driverNumber);
             if (candidate) selectedByDriver[driverNumber] = candidate;
         });
     });
 
     Object.keys(rosterMap || {}).forEach(function (driverNumber) {
         if (selectedByDriver[driverNumber]) return;
-        var driver = rosterMap[driverNumber];
+        let driver = rosterMap[driverNumber];
         selectedByDriver[driverNumber] = {
             driverId: driver.driverId,
             code: driver.code,
@@ -383,7 +383,7 @@ function buildSingleLapRows(sessionDataList, rosterMap) {
 
 function trimUsableLongRunLaps(laps, minLaps) {
     if (!laps || !laps.length) return [];
-    var sortedDurations = laps
+    let sortedDurations = laps
         .map(function (lap) {
             return lap.seconds;
         })
@@ -391,8 +391,8 @@ function trimUsableLongRunLaps(laps, minLaps) {
         .sort(function (a, b) {
             return a - b;
         });
-    var median = sortedDurations[Math.floor(sortedDurations.length / 2)];
-    var filtered = laps.filter(function (lap) {
+    let median = sortedDurations[Math.floor(sortedDurations.length / 2)];
+    let filtered = laps.filter(function (lap) {
         return lap.seconds <= median + 3.5 && lap.seconds >= median - 2;
     });
     if (filtered.length >= 10) filtered = filtered.slice(1, filtered.length - 1);
@@ -402,22 +402,22 @@ function trimUsableLongRunLaps(laps, minLaps) {
 }
 
 function buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, minLaps) {
-    var bestByDriver = {};
+    let bestByDriver = {};
 
     (sessionDataList || []).forEach(function (sessionData, sessionIndex) {
         Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
-            var driver = sessionData.drivers[driverNumber];
-            var driverLaps = sessionData.lapsByDriver[driverNumber] || [];
+            let driver = sessionData.drivers[driverNumber];
+            let driverLaps = sessionData.lapsByDriver[driverNumber] || [];
             if (rosterMap && !rosterMap[driverNumber]) return;
             if (!driver) return;
 
             sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
-                var start = parseInt(stint.lap_start, 10) || 0;
-                var end = parseInt(stint.lap_end, 10) || 0;
-                var valid = driverLaps
+                let start = parseInt(stint.lap_start, 10) || 0;
+                let end = parseInt(stint.lap_end, 10) || 0;
+                let valid = driverLaps
                     .filter(function (lap) {
-                        var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
-                        var lapSeconds = parseNumber(lap && lap.lap_duration);
+                        let lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
+                        let lapSeconds = parseNumber(lap && lap.lap_duration);
                         return (
                             lapNumber >= start &&
                             lapNumber <= end &&
@@ -436,15 +436,15 @@ function buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, minLaps)
                         return a.lapNumber - b.lapNumber;
                     });
 
-                var usable = trimUsableLongRunLaps(valid, minLaps);
+                let usable = trimUsableLongRunLaps(valid, minLaps);
                 if (usable.length < minLaps) return;
 
-                var durations = usable.map(function (lap) {
+                let durations = usable.map(function (lap) {
                     return lap.seconds;
                 });
-                var average = mean(durations);
-                var deg = linearSlope(durations);
-                var candidate = {
+                let average = mean(durations);
+                let deg = linearSlope(durations);
+                let candidate = {
                     driverId: driver.driverId,
                     code: driver.code,
                     fullName: driver.fullName,
@@ -483,13 +483,13 @@ function buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, minLaps)
 }
 
 function buildBestLongRunCandidates(sessionDataList, rosterMap) {
-    var thresholds = [5, 4, 3, 2, 1];
-    var desiredCount = Object.keys(rosterMap || {}).length;
-    var best = [];
-    var i;
+    let thresholds = [5, 4, 3, 2, 1];
+    let desiredCount = Object.keys(rosterMap || {}).length;
+    let best = [];
+    let i;
 
     for (i = 0; i < thresholds.length; i += 1) {
-        var candidates = buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, thresholds[i]);
+        let candidates = buildLongRunCandidatesForThreshold(sessionDataList, rosterMap, thresholds[i]);
         if (candidates.length > best.length) best = candidates;
         if (candidates.length >= desiredCount) {
             best = candidates;
@@ -497,13 +497,13 @@ function buildBestLongRunCandidates(sessionDataList, rosterMap) {
         }
     }
 
-    var byDriver = {};
+    let byDriver = {};
     best.forEach(function (candidate) {
         byDriver[candidate.driverId] = candidate;
     });
 
     Object.keys(rosterMap || {}).forEach(function (driverNumber) {
-        var driver = rosterMap[driverNumber];
+        let driver = rosterMap[driverNumber];
         if (byDriver[driver.driverId]) return;
         best.push({
             driverId: driver.driverId,
@@ -528,13 +528,13 @@ function buildBestLongRunCandidates(sessionDataList, rosterMap) {
 }
 
 function buildLongRunRows(candidates) {
-    var rows = (candidates || []).slice().sort(function (a, b) {
+    let rows = (candidates || []).slice().sort(function (a, b) {
         return sortFiniteRows(a, b, 'avgSeconds');
     });
-    var finite = rows.filter(function (row) {
+    let finite = rows.filter(function (row) {
         return isFiniteNumber(row.avgSeconds);
     });
-    var leader = finite.length ? finite[0].avgSeconds : NaN;
+    let leader = finite.length ? finite[0].avgSeconds : NaN;
     rows.forEach(function (row) {
         row.delta = isFiniteNumber(row.avgSeconds) && isFiniteNumber(leader) ? formatGap(row.avgSeconds - leader) : '';
     });
@@ -556,13 +556,13 @@ function buildLongRunRows(candidates) {
 }
 
 function buildTyreDegRows(candidates) {
-    var rows = (candidates || []).slice().sort(function (a, b) {
+    let rows = (candidates || []).slice().sort(function (a, b) {
         return sortFiniteRows(a, b, 'degSeconds');
     });
-    var finite = rows.filter(function (row) {
+    let finite = rows.filter(function (row) {
         return isFiniteNumber(row.degSeconds);
     });
-    var leader = finite.length ? finite[0].degSeconds : NaN;
+    let leader = finite.length ? finite[0].degSeconds : NaN;
     return rows.map(function (row) {
         return {
             driverId: row.driverId,
@@ -582,15 +582,15 @@ function buildTyreDegRows(candidates) {
 }
 
 function buildCompoundUsageRows(sessionData, singleLapRows) {
-    var usageByDriver = {};
-    var orderMap = {};
+    let usageByDriver = {};
+    let orderMap = {};
 
     (singleLapRows || []).forEach(function (row, index) {
         orderMap[row.driverId] = index;
     });
 
     Object.keys(sessionData.drivers).forEach(function (driverNumber) {
-        var driver = sessionData.drivers[driverNumber];
+        let driver = sessionData.drivers[driverNumber];
         usageByDriver[driverNumber] = {
             driverId: driver.driverId,
             code: driver.code,
@@ -609,12 +609,12 @@ function buildCompoundUsageRows(sessionData, singleLapRows) {
     });
 
     Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
-        var usage = usageByDriver[driverNumber];
+        let usage = usageByDriver[driverNumber];
         if (!usage) return;
 
         sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
-            var laps = Math.max(0, (parseInt(stint.lap_end, 10) || 0) - (parseInt(stint.lap_start, 10) || 0) + 1);
-            var compound = String(stint.compound || '').toUpperCase();
+            let laps = Math.max(0, (parseInt(stint.lap_end, 10) || 0) - (parseInt(stint.lap_start, 10) || 0) + 1);
+            let compound = String(stint.compound || '').toUpperCase();
             if (!laps) return;
             if (compound === 'SOFT') usage.soft += laps;
             if (compound === 'MEDIUM') usage.medium += laps;
@@ -639,14 +639,14 @@ function buildCompoundUsageRows(sessionData, singleLapRows) {
 }
 
 function buildTeamIdealRows(singleLapRows) {
-    var teamMap = {};
+    let teamMap = {};
 
     (singleLapRows || []).forEach(function (row) {
-        var lapSeconds = row.seconds;
-        var s1 = row.sector1Seconds;
-        var s2 = row.sector2Seconds;
-        var s3 = row.sector3Seconds;
-        var team;
+        let lapSeconds = row.seconds;
+        let s1 = row.sector1Seconds;
+        let s2 = row.sector2Seconds;
+        let s3 = row.sector3Seconds;
+        let team;
 
         if (!row || !row.teamKey) return;
         if (!isFiniteNumber(lapSeconds) || !isFiniteNumber(s1) || !isFiniteNumber(s2) || !isFiniteNumber(s3)) return;
@@ -671,9 +671,9 @@ function buildTeamIdealRows(singleLapRows) {
         if (s3 < team.s3) team.s3 = s3;
     });
 
-    var rows = Object.keys(teamMap)
+    let rows = Object.keys(teamMap)
         .map(function (teamKey) {
-            var row = teamMap[teamKey];
+            let row = teamMap[teamKey];
             row.idealSeconds = row.s1 + row.s2 + row.s3;
             return row;
         })
@@ -681,7 +681,7 @@ function buildTeamIdealRows(singleLapRows) {
             return a.lapSeconds - b.lapSeconds;
         });
 
-    var bestIdeal = rows.length
+    let bestIdeal = rows.length
         ? rows
               .map(function (row) {
                   return row.idealSeconds;
@@ -714,7 +714,7 @@ function buildTeamIdealRows(singleLapRows) {
 }
 
 function buildCornerPerformanceRows(teamIdealRows) {
-    var rows = (teamIdealRows || [])
+    let rows = (teamIdealRows || [])
         .map(function (row) {
             return {
                 teamKey: row.teamKey,
@@ -736,7 +736,7 @@ function buildCornerPerformanceRows(teamIdealRows) {
             );
         });
 
-    var bestS1 = rows.length
+    let bestS1 = rows.length
         ? rows
               .map(function (row) {
                   return row.s1Seconds;
@@ -745,7 +745,7 @@ function buildCornerPerformanceRows(teamIdealRows) {
                   return a - b;
               })[0]
         : NaN;
-    var bestS2 = rows.length
+    let bestS2 = rows.length
         ? rows
               .map(function (row) {
                   return row.s2Seconds;
@@ -754,7 +754,7 @@ function buildCornerPerformanceRows(teamIdealRows) {
                   return a - b;
               })[0]
         : NaN;
-    var bestS3 = rows.length
+    let bestS3 = rows.length
         ? rows
               .map(function (row) {
                   return row.s3Seconds;
@@ -763,7 +763,7 @@ function buildCornerPerformanceRows(teamIdealRows) {
                   return a - b;
               })[0]
         : NaN;
-    var bestOverall = rows.length
+    let bestOverall = rows.length
         ? rows
               .map(function (row) {
                   return row.idealSeconds;
@@ -792,22 +792,22 @@ function buildCornerPerformanceRows(teamIdealRows) {
 }
 
 function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
-    var teamMap = {};
+    let teamMap = {};
 
     Object.keys(sessionData.stintsByDriver).forEach(function (driverNumber) {
-        var driver = sessionData.drivers[driverNumber];
-        var driverLaps = sessionData.lapsByDriver[driverNumber] || [];
+        let driver = sessionData.drivers[driverNumber];
+        let driverLaps = sessionData.lapsByDriver[driverNumber] || [];
 
         if (rosterMap && !rosterMap[driverNumber]) return;
         if (!driver || !driver.teamKey) return;
 
         sessionData.stintsByDriver[driverNumber].forEach(function (stint) {
-            var start = parseInt(stint.lap_start, 10) || 0;
-            var end = parseInt(stint.lap_end, 10) || 0;
-            var valid = driverLaps
+            let start = parseInt(stint.lap_start, 10) || 0;
+            let end = parseInt(stint.lap_end, 10) || 0;
+            let valid = driverLaps
                 .filter(function (lap) {
-                    var lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
-                    var lapSeconds = parseNumber(lap && lap.lap_duration);
+                    let lapNumber = parseInt(lap && lap.lap_number, 10) || 0;
+                    let lapSeconds = parseNumber(lap && lap.lap_duration);
                     return (
                         lapNumber >= start &&
                         lapNumber <= end &&
@@ -825,11 +825,11 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
                 .sort(function (a, b) {
                     return a.lapNumber - b.lapNumber;
                 });
-            var usable = trimUsableLongRunLaps(valid, minLaps);
-            var durations;
-            var average;
-            var candidate;
-            var current;
+            let usable = trimUsableLongRunLaps(valid, minLaps);
+            let durations;
+            let average;
+            let candidate;
+            let current;
 
             if (usable.length < minLaps) return;
 
@@ -858,7 +858,7 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
         });
     });
 
-    var rows = Object.keys(teamMap)
+    let rows = Object.keys(teamMap)
         .map(function (teamKey) {
             return teamMap[teamKey];
         })
@@ -868,7 +868,7 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
         .sort(function (a, b) {
             return a.avgSeconds - b.avgSeconds;
         });
-    var leader = rows.length ? rows[0].avgSeconds : NaN;
+    let leader = rows.length ? rows[0].avgSeconds : NaN;
 
     return rows.map(function (row) {
         row.sessionGap = isFiniteNumber(leader) ? Math.max(0, row.avgSeconds - leader) : NaN;
@@ -877,20 +877,20 @@ function buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps) {
 }
 
 function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
-    var selectedByTeam = {};
-    var primaryLeader = NaN;
-    var sessionPenalty = 0.2;
+    let selectedByTeam = {};
+    let primaryLeader = NaN;
+    let sessionPenalty = 0.2;
 
     (sessionDataList || []).forEach(function (sessionData, sessionIndex) {
-        var candidates = buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps);
+        let candidates = buildRacePaceSessionCandidates(sessionData, rosterMap, minLaps);
 
         if (!candidates.length) return;
         if (!isFiniteNumber(primaryLeader)) primaryLeader = candidates[0].avgSeconds;
 
         candidates.forEach(function (candidate) {
-            var score = candidate.sessionGap + sessionIndex * sessionPenalty;
-            var existing = selectedByTeam[candidate.teamKey];
-            var next = {
+            let score = candidate.sessionGap + sessionIndex * sessionPenalty;
+            let existing = selectedByTeam[candidate.teamKey];
+            let next = {
                 teamKey: candidate.teamKey,
                 teamName: candidate.teamName,
                 teamColor: candidate.teamColor,
@@ -902,7 +902,7 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
                 sessionIndex: sessionIndex,
                 score: score,
             };
-            var existingPrimaryUsable;
+            let existingPrimaryUsable;
 
             if (!existing) {
                 selectedByTeam[candidate.teamKey] = next;
@@ -930,16 +930,16 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
 
     if (!isFiniteNumber(primaryLeader)) return [];
 
-    var rows = Object.keys(selectedByTeam)
+    let rows = Object.keys(selectedByTeam)
         .map(function (teamKey) {
-            var row = selectedByTeam[teamKey];
+            let row = selectedByTeam[teamKey];
             row.normalizedSeconds = primaryLeader + row.score;
             return row;
         })
         .sort(function (a, b) {
             return a.normalizedSeconds - b.normalizedSeconds;
         });
-    var leader = rows.length ? rows[0].normalizedSeconds : NaN;
+    let leader = rows.length ? rows[0].normalizedSeconds : NaN;
 
     return rows.map(function (row, index) {
         return {
@@ -956,21 +956,21 @@ function buildRacePaceRowsForThreshold(sessionDataList, rosterMap, minLaps) {
 }
 
 function buildRacePaceRows(sessionDataList, rosterMap) {
-    var thresholds = [MIN_LONG_RUN_LAPS, 4, 3];
-    var teamMap = {};
-    var desiredCount;
-    var bestRows = [];
-    var i;
+    let thresholds = [MIN_LONG_RUN_LAPS, 4, 3];
+    let teamMap = {};
+    let desiredCount;
+    let bestRows = [];
+    let i;
 
     Object.keys(rosterMap || {}).forEach(function (driverNumber) {
-        var driver = rosterMap[driverNumber];
+        let driver = rosterMap[driverNumber];
         if (!driver || !driver.teamKey) return;
         teamMap[driver.teamKey] = true;
     });
     desiredCount = Object.keys(teamMap).length;
 
     for (i = 0; i < thresholds.length; i += 1) {
-        var rows = buildRacePaceRowsForThreshold(sessionDataList, rosterMap, thresholds[i]);
+        let rows = buildRacePaceRowsForThreshold(sessionDataList, rosterMap, thresholds[i]);
         if (rows.length > bestRows.length) bestRows = rows;
         if (rows.length >= desiredCount) {
             bestRows = rows;
@@ -982,22 +982,22 @@ function buildRacePaceRows(sessionDataList, rosterMap) {
 }
 
 function buildRoundLabel(session) {
-    var location = String(session.location || session.country_name || session.circuit_short_name || 'Unknown');
+    let location = String(session.location || session.country_name || session.circuit_short_name || 'Unknown');
     return location + ' GP';
 }
 
 function summarizeRound({ meeting, roundNumber, selection, singleLapBundles, longRunBundles, raceRosterBundle }) {
-    var singleLapData = singleLapBundles.map(buildSessionData);
-    var longRunData = longRunBundles.map(buildSessionData);
-    var rosterMap = buildSessionData({
+    let singleLapData = singleLapBundles.map(buildSessionData);
+    let longRunData = longRunBundles.map(buildSessionData);
+    let rosterMap = buildSessionData({
         session: meeting.raceSession,
         drivers: raceRosterBundle.drivers,
         laps: [],
         stints: [],
     }).drivers;
-    var singleLapRows = buildSingleLapRows(singleLapData, rosterMap);
-    var longRunCandidates = buildBestLongRunCandidates(longRunData, rosterMap);
-    var teamIdealRows = buildTeamIdealRows(singleLapRows);
+    let singleLapRows = buildSingleLapRows(singleLapData, rosterMap);
+    let longRunCandidates = buildBestLongRunCandidates(longRunData, rosterMap);
+    let teamIdealRows = buildTeamIdealRows(singleLapRows);
 
     return {
         round: roundNumber,
@@ -1021,4 +1021,4 @@ function summarizeRound({ meeting, roundNumber, selection, singleLapBundles, lon
     };
 }
 
-module.exports = { summarizeRound };
+export { summarizeRound };

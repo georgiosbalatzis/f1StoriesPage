@@ -68,7 +68,7 @@ function mountPlayer(snapshot, readyState = 'loading', liveAudio = audioUrl) {
         }
     }
     const source = readFileSync(new URL('../../../site/scripts/shared-nav.js', import.meta.url), 'utf8');
-    const start = source.indexOf('    var BETCAST_FEED');
+    const start = source.indexOf('    let BETCAST_FEED');
     const end = source.indexOf('\n    initAudioPlayer();', start);
     const requests = [];
     const context = {

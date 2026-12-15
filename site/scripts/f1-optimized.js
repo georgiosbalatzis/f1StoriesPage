@@ -3,24 +3,24 @@
 (function () {
     'use strict';
 
-    var contactForm = document.getElementById('contact-form');
-    var YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+    let contactForm = document.getElementById('contact-form');
+    let YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
     function normalizeVideoId(value) {
-        var id = String(value || '').trim();
+        let id = String(value || '').trim();
         return YOUTUBE_ID_RE.test(id) ? id : '';
     }
 
     function settleWordmarkAfterReveal(target) {
-        var word = target.querySelector('.pd-mast__word');
+        let word = target.querySelector('.pd-mast__word');
         if (!word) return;
         if (!window.matchMedia('screen and (prefers-reduced-motion: no-preference)').matches) {
             target.classList.add('is-settled');
             return;
         }
 
-        var pending = new Set([word]);
-        var dot = word.firstElementChild;
+        let pending = new Set([word]);
+        let dot = word.firstElementChild;
         if (dot) pending.add(dot);
 
         function settle() {
@@ -34,12 +34,12 @@
         }
 
         // Allow the 650 ms wipe and 240 ms dot reveal to finish, plus a 200 ms buffer.
-        var timeout = window.setTimeout(settle, 1090);
+        const timeout = window.setTimeout(settle, 1090);
         target.addEventListener('transitionend', onTransitionEnd);
     }
 
     function initFadeIns() {
-        var targets = document.querySelectorAll('.fade-in, #numbers :is(.tower, .grid-share, .grid-pace)');
+        let targets = document.querySelectorAll('.fade-in, #numbers :is(.tower, .grid-share, .grid-pace)');
         if (!targets.length) return;
 
         if (!('IntersectionObserver' in window)) {
@@ -49,7 +49,7 @@
             return;
         }
 
-        var observer = new IntersectionObserver(
+        const observer = new IntersectionObserver(
             function (entries) {
                 entries.forEach(function (entry) {
                     if (entry.isIntersecting) {
@@ -66,11 +66,11 @@
             }
         );
 
-        var viewport = document.documentElement;
-        var width = viewport.clientWidth;
-        var height = viewport.clientHeight;
-        var inView = Array.from(targets, function (target) {
-            var rect = target.getBoundingClientRect();
+        let viewport = document.documentElement;
+        let width = viewport.clientWidth;
+        let height = viewport.clientHeight;
+        let inView = Array.from(targets, function (target) {
+            let rect = target.getBoundingClientRect();
             return rect.bottom > 0 && rect.right > 0 && rect.top < height && rect.left < width;
         });
 
@@ -87,9 +87,9 @@
     function initContactForm() {
         if (!contactForm) return;
 
-        var nativeSubmit = HTMLFormElement.prototype.submit;
+        let nativeSubmit = HTMLFormElement.prototype.submit;
 
-        var validationMessages = {
+        let validationMessages = {
             name: {
                 valueMissing: 'Συμπλήρωσε το όνομά σου.',
             },
@@ -103,7 +103,7 @@
         };
 
         function getValidationMessage(field) {
-            var messages = validationMessages[field.name] || {};
+            let messages = validationMessages[field.name] || {};
             if (field.validity.valueMissing && messages.valueMissing) return messages.valueMissing;
             if (field.validity.typeMismatch && messages.typeMismatch) return messages.typeMismatch;
             return '';
@@ -135,15 +135,15 @@
         contactForm.addEventListener('submit', function (event) {
             event.preventDefault();
 
-            var submitButton = contactForm.querySelector('.contact-submit');
-            var submitText = contactForm.querySelector('.submit-text');
-            var submitSpinner = contactForm.querySelector('.submit-spinner');
-            var status = document.getElementById('form-status');
-            var success = document.getElementById('form-success');
-            var info = document.getElementById('form-info');
-            var error = document.getElementById('form-error');
-            var submitLabel = submitText.textContent;
-            var redirectingForVerification = false;
+            let submitButton = contactForm.querySelector('.contact-submit');
+            let submitText = contactForm.querySelector('.submit-text');
+            let submitSpinner = contactForm.querySelector('.submit-spinner');
+            let status = document.getElementById('form-status');
+            let success = document.getElementById('form-success');
+            let info = document.getElementById('form-info');
+            let error = document.getElementById('form-error');
+            let submitLabel = submitText.textContent;
+            let redirectingForVerification = false;
 
             if (!submitButton || !submitText || !submitSpinner || !status || !success || !error || !info) return;
 
@@ -167,10 +167,10 @@
                             success.style.display = 'flex';
                             contactForm.reset();
                         } else {
-                            var apiError =
+                            let apiError =
                                 (data && (data.error || (data.errors && data.errors[0] && data.errors[0].message))) ||
                                 '';
-                            var needsFormspreeVerification =
+                            let needsFormspreeVerification =
                                 response.status === 403 && /submit via ajax|custom key|recaptcha/i.test(apiError);
 
                             if (needsFormspreeVerification) {
@@ -185,13 +185,13 @@
                                 return;
                             }
 
-                            var msg =
+                            let msg =
                                 data && data.errors && data.errors.length
                                     ? 'Δεν ήταν δυνατή η αποστολή του μηνύματος.'
                                     : 'Παρουσιάστηκε σφάλμα κατά την αποστολή.';
-                            var errorText = error.querySelector('span');
+                            let errorText = error.querySelector('span');
                             if (errorText) {
-                                var emailLink = document.createElement('a');
+                                let emailLink = document.createElement('a');
                                 emailLink.href = 'mailto:myf1stories@gmail.com';
                                 emailLink.textContent = 'myf1stories@gmail.com';
                                 errorText.replaceChildren(
@@ -218,15 +218,15 @@
     }
 
     function initHomeVideoFacade() {
-        var facade = document.querySelector('.home-video-facade');
+        let facade = document.querySelector('.home-video-facade');
         if (!facade) return;
         facade.addEventListener('click', function () {
             if (facade.dataset.loaded === 'true') return;
             facade.dataset.loaded = 'true';
-            var frame = facade.parentElement;
-            var id = normalizeVideoId(facade.getAttribute('data-video-id'));
+            let frame = facade.parentElement;
+            let id = normalizeVideoId(facade.getAttribute('data-video-id'));
             if (!frame || !id) return;
-            var iframe = document.createElement('iframe');
+            let iframe = document.createElement('iframe');
             iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1';
             iframe.title = (facade.getAttribute('data-video-title') || 'Επεισόδιο') + ' — F1 Stories';
             iframe.allow =
@@ -243,7 +243,7 @@
     // The section jump bar scrolls sideways. Browsers scroll a focused link in only when it is wholly outside the
     // bar, so one half outside would keep a clipped focus ring: bring every focused link fully into view.
     function initPageIndex() {
-        var bar = document.querySelector('.page-index');
+        let bar = document.querySelector('.page-index');
         if (!bar) return;
         bar.addEventListener('focusin', function (event) {
             if (event.target.closest('a')) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -257,22 +257,22 @@
     }
 
     function initTeamSpotlight() {
-        var spotlight = document.querySelector('[data-team-spotlight]');
+        let spotlight = document.querySelector('[data-team-spotlight]');
         if (!spotlight) return;
-        var cards = Array.prototype.slice.call(spotlight.querySelectorAll('.team-card'));
-        var rosterItems = Array.prototype.slice.call(document.querySelectorAll('.team-roster__item'));
-        var pause = spotlight.querySelector('[data-team-pause]');
-        var current = -1;
+        let cards = Array.prototype.slice.call(spotlight.querySelectorAll('.team-card'));
+        let rosterItems = Array.prototype.slice.call(document.querySelectorAll('.team-roster__item'));
+        let pause = spotlight.querySelector('[data-team-pause]');
+        let current = -1;
         if (cards.length < 2) return;
 
         function show(index) {
             current = index;
-            var slug = cards[index].getAttribute('data-author-slug');
+            let slug = cards[index].getAttribute('data-author-slug');
             cards.forEach(function (card, i) {
                 card.classList.toggle('is-active', i === index);
             });
             rosterItems.forEach(function (item) {
-                var isCurrent = item.getAttribute('data-author-slug') === slug;
+                let isCurrent = item.getAttribute('data-author-slug') === slug;
                 item.classList.toggle('is-current', isCurrent);
                 if (isCurrent) item.setAttribute('aria-current', 'true');
                 else item.removeAttribute('aria-current');
@@ -294,10 +294,10 @@
         spotlight.classList.add('is-rotating');
 
         if (!pause) return;
-        var label = pause.querySelector('.visually-hidden');
+        let label = pause.querySelector('.visually-hidden');
         pause.hidden = false;
         pause.addEventListener('click', function () {
-            var paused = spotlight.classList.toggle('is-paused');
+            let paused = spotlight.classList.toggle('is-paused');
             pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
             if (label) label.textContent = paused ? 'Συνέχιση εναλλαγής' : 'Παύση εναλλαγής';
             pause.lastElementChild.textContent = paused ? '▶' : '❚❚';

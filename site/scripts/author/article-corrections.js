@@ -1,20 +1,20 @@
 (function (root, factory) {
     'use strict';
-    var api = factory();
+    let api = factory();
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.F1S_ARTICLE_CORRECTIONS = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
-    var keys = ['type', 'date', 'section', 'reason', 'decision', 'approvedBy', 'approvedOn'];
+    let keys = ['type', 'date', 'section', 'reason', 'decision', 'approvedBy', 'approvedOn'];
     function day(value) {
         if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-        var date = new Date(value + 'T00:00:00Z');
+        let date = new Date(value + 'T00:00:00Z');
         return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
     }
     function validate(records) {
         if (!Array.isArray(records) || records.length > 20) throw new Error('Invalid corrections list');
-        var seen = {};
-        var previous = '';
+        let seen = {};
+        let previous = '';
         records.forEach(function (record) {
             if (
                 !record ||
@@ -38,7 +38,7 @@
                 ['reason', 1000],
                 ['approvedBy', 100],
             ].forEach(function (field) {
-                var value = record[field[0]];
+                let value = record[field[0]];
                 if (
                     typeof value !== 'string' ||
                     !value.trim() ||
@@ -49,7 +49,7 @@
             });
             if (record.date < previous) throw new Error('Correction dates regress');
             previous = record.date;
-            var signature = JSON.stringify(
+            let signature = JSON.stringify(
                 keys.map(function (key) {
                     return record[key];
                 })
@@ -66,7 +66,7 @@
     function serialize(records) {
         return JSON.stringify(
             validate(records).map(function (record) {
-                var ordered = {};
+                let ordered = {};
                 keys.forEach(function (key) {
                     ordered[key] = record[key];
                 });

@@ -67,15 +67,6 @@ const AUTHOR_TOOL_FILES = new Set([
     // The article preview stylesheet of generate.html / housekeeping.html (no public page loads it).
     'blog-module/blog-styles.min.css',
     'node_modules/jszip/dist/jszip.min.js',
-    'scripts/author/article-index.js',
-    'scripts/author/article-source.js',
-    'scripts/author/dialogs.js',
-    'scripts/author/dom-tools.js',
-    'scripts/author/generate-page.js',
-    'scripts/author/github-client.js',
-    'scripts/author/housekeeping-page.js',
-    'scripts/author/image-tools.js',
-    'scripts/author/session-token.js',
     'styles/author/generate.css',
     'styles/author/housekeeping.css',
 ]);

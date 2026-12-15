@@ -1,26 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import taxonomy from '../../../site/blog-module/taxonomy.js';
+import * as articleSource from '../../../site/scripts/author/article-source.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const SOURCE_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-source.js');
-
-function loadArticleSource() {
-    const context = { console };
-    context.window = context;
-    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'site', 'blog-module', 'taxonomy.js'), 'utf8'), context);
-    vm.runInNewContext(fs.readFileSync(SOURCE_PATH, 'utf8'), context, {
-        filename: SOURCE_PATH,
-    });
-    return context.window.F1S_AUTHOR_ARTICLE_SOURCE;
-}
-
-const articleSource = loadArticleSource();
+globalThis.F1S_TAXONOMY = taxonomy;
 
 assert.equal(articleSource.normalizeZipPath('\\folder\\source.txt'), 'folder/source.txt');
 assert.equal(articleSource.normalizeZipPath('./folder/source.txt'), 'folder/source.txt');
@@ -127,14 +111,13 @@ assert.ok(legacyFrontmatter.tags.includes('Racing'));
 console.log('author article source tests passed.');
 
 {
-    const { titleWarnings } = loadArticleSource();
+    const { titleWarnings, titleIssues, stripEmoji } = articleSource;
     assert.equal(titleWarnings('Michael Schumacher Schumacher', '').length, 1, 'repeated adjacent word');
     assert.equal(titleWarnings('Ο Massa και ο Schumacher', '').length, 0, 'clean title');
     assert.equal(titleWarnings('CHARLES LECLERC Ο ΑΙΩΝΙΟΣ ΔΙΑΔΟΧΟΣ', '').length, 1, 'mostly capitals');
     assert.equal(titleWarnings('GP Καναδά 2025 🏁', '').length, 1, 'emoji in title');
     assert.equal(titleWarnings('Καθαρός τίτλος', '## Ενότητα 🔥\nκείμενο').length, 1, 'emoji in heading');
     assert.equal(titleWarnings('F1 και F1 Academy', '').length, 0, 'non-adjacent repeat is fine');
-    const { titleIssues, stripEmoji } = loadArticleSource();
     assert.deepEqual(
         Array.from(titleIssues('ΤΟ ΜΕΓΑΛΟ ΣΑΒΒΑΤΟΚΥΡΙΑΚΟ 🏁', ''), issue => issue.code),
         ['caps', 'emoji']
@@ -178,7 +161,7 @@ assert.equal(articleSource.DESCRIPTION_MAX, description.DESCRIPTION_MAX);
     'Ferrari',
     'Ferrari Mercedes',
     'Η Ferrari κερδίζει',
-    '  Η   Ferrari\nκερδίζει στη Μόντσα  ',
+    '  Η   Ferrari\nκερδίζει\u00a0στη Μόντσα  ',
     'Η <b>Ferrari</b> κερδίζει',
     'McLaren &amp; Mercedes στη μάχη',
     'Ο &#8217;Lewis στη Ferrari',
@@ -189,7 +172,7 @@ assert.equal(articleSource.DESCRIPTION_MAX, description.DESCRIPTION_MAX);
     `${'🇬🇷'.repeat(160)} α β`,
     `${'έ'.repeat(150)} α β γ`,
     'Τι έγινε; Η Ferrari· «ναι»',
-    'κρυφό­κείμενο​ εδώ τώρα',
+    'κρυφό\u00adκείμενο\u200b εδώ τώρα',
 ].forEach(value => {
     assert.equal(articleSource.normalizeExcerpt(value), description.normalizeText(value), String(value));
     assert.equal(

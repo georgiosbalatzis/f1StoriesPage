@@ -7,21 +7,14 @@ import {
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import taxonomy from '../../../site/blog-module/taxonomy.js';
+import * as api from '../../../site/scripts/author/research-assistant.js';
+
+globalThis.F1S_TAXONOMY = taxonomy;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const context = vm.createContext({ window: {}, URL, Date, console });
-for (const file of [
-    'site/blog-module/taxonomy.js',
-    'site/scripts/author/article-index.js',
-    'site/scripts/author/research-assistant.js',
-]) {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
-    if (file.includes('taxonomy')) context.window.F1S_TAXONOMY = context.F1S_TAXONOMY;
-}
-const api = context.window.F1S_RESEARCH;
 const read = file => JSON.parse(fs.readFileSync(resolvePublicPath(root, file), 'utf8'));
 
 test('related-articles finder reuses compact v2 decoding and actual taxonomy/date/author metadata', () => {
@@ -165,7 +158,7 @@ test('only published stories on the permanent article route are candidates; Gree
 
 test('the real published index holds no retired, future or missing destinations', () => {
     const posts = api.decodeIndex(read(BLOG_INDEX_REL));
-    const today = context.F1S_TAXONOMY.athensDay();
+    const today = taxonomy.athensDay();
     const live = api.eligible(posts, today);
     assert.equal(live.length, posts.filter(post => post.date <= today).length);
     const retired = read('config/editorial/retired-articles.json').retired.map(entry => entry.id);
