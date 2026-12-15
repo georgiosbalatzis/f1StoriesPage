@@ -1,25 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import taxonomy from '../../../site/blog-module/taxonomy.js';
+import * as articleIndex from '../../../site/scripts/author/article-index.js';
+import { titleIssues } from '../../../site/scripts/author/article-source.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const INDEX_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-index.js');
-
-function loadArticleIndex() {
-    const context = { console };
-    context.window = context;
-    vm.runInNewContext(fs.readFileSync(path.join(REPO_ROOT, 'site', 'blog-module', 'taxonomy.js'), 'utf8'), context);
-    vm.runInNewContext(fs.readFileSync(INDEX_PATH, 'utf8'), context, {
-        filename: INDEX_PATH,
-    });
-    return context.window.F1S_AUTHOR_ARTICLE_INDEX;
-}
-
-const articleIndex = loadArticleIndex();
+globalThis.F1S_TAXONOMY = taxonomy;
 
 assert.equal(
     articleIndex.defaultThumbnailForPost('2026 06 23G'),
@@ -92,7 +77,7 @@ assert.equal(enriched[0].tags.join(','), 'Racecraft');
 assert.equal(enriched[1].tags.join(','), 'Strategy');
 
 assert.equal(expanded[0].hasSource, null, 'Indexes without the s flag leave editability unknown');
-const withSource = articleIndex.expandCompactPosts(Object.assign({}, compact, { s: '01,11' }));
+const withSource = articleIndex.expandCompactPosts({ ...compact, s: '01,11' });
 assert.equal(withSource[0].hasSource, false);
 assert.equal(withSource[1].hasSource, true);
 assert.equal(articleIndex.decodeRunFlags('12,01', 3).join(','), 'true,true,false');
@@ -100,13 +85,6 @@ assert.equal(articleIndex.decodeRunFlags('13', 2), null, 'Runs longer than the p
 assert.equal(articleIndex.decodeRunFlags('11', 2), null, 'Runs shorter than the post list are rejected');
 assert.equal(articleIndex.decodeRunFlags('x2', 2), null);
 
-const source = (() => {
-    const context = { console };
-    context.window = context;
-    const file = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'article-source.js');
-    vm.runInNewContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
-    return context.window.F1S_AUTHOR_ARTICLE_SOURCE;
-})();
 const lanes = articleIndex.maintenanceLanes(
     [
         { id: '20260911W', title: '🏁 ΤΟ ΜΕΓΑΛΟ ΣΑΒΒΑΤΟΚΥΡΙΑΚΟ', tags: ['F1'] },
@@ -114,7 +92,7 @@ const lanes = articleIndex.maintenanceLanes(
         { id: '20260227\u03a4', title: 'Παλιά κοιμόμασταν', tags: [] },
         { id: '20260222T', title: 'παλιά κοιμόμασταν', tags: ['F1'] },
     ],
-    source.titleIssues
+    titleIssues
 );
 assert.deepEqual(
     Array.from(lanes.emoji, post => post.id),

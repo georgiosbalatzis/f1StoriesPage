@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const CLIENT_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'github-client.js');
+import * as api from '../../../site/scripts/author/github-client.js';
 
 function response(json, status = 200) {
     return {
@@ -18,49 +11,28 @@ function response(json, status = 200) {
     };
 }
 
-function loadClientWithFetch(fetchImpl) {
-    const context = {
-        atob(value) {
-            return Buffer.from(value, 'base64').toString('binary');
-        },
-        btoa(value) {
-            return Buffer.from(value, 'binary').toString('base64');
-        },
-        console,
-        fetch: fetchImpl,
-        FileReader: class {},
-        TextDecoder,
-        TextEncoder,
-        window: {},
-    };
-    vm.runInNewContext(fs.readFileSync(CLIENT_PATH, 'utf8'), context, {
-        filename: CLIENT_PATH,
-    });
-    return context.window.F1S_AUTHOR_GITHUB;
-}
-
 async function testCreatePullRequestFromTree() {
     const calls = [];
-    const api = loadClientWithFetch(async (url, opts = {}) => {
-        const apiPath = new URL(url).pathname.replace('/repos/acme/f1/', '');
-        calls.push({ apiPath, opts });
-
-        if (apiPath === 'git/ref/heads/main') return response({ object: { sha: 'base-sha' } });
-        if (apiPath === 'git/refs') return response({ ref: 'refs/heads/author/blog/test-entry-202606230701xx' }, 201);
-        if (apiPath === 'git/commits/base-sha') return response({ tree: { sha: 'base-tree' } });
-        if (apiPath === 'git/trees') return response({ sha: 'new-tree' }, 201);
-        if (apiPath === 'git/commits') return response({ sha: 'new-commit' }, 201);
-        if (apiPath.startsWith('git/refs/heads/author/blog/test-entry-'))
-            return response({ object: { sha: 'new-commit' } });
-        if (apiPath === 'pulls') return response({ number: 7, html_url: 'https://github.com/acme/f1/pull/7' }, 201);
-
-        throw new Error(`Unexpected API path: ${apiPath}`);
-    });
-
     const client = api.createClient({
         owner: 'acme',
         repo: 'f1',
         baseBranch: 'main',
+        fetch: async (url, opts = {}) => {
+            const apiPath = new URL(url).pathname.replace('/repos/acme/f1/', '');
+            calls.push({ apiPath, opts });
+
+            if (apiPath === 'git/ref/heads/main') return response({ object: { sha: 'base-sha' } });
+            if (apiPath === 'git/refs')
+                return response({ ref: 'refs/heads/author/blog/test-entry-202606230701xx' }, 201);
+            if (apiPath === 'git/commits/base-sha') return response({ tree: { sha: 'base-tree' } });
+            if (apiPath === 'git/trees') return response({ sha: 'new-tree' }, 201);
+            if (apiPath === 'git/commits') return response({ sha: 'new-commit' }, 201);
+            if (apiPath.startsWith('git/refs/heads/author/blog/test-entry-'))
+                return response({ object: { sha: 'new-commit' } });
+            if (apiPath === 'pulls') return response({ number: 7, html_url: 'https://github.com/acme/f1/pull/7' }, 201);
+
+            throw new Error(`Unexpected API path: ${apiPath}`);
+        },
         messages: {
             readBase: 'read',
             createBranch: 'branch',
@@ -115,10 +87,6 @@ async function testCreatePullRequestFromTree() {
 }
 
 function testPureHelpers() {
-    const api = loadClientWithFetch(async () => {
-        throw new Error('fetch should not be called');
-    });
-
     assert.equal(api.slugForBranch('Hello F1 Stories!'), 'hello-f1-stories');
     assert.equal(api.slugForBranch(''), 'blog-entry');
     assert.equal(api.utf8ToBase64('F1'), 'RjE=');

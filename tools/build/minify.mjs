@@ -212,6 +212,25 @@ async function minifyJs(rel, manifest) {
         await buildAuthorPreview(REPO_ROOT, path.relative(REPO_ROOT, outAbs), manifest);
         return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
     }
+    if (rel === 'scripts/author/generate-page.js' || rel === 'scripts/author/housekeeping-page.js') {
+        const outRel = minPathFor(rel);
+        const outAbs = generatedAssetPath(REPO_ROOT, outRel);
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        await esbuildBuild({
+            absWorkingDir: SITE_ROOT,
+            entryPoints: [rel],
+            outfile: outAbs,
+            bundle: true,
+            format: 'esm',
+            platform: 'browser',
+            minify: true,
+            sourcemap: 'linked',
+            charset: 'utf8',
+            target: ['es2020'],
+            legalComments: 'none',
+        });
+        return { outRel, sourceBytes: Buffer.byteLength(source), bytes: fs.statSync(outAbs).size };
+    }
     const inlineSourceMap = rel !== 'scripts/perf/error-beacon.js';
     if (rel === 'scripts/perf/web-vitals-collector.js') {
         const outRel = minPathFor(rel);
@@ -237,7 +256,6 @@ async function minifyJs(rel, manifest) {
     }
     const collector = 'scripts/perf/web-vitals-collector.min.js';
     const result = await esbuildTransform(source, {
-        charset: rel === 'scripts/author/research-assistant.js' ? 'utf8' : undefined,
         define:
             rel === 'scripts/perf/web-vitals-beacon.js'
                 ? {

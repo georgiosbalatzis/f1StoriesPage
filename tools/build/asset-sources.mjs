@@ -24,7 +24,14 @@ const REPO_ROOT_PREFIXES = [
     '.github/',
     'site/',
 ];
-const REPO_ROOT_EXACT = new Set(['.gitignore', '.mailmap', 'README.md', 'package.json', 'package-lock.json']);
+const REPO_ROOT_EXACT = new Set([
+    '.git-blame-ignore-revs',
+    '.gitignore',
+    '.mailmap',
+    'README.md',
+    'package.json',
+    'package-lock.json',
+]);
 
 export function isPublicBlogEntryPath(relPath) {
     const clean = String(relPath || '').replace(/^\/+/, '');
@@ -149,17 +156,8 @@ export const JS_INPUTS = [
     'blog-module/blog/article-script.js',
     'blog-module/blog-fixes.js',
     // Author tools (generate.html, housekeeping.html).
-    'scripts/author/session-token.js',
-    'scripts/author/github-client.js',
-    'scripts/author/dom-tools.js',
-    'scripts/author/dialogs.js',
-    'scripts/author/image-tools.js',
+    // generate-page.js and housekeeping-page.js are ES module entries bundled by esbuild.
     'scripts/author/article-corrections.js',
-    'scripts/author/article-source.js',
-    'scripts/author/article-index.js',
-    'scripts/author/research-assistant.js',
-    'scripts/author/local-drafts.js',
-    'scripts/author/draft-manager.js',
     'scripts/author/article-preview.js',
     'scripts/author/generate-page.js',
     'scripts/author/housekeeping-page.js',

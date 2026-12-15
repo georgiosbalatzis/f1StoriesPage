@@ -1,13 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-
-const window = {};
-vm.runInNewContext(fs.readFileSync(new URL('../../../site/scripts/author/github-client.js', import.meta.url), 'utf8'), {
-    window,
-});
-const api = window.F1S_AUTHOR_GITHUB;
+import * as api from '../../../site/scripts/author/github-client.js';
 
 test('review branches preserve folder spelling and reject invalid refs', () => {
     const branch = api.reviewBranchName('20261029-2Τ');
@@ -34,11 +27,10 @@ test('review text contains only controlled text and public article fields', () =
 });
 
 test('review PR creation sends a non-draft PR on the fixed branch', async () => {
-    const calls = [],
-        browser = {};
-    const fetch = async (url, options) => {
-        const route = new URL(url).pathname,
-            body = options.body && JSON.parse(options.body);
+    const calls = [];
+    const mockFetch = async (url, options) => {
+        const route = new URL(url).pathname;
+        const body = options.body && JSON.parse(options.body);
         calls.push({ route, method: options.method, body });
         const data = route.endsWith('/git/ref/heads/main')
             ? { object: { sha: 'base' } }
@@ -47,22 +39,20 @@ test('review PR creation sends a non-draft PR on the fixed branch', async () => 
               : { sha: 'new' };
         return { ok: true, status: 200, json: async () => data };
     };
-    vm.runInNewContext(
-        fs.readFileSync(new URL('../../../site/scripts/author/github-client.js', import.meta.url), 'utf8'),
-        { window: browser, fetch }
-    );
-    const text = browser.F1S_AUTHOR_GITHUB.reviewPullRequest('20261029Τ', 'Δημόσιος', false);
-    await browser.F1S_AUTHOR_GITHUB.createClient().createPullRequestFromTree(
-        'synthetic-token',
-        'blog',
-        '20261029Τ',
-        [],
-        'public commit',
-        text.title,
-        text.body,
-        null,
-        true
-    );
+    const text = api.reviewPullRequest('20261029Τ', 'Δημόσιος', false);
+    await api
+        .createClient({ fetch: mockFetch })
+        .createPullRequestFromTree(
+            'synthetic-token',
+            'blog',
+            '20261029Τ',
+            [],
+            'public commit',
+            text.title,
+            text.body,
+            null,
+            true
+        );
     const pr = calls.find(call => call.route.endsWith('/pulls')).body;
     assert.match(pr.head, /^editorial\/review\/20261029Τ-\d{14}-[a-z0-9]+$/);
     assert.equal(pr.draft, false);

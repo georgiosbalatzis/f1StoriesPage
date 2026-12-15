@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const REPO_ROOT = path.resolve(path.dirname(__filename), '..', '..', '..');
-const DOM_TOOLS_PATH = path.join(REPO_ROOT, 'site', 'scripts', 'author', 'dom-tools.js');
+import * as domTools from '../../../site/scripts/author/dom-tools.js';
 
 class FakeNode {
     constructor(tagName, textContent = '') {
@@ -46,19 +39,7 @@ const fakeDocument = {
     },
 };
 
-function loadDomTools() {
-    const context = {
-        console,
-        document: fakeDocument,
-        window: {},
-    };
-    vm.runInNewContext(fs.readFileSync(DOM_TOOLS_PATH, 'utf8'), context, {
-        filename: DOM_TOOLS_PATH,
-    });
-    return context.window.F1S_AUTHOR_DOM_TOOLS;
-}
-
-const domTools = loadDomTools();
+globalThis.document = fakeDocument;
 
 const icon = domTools.createSvgIcon('fa-check', 'fa-spin');
 assert.equal(icon.tagName, 'svg');

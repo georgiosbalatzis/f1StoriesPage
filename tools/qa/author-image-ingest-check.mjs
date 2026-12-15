@@ -214,7 +214,9 @@ async function main() {
             return;
         }
         res.writeHead(200, { 'content-type': 'text/html' });
-        res.end(`<!doctype html><meta charset="utf-8"><script src="/image-tools.js"></script>`);
+        res.end(
+            `<!doctype html><meta charset="utf-8"><script type="module">import * as tools from '/image-tools.js'; window.F1S_AUTHOR_IMAGE_TOOLS = tools;</script>`
+        );
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch({ executablePath });
