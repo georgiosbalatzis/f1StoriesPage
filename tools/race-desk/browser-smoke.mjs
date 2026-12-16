@@ -64,6 +64,8 @@ try {
         '.png': 'image/png',
         '.webp': 'image/webp',
         '.jpg': 'image/jpeg',
+        '.wasm': 'application/wasm',
+        '.glb': 'model/gltf-binary',
     };
     server = http.createServer((req, res) => {
         let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

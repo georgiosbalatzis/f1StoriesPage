@@ -46,6 +46,37 @@ runs:
         node-version: '22'
         package-manager-cache: false
 
+    - name: Provision Rust and wasm32 target for TYRES
+      id: rust
+      if: steps.toolchain.outputs.extra != ''
+      uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      with:
+        targets: wasm32-unknown-unknown
+
+    - name: Reuse Rust and wasm-pack cache for TYRES
+      if: steps.toolchain.outputs.extra != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/bin/wasm-pack
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          ~/.cache/.wasm-pack
+          ~/.cache/tyres-cargo-target
+        key: tyres-rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ hashFiles('config/ecosystem-sources.json') }}
+        restore-keys: |
+          tyres-rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
+
+    - name: Install wasm-pack and configure shared Cargo target cache
+      if: steps.toolchain.outputs.extra != ''
+      shell: bash
+      run: |
+        if ! command -v wasm-pack >/dev/null 2>&1; then
+          curl --proto '=https' --tlsv1.2 -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+        fi
+        echo "CARGO_TARGET_DIR=$HOME/.cache/tyres-cargo-target" >> "$GITHUB_ENV"
+
     - name: Install dependencies
       shell: bash
       run: npm ci --no-audit --no-fund
