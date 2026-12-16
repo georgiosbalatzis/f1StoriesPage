@@ -126,8 +126,8 @@ assert.deepEqual(uncertainDrivers, [6, 14, 18]);
 const formatTime = seconds =>
     `${new Intl.NumberFormat('el-GR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Math.floor(seconds * 1000 + 0.5 + 1e-9) / 1000)} s`;
 const storyHref = id => `https://f1-stories.gr/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`;
-// TYRES override circuit.name at code/data snapshot 418f80be0d43a4cdcedd89ed0c8de68dcedd56f5.
-// This pin adds WEATHER_HOLD for las-vegas/lusail; existing native selections are unchanged.
+// TYRES override circuit.name at code/data snapshot cf03d9d27be41f9ceda69e495d2a511c54d814a2.
+// This pin switches TYRES to the Rust + WASM + wgpu build; existing native selections are unchanged.
 // Its deployed data input tracks main separately, so this acceptance detects changes to native selections.
 const nativeTyres = {
     '2026-japanese-gp': ['Suzuka Circuit', '67158dbf7d4c4632c3733420a38648ab6171f319'],
@@ -154,7 +154,7 @@ const report = {
         sha256: scheduleEvidence.sha256,
         bytes: scheduleEvidence.bytes,
     })),
-    nativeTyresEvidence: { revision: '418f80be0d43a4cdcedd89ed0c8de68dcedd56f5', fields: nativeTyres },
+    nativeTyresEvidence: { revision: 'cf03d9d27be41f9ceda69e495d2a511c54d814a2', fields: nativeTyres },
     browser: null,
     checks: [],
     failures: [],
@@ -174,6 +174,8 @@ const mime = {
     '.webp': 'image/webp',
     '.avif': 'image/avif',
     '.jpg': 'image/jpeg',
+    '.wasm': 'application/wasm',
+    '.glb': 'model/gltf-binary',
 };
 const check = async (name, run) => {
     try {

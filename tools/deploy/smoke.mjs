@@ -33,6 +33,7 @@ const mime = {
     '.ico': 'image/x-icon',
     '.avif': 'image/avif',
     '.glb': 'model/gltf-binary',
+    '.wasm': 'application/wasm',
 };
 const server = http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
