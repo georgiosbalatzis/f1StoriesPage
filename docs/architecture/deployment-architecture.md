@@ -36,7 +36,7 @@ When updating a pin, use the full SHA of a merged revision and verify that its t
 
 Telemetry, Ghost Car and BetCast read public APIs in the browser. TYRES uses pinned code with fresh data from its configured `main` branch. The build records the data commit and digest, runs `weekend:update` and checks that the snapshot was generated during the build. TYRES labels forecasts older than 24 hours as stale.
 
-Deploy Pages schedules a daily run at 06:41 UTC. Extra Thursday–Monday slots at 00:41, 12:41 and 18:41 UTC follow the [race calendar](../../config/f1-calendar-2027.json). The window starts 15 days before practice one and ends 24 hours after the race starts. For other years the [scheduler](../../tools/deploy/race-window.mjs) uses Jolpica dates from 17 days before race day through the following day. If the lookup fails, the extra run can proceed. Scheduled builds skip a refresh when the public manifest shows fresh TYRES data from the last three hours for the same main commit, or when aggregation is disabled.
+Deploy Pages runs its scheduled TYRES refresh only on the 24 pre-weekend lookup dates of the [2027 race calendar](../../config/f1-calendar-2027.json) at 11:30 UTC (one day before each round's local first session, 2.5 hours after TYRES' 09:00 UTC Pirelli lookup). The [scheduler](../../tools/deploy/race-window.mjs) skips all scheduled runs outside those 24 dates in 2027 (including 2026, now that the season is over), and skips a refresh when the public manifest already shows fresh TYRES data from the last three hours for the same main commit, or when aggregation is disabled.
 
 ## Shared origin
 

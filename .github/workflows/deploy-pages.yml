@@ -14,10 +14,19 @@ on:
         type: string
   # Site Maintenance owns main pushes, including mixed content/code changes.
   workflow_dispatch:
-  # Keep a daily TYRES refresh. The additional Thu–Mon slots build only near a race.
+  # Official 2027 F1 calendar — runs once at 11:30 UTC on the day before each
+  # 3-day race weekend's first session (2.5 h after Tyres' 09:00 UTC Pirelli lookup).
+  # Zero scheduled runs in 2026 (season over) or outside these 24 dates.
   schedule:
-    - cron: '41 6 * * *'
-    - cron: '41 0,12,18 * * 0,1,4,5,6'
+    - cron: '30 11 11,18 3 *'       # R01 Bahrain (Mar 12–14), R02 Saudi Arabia (Mar 19–21)
+    - cron: '30 11 1,8,15,29 4 *'   # R03 Australia (Apr 2–4), R04 Japan (Apr 9–11), R05 China (Apr 16–18), R06 Miami (Apr 30–May 2)
+    - cron: '30 11 20 5 *'          # R07 Canada (May 21–23)
+    - cron: '30 11 3,17 6 *'        # R08 Monaco (Jun 4–6), R09 Portugal (Jun 18–20)
+    - cron: '30 11 1,8,22,29 7 *'   # R10 Great Britain (Jul 2–4), R11 Austria (Jul 9–11), R12 Belgium (Jul 23–25), R13 Hungary (Jul 30–Aug 1)
+    - cron: '30 11 2,9,23,30 9 *'   # R14 Italy (Sep 3–5), R15 Spain (Sep 10–12), R16 Azerbaijan (Sep 24–26), R17 Türkiye (Oct 1–3)
+    - cron: '30 11 7,21,28 10 *'    # R18 Singapore (Oct 8–10), R19 United States (Oct 22–24), R20 Mexico City (Oct 29–31)
+    - cron: '30 11 4,17 11 *'       # R21 São Paulo (Nov 5–7), R22 Las Vegas (Nov 18–20, Thu–Sat)
+    - cron: '30 11 2,9 12 *'        # R23 Qatar (Dec 3–5), R24 Abu Dhabi (Dec 10–12)
 
 # Granted per job: only the deploy job can publish Pages or mint an OIDC token.
 permissions: {}
@@ -49,23 +58,16 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             config/ecosystem-sources.json
-            tools/build/jolpica-calendar.mjs
             tools/deploy/race-window.mjs
             tools/deploy/race-calendar.mjs
             config/f1-calendar-2027.json
           sparse-checkout-cone-mode: false
       - name: Decide whether to refresh TYRES
         id: decision
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
         run: |
           should_build=$(jq -r '.enabled == true' config/ecosystem-sources.json)
           if [[ "$should_build" == true ]]; then
-            slot=extra
-            if [[ "$SCHEDULE" == '41 6 * * *' ]]; then
-              slot=daily
-            fi
-            should_build=$(node tools/deploy/race-window.mjs "$(git rev-parse HEAD)" "$slot")
+            should_build=$(node tools/deploy/race-window.mjs "$(git rev-parse HEAD)")
           fi
           echo "Build scheduled Pages artifact: $should_build"
           echo "should_build=$should_build" >> "$GITHUB_OUTPUT"

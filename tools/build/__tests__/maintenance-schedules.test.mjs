@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
+import { tyresLookupDates } from '../../deploy/race-window.mjs';
 
 const read = file => fs.readFileSync(new URL(`../../../.github/workflows/${file}`, import.meta.url), 'utf8');
 const maintenance = read('publish-blog.yml');
@@ -106,17 +107,23 @@ test('one legacy week has three data refreshes without offset-only runs', () => 
     }
 });
 
-test('TYRES Pages has one daily UTC slot and preserves the extra Thu–Mon slots', () => {
+test('TYRES Pages runs only on the 24 exact 2027 pre-weekend dates at 11:30 UTC', () => {
     const crons = [...pages.matchAll(/- cron: '([^']+)'(\n\s+timezone:)?/g)];
     assert.ok(
         crons.every(([, , timezone]) => !timezone),
         'Pages schedules are UTC'
     );
-    assert.deepEqual(
-        crons.map(([, cron]) => cron),
-        ['41 6 * * *', '41 0,12,18 * * 0,1,4,5,6']
-    );
-    assert.match(job(pages, 'gate'), /"\$SCHEDULE" == '41 6 \* \* \*'/);
+    const expanded = crons
+        .flatMap(([, cron]) => {
+            const [minute, hour, days, month, weekday] = cron.split(' ');
+            assert.equal(minute, '30', cron);
+            assert.equal(hour, '11', cron);
+            assert.equal(weekday, '*', cron);
+            return days.split(',').map(day => `2027-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+        })
+        .sort();
+    assert.deepEqual(expanded, tyresLookupDates());
+    assert.doesNotMatch(job(pages, 'gate'), /slot=daily/);
 });
 
 test('TYRES pin updates require manual dispatch', () => {
