@@ -322,8 +322,8 @@ test('source lock matches reviewed origin, application paths and pinned revision
     assert.equal(lock.origin, 'https://f1-stories.gr');
     const expected = {
         main: ['/', undefined],
-        telemetry: ['/telemetry/', '0f6a2170db99688bdeefcf4c34c1f55b65db4786'],
-        ghostcar: ['/ghostcar/', '8f5e12c4e9ee2579f4080a4b63750fdf0b2179ea'],
+        telemetry: ['/telemetry/', '64d09df8c3f505e8b13214ce7ceccb2c6a986ffd'],
+        ghostcar: ['/ghostcar/', '0e5e8ff70c1fa1595f5a44932018638e8751bbff'],
         tyres: ['/tyres/', 'cf03d9d27be41f9ceda69e495d2a511c54d814a2'],
     };
     for (const [name, [path, sha]] of Object.entries(expected)) {
