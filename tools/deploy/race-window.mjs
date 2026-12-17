@@ -1,36 +1,35 @@
 import { pathToFileURL } from 'node:url';
-import { jolpicaCalendarRows, jolpicaCalendarUrl, jolpicaRaceDay } from '../build/jolpica-calendar.mjs';
 
 import { DAY, HOUR, officialCalendar } from './race-calendar.mjs';
 
-export async function extraPagesRefreshDue(now = new Date(), fetchCalendar = fetch) {
-    if (now.getUTCFullYear() === officialCalendar.season) {
-        return officialCalendar.rounds.some(
-            ({ sessions }) =>
-                now >= Date.parse(sessions.practice1.start) - 15 * DAY && now < Date.parse(sessions.race.start) + DAY
-        );
-    }
-    const today = Date.parse(now.toISOString().slice(0, 10));
-    // TYRES fetches forecasts 15 days ahead of the weekend. Race day is usually two days after it starts.
-    const firstRaceDay = today - DAY;
-    const lastRaceDay = today + 17 * DAY;
-    const years = new Set([new Date(firstRaceDay).getUTCFullYear(), new Date(lastRaceDay).getUTCFullYear()]);
-    try {
-        const calendars = await Promise.all(
-            [...years].map(async year => {
-                const response = await fetchCalendar(jolpicaCalendarUrl(year), {
-                    signal: AbortSignal.timeout(10000),
-                    headers: { 'User-Agent': 'F1Stories/1.0 (+https://f1-stories.gr)' },
-                });
-                if (!response.ok) throw new Error(`Jolpica calendar HTTP ${response.status} for ${year}`);
-                return jolpicaCalendarRows(await response.json(), year).map(race => jolpicaRaceDay(race?.date, year));
-            })
-        );
-        return calendars.flat().some(day => day >= firstRaceDay && day <= lastRaceDay);
-    } catch (error) {
-        console.warn(`Race calendar unavailable, keeping the scheduled refresh: ${error.message}`);
-        return true;
-    }
+function localDate(instant, timeZone) {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-CA', {
+            timeZone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        })
+            .formatToParts(new Date(instant))
+            .map(({ type, value }) => [type, value])
+    );
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Exact YYYY-MM-DD lookup dates: 1 calendar day before each round's local first session. */
+export function tyresLookupDates(calendar = officialCalendar) {
+    return calendar.rounds.map(({ timeZone, sessions }) => {
+        const firstDay = Date.parse(`${localDate(sessions.practice1.start, timeZone)}T00:00:00Z`);
+        return new Date(firstDay - DAY).toISOString().slice(0, 10);
+    });
+}
+
+const scheduledDates = new Set(tyresLookupDates());
+
+/** True only on the 24 pre-weekend lookup dates of the checked-in official season (never 2026). */
+export async function extraPagesRefreshDue(now = new Date()) {
+    if (now.getUTCFullYear() !== officialCalendar.season) return false;
+    return scheduledDates.has(now.toISOString().slice(0, 10));
 }
 
 export async function freshTyresDeployment(mainSha, now = new Date(), fetchManifest = fetch) {
@@ -52,6 +51,6 @@ export async function freshTyresDeployment(mainSha, now = new Date(), fetchManif
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const now = new Date();
-    const due = process.argv[3] === 'daily' || (await extraPagesRefreshDue(now));
+    const due = await extraPagesRefreshDue(now);
     console.log(due && !(await freshTyresDeployment(process.argv[2], now)));
 }
