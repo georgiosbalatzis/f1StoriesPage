@@ -14,7 +14,7 @@
     {
       "application": "telemetry",
       "repository": "georgiosbalatzis/f1-telemetry-dashboard",
-      "sha": "be39a58f538808d3933c4fc057bec113c7867dbe",
+      "sha": "f878330a276a2c441c89ec459ac7b1bf3a753028",
       "path": "/telemetry/",
       "output": "dist",
       "build": "build:f1stories",
