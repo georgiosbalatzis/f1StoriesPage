@@ -320,10 +320,13 @@ test('fact is validated even when a requested session is missing', () => {
 test('source lock matches reviewed origin, application paths and pinned revisions', () => {
     const lock = JSON.parse(readFileSync(new URL('../../../config/ecosystem-sources.json', import.meta.url)));
     assert.equal(lock.origin, 'https://f1-stories.gr');
+    // Telemetry advances independently. The deployment build fetches and verifies the configured revision.
+    const telemetryApp = lock.applications.find(item => item.application === 'telemetry');
+    assert.equal(telemetryApp.path, '/telemetry/');
+    assert.match(telemetryApp.sha, /^[0-9a-f]{40}$/);
     const expected = {
         main: ['/', undefined],
-        telemetry: ['/telemetry/', '0f6a2170db99688bdeefcf4c34c1f55b65db4786'],
-        ghostcar: ['/ghostcar/', '8f5e12c4e9ee2579f4080a4b63750fdf0b2179ea'],
+        ghostcar: ['/ghostcar/', '0e5e8ff70c1fa1595f5a44932018638e8751bbff'],
         tyres: ['/tyres/', 'cf03d9d27be41f9ceda69e495d2a511c54d814a2'],
     };
     for (const [name, [path, sha]] of Object.entries(expected)) {
