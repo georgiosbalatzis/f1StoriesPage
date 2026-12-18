@@ -126,7 +126,7 @@ assert.deepEqual(uncertainDrivers, [6, 14, 18]);
 const formatTime = seconds =>
     `${new Intl.NumberFormat('el-GR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Math.floor(seconds * 1000 + 0.5 + 1e-9) / 1000)} s`;
 const storyHref = id => `https://f1-stories.gr/blog-module/blog-entries/${encodeURIComponent(id)}/article.html`;
-// TYRES override circuit.name at code/data snapshot cf03d9d27be41f9ceda69e495d2a511c54d814a2.
+// TYRES override circuit.name at code/data snapshot cde4ec3b34ca0e315923ceb803e08d3fd7872e93.
 // This pin switches TYRES to the Rust + WASM + wgpu build; existing native selections are unchanged.
 // Its deployed data input tracks main separately, so this acceptance detects changes to native selections.
 const nativeTyres = {
@@ -154,7 +154,7 @@ const report = {
         sha256: scheduleEvidence.sha256,
         bytes: scheduleEvidence.bytes,
     })),
-    nativeTyresEvidence: { revision: 'cf03d9d27be41f9ceda69e495d2a511c54d814a2', fields: nativeTyres },
+    nativeTyresEvidence: { revision: 'cde4ec3b34ca0e315923ceb803e08d3fd7872e93', fields: nativeTyres },
     browser: null,
     checks: [],
     failures: [],
