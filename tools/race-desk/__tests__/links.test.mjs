@@ -326,7 +326,7 @@ test('source lock matches reviewed origin, application paths and pinned revision
     assert.match(telemetryApp.sha, /^[0-9a-f]{40}$/);
     const expected = {
         main: ['/', undefined],
-        ghostcar: ['/ghostcar/', '0e5e8ff70c1fa1595f5a44932018638e8751bbff'],
+        ghostcar: ['/ghostcar/', 'f188d8d87e7229d5bb3c698d8a62fed559015a65'],
         tyres: ['/tyres/', 'cf03d9d27be41f9ceda69e495d2a511c54d814a2'],
     };
     for (const [name, [path, sha]] of Object.entries(expected)) {
