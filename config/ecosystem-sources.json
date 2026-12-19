@@ -23,7 +23,7 @@
     {
       "application": "ghostcar",
       "repository": "georgiosbalatzis/ghostcar",
-      "sha": "f188d8d87e7229d5bb3c698d8a62fed559015a65",
+      "sha": "441388c1a9860db63d5f27c1519114c186a5efb5",
       "path": "/ghostcar/",
       "output": "dist",
       "build": "build:f1stories",

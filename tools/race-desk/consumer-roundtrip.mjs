@@ -75,7 +75,7 @@ if (process.argv.includes('--self-test')) {
     const loader = `import { readFile } from 'node:fs/promises';\nimport { stripTypeScriptTypes } from 'node:module';\nexport async function resolve(specifier, context, next) { if (specifier === 'react') return { url: 'data:text/javascript,export const useState=(v)=>[typeof v===%22function%22?v():v,()=>{}];export const useEffect=()=>{};export const useMemo=(f)=>f();export const useCallback=(f)=>f;', shortCircuit:true }; try { return await next(specifier, context); } catch (e) { if (specifier.startsWith('.')) return next(specifier + '.ts', context); throw e; } }\nexport async function load(url, context, next) { if (url.startsWith('file:') && url.endsWith('.ts')) { const source = await readFile(new URL(url), 'utf8'); return { format:'module', source:stripTypeScriptTypes(source.replaceAll('import.meta.env', '({})'), { mode:'strip' }), shortCircuit:true }; } return next(url, context); }`;
     register('data:text/javascript,' + encodeURIComponent(loader), import.meta.url);
     const load = (name, rel) => import(pathToFileURL(path.join(dirs[name], rel)).href);
-    const ghost = await load('ghostcar', 'src/helpers.js');
+    const ghost = await load('ghostcar', 'src/features/sharing/replayUrl.js');
     for (const count of [2, 4]) {
         const parsed = ghost.decodeURL(make('ghostcar', drivers.slice(0, count)));
         assert.deepEqual([parsed.year, parsed.mk, parsed.sk, parsed.version], ['2026', '1234', '5678', '2']);
