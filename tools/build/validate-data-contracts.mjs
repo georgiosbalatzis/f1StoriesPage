@@ -37,7 +37,8 @@ const SITE_ORIGIN = 'https://f1-stories.gr';
 const CURRENT_YEAR = new Date().getFullYear();
 
 const FILE_LIMITS = {
-    'blog-module/blog-index-data.json': 160 * 1024,
+    // The full archive grows with publishing (~341 B/article); split the index before it reaches 192 KiB.
+    'blog-module/blog-index-data.json': 192 * 1024,
     'blog-module/search-destinations.json': 4 * 1024,
     [BLOG_SOURCE_CACHE_REL]: 1024 * 1024,
     'blog-module/home-latest.json': 16 * 1024,
