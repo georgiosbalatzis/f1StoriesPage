@@ -6,6 +6,20 @@
       "reason": "GA4 daily BigQuery export not delivered; next day's table exported normally",
       "verified_by": "Dry-run 49277534186 confirmed 27/28 daily tables exist (including events_20261212) while events_20261211 returned HTTP 404 after 72h+; owner confirmed failed GA4 export will not be backfilled",
       "added": "2026-12-14"
+    },
+    {
+      "date": "2026-12-24",
+      "table": "events_20261224",
+      "reason": "GA4 daily BigQuery export table absent (HTTP 404) over Christmas Eve low-traffic day",
+      "verified_by": "Dry-runs 51932712997 and 52080079762 confirmed events_20261224 returned HTTP 404; owner reviewed GCP billing (active, EUR 0.00) and GA4 UI (minimal holiday traffic) and approved allowlisting",
+      "added": "2026-12-27"
+    },
+    {
+      "date": "2026-12-25",
+      "table": "events_20261225",
+      "reason": "GA4 daily BigQuery export table absent (HTTP 404) over Christmas Day low-traffic day",
+      "verified_by": "Dry-run 52080079762 confirmed events_20261225 returned HTTP 404; owner reviewed GCP billing (active, EUR 0.00) and GA4 UI (minimal holiday traffic) and approved allowlisting",
+      "added": "2026-12-27"
     }
   ]
 }
