@@ -11,6 +11,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { readInputs, renderModel } from '../editorial-model.mjs';
 import {
+    ABSENT_EXPORT_REASON,
     ACQUISITION_WINDOW_DAYS,
     DAILY_MAX_BYTES,
     ENABLED,
@@ -18,6 +19,7 @@ import {
     KNOWN_GAPS_PATH,
     MATURITY_DAYS,
     MAX_BYTES_BILLED,
+    MAX_CONSECUTIVE_TRAILING_MISSING_DAYS,
     PROJECT,
     PROPERTY,
     REPORT_TIMEZONE,
@@ -441,21 +443,25 @@ test('missing or malformed configuration fails closed before any network call', 
     assert.throws(() => plan({ mode: 'everything', env: env(), now: NOW }), /unknown mode/);
 });
 
-test('a missing daily export table stops the refresh before any query', async () => {
-    const client = fakeClient(WINDOW, { missingDay: '2026-11-01' });
-    await assert.rejects(run({ client }), /events_20261101 is missing/);
+test('consecutive trailing missing export tables and non-404 errors stop the refresh before any query', async () => {
+    const trailingThree = ['2026-11-15', '2026-11-16', '2026-11-17'];
+    const client = fakeClient(WINDOW, { missingDays: trailingThree });
+    await assert.rejects(
+        run({ client }),
+        /3 consecutive trailing daily export table\(s\) missing \(starting 2026-11-15\): export outage suspected; refresh failed closed/
+    );
     assert.equal(client.calls.dryRuns.length, 0);
-    assert.equal(client.calls.tables.at(-1), '2026-11-01');
-    // A dry-run still costs every query (free) so the owner can review estimates, then fails the same way.
-    const dry = fakeClient(WINDOW, { missingDay: '2026-11-01' });
+    assert.equal(client.calls.tables.length, WINDOW_DAYS);
+    // A dry-run still costs every query (free) so the owner can review estimates, then fails closed.
+    const dry = fakeClient(WINDOW, { missingDays: trailingThree });
     await assert.rejects(
         run({ client: dry, mode: 'dry-run', enabled: false }),
-        /1 daily export table\(s\) missing \(first 2026-11-01\): a refresh would fail closed/
+        /3 consecutive trailing daily export table\(s\) missing \(starting 2026-11-15\): export outage suspected; a refresh would fail closed/
     );
     assert.deepEqual([dry.calls.tables.length, dry.calls.dryRuns.length, dry.calls.runs.length], [WINDOW_DAYS, 7, 0]);
-    // The same in a short window: a gap in the first days is never skipped or filled.
-    const early = fakeClient(windowFor('2026-10-29'), { missingDay: '2026-10-21' });
-    await assert.rejects(run({ client: early, now: new Date('2026-10-29T23:00:00Z') }), /events_20261021 is missing/);
+    // A non-404 table error (e.g., 403/500) still stops immediately on the failing day before any query.
+    const early = fakeClient(windowFor('2026-10-29'), { missingDay: '2026-10-21', tableStatus: 500 });
+    await assert.rejects(run({ client: early, now: new Date('2026-10-29T23:00:00Z') }), /HTTP 500/);
     assert.deepEqual([early.calls.tables, early.calls.dryRuns.length], [['2026-10-19', '2026-10-20', '2026-10-21'], 0]);
     // Every reporting day is checked, never a day after the mature end.
     const complete = fakeClient(WINDOW);
@@ -1227,8 +1233,10 @@ test('discovery results fail closed like every model: pagination, missing column
         /28-internal-navigation: incomplete result/
     );
     assert.equal(fs.readFileSync(path.join(root, SNAPSHOT_PATH), 'utf8'), before);
-    // A missing export table stops a discovery day before any query, as on every day.
-    const missing = fakeClient(windowFor('2026-11-20'), { missingDay: '2026-11-01' });
+    // A suspected export outage (3+ consecutive missing trailing tables) stops a discovery day before any query.
+    const missing = fakeClient(windowFor('2026-11-20'), {
+        missingDays: ['2026-11-16', '2026-11-17', '2026-11-18'],
+    });
     await assert.rejects(
         run({
             client: missing,
@@ -1236,7 +1244,7 @@ test('discovery results fail closed like every model: pagination, missing column
             root,
             env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
         }),
-        /events_20261101 is missing/
+        /3 consecutive trailing daily export table\(s\) missing \(starting 2026-11-16\)/
     );
     assert.deepEqual([missing.calls.dryRuns.length, missing.calls.runs.length], [0, 0]);
 });
@@ -1621,27 +1629,55 @@ test('allowlisted missing day: passes dry-run and refresh, excludes the table ex
     );
 });
 
-test('missing day not on the allowlist fails at export_tables as before, and non-404 errors on allowlisted days still fail closed', async () => {
-    const summary = operationalSummary({ mode: 'refresh', now: GAP_NOW });
-    const client = fakeClient(GAP_WINDOW, { missingDay: '2026-12-10' });
-    await assert.rejects(
-        refresh({
-            mode: 'refresh',
-            enabled: true,
-            root: tempRoot(),
-            env: env(),
-            now: GAP_NOW,
-            client,
-            log: quiet,
-            summary,
-            knownGaps: [DEC11_GAP],
-        }),
-        /daily export table events_20261210 is missing or unreadable: HTTP 404/
+test('isolated unallowlisted HTTP 404 days (and up to 2 trailing) are auto-skipped; non-404 errors always fail closed', async () => {
+    assert.equal(MAX_CONSECUTIVE_TRAILING_MISSING_DAYS, 2);
+    const keyText = newKey();
+    const logs = [];
+    // Two consecutive trailing unallowlisted HTTP 404 days + one interior unallowlisted HTTP 404 day.
+    const client = fakeClient(GAP_WINDOW, { missingDays: ['2026-12-05', '2026-12-11', '2026-12-12'] });
+    const text = await refresh({
+        mode: 'refresh',
+        enabled: true,
+        root: tempRoot(),
+        env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: GAP_NOW,
+        client,
+        log: line => logs.push(line),
+        knownGaps: [],
+    });
+    assert.ok(
+        logs.some(line => line.includes('WARN: skipping absent export table events_20261212 (2026-12-12)')),
+        logs.join('\n')
     );
-    assert.equal(summary.stage, 'export_tables');
-    assert.deepEqual([client.calls.dryRuns.length, client.calls.runs.length], [0, 0]);
+    assert.ok(
+        logs.some(line => line.includes('25/28 day(s) covered (3 export gap(s): 2026-12-05, 2026-12-11, 2026-12-12)')),
+        logs.join('\n')
+    );
+    for (const call of client.calls.dryRuns) {
+        assert.doesNotMatch(call.sql.replace(/--.*$/gm, ''), /events_intraday_/i);
+    }
+    const { payload } = openSnapshot(text, Buffer.from(keyText, 'base64'));
+    assert.deepEqual(payload.coverage, {
+        window_start: '2026-11-15',
+        window_end: '2026-12-12',
+        expected_days: 28,
+        covered_days: 25,
+        missing_days: [
+            { date: '2026-12-05', reason: ABSENT_EXPORT_REASON },
+            { date: '2026-12-11', reason: ABSENT_EXPORT_REASON },
+            { date: '2026-12-12', reason: ABSENT_EXPORT_REASON },
+        ],
+    });
+    assert.equal(payload.models['20-daily-activity'].length, 25);
+    assert.equal(
+        payload.models['20-daily-activity'].some(row =>
+            ['2026-12-05', '2026-12-11', '2026-12-12'].includes(row.event_day)
+        ),
+        false,
+        'auto-skipped days are never zero-filled'
+    );
 
-    // A 403/500 error on an allowlisted date is NOT a missing table and must still fail closed.
+    // A 403/500 error on an allowlisted or unallowlisted date is NOT a missing table and must still fail closed.
     const forbiddenSummary = operationalSummary({ mode: 'refresh', now: GAP_NOW });
     const forbiddenClient = fakeClient(GAP_WINDOW, { missingDay: '2026-12-11', tableStatus: 403 });
     await assert.rejects(
@@ -1659,12 +1695,14 @@ test('missing day not on the allowlist fails at export_tables as before, and non
         /HTTP 403/
     );
     assert.equal(forbiddenSummary.stage, 'export_tables');
+    assert.deepEqual([forbiddenClient.calls.dryRuns.length, forbiddenClient.calls.runs.length], [0, 0]);
 });
 
-test('two missing days with only one allowlisted fails at export_tables in both refresh and dry-run', async () => {
+test('three consecutive unallowlisted trailing missing days fail at export_tables in both refresh and dry-run', async () => {
+    const trailingThree = ['2026-12-10', '2026-12-11', '2026-12-12'];
     for (const mode of ['refresh', 'dry-run']) {
         const summary = operationalSummary({ mode, now: GAP_NOW });
-        const client = fakeClient(GAP_WINDOW, { missingDays: ['2026-12-10', '2026-12-11'] });
+        const client = fakeClient(GAP_WINDOW, { missingDays: trailingThree });
         await assert.rejects(
             refresh({
                 mode,
@@ -1675,13 +1713,30 @@ test('two missing days with only one allowlisted fails at export_tables in both 
                 client,
                 log: quiet,
                 summary,
-                knownGaps: [DEC11_GAP],
+                knownGaps: [],
             }),
-            mode === 'refresh' ? /events_20261210 is missing/ : /1 daily export table\(s\) missing \(first 2026-12-10\)/
+            /3 consecutive trailing daily export table\(s\) missing \(starting 2026-12-10\): export outage suspected/
         );
         assert.equal(summary.stage, 'export_tables');
         assert.equal(client.calls.runs.length, 0);
+        assert.equal(client.calls.dryRuns.length, mode === 'refresh' ? 0 : 7);
     }
+
+    // Allowing a middle day breaks the unallowlisted trailing streak (only 1 unallowlisted trailing day remains).
+    const keyText = newKey();
+    const client = fakeClient(GAP_WINDOW, { missingDays: trailingThree });
+    const text = await refresh({
+        mode: 'refresh',
+        enabled: true,
+        root: tempRoot(),
+        env: env({ DASHBOARD_SNAPSHOT_KEY: keyText }),
+        now: GAP_NOW,
+        client,
+        log: quiet,
+        knownGaps: [DEC11_GAP],
+    });
+    const { payload } = openSnapshot(text, Buffer.from(keyText, 'base64'));
+    assert.equal(payload.coverage.covered_days, 25);
 });
 
 test('allowlisted date whose table exists in BigQuery uses the real table, logs a stale warning, and passes', async () => {

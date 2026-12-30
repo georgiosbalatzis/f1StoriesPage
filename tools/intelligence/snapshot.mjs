@@ -31,6 +31,10 @@ export const WINDOW_DAYS = 28; // primary reporting window
 export const ACQUISITION_WINDOW_DAYS = 7; // bounded session attribution + coverage pair, to preserve 1600 MiB daily cap
 export const EXPORT_START = '2026-10-19'; // the first GA4 daily export table; no earlier day exists
 export const MATURITY_DAYS = 2; // Owner decision 2026-11-16: GA4 may add late events up to 72 h; accepted for the dashboard.
+// GA4 omits daily BigQuery tables on zero-event days. Automatically skip up to this many consecutive unallowlisted
+// trailing HTTP 404 days; more than this indicates a likely export outage and fails closed.
+export const MAX_CONSECUTIVE_TRAILING_MISSING_DAYS = 2;
+export const ABSENT_EXPORT_REASON = 'GA4 daily BigQuery export table absent (HTTP 404)';
 export const MIN_SAMPLE = 30; // @min_events and @min_observations, as in the model docs
 // On-demand pricing bills at least 10 MiB per referenced table, so 28-29 daily tables bill >= 280-290 MiB.
 export const MIN_BYTES_PER_TABLE = 10 * 1024 * 1024;
@@ -689,14 +693,16 @@ export async function refresh({
     requireConfiguration(env, { needsToken: true });
     const key = parseKey(env.DASHBOARD_SNAPSHOT_KEY);
 
-    // Check every daily table in the window. Allowlisted missing (404) tables are skipped with a warning;
-    // any unallowlisted missing table fails closed. A dry-run (free) reports unallowlisted gaps, still costs
-    // the queries, and then fails closed. Allowlist entries outside the current window are ignored silently.
+    // Check every daily table in the window. Non-404 errors (auth/permissions/server) always fail closed immediately.
+    // Allowlisted HTTP 404 tables are skipped with their documented reason. Unallowlisted HTTP 404 tables (e.g.,
+    // zero-event low-traffic days where GA4 omits the table) are automatically excluded and recorded in
+    // coverage.missing_days unless more than MAX_CONSECUTIVE_TRAILING_MISSING_DAYS consecutive unallowlisted trailing
+    // days are missing (suspected export outage) or no covered days remain, which fail closed.
     const gapByDate = new Map(
         gaps.filter(entry => entry.date >= window.start && entry.date <= window.end).map(entry => [entry.date, entry])
     );
-    const missing = [];
-    const allowlistedMissing = [];
+    const unallowlistedMissing = new Set();
+    const missingGaps = [];
     summary.stage = 'export_tables';
     for (let day = window.start; day <= window.end; day = addDays(day, 1)) {
         const allowlisted = gapByDate.get(day);
@@ -708,26 +714,48 @@ export async function refresh({
                 );
             }
         } catch (error) {
-            if (allowlisted && isMissingTableError(error)) {
+            if (!isMissingTableError(error)) throw error;
+            if (allowlisted) {
                 log(
                     `WARN: skipping allowlisted missing export table ${allowlisted.table} (${day}): ${allowlisted.reason}`
                 );
-                allowlistedMissing.push({ date: day, reason: allowlisted.reason });
+                missingGaps.push({ date: day, reason: allowlisted.reason });
             } else {
-                if (mode === 'refresh') throw error;
-                missing.push(day);
-                log(error.message);
+                unallowlistedMissing.add(day);
+                missingGaps.push({ date: day, reason: ABSENT_EXPORT_REASON });
             }
         }
     }
-    const coverage = buildCoverage(window, allowlistedMissing);
+    const trailingMissing = [];
+    for (let day = window.end; day >= window.start; day = addDays(day, -1)) {
+        if (unallowlistedMissing.has(day)) trailingMissing.unshift(day);
+        else break;
+    }
+    const exportOutage = trailingMissing.length > MAX_CONSECUTIVE_TRAILING_MISSING_DAYS;
+    if (exportOutage) {
+        if (mode === 'refresh') {
+            throw new Error(
+                `${trailingMissing.length} consecutive trailing daily export table(s) missing (starting ${trailingMissing[0]}): export outage suspected; refresh failed closed`
+            );
+        }
+        for (const day of trailingMissing) {
+            log(`daily export table events_${day.replaceAll('-', '')} is missing or unreadable: HTTP 404`);
+        }
+    } else {
+        for (const day of unallowlistedMissing) {
+            log(
+                `WARN: skipping absent export table events_${day.replaceAll('-', '')} (${day}): ${ABSENT_EXPORT_REASON}`
+            );
+        }
+    }
+    const coverage = buildCoverage(window, missingGaps);
     if (coverage.covered_days < 1) {
         throw new Error(`no covered daily export tables remain in ${window.start} → ${window.end}`);
     }
-    const excludedDays = allowlistedMissing.map(item => item.date);
-    if (allowlistedMissing.length) {
+    const excludedDays = missingGaps.map(item => item.date);
+    if (missingGaps.length) {
         log(
-            `coverage: ${coverage.covered_days}/${coverage.expected_days} day(s) covered (${allowlistedMissing.length} allowlisted gap(s): ${excludedDays.join(', ')})`
+            `coverage: ${coverage.covered_days}/${coverage.expected_days} day(s) covered (${missingGaps.length} export gap(s): ${excludedDays.join(', ')})`
         );
     }
 
@@ -747,7 +775,6 @@ export async function refresh({
                 : ''
         }`
     );
-    summary.stage = 'dry_run';
     const queries = run.map(model => {
         const scope = modelWindow(model, window);
         const scopeExcluded = excludedDays.filter(day => day >= scope.start && day <= scope.end);
@@ -762,6 +789,7 @@ export async function refresh({
         });
         return { model, sql, scope, excludedDays: scopeExcluded, parameters: parametersFor(sql, scope) };
     });
+    summary.stage = 'dry_run';
     const estimates = [];
     for (const query of queries) {
         const { processed, referenced, tables, estimate } = conservativeBytes(
@@ -780,10 +808,10 @@ export async function refresh({
     log(
         `preflight passed: ≤ ${mib(total)} of the ${mib(DAILY_MAX_BYTES)} daily ceiling; per-query cap ${mib(MAX_BYTES_BILLED)}`
     );
-    if (missing.length) {
+    if (exportOutage) {
         summary.stage = 'export_tables';
         throw new Error(
-            `${missing.length} daily export table(s) missing (first ${missing[0]}): a refresh would fail closed`
+            `${trailingMissing.length} consecutive trailing daily export table(s) missing (starting ${trailingMissing[0]}): export outage suspected; a refresh would fail closed`
         );
     }
     if (mode === 'dry-run') {

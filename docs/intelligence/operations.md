@@ -46,9 +46,10 @@ The watchdog never decrypts snapshots or queries BigQuery. For payload-level rec
 Before dispatching a manual refresh, inspect the failing run's `intelligence-operation.json` and check whether a newer snapshot already committed on `main`. Always prefer `mode: dry-run` first to verify auth and SQL without billing.
 
 ### Missing GA4 daily export (`export_tables` / `bigquery-failed`)
-1. Check which `events_YYYYMMDD` table is missing in `f1-stories-analytics.analytics_485678890` (`EU`).
-2. Wait for the export if recent; never read `events_intraday_*` or substitute zeros.
-3. **Known permanent export gaps:** only if GA4 shows traffic for that day *and* the daily table is still missing **≥72 hours** after the next day's table exported normally, add an entry to [known-gaps.json](../../tools/intelligence/known-gaps.json) via PR with `date` (`YYYY-MM-DD`), matching `table` (`events_YYYYMMDD`), `reason`, `verified_by`, and `added`. Only allowlisted HTTP 404 tables are excluded (`_TABLE_SUFFIX NOT IN (...)`), averages divide by covered days, and `/dashboard/` displays a coverage notice. If the table later appears, the pipeline uses it automatically and logs a stale-entry warning.
+1. Check which `events_YYYYMMDD` tables are missing in `f1-stories-analytics.analytics_485678890` (`EU`).
+2. **Isolated zero-event days:** GA4 omits `events_YYYYMMDD` on days with zero exported events. Isolated HTTP 404 days (and up to 2 consecutive unallowlisted trailing HTTP 404 days) are automatically excluded (`_TABLE_SUFFIX NOT IN (...)`), logged as warnings, recorded in `coverage.missing_days` (never zero-filled), and shown in the `/dashboard/` coverage notice. If a table exports later, the next refresh includes it automatically.
+3. **Export outages (fail-closed):** non-404 errors (`401`/`403`/`500`), **≥3 consecutive unallowlisted trailing HTTP 404 days**, or zero covered days in any model window abort the refresh at `export_tables`. Inspect GA4 Admin → BigQuery Links and GCP Billing before overriding; never read `events_intraday_*` or substitute zeros.
+4. **Known permanent multi-day gaps:** if a confirmed permanent gap would otherwise trigger the trailing-day guard, add entries to [known-gaps.json](../../tools/intelligence/known-gaps.json) via PR with `date` (`YYYY-MM-DD`), matching `table` (`events_YYYYMMDD`), `reason`, `verified_by`, and `added`. If an allowlisted table later appears, the pipeline uses it automatically and logs a stale-entry warning.
 
 ### Schedule delay or missing trigger (`schedule-missing`)
 - Wait within the 8h grace window if a run is queued; otherwise dispatch **Intelligence Snapshot** manually (`mode: refresh`, branch `main`).

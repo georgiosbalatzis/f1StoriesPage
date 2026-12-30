@@ -26,7 +26,7 @@ browser  /dashboard/ fetches /dashboard/data/snapshot.json, user enters key, Web
   - Daily (5): `10-article-pageviews`, `11-category-pageviews`, `20-daily-activity`, `26-acquisition-session`, `29-audience-coverage`
   - Rotating pair (2): on normal days `30-cwv-summary` and `33-rum-coverage` run while discovery (`13`, `28`) is carried from the previous snapshot; every 7 days `13-article-discovery` and `28-internal-navigation` run while yesterday's RUM (`30`, `33`) is carried by one day.
 - **Thresholds:** `@min_events = @min_observations = 30`; low-sample rows remain visible and flagged rather than dropped.
-- **Fail-closed:** any missing daily table (unless allowlisted in `tools/intelligence/known-gaps.json`), incomplete query result, or window mismatch aborts the refresh without touching the published snapshot.
+- **Fail-closed:** non-404 BigQuery errors, ≥3 consecutive unallowlisted trailing missing daily tables (suspected export outage), zero covered days in any model window, incomplete query results, or window mismatches abort the refresh without touching the published snapshot. Isolated HTTP 404 days (e.g., zero-event days) and entries in `tools/intelligence/known-gaps.json` are excluded from SQL and recorded in `coverage.missing_days` (never zero-filled).
 - **Idempotency:** BigQuery job IDs are deterministic (`f1s_snapshot_<as_of>_<model>_<sha256>`), so reruns reuse existing job results (HTTP 409) instead of re-billing.
 
 ## Cost controls

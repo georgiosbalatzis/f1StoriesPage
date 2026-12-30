@@ -1927,7 +1927,9 @@ test('producer telemetry reports executed models, estimates, actual billing and 
                 env,
                 now,
                 root,
-                client: fakeClient(windowFor(propertyDay(now)), { missingDay: '2026-10-19' }),
+                client: fakeClient(windowFor(propertyDay(now)), {
+                    missingDays: ['2026-10-24', '2026-10-25', '2026-10-26'],
+                }),
                 summary: failed,
                 log() {},
             })
